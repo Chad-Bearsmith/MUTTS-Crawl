@@ -1079,7 +1079,7 @@ a {
 }
 @media (min-width: 901px) {
   main:has(.roster, .party) {
-    width: min(1152px, 94%, calc((100svh - 436px) * 2.5 + 70px));
+    width: min(1152px, 94%, calc((100svh - 500px) * 2.5 + 70px));
     min-width: min(94%, 850px);
   }
 }
@@ -1169,5 +1169,154 @@ a {
   .profile {
     flex-wrap: wrap;
     gap: 5px;
+  }
+}
+.roster-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 23px/1 var(--face);
+  margin: 0 0 9px;
+}
+.roster-title small {
+  color: var(--gold);
+  font-size: 19px;
+}
+.lineup button {
+  position: relative;
+}
+.lineup button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  background: #79edda;
+  transform: rotate(45deg);
+}
+.party-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.group .switch {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.group .switch button {
+  gap: 8px;
+  font-size: 21px;
+}
+.group .switch .hearts {
+  font-size: 17px;
+  gap: 3px;
+}
+.group .party-tools {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.group .recall {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+.group .payment {
+  flex: 0 1 auto;
+}
+.party-tools:empty {
+  display: none;
+}
+@media (max-width: 810px) {
+  .group .switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .group .switch button {
+    font-size: 19px;
+    gap: 4px;
+  }
+  .group .switch .hearts {
+    font-size: 15px;
+  }
+  .group .switch img:not(.hearts img) {
+    width: 27px;
+  }
+  .group .party-tools {
+    gap: 6px;
+  }
+  .group .payment {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 480px) {
+  .group .switch button {
+    font-size: 18px;
+  }
+  .group .switch small {
+    font-size: 11px;
+  }
+  .group .switch .hearts {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 15px;
+  }
+  .group .switch .hearts img {
+    width: 13px;
+  }
+  .group .switch button:first-child:nth-last-child(3) {
+    grid-column: span 2;
+  }
+  .profile {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .profile button {
+    width: 100%;
+  }
+  .lineup button[aria-pressed='true']::after {
+    right: 5px;
+    top: 6px;
+    width: 6px;
+    height: 6px;
+  }
+  .roster-title {
+    font-size: 20px;
+  }
+  .roster-title small {
+    font-size: 17px;
+  }
+  .group .recall {
+    flex: 1;
+  }
+}
+
+.unit-title {
+  font-weight: 400;
+}
+.switch .zone-word {
+  display: inline;
+}
+.cursor.raised {
+  top: 38%;
+}
+@media (max-width: 730px) {
+  .cursor.raised {
+    top: calc(76px + (100% - 76px) * 0.37);
+  }
+}
+@media (max-width: 380px) {
+  .group .switch .zone-word {
+    display: none;
+  }
+  .group .switch button {
+    padding: 3px;
+    gap: 3px;
+  }
+  .group .switch img:not(.hearts img) {
+    width: 24px;
   }
 }

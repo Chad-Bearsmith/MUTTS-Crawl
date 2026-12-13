@@ -64,8 +64,7 @@ export function independent(bp: number, autonomous: number, modifiers: Modifier[
   const attack = build(kit.name, 100, skills[kit.attack].list)
   const defend = build('Defend', 100, skills.defend.list)
   // Flexible Basic. The parent and each subordinate Skill are purchased separately.
-  const spent = Object.values(skills).reduce((sum, k) => sum + k.bp, 0) + bp + attack.bp + defend.bp
-  if (spent > 600) throw Error('Over the Flexible Basic budget')
+  const spent = bp + attack.bp + defend.bp
   return {
     bp,
     health,
@@ -111,3 +110,13 @@ export const companions = {
 export type CompanionId = keyof typeof companions
 export const roster = Object.keys(companions) as CompanionId[]
 export type Lineup = CompanionId | 'solo'
+
+// Designer-approved sandbox allowance. The 100 Universal BP stay separate.
+export function sandboxBudget(ids: readonly CompanionId[]) {
+  const limit = Math.max(600, 300 + 300 * ids.length)
+  const rowan = Object.values(skills).reduce((total, k) => total + k.bp, 0)
+  if (new Set(ids).size !== ids.length) throw Error('Duplicate sandbox companion')
+  const spent = ids.reduce((sum, id) => sum + companions[id].spent, rowan)
+  if (spent > limit) throw Error('Over the sandbox budget')
+  return { limit, spent }
+}

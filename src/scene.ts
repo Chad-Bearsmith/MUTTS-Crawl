@@ -2,20 +2,21 @@ import Phaser from 'phaser'
 import { landscape, W, H, feet } from './landscape.ts'
 import { sprite } from './art.ts'
 import { roster } from './independent.ts'
-import { present, getActor, threshold, type Unit, type State } from './engine.ts'
+import { present, summons, getActor, threshold, type Unit, type State } from './engine.ts'
 import type { MutableRefObject } from 'react'
 
 export type Frame = { state: State; preview: number }
 export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   class Causeway extends Phaser.Scene {
-    units: Phaser.GameObjects.Image[] = []
-    offset = [0, 0, 0]
+    units = {} as Record<Unit, Phaser.GameObjects.Image>
+    offset = {} as Record<Unit, number>
     last?: State
     create() {
       this.textures.addCanvas('bg', landscape())
       this.add.image(0, 0, 'bg').setOrigin(0)
       for (const i of [0, 1] as const) {
+        this.offset[i] = 0
         for (const f of [0, 1, 2])
           this.textures.addCanvas('unit' + i + f, sprite(i ? 'frog' : 'rowan', f))
         this.add.ellipse(0, feet, 44, 6, 0x160f29, 0.7).setName('shadow' + i)
@@ -25,11 +26,15 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
           .setDepth(2)
       }
       for (const id of roster) for (const f of [0, 1, 2]) this.textures.addCanvas(id + f, sprite(id, f))
-      this.add.ellipse(0, feet, 22, 4, 0x160f29, 0.6).setName('shadow2')
-      this.units[2] = this.add
-        .image(0, feet, roster[0] + '0')
-        .setOrigin(0.5, 1)
-        .setDepth(3)
+      for (const id of roster) {
+        this.offset[id] = 0
+        this.add.ellipse(0, feet, 22, 4, 0x160f29, 0.6).setName('shadow' + id)
+        this.units[id] = this.add
+          .image(0, feet, id + '0')
+          .setOrigin(0.5, 1)
+          .setDepth(3)
+          .setVisible(false)
+      }
       if (!still)
         for (let i = 0; i < 44; i++) {
           const x = (i * 127) % 480,
@@ -100,8 +105,8 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         }
       }
     }
-    summon(arriving: boolean) {
-      const { x, y } = this.units[2]
+    summon(id: Unit, arriving: boolean) {
+      const { x, y } = this.units[id]
       for (let j = 0; j < 12; j++) {
         const dx = Math.cos((j * Math.PI) / 6) * 18,
           dy = Math.sin((j * Math.PI) / 6) * 12
@@ -127,52 +132,57 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
     }
     update(t: number, dt: number) {
       const { state: s, preview } = view.current
-      const ally = s.companion
-      const pos = [
-        s.actors[0].zone || preview,
-        s.actors[1].zone || (preview === 4 ? 5 : 4),
-        present(s) ? ally!.unit.zone || preview : 0,
-      ]
-      const both = pos[0] === pos[1],
-        trio = both && pos[0] === pos[2]
-      for (const i of [0, 1, 2] as const) {
+      const pos = {} as Record<Unit, number>
+      pos[0] = s.actors[0].zone || preview
+      pos[1] = s.actors[1].zone || (preview === 4 ? 5 : 4)
+      for (const id of roster) pos[id] = present(s, id) ? getActor(s, id).zone || preview : 0
+      const both = pos[0] === pos[1]
+      // Stack sprites within a single zone. These offsets have no bearing on range.
+      for (const i of [0, 1, ...roster] as const) {
         const unit = this.units[i]
         const shadow = this.children.getByName('shadow' + i) as Phaser.GameObjects.Ellipse
         const visible = !!pos[i]
-        const entering = !unit.visible || (i === 2 && this.last?.companion?.id !== ally?.id)
+        const entering = !unit.visible
         shadow.setVisible(visible)
         unit.setVisible(visible)
         if (!visible) continue
         const actor = getActor(s, i)
-        const sharing = pos[i] === pos[2]
+        const friends = roster.filter((id) => pos[id] === pos[i])
+        const hero = pos[i] === pos[0],
+          foe = pos[i] === pos[1]
+        const packed = hero && foe
+        const ground = !packed && friends.includes('pip')
+        const above = friends.filter((id) => !ground || id !== 'pip')
         const shift =
-          i === 2
-            ? trio
-              ? 0
-              : pos[2] === pos[0]
-                ? 23
-                : pos[2] === pos[1]
-                  ? -24
-                  : 0
-            : both
+          typeof i === 'number'
+            ? both
               ? i
                 ? 21
                 : -21
-              : sharing
+              : ground
                 ? i
                   ? 13
                   : -13
                 : 0
+            : ground && i === 'pip'
+              ? hero
+                ? 23
+                : foe
+                  ? -24
+                  : 0
+              : (above.indexOf(i) - (above.length - 1) / 2) * 29
         const dest = (pos[i] - 0.5) * 96 + shift
         const dx = dest - unit.x
         const moving = this.last && !entering && !still && Math.abs(dx) > 1
         const x = moving ? unit.x + dx * Math.min(1, dt / 74) : dest
         const bob = still ? 0 : Math.floor(t / (i ? 390 : 550)) % 2
-        const lift = i !== 2 ? 0 : trio ? 38 : ally!.id === 'pip' ? 0 : 17 + bob
-        const flip = i === 2 ? pos[2] > pos[1] || trio : pos[0] > pos[1]
+        const lift = typeof i === 'number' || (ground && i === 'pip') ? 0 : (hero || foe ? 39 : 20) + bob
+        const flip = typeof i === 'string' ? pos[i] > pos[1] : pos[0] > pos[1]
         this.offset[i] *= Math.pow(0.98, dt)
         unit
-          .setTexture((i === 2 ? ally!.id : 'unit' + i) + (i && !still && t % 3400 < 100 ? 2 : bob))
+          .setTexture(
+            (typeof i === 'string' ? i : 'unit' + i) + (i && !still && t % 3400 < 100 ? 2 : bob)
+          )
           .setFlipX(flip)
         unit.setPosition(x, feet - lift - bob - (moving ? Math.min(7, Math.abs(dx) * 0.17) : 0))
         unit.setAlpha(actor.damage >= threshold(actor) ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
@@ -186,7 +196,8 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         s.commands.length === this.last.commands.length + 1
       ) {
         const cmd = s.commands.at(-1)
-        if (s.phase === 'turn' && (cmd === 'summon' || cmd === 'withdraw')) this.summon(cmd === 'summon')
+        const change = summons(this.last).find((x) => x.cmd === cmd)
+        if (s.phase === 'turn' && change) this.summon(change.id, present(s, change.id))
         for (const e of s.events.slice(this.last.events.length)) {
           if (e.side === null) continue
           this.effect(e.side, e.kind, e.value)

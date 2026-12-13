@@ -26,11 +26,14 @@ import {
   skillOf,
   decidingUnit,
   present,
+  partyIds,
+  onField,
+  summons,
   pools,
   orders,
 } from './engine.ts'
 import { skills, names, flaws } from './skills.ts'
-import { companions, roster, independentTags } from './independent.ts'
+import { companions, roster, independentTags, sandboxBudget } from './independent.ts'
 import { tags } from './catalog.ts'
 import { loadRun, saveRun, serialize, readSave } from './storage.ts'
 import { unlock, chime } from './sound.ts'
@@ -125,17 +128,19 @@ function Stage({ s, zone, select }: { s: State; zone: number; select: (n: number
   const label =
     s.phase === 'deploy'
       ? 'Deployment'
-      : s.phase === 'won'
-        ? 'Victory'
-        : ['defeat', 'dead', 'survived'].includes(s.phase)
-          ? 'Defeat'
-          : controller(s)
-            ? 'Enemy turn'
-            : s.phase === 'react' || s.phase === 'late'
-              ? 'Reaction'
-              : s.phase === 'critical' || s.phase === 'loss'
-                ? 'Critical!'
-                : 'Your turn'
+      : s.phase === 'recover'
+        ? 'Recovery'
+        : s.phase === 'won'
+          ? 'Victory'
+          : ['defeat', 'dead', 'survived'].includes(s.phase)
+            ? 'Defeat'
+            : controller(s)
+              ? 'Enemy turn'
+              : s.phase === 'react' || s.phase === 'late'
+                ? 'Reaction'
+                : s.phase === 'critical' || s.phase === 'loss'
+                  ? 'Critical!'
+                  : 'Your turn'
   return (
     <section className="stage" aria-label="Bellwater Causeway battlefield">
       <div className="scene" ref={root} aria-hidden="true" />
@@ -150,9 +155,10 @@ function Stage({ s, zone, select }: { s: State; zone: number; select: (n: number
       <div className="zonebar">
         {zones.map((n) => {
           const allowed = deploy && n !== foe
-          const ally = present(s) && (s.companion!.unit.zone || hero) === n
+          const occupants = onField(s).filter((id) => (getActor(s, id).zone || hero) === n)
+          const ally = occupants.length > 0
           const status = [
-            ally ? unitName(s, 2) : '',
+            ...occupants.map((id) => unitName(s, id)),
             hero === n ? 'Rowan' : '',
             foe === n ? 'Lantern Frog' : '',
           ]
@@ -172,7 +178,12 @@ function Stage({ s, zone, select }: { s: State; zone: number; select: (n: number
           )
         })}
       </div>
-      {deploy && <div className="cursor" style={{ left: (hero - 0.5) * 20 + '%' }} />}
+      {deploy && (
+        <div
+          className={onField(s).some((id) => id !== 'pip') ? 'cursor raised' : 'cursor'}
+          style={{ left: (hero - 0.5) * 20 + '%' }}
+        />
+      )}
     </section>
   )
 }
@@ -196,7 +207,9 @@ function Log({ s, full = false, expand }: { s: State; full?: boolean; expand?: (
         {s.events.map((e, j) => (
           <div className={'event-' + e.kind} key={j}>
             {e.side !== null && (
-              <strong className={'who' + e.side}>{e.side === 1 ? 'Frog' : unitName(s, e.side)}</strong>
+              <strong className={'who' + (typeof e.side === 'string' ? 2 : e.side)}>
+                {e.side === 1 ? 'Frog' : unitName(s, e.side)}
+              </strong>
             )}
             {e.text}
           </div>
@@ -216,17 +229,24 @@ function Party({
   s: State
   send: (cmd: Command) => void
   source: Unit
-  choose: (id: 0 | 2) => void
+  choose: (id: Unit) => void
   payer: Unit
   payFrom: (pool: Pool) => void
 }) {
-  const c = s.companion,
-    kit = c && companions[c.id]
+  const ids = partyIds(s)
+  const { spent, limit } = sandboxBudget(ids)
+  const summonList = summons(s)
   if (s.phase === 'deploy' && s.turn === 0)
     return (
-      <section className="roster" aria-label="Choose a companion">
+      <section className="roster" aria-label="Choose companions">
+        <div className="roster-title">
+          <span>Choose companions</span>
+          <small>
+            {spent} / {limit} BP
+          </small>
+        </div>
         <div className="lineup">
-          <button aria-pressed={!c} onClick={() => send('bring:solo')}>
+          <button aria-pressed={!ids.length} onClick={() => send('bring:solo')}>
             <Pixel id="rowan" size={36} />
             <span>
               Solo<small>Rowan</small>
@@ -235,7 +255,12 @@ function Party({
           {roster.map((id) => {
             const k = companions[id]
             return (
-              <button key={id} aria-pressed={c?.id === id} onClick={() => send(`bring:${id}`)}>
+              <button
+                key={id}
+                aria-pressed={!!s.party[id]}
+                aria-description={k.description}
+                onClick={() => send(`toggle:${id}`)}
+              >
                 <Pixel id={k.art} size={40} />
                 <span>
                   {k.name}
@@ -245,41 +270,52 @@ function Party({
             )
           })}
         </div>
-        {kit && c && (
+        {ids.length > 0 && (
           <div className="profile">
             <span>
-              <b>
-                {kit.attack.name} · Health {kit.health}
-              </b>{' '}
-              {kit.description}
+              {ids.length === 1 ? (
+                <>
+                  <b>
+                    {companions[ids[0]].attack.name} · Health {companions[ids[0]].health}
+                  </b>
+                  {companions[ids[0]].description}
+                </>
+              ) : (
+                <>
+                  <b>{ids.length} companions</b>
+                  {ids
+                    .map(
+                      (id) =>
+                        companions[id].name +
+                        ' · ' +
+                        (companions[id].directed
+                          ? 'own AP'
+                          : companions[id].autonomous
+                            ? 'either pool'
+                            : 'Rowan’s AP')
+                    )
+                    .join('  /  ')}
+                </>
+              )}
             </span>
-            {kit.summon && (
-              <button aria-pressed={c.deployed} onClick={() => send(c.deployed ? 'withdraw' : 'summon')}>
-                {c.deployed ? 'Start deployed' : 'Start withdrawn'}
+            {summonList.map(({ cmd, id }) => (
+              <button key={id} aria-pressed={s.party[id]!.deployed} onClick={() => send(cmd)}>
+                {ids.length > 1 ? unitName(s, id) + ' · ' : ''}
+                {s.party[id]!.deployed ? 'Start deployed' : 'Start withdrawn'}
               </button>
-            )}
+            ))}
           </div>
         )}
       </section>
     )
-  if (!c || !kit) return null
+  if (!ids.length) return null
   const choosing = s.phase === 'turn' && s.turn === 0
-  const u = c.unit,
-    max = threshold(u),
-    out = u.damage >= max
-  const mode = u.mode > 0 ? ' · ADV' : u.mode < 0 ? ' · DIS' : ''
-  const status = c.removed
-    ? 'Removed'
-    : !c.deployed
-      ? 'Withdrawn'
-      : out
-        ? 'Defeated'
-        : 'Zone ' + romans[u.zone] + mode
-  const selectable = choosing && present(s) && !out
   const payment =
-    source === 2 && pools(s).length === 2 && (choosing || s.phase === 'react' || s.phase === 'late')
+    typeof source === 'string' &&
+    pools(s, source).length === 2 &&
+    (choosing || s.phase === 'react' || s.phase === 'late')
   return (
-    <section className="party" aria-label="Party">
+    <section className={'party' + (ids.length > 1 ? ' group' : '')} aria-label="Party">
       <div className="switch">
         <button
           aria-label="Command Rowan"
@@ -292,66 +328,84 @@ function Party({
             Rowan<small>{s.actors[0].ap} AP</small>
           </span>
         </button>
-        <button
-          aria-label={'Command ' + kit.name}
-          aria-description={
-            status +
-            ', ' +
-            (max - u.damage) +
-            ' until Defeat. ' +
-            (kit.autonomous ? u.ap + ' own AP' : 'Shares AP')
-          }
-          aria-pressed={source === 2}
-          disabled={!selectable}
-          onClick={() => choose(2)}
-        >
-          <Pixel id={kit.art} size={38} />
-          <span>
-            {kit.name} · {status}
-            <small>{kit.autonomous ? u.ap + ' own AP' : 'Shares AP'}</small>
-          </span>
-          <span className="hearts">
-            <Pixel id="heart" size={15} />
-            {max - u.damage}/{max}
-          </span>
-        </button>
+        {ids.map((id) => {
+          const c = s.party[id]!,
+            kit = companions[id],
+            u = c.unit,
+            max = threshold(u),
+            out = u.damage >= max
+          const mode = u.mode > 0 ? ' · ADV' : u.mode < 0 ? ' · DIS' : ''
+          const status = c.removed ? 'Removed' : !c.deployed ? 'Withdrawn' : out ? 'Defeated' : null
+          const zoneLabel = status ?? 'Zone ' + romans[u.zone] + mode
+          const balance = kit.autonomous ? u.ap + ' own AP' : 'Shares AP'
+          return (
+            <button
+              key={id}
+              aria-label={'Command ' + kit.name}
+              aria-description={zoneLabel + ', ' + (max - u.damage) + ' until Defeat. ' + balance}
+              aria-pressed={source === id}
+              disabled={!choosing || !present(s, id) || out}
+              onClick={() => choose(id)}
+            >
+              <Pixel id={kit.art} size={38} />
+              <span>
+                <b className="unit-title">
+                  {kit.name} ·{' '}
+                  {status ?? (
+                    <>
+                      <span className="zone-word">Zone </span>
+                      {romans[u.zone]}
+                      {mode}
+                    </>
+                  )}
+                </b>
+                <small>{balance}</small>
+              </span>
+              <span className="hearts">
+                <Pixel id="heart" size={15} />
+                {max - u.damage}/{max}
+              </span>
+            </button>
+          )
+        })}
       </div>
-      {payment ? (
-        <div className="payment">
-          Spend from{' '}
-          {(['own', 'shared'] as const).map((pool) => {
-            const id = pool === 'own' ? 2 : 0
-            return (
-              <button key={pool} aria-pressed={id === payer} onClick={() => payFrom(pool)}>
-                {unitName(s, id)} · {getActor(s, id).ap} AP
-              </button>
-            )
-          })}
-        </div>
-      ) : choosing && kit.summon && !c.removed ? (
-        <button className="recall" onClick={() => send(c.deployed ? 'withdraw' : 'summon')}>
-          {c.deployed ? 'Withdraw' : 'Summon'} {kit.name} · Free
-        </button>
-      ) : (
-        <span className="hint">
-          {!present(s)
-            ? c.removed
-              ? 'Out of combat'
-              : 'Effects suspended'
-            : out
-              ? 'Health roll on Rowan’s next turn'
-              : source === 2
+      <div className="party-tools">
+        {payment ? (
+          <div className="payment">
+            Spend from{' '}
+            {(['own', 'shared'] as const).map((pool) => {
+              const id = pool === 'own' ? source : 0
+              return (
+                <button key={pool} aria-pressed={id === payer} onClick={() => payFrom(pool)}>
+                  {unitName(s, id)} · {getActor(s, id).ap} AP
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          !summonList.length && (
+            <span className="hint">
+              {typeof source === 'string'
                 ? 'Spend ' + unitName(s, payer) + '’s AP'
-                : kit.description}
-        </span>
-      )}
+                : ids.length === 1
+                  ? companions[ids[0]].description
+                  : 'End turn ends the turn for everyone.'}
+            </span>
+          )
+        )}
+        {summonList.map(({ id, cmd }) => (
+          <button key={id} className="recall" onClick={() => send(cmd)}>
+            {s.party[id]!.deployed ? 'Withdraw' : 'Summon'} {unitName(s, id)} · Free
+          </button>
+        ))}
+      </div>
     </section>
   )
 }
 function Build({ s }: { s: State }) {
   const a = s.actors[0],
-    c = s.companion,
-    kit = c && companions[c.id]
+    ids = partyIds(s),
+    { spent, limit } = sandboxBudget(ids)
   return (
     <div className="build">
       <h3>
@@ -367,24 +421,30 @@ function Build({ s }: { s: State }) {
       ))}
       {s.flaw !== undefined && <p>{flawText(s.flaw)}</p>}
       <p>Marked for Improvement · {a.marks.join(', ') || 'None'}</p>
-      {kit && c && (
-        <>
-          <h3>
-            {kit.name} · Health {kit.health} · {kit.bp} BP
-          </h3>
-          <div className="tagline">{kit.list.map((t) => '[' + t + ']').join(' ')}</div>
-          {[kit.attack, kit.defend].map((k) => (
-            <div key={k.name}>
-              <b>
-                {k.name} {k.total}
-              </b>{' '}
-              · {k.bp} BP <div className="tagline">{k.list.map((t) => '[' + t + ']').join(' ')}</div>
-            </div>
-          ))}
-          <p>Marked for Improvement · {c.unit.marks.join(', ') || 'None'}</p>
-          <p>Combined Skill budget · {kit.spent}/600 BP plus 100 Universal BP</p>
-        </>
-      )}
+      {ids.map((id) => {
+        const c = s.party[id]!,
+          kit = companions[id]
+        return (
+          <section key={id}>
+            <h3>
+              {kit.name} · Health {kit.health} · {kit.bp} BP
+            </h3>
+            <div className="tagline">{kit.list.map((t) => '[' + t + ']').join(' ')}</div>
+            {[kit.attack, kit.defend].map((k) => (
+              <div key={k.name}>
+                <b>
+                  {k.name} {k.total}
+                </b>{' '}
+                · {k.bp} BP <div className="tagline">{k.list.map((t) => '[' + t + ']').join(' ')}</div>
+              </div>
+            ))}
+            <p>Marked for Improvement · {c.unit.marks.join(', ') || 'None'}</p>
+          </section>
+        )
+      })}
+      <p>
+        Combined Skill budget · {spent}/{limit} BP plus 100 Universal BP
+      </p>
     </div>
   )
 }
@@ -392,8 +452,8 @@ function Rules({ s }: { s: State }) {
   return (
     <>
       <p>
-        Defeat the Lantern Frog on the flooded bridge. Bring a companion or go solo. Deploy, then spend
-        Action Points (AP) on your turn. Hold some back to Defend.
+        Defeat the Lantern Frog on the flooded bridge. Choose any combination of companions or go solo.
+        Deploy, then spend Action Points (AP) on your turn. Hold some back to Defend.
       </p>
       <details open>
         <summary>Combat Zones & turns</summary>
@@ -429,9 +489,11 @@ function Rules({ s }: { s: State }) {
       <details>
         <summary>Independent Skills</summary>
         <p>
-          Choose one companion during deployment. Select its portrait below the bridge to act on Rowan’s
-          turn. End turn ends it for both. Only the target can use its Defend. Choose whose AP to spend
-          before rolling when both pools are available.
+          Tap each companion to add or remove it. The sandbox allows 900 Skill BP for two companions and
+          1,200 for three. Select a portrait below the bridge to act on Rowan’s turn. End turn ends the
+          shared turn. Only the target can use its Defend. Choose whose AP to spend before rolling when
+          both pools are available. Companions cannot spend each other’s AP. If several are Defeated,
+          choose the order of their Health rolls.
         </p>
         <p>
           Each companion has its own Combat Zone, Skills and Damage Value. Its Skill Total is its Health.
@@ -518,12 +580,12 @@ function Controls({
   select: (z: number) => void
 }) {
   const [aim, target] = useState<Unit>(1)
-  const targets: Unit[] = present(s) ? [1, source, source === 2 ? 0 : 2] : [1, source]
+  const targets: Unit[] = [1, source, ...([0, ...onField(s)] as Unit[]).filter((id) => id !== source)]
   const selected = targets.includes(aim) ? aim : 1
   const available = orders(s).filter((o) => o.source === source && o.payer === payer)
   const command = (action: 'strike' | 'fire' | 'left' | 'right' | 'defend', to = source) =>
     available.find((o) => o.action === action && o.target === to)?.cmd
-  const kit = source === 2 ? companions[s.companion!.id] : null
+  const kit = typeof source === 'string' ? companions[source] : null
   const points = getActor(s, payer).ap
   const a = s.actors[0],
     b = s.actors[1],
@@ -618,6 +680,21 @@ function Controls({
         </div>
       </>
     )
+  if (s.phase === 'recover')
+    return (
+      <>
+        {title('Health rolls', 'Choose who rolls first')}
+        <p>Each Defeated companion rolls its own Health. The last roll is automatic.</p>
+        <div className="choices">
+          {s.recovering!.map((id) => (
+            <button key={id} onClick={() => send(`recover:${id}`)}>
+              <Pixel id={id} />
+              {unitName(s, id)} · {getActor(s, id).health}
+            </button>
+          ))}
+        </div>
+      </>
+    )
   if (s.phase === 'loss')
     return (
       <>
@@ -625,7 +702,7 @@ function Controls({
         <p>Skill cost paid. Choose which remaining pool loses the extra AP.</p>
         <div className="pair">
           <button onClick={() => send('lose-own')}>
-            {unitName(s, 2)} · {getActor(s, 2).ap} AP
+            {unitName(s, source)} · {getActor(s, source).ap} AP
           </button>
           <button onClick={() => send('lose-shared')}>Rowan · {a.ap} AP</button>
         </div>
@@ -664,7 +741,11 @@ function Controls({
       <>
         {title(
           late ? 'After resolution' : 'React to ' + skillOf(s, r.side, r.skill).name,
-          unitName(s, source) + ' · ' + points + ' AP'
+          unitName(s, source) +
+            ' · ' +
+            (source === payer ? '' : unitName(s, payer) + ' ') +
+            points +
+            ' AP'
         )}
         <p>
           {late
@@ -792,33 +873,45 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
   const [message, msg] = useState(''),
     [update, ready] = useState<ServiceWorker | null>(null)
   const cpu = controller(s) === 1
-  const [focus, choose] = useState<0 | 2>(0)
+  const [focus, choose] = useState<Unit>(0)
   const [preferred, payFrom] = useState<Pool>('own')
-  const c = s.companion
   const source =
-    s.phase === 'turn' && !cpu && c && present(s) && c.unit.damage < threshold(c.unit)
+    s.phase === 'turn' &&
+    !cpu &&
+    typeof focus === 'string' &&
+    present(s, focus) &&
+    getActor(s, focus).damage < threshold(getActor(s, focus))
       ? focus
       : decidingUnit(s)
-  const pool = pools(s).includes(preferred) ? preferred : pools(s)[0]
+  const available = pools(s, source)
+  const pool = available.includes(preferred) ? preferred : available[0]
   const payer =
-    source === 2 ? (pool === 'shared' || (!pool && c && !companions[c.id].autonomous) ? 0 : 2) : source
+    typeof source === 'string' && (pool === 'shared' || (!pool && !companions[source].autonomous))
+      ? 0
+      : source
   function send(cmd: Command) {
     const next = step(s, cmd)
-    if (cmd === 'end' || cmd === 'withdraw' || cmd.startsWith('bring:')) choose(0)
-    if (cmd === 'summon' && s.phase === 'turn') choose(2)
-    if (cmd === 'end' || cmd.startsWith('bring:')) payFrom('own')
+    const summon = summons(s).find((x) => x.cmd === cmd)
+    if (cmd === 'end' || s.phase === 'deploy') {
+      choose(0)
+      payFrom('own')
+    }
+    if (summon && s.phase === 'turn') {
+      if (next.party[summon.id]!.deployed) choose(summon.id)
+      else if (focus === summon.id) choose(0)
+    }
     const events = next.events.slice(s.events.length)
     if (audio)
       chime(
-        cmd === 'summon'
+        cmd.startsWith('summon')
           ? [523, 784, 1046]
-          : cmd === 'withdraw'
+          : cmd.startsWith('withdraw')
             ? [1046, 784, 523]
-            : cmd === 'bring:pip'
+            : cmd === 'toggle:pip'
               ? [659, 988, 784]
-              : cmd === 'bring:cog'
+              : cmd === 'toggle:cog'
                 ? [392, 523]
-                : cmd === 'bring:glim'
+                : cmd === 'toggle:glim'
                   ? [784, 1046]
                   : next.phase === 'won'
                     ? [392, 493, 587, 784]
@@ -925,7 +1018,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
           <Controls
             source={source}
             payer={payer}
-            key={s.phase + s.turn + source + present(s)}
+            key={s.phase + s.turn + source + onField(s).join()}
             s={s}
             zone={zone}
             select={select}

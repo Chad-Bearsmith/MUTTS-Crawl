@@ -1,10 +1,10 @@
 import { resolveRoll, initiativeScore, staminaActionPoints } from './dice.ts'
 import { skills, flaws, names } from './skills.ts'
 
-import { companions, roster, type CompanionId, type Lineup } from './independent.ts'
+import { companions, roster, sandboxBudget, type CompanionId, type Lineup } from './independent.ts'
 
 export type Side = 0 | 1
-export type Unit = Side | 2
+export type Unit = Side | CompanionId
 export type Pool = 'own' | 'shared'
 type Paid =
   'left' | 'right' | 'defend' | 'strike' | 'fire' | 'selfStrike' | 'selfFire' | 'allyFire' | 'allyStrike'
@@ -12,7 +12,17 @@ type Attack = 'strike' | 'fire'
 type SkillId = Attack | 'defend'
 type Critical = 'double' | 'free' | 'flair' | 'narrative'
 type Phase =
-  'loss' | 'deploy' | 'turn' | 'critical' | 'react' | 'late' | 'defeat' | 'dead' | 'survived' | 'won'
+  | 'recover'
+  | 'loss'
+  | 'deploy'
+  | 'turn'
+  | 'critical'
+  | 'react'
+  | 'late'
+  | 'defeat'
+  | 'dead'
+  | 'survived'
+  | 'won'
 export type Command =
   | 'zone1'
   | 'zone2'
@@ -25,6 +35,10 @@ export type Command =
   | 'allyFire'
   | `${Pool}:${Paid}`
   | `bring:${Lineup}`
+  | `toggle:${CompanionId}`
+  | `recover:${CompanionId}`
+  | `${'summon' | 'withdraw'}:${CompanionId}`
+  | `act:${Unit}:${Unit}:${Unit}:${SkillId | 'left' | 'right'}`
   | 'summon'
   | 'withdraw'
   | 'lose-own'
@@ -64,7 +78,10 @@ export type State = {
   seed: number
   rng: number
   actors: [Actor, Actor]
-  companion?: { id: CompanionId; unit: Actor; deployed: boolean; grantedRound: number; removed: boolean }
+  party: Partial<
+    Record<CompanionId, { unit: Actor; deployed: boolean; grantedRound: number; removed: boolean }>
+  >
+  recovering?: CompanionId[]
   phase: Phase
   first: Side
   turn: Side
@@ -86,14 +103,14 @@ function log(s: State, side: Entry['side'], text: string, kind: Entry['kind'] = 
   s.events.push({ side, text, kind, value })
 }
 export function getActor(s: State, i: Unit) {
-  return i === 2 ? s.companion!.unit : s.actors[i]
+  return typeof i === 'string' ? s.party[i]!.unit : s.actors[i]
 }
 export function unitName(s: State, i: Unit) {
-  return i === 2 ? companions[s.companion!.id].name : names[i]
+  return typeof i === 'string' ? companions[i].name : names[i]
 }
 export function skillOf(s: State, i: Unit, id: SkillId) {
-  if (i !== 2) return skills[id]
-  const kit = companions[s.companion!.id]
+  if (typeof i === 'number') return skills[id]
+  const kit = companions[i]
   if (id === 'defend') return kit.defend
   if (kit.attackId !== id) throw Error('Skill not built for Independent')
   return kit.attack
@@ -124,6 +141,7 @@ export function start(seed: number): State {
     seed,
     rng: seed,
     actors: [actor(45, 55), actor(40, 60)],
+    party: {},
     phase: 'deploy',
     first: 0,
     turn: 0,
@@ -151,56 +169,65 @@ export function decidingUnit(s: State): Unit {
 export function controller(s: State): Side {
   return decidingUnit(s) === 1 ? 1 : 0
 }
-export function present(s: State) {
-  return !!s.companion?.deployed && !s.companion.removed
+export function partyIds(s: State) {
+  return Object.keys(s.party) as CompanionId[]
 }
-export function pools(s: State): Pool[] {
-  const c = s.companion
-  if (!c || !present(s) || c.unit.damage >= threshold(c.unit)) return []
-  const kit = companions[c.id]
+export function present(s: State, id: CompanionId) {
+  const c = s.party[id]
+  return !!c?.deployed && !c.removed
+}
+export function onField(s: State) {
+  return partyIds(s).filter((id) => present(s, id))
+}
+export function pools(s: State, id: Unit): Pool[] {
+  if (typeof id === 'number' || !present(s, id)) return []
+  const a = getActor(s, id)
+  if (a.damage >= threshold(a)) return []
+  const kit = companions[id]
   const result: Pool[] = []
-  if (kit.autonomous && c.unit.ap > 0) result.push('own')
+  if (kit.autonomous && a.ap > 0) result.push('own')
   if (!kit.directed && s.actors[0].ap > 0 && s.actors[0].damage < threshold(s.actors[0]))
     result.push('shared')
   return result
 }
-function grant(s: State) {
-  const c = s.companion
-  if (!c || !present(s) || c.grantedRound === s.round || c.unit.damage >= threshold(c.unit)) return
-  const { autonomous } = companions[c.id]
+function grant(s: State, id: CompanionId) {
+  const c = s.party[id]!
+  if (!present(s, id) || c.grantedRound === s.round || c.unit.damage >= threshold(c.unit)) return
+  const { autonomous } = companions[id]
   if (!autonomous) return
   c.unit.ap = autonomous
   c.grantedRound = s.round
-  log(s, 2, `Autonomous · +${autonomous} AP`)
+  log(s, id, `Autonomous · +${autonomous} AP`)
 }
-function deployCompanion(s: State) {
-  const c = s.companion!
+function deployCompanion(s: State, id: CompanionId) {
+  const c = s.party[id]!
   c.unit.zone = s.actors[0].zone
   c.deployed = true
-  log(s, 2, `Deployed in Zone ${c.unit.zone}.`, 'move')
-  // Autonomous N specifies an on-deployment grant separate from start-of-turn effects.
-  // No commands can spend this grant during the Deployment Round.
-  grant(s)
+  log(s, id, `Deployed in Zone ${c.unit.zone}.`, 'move')
+  // Deployment grants are separate from start-of-turn effects.
+  grant(s, id)
 }
-function startCompanionTurn(s: State) {
-  const c = s.companion
-  if (!c) return
-  // Expire last turn's private AP, including while off the field.
-  c.unit.ap = 0
-  if (!present(s)) return
-  if (c.unit.damage >= threshold(c.unit)) {
-    const r = roll(s, 2, companions[c.id].name, c.unit.health)
-    if (r.critical && r.degrees < 0) {
-      c.removed = true
-      log(s, 2, 'Critical Failure · removed for this combat.')
-      return
-    }
-    if (r.critical && r.degrees > 0) {
-      c.unit.damage = Math.max(0, c.unit.damage - r.degrees)
-      log(s, 2, `Recovered · ${r.degrees} Damage removed.`)
-    } else log(s, 2, 'Still Defeated.')
-  }
-  grant(s)
+function recover(s: State, id: CompanionId) {
+  const c = s.party[id]!
+  const r = roll(s, id, companions[id].name, c.unit.health)
+  if (r.critical && r.degrees < 0) {
+    c.removed = true
+    log(s, id, 'Critical Failure · removed for this combat.')
+  } else if (r.critical && r.degrees > 0) {
+    c.unit.damage = Math.max(0, c.unit.damage - r.degrees)
+    log(s, id, `Recovered · ${r.degrees} Damage removed.`)
+    grant(s, id)
+  } else log(s, id, 'Still Defeated.')
+}
+export function summons(s: State): { id: CompanionId; cmd: Command }[] {
+  if (s.turn !== 0 || (s.phase !== 'deploy' && s.phase !== 'turn')) return []
+  const ids = partyIds(s)
+  return ids
+    .filter((id) => companions[id].summon && !s.party[id]!.removed)
+    .map((id) => {
+      const action = s.party[id]!.deployed ? 'withdraw' : 'summon'
+      return { id, cmd: ids.length === 1 ? action : `${action}:${id}` }
+    })
 }
 
 type Order = {
@@ -212,34 +239,45 @@ type Order = {
 }
 export function orders(s: State): Order[] {
   const out: Order[] = []
+  const multiple = partyIds(s).length > 1
+  const targets: Unit[] = [0, 1, ...onField(s)]
   function add(source: Unit, payer: Unit, action: Order['action'], target: Unit) {
     let verb: Paid = action
     if (action === 'strike' || action === 'fire') {
       const distance = Math.abs(getActor(s, source).zone - getActor(s, target).zone)
       if (!skillOf(s, source, action).range.includes(distance)) return
       if (source === target) verb = action === 'strike' ? 'selfStrike' : 'selfFire'
-      else if (target === 2 || (source === 2 && target === 0))
+      else if (typeof target === 'string' || (typeof source === 'string' && target === 0))
         verb = action === 'strike' ? 'allyStrike' : 'allyFire'
     }
-    const cmd: Command = source === 2 ? `${payer === 2 ? 'own' : 'shared'}:${verb}` : verb
+    // Keep revision 1 and 2 command streams stable for existing duels.
+    const cmd: Command =
+      multiple && (typeof source === 'string' || typeof target === 'string')
+        ? `act:${source}:${payer}:${target}:${action}`
+        : typeof source === 'string'
+          ? `${payer === source ? 'own' : 'shared'}:${verb}`
+          : verb
     out.push({ cmd, source, payer, action, target })
   }
   function from(source: Unit) {
     const actor = getActor(s, source)
     const payers: Unit[] =
-      source === 2 ? pools(s).map((p) => (p === 'own' ? 2 : 0)) : actor.ap > 0 ? [source] : []
+      typeof source === 'string'
+        ? pools(s, source).map((p) => (p === 'own' ? source : 0))
+        : actor.ap > 0
+          ? [source]
+          : []
     for (const payer of payers) {
       if (s.phase === 'react' || s.phase === 'late') {
         add(source, payer, 'defend', source)
         continue
       }
-      const kit = source === 2 ? companions[s.companion!.id] : null
+      const kit = typeof source === 'string' ? companions[source] : null
       if (!kit?.anchored && !kit?.stationary) {
         if (actor.zone > 1) add(source, payer, 'left', source)
         if (actor.zone < 5) add(source, payer, 'right', source)
       }
-      for (const target of [0, 1, 2] as const) {
-        if (target === 2 && !present(s)) continue
+      for (const target of targets) {
         if (kit) add(source, payer, kit.attackId, target)
         else {
           add(source, payer, 'strike', target)
@@ -250,22 +288,22 @@ export function orders(s: State): Order[] {
   }
   if (s.phase === 'turn') {
     from(s.turn)
-    if (s.turn === 0 && present(s)) from(2)
+    if (s.turn === 0) onField(s).forEach(from)
   } else if (s.phase === 'react' || s.phase === 'late') from(s.pending!.target)
   return out
 }
 export function legal(s: State): Command[] {
-  const c = s.companion
-  const summon = c && companions[c.id].summon && !c.removed
   switch (s.phase) {
     case 'deploy': {
       const list: Command[] = zones.filter((z) => z !== s.actors[other(s.turn)].zone).map(zoneCmd)
       if (s.turn === 0) {
         list.push('bring:solo', ...roster.map((id) => `bring:${id}` as const))
-        if (summon) list.push(c.deployed ? 'withdraw' : 'summon')
+        list.push(...roster.map((id) => `toggle:${id}` as const), ...summons(s).map((x) => x.cmd))
       }
       return list
     }
+    case 'recover':
+      return s.recovering!.map((id) => `recover:${id}` as const)
     case 'react':
     case 'late':
       return [...orders(s).map((o) => o.cmd), 'pass']
@@ -277,7 +315,7 @@ export function legal(s: State): Command[] {
       return ['accept', 'death']
     case 'turn': {
       const list: Command[] = ['end', ...orders(s).map((o) => o.cmd)]
-      if (s.turn === 0 && summon) list.push(c.deployed ? 'withdraw' : 'summon')
+      list.push(...summons(s).map((x) => x.cmd))
       return list
     }
     default:
@@ -286,9 +324,27 @@ export function legal(s: State): Command[] {
 }
 
 function beginTurn(s: State) {
+  if (s.turn === 0) {
+    const waiting: CompanionId[] = []
+    for (const id of partyIds(s)) {
+      const unit = getActor(s, id)
+      unit.ap = 0
+      if (!present(s, id)) continue
+      if (unit.damage >= threshold(unit)) waiting.push(id)
+      else grant(s, id)
+    }
+    if (waiting.length > 1) {
+      s.phase = 'recover'
+      s.recovering = waiting
+      return
+    }
+    if (waiting.length) recover(s, waiting[0])
+  }
+  rollStamina(s)
+}
+function rollStamina(s: State) {
   const i = s.turn,
     a = s.actors[i]
-  if (i === 0) startCompanionTurn(s)
   const r = roll(s, i, 'Stamina', a.stamina)
   const gain = staminaActionPoints(r.degrees >= 0, r.critical, r.degrees)
   a.ap += gain
@@ -331,7 +387,7 @@ function resolve(s: State) {
     )
     if (b.damage === threshold(b)) {
       b.ap = 0
-      if (p.target === 2) log(s, 2, 'Defeated · Health roll next turn.')
+      if (typeof p.target === 'string') log(s, p.target, 'Defeated · Health roll next turn.')
     }
   }
   // A passed window can reopen once after resolution. Defend cannot rewind it.
@@ -339,7 +395,10 @@ function resolve(s: State) {
   else close(s)
 }
 function canDefend(s: State, p: Pending) {
-  return p.target !== p.attack.side && (p.target === 2 ? pools(s).length > 0 : s.actors[p.target].ap > 0)
+  return (
+    p.target !== p.attack.side &&
+    (typeof p.target === 'string' ? pools(s, p.target).length > 0 : s.actors[p.target].ap > 0)
+  )
 }
 function pay(s: State, r: Roll, choice?: Critical) {
   const a = getActor(s, r.side)
@@ -359,9 +418,9 @@ function pay(s: State, r: Roll, choice?: Critical) {
     )
   }
   getActor(s, r.payer).ap -= cost
-  if (cost && r.side === 2) log(s, 2, `1 AP from ${unitName(s, r.payer)}.`)
+  if (cost && typeof r.side === 'string') log(s, r.side, `1 AP from ${unitName(s, r.payer)}.`)
   if (r.critical && r.degrees < 0) {
-    const remaining = r.side === 2 ? pools(s) : a.ap > 0 ? ['own'] : []
+    const remaining = typeof r.side === 'string' ? pools(s, r.side) : a.ap > 0 ? ['own'] : []
     if (remaining.length === 2) {
       s.phase = 'loss'
       return
@@ -397,7 +456,8 @@ function execute(s: State, order: Order) {
     const a = getActor(s, side)
     a.zone += id === 'left' ? -1 : 1
     getActor(s, payer).ap--
-    if (side === 0 && s.companion && companions[s.companion.id].anchored) s.companion.unit.zone = a.zone
+    if (side === 0)
+      for (const id of onField(s)) if (companions[id].anchored) getActor(s, id).zone = a.zone
     log(s, side, `Moved to Zone ${a.zone} · −1 AP${payer === side ? '' : ' from Rowan'}`, 'move')
     return
   }
@@ -418,7 +478,7 @@ export function step(prev: State, cmd: Command): State {
   const s: State = {
     ...prev,
     actors: structuredClone(prev.actors),
-    companion: structuredClone(prev.companion),
+    party: structuredClone(prev.party),
     pending: structuredClone(prev.pending),
     events: prev.events.slice(),
     commands: [...prev.commands, cmd],
@@ -430,27 +490,49 @@ export function step(prev: State, cmd: Command): State {
     execute(s, order)
     return s
   }
-  if (cmd.startsWith('bring:')) {
-    const id = cmd.slice(6) as Lineup
-    s.companion =
-      id === 'solo'
-        ? undefined
-        : { id, unit: actor(companions[id].health, 0), deployed: true, removed: false, grantedRound: 0 }
+  if (cmd.startsWith('bring:') || cmd.startsWith('toggle:')) {
+    const id = cmd.split(':')[1] as Lineup
+    if (cmd.startsWith('bring:')) s.party = {}
+    if (id !== 'solo') {
+      if (s.party[id]) delete s.party[id]
+      else
+        s.party[id] = {
+          unit: actor(companions[id].health, 0),
+          deployed: true,
+          removed: false,
+          grantedRound: 0,
+        }
+    }
+    sandboxBudget(partyIds(s))
     return s
   }
-  if (cmd === 'summon' || cmd === 'withdraw') {
-    s.companion!.deployed = cmd === 'summon'
+  const summon = summons(s).find((x) => x.cmd === cmd)
+  if (summon) {
+    const id = summon.id
+    const c = s.party[id]!
+    c.deployed = !c.deployed
     if (s.phase === 'turn') {
-      if (cmd === 'summon') deployCompanion(s)
-      else log(s, 2, 'Withdrawn · effects suspended.')
+      if (c.deployed) deployCompanion(s, id)
+      else log(s, id, 'Withdrawn · effects suspended.')
     }
     return s
   }
   switch (s.phase) {
+    case 'recover': {
+      const id = cmd.slice(8) as CompanionId
+      recover(s, id)
+      const remaining = s.recovering!.filter((x) => x !== id)
+      if (remaining.length === 1) {
+        recover(s, remaining[0])
+        delete s.recovering
+        rollStamina(s)
+      } else s.recovering = remaining
+      break
+    }
     case 'deploy':
       a.zone = Number(cmd.at(-1))
       log(s, i, `Deployed in Zone ${a.zone}.`, 'move')
-      if (i === 0 && s.companion?.deployed) deployCompanion(s)
+      if (i === 0) for (const id of onField(s)) deployCompanion(s, id)
       s.turn = other(i)
       if (s.turn === s.first) {
         s.round = 3
@@ -475,7 +557,7 @@ export function step(prev: State, cmd: Command): State {
       else close(s)
       break
     case 'loss': {
-      const loser = cmd === 'lose-own' ? 2 : 0
+      const loser = cmd === 'lose-own' ? decidingUnit(s) : 0
       getActor(s, loser).ap--
       log(s, loser, 'Critical Failure · lost 1 extra AP')
       afterPayment(s, s.pending!.defense ?? s.pending!.attack)
@@ -510,28 +592,46 @@ export function ai(s: State): Command {
       return s.pending!.attack.degrees > 0 ? opts[0] : 'pass'
     case 'defeat':
       return 'accept'
-    case 'turn':
+    case 'recover':
+      return opts[0]
+    case 'turn': {
+      const actions = orders(s)
       if (i === 0) {
-        if (opts.includes('own:fire')) return 'own:fire'
-        if (opts.includes('own:strike')) return 'own:strike'
+        const free = actions.find(
+          (o) => typeof o.source === 'string' && o.source === o.payer && o.target === 1
+        )
+        if (free) return free.cmd
       }
       if (a.ap <= 1 && b.ap === 0) return 'end'
-      if (i === 0 && present(s)) {
-        if (opts.includes('shared:strike')) return 'shared:strike'
-        const advance = s.companion!.unit.zone < b.zone ? 'shared:right' : 'shared:left'
-        if (a.ap > 1 && s.companion!.unit.zone !== b.zone && opts.includes(advance)) return advance
-      }
-      if (i === 1 && present(s)) {
-        const ally = s.companion!.unit
-        if (ally.damage < threshold(ally) && Math.abs(a.zone - ally.zone) <= Math.abs(a.zone - b.zone)) {
-          if (opts.includes('allyStrike')) return 'allyStrike'
-          if (opts.includes('allyFire')) return 'allyFire'
+      if (i === 0) {
+        const melee = actions.find(
+          (o) => typeof o.source === 'string' && o.action === 'strike' && o.target === 1
+        )
+        if (melee) return melee.cmd
+        const move = actions.find((o) => {
+          if (typeof o.source !== 'string') return false
+          const zone = getActor(s, o.source).zone
+          return zone !== b.zone && o.action === (zone < b.zone ? 'right' : 'left')
+        })
+        if (a.ap > 1 && move) return move.cmd
+      } else {
+        const distance = (id: Unit) => Math.abs(a.zone - getActor(s, id).zone)
+        const targets = onField(s)
+          .filter((id) => {
+            const u = getActor(s, id)
+            return u.damage < threshold(u) && distance(id) <= distance(0)
+          })
+          .sort((x, y) => distance(x) - distance(y))
+        for (const target of targets) {
+          const attack = actions.find((o) => o.target === target)
+          if (attack) return attack.cmd
         }
       }
       if (opts.includes('strike')) return 'strike'
       if (opts.includes('fire')) return 'fire'
       if (a.ap > 1) return a.zone < b.zone ? 'right' : 'left'
       return 'end'
+    }
     default:
       throw Error('Duel finished')
   }

@@ -6,7 +6,9 @@ The sandbox starts at seed 7. Initiative determines deployment order. No one has
 
 ## Independent Skills
 
-Before deploying, pick **Solo** or one companion. You can change your mind until Rowan deploys. Tap a portrait below the bridge to choose who acts. **End turn** ends the turn for both. Use **Target** to cycle between the enemy, self and ally. A turquoise diamond marks the companion’s Combat Zone.
+Before deploying, tap any combination of **Pip**, **Cog** and **Glim**. Tap again to remove one or choose **Solo** to clear the party. Each named companion is available once. Tap a portrait below the bridge to choose who acts. **End turn** ends the shared turn. **Target** cycles through the enemy, self and other deployed allies. A turquoise diamond marks each Combat Zone containing companions.
+
+Rowan’s three Skills cost 300 BP. Each Independent and its two Skills cost another 300 BP. The sandbox uses 600 Skill BP for zero or one companion, 900 for two and 1,200 for three. The extra allowance is specific to this playtest. The separate 100 Universal BP and each Skill Total stay the same. Only Rowan can share AP with companions.
 
 | Companion | How to play |
 | --- | --- |
@@ -14,7 +16,7 @@ Before deploying, pick **Solo** or one companion. You can change your mind until
 | Cog, a clockwork owl | Cog is Anchored to Rowan. Pick whose AP pays for Kiln Spark or Defend when both have AP. Cog has Health 10 and Autonomous 1. |
 | Glim, a summoned light | Choose whether to deploy together. Summon or withdraw for free during Rowan’s turn. Glim is Stationary, has Health 10 and spends only its own Autonomous 1 AP. Moving Rowan leaves Glim behind. |
 
-The heart shows remaining Damage before Defeat. Companions track Damage, rolls and Improvement separately. A Defeated companion loses only its own AP and rolls Health at the beginning of Rowan’s turn while present. A Critical Failure removes it for the duel. Pip can recover on a Critical Success. With Health 10, Cog and Glim cannot roll a successful double in these builds.
+The heart shows remaining Damage before Defeat. Companions track Damage, rolls and Improvement separately. A Defeated companion loses only its own AP and rolls Health at the beginning of Rowan’s turn while present. Choose the order of Health rolls when several are Defeated. A Critical Failure removes that companion for the duel. Pip can recover on a Critical Success. With Health 10, Cog and Glim cannot roll a successful double in these builds.
 
 The sandbox applies the separate Autonomous deployment grant during deployment. No actions or Reactions are available in the Deployment Round. Unspent private AP expires at the start of Rowan’s next turn. Redeploying Glim in the same turn does not refresh AP. The field guide shows Tag text, Skill Totals and BP.
 
@@ -51,13 +53,13 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 2, also reads revision 1 solo duels and rejects incompatible imports. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 3, also reads revision 1 solo duels and revision 2 single-companion duels and rejects incompatible imports. Export a backup before changing devices or origins.
 
 Work directly on `main`. GitHub Actions checks pushes and pull requests. To publish an approved release, select **GitHub Actions** as the [Pages source](https://github.com/Chad-Bearsmith/MUTTS-Crawl/settings/pages) and run **Duel checks and Pages** manually on `main`. The workflow tests the game and uploads only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/). A waiting service worker offers a save and update action.
 
 ## Scope
 
-This is a single encounter with fixed Skill compositions and seeded combat. The engine supports the duel's specific Tag combinations. The sandbox provides three ready-made Independent Skills. Acquiring companions through taming, managing multiple companions, generated builds and run progression remain future work.
+This is a single encounter with fixed Skill compositions and seeded combat. The engine supports the duel's specific Tag combinations. The sandbox provides three ready-made Independent Skills. Acquiring companions through taming, generated builds and run progression remain future work.
 
 - [Development plan](PLAN.md)
 - [Contributor instructions and pinned rules](../AGENTS.md)
