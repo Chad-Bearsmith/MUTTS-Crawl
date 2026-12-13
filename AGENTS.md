@@ -32,8 +32,8 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 
 ## Delivery
 
-Use the commands in [README.md](README.md). Run `npm run check`, `npm test`, `npm run build` and `npm run test:browser` for the playable slice. Keep the save revision in sync with replay behavior.
+Use the commands in the [sandbox guide](docs/GUIDE.md). Run `npm run check`, `npm test`, `npm run build` and `npm run test:browser` for the playable slice. Keep the save revision in sync with replay behavior.
 
 Work in small playable slices. Create original pixel art, animation, interface, effects, music and sound alongside gameplay. No asset packs, third-party game art, MUTTS Pixel Generator or earlier mock-ups. Ship local assets. Core play must work offline after caching, without accounts, backend services, paid APIs or runtime AI.
 
-Test changes with focused rules cases, reproducible simulations and browser play where applicable. Inspect real desktop and mobile screenshots, keyboard and touch interaction, and mechanical feedback. Protect versioned saves across updates. Report actual checks, seeds for failures, and untested areas. Keep the README current as commands and releases become available.
+Test changes with focused rules cases, reproducible simulations and browser play where applicable. Inspect real desktop and mobile screenshots, keyboard and touch interaction, and mechanical feedback. Protect versioned saves across updates. Report actual checks, seeds for failures, and untested areas. Keep the main README brief like MUTTS Companion. Include the current build, a one-sentence description and links to play and the guide. Keep controls, setup and release instructions in the guide.
