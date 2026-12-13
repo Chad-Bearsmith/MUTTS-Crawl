@@ -1,11 +1,18 @@
 import { ai, controller, start, step, type State } from './engine.ts'
 
-const version = { format: 1, rules: '1.1.33', setting: 'bellwater', revision: 1 }
+const version = { format: 1, rules: '1.1.33', setting: 'bellwater', revision: 2 }
 export function serialize(s: State) {
   return JSON.stringify({ ...version, seed: s.seed, commands: s.commands })
 }
 export function readSave(json: string) {
   const data = JSON.parse(json)
+  // Revision 1 duels are solo. The old command stream is unchanged.
+  if (
+    data?.revision === 1 &&
+    Array.isArray(data.commands) &&
+    !data.commands.some((cmd: unknown) => typeof cmd !== 'string' || cmd.startsWith('bring:'))
+  )
+    data.revision = 2
   for (const [key, value] of Object.entries(version))
     if (data?.[key] !== value) throw Error('Unsupported save version')
   if (!Array.isArray(data.commands) || data.commands.length > 10000) throw Error('Invalid command list')

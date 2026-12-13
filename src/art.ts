@@ -104,6 +104,69 @@ const frog = [
   '.................###########..............',
 ]
 export const symbols = {
+  pip: [
+    '........##..........##..',
+    '.......#nw#........#w#..',
+    '.......#wgw########sw#..',
+    '.......#wswwwwwwwwwpw#..',
+    '.......#wwwnnwwwwnnww#..',
+    '....#.#wwwlqqqwwqqqlww#.',
+    '...#i##nwwq#wwwwww#qwn#.',
+    '..#iw##nwnq#wwwwww#qwn#.',
+    '.#ioo##mnwwwwwbcbwwwnm#.',
+    '.#nwo#.#mnnwwwwwwwnnm#..',
+    '.#wwn#..#loiiiiiiiol#...',
+    '..#wwn##tioo#ggf#oot#...',
+    '...#wnnnwnw#gwfff#wn#...',
+    '....#nwwnwn#gffef#wn#...',
+    '....#mnnwnww#BBB#wnm#...',
+    '.....#mmnnwwn###wnm#....',
+    '.....#nnn#mnw#mm#nn#....',
+    '.....####.###.##.###....',
+  ],
+  cog: [
+    '.....#.............#.....',
+    '....#f#....###....#f#....',
+    '....#eg#..#fgf#..#ge#....',
+    '....#hBg##hefgh##gBh#....',
+    '.....#hffgffBffgffh#.....',
+    '....#r####ffBff####r#....',
+    '...#t#gwwg#hBh#gwwg#t#...',
+    '...#r#gf#f#lel#gf#f#r#...',
+    '..#lr#fffB#lfl#fffB#rl#..',
+    '.#irrt####r#e#r####trri#.',
+    '.#otrtuttoor#roottutrto#.',
+    '.#tlr#roo#BBBBB#oor#rlt#.',
+    '#olr#.#th#fgwgf#ht#.#rlo#',
+    '#rr#..#rl#BfgfB#lr#..#rr#',
+    '.##....#rl#hhh#lr#....##.',
+    '........##rtttr##........',
+    '........#ff###ff#........',
+    '.........##...##.........',
+  ],
+  glim: [
+    '...........#...........',
+    '..........#i#..........',
+    '..........#n#..........',
+    '........##wi#....#.....',
+    '....#..#iwnn#...#i#....',
+    '...#y##iwnnoy###oo#....',
+    '...#iyiwnooyyyyyo#.....',
+    '...#innooyyyyyyqy#.....',
+    '..#inoyyyqqqqqqqy#.....',
+    '..#ioyyq########qy#....',
+    '..#oyyq##gg###gg#q#....',
+    '...#yyq##gg###gg#q#....',
+    '...#qyyq########qy#....',
+    '#...##qyynniiinyy#...#.',
+    'g##..##qyyyyyyqq#..##g.',
+    '.fg####q#wwg#qq####gf..',
+    '...BffgggfwfggggffB....',
+    '......##q#f#q##........',
+    '........#yyy#..........',
+    '.........#i#...........',
+    '..........#............',
+  ],
   mark: [
     '.......#........',
     '......#g#.......',
@@ -261,7 +324,11 @@ export function sprite(id: keyof typeof symbols, frame = 0) {
       if (!ink[k]) return
       const blink = id === 'frog' && y >= 5 && y <= 8 && frame === 2 && (x < 14 || x > 22)
       ctx.fillStyle = blink ? (y === 7 ? '#141f33' : ink.v) : ink[k]
-      const wave = id === 'rowan' && y > 17 && x < 7 ? frame % 2 : 0
+      if (frame === 2 && id === 'pip' && y === 6 && k === '#' && (x === 11 || x === 18))
+        ctx.fillStyle = ink.q
+      if (id === 'glim' && frame === 1 && k === 'y') ctx.fillStyle = '#b48bff'
+      const wing = id === 'cog' && y >= 9 && (x < 5 || x > 19)
+      const wave = wing ? -(frame % 2) * 2 : id === 'rowan' && y > 17 && x < 7 ? frame % 2 : 0
       ctx.fillRect(x, y + wave, 1, 1)
     })
   )

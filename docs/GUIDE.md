@@ -4,11 +4,25 @@ Choose a starting zone, then select **Deploy**. Strike in the same Combat Zone o
 
 The sandbox starts at seed 7. Initiative determines deployment order. No one has a Surprise turn in this encounter, so ordinary combat starts in Round 3. A surviving character keeps the chosen Flaw on the final build screen. Each new duel starts fresh.
 
+## Independent Skills
+
+Before deploying, pick **Solo** or one companion. You can change your mind until Rowan deploys. Tap a portrait below the bridge to choose who acts. **End turn** ends the turn for both. Use **Target** to cycle between the enemy, self and ally. A turquoise diamond marks the companion’s Combat Zone.
+
+| Companion | How to play |
+| --- | --- |
+| Pip, a Bellcat | Spend Rowan’s AP to move Pip into the frog’s zone and use Bell Bash. Keep 1 AP for Defend. Pip has Health 50. |
+| Cog, a clockwork owl | Cog is Anchored to Rowan. Pick whose AP pays for Kiln Spark or Defend when both have AP. Cog has Health 10 and Autonomous 1. |
+| Glim, a summoned light | Choose whether to deploy together. Summon or withdraw for free during Rowan’s turn. Glim is Stationary, has Health 10 and spends only its own Autonomous 1 AP. Moving Rowan leaves Glim behind. |
+
+The heart shows remaining Damage before Defeat. Companions track Damage, rolls and Improvement separately. A Defeated companion loses only its own AP and rolls Health at the beginning of Rowan’s turn while present. A Critical Failure removes it for the duel. Pip can recover on a Critical Success. With Health 10, Cog and Glim cannot roll a successful double in these builds.
+
+The sandbox applies the separate Autonomous deployment grant during deployment. No actions or Reactions are available in the Deployment Round. Unspent private AP expires at the start of Rowan’s next turn. Redeploying Glim in the same turn does not refresh AP. The field guide shows Tag text, Skill Totals and BP.
+
 | Keyboard | Action |
 | --- | --- |
 | 1–5, Enter | Select a zone and deploy |
 | A / D | Move left or right |
-| S / F | Strike or Fire Bolt |
+| S / F | Physical or fire attack for the selected fighter |
 | E | End turn |
 | R / P | Defend or pass |
 | Tab, Enter, Escape | Navigate, activate, close a dialog |
@@ -37,13 +51,13 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1 rejects incompatible imports. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 2, also reads revision 1 solo duels and rejects incompatible imports. Export a backup before changing devices or origins.
 
-GitHub Actions checks pushes and pull requests. [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) serves the root of the `gh-pages` branch. Publish only the contents of `dist/` and an empty `.nojekyll` file there. If you switch the Pages source to GitHub Actions, run **Duel checks and Pages** manually on `main` to deploy. A waiting service worker offers a save and update action.
+Work directly on `main`. GitHub Actions checks pushes and pull requests. To publish an approved release, select **GitHub Actions** as the [Pages source](https://github.com/Chad-Bearsmith/MUTTS-Crawl/settings/pages) and run **Duel checks and Pages** manually on `main`. The workflow tests the game and uploads only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/). A waiting service worker offers a save and update action.
 
 ## Scope
 
-This is a single encounter with fixed Skill compositions and seeded combat. The engine supports the duel's specific Tag combinations. The overworld, run progression, Independent Skills and generated builds are future milestones.
+This is a single encounter with fixed Skill compositions and seeded combat. The engine supports the duel's specific Tag combinations. The sandbox provides three ready-made Independent Skills. Acquiring companions through taming, managing multiple companions, generated builds and run progression remain future work.
 
 - [Development plan](PLAN.md)
 - [Contributor instructions and pinned rules](../AGENTS.md)

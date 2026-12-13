@@ -952,3 +952,222 @@ a {
     font-size: 12px;
   }
 }
+
+/* Party selection and command bar */
+.roster,
+.party {
+  margin-top: 14px;
+}
+.lineup,
+.switch {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.lineup button,
+.switch button {
+  min-height: 58px;
+  text-align: left;
+  gap: 14px;
+  padding: 6px;
+}
+.lineup span,
+.switch span {
+  display: grid;
+  gap: 2px;
+}
+.lineup small,
+.party small,
+.payment,
+.hint,
+.profile {
+  font:
+    13px 'Nunito Sans',
+    sans-serif;
+  color: #c4c4dc;
+}
+.lineup [aria-pressed='true'],
+.party [aria-pressed='true'],
+.profile [aria-pressed='true'] {
+  background: linear-gradient(#21414d, #1b3243);
+  border-color: #73e5d7;
+  color: #92f7e2;
+}
+.profile,
+.party,
+.payment {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.profile {
+  margin-top: 10px;
+  justify-content: center;
+}
+.profile b {
+  color: var(--gold);
+  margin-right: 8px;
+}
+.profile button,
+.payment button,
+.recall {
+  font-size: 20px;
+  padding: 4px 13px;
+}
+.profile button {
+  flex-shrink: 0;
+}
+.switch {
+  grid-template-columns: 1fr 1.7fr;
+  flex: 1.5;
+}
+.party {
+  justify-content: space-between;
+}
+.hint,
+.payment,
+.recall {
+  flex: 1;
+}
+.hint {
+  text-align: center;
+}
+.payment {
+  justify-content: center;
+  gap: 7px;
+}
+.payment button {
+  white-space: nowrap;
+}
+.switch .hearts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 19px;
+  color: var(--paper);
+}
+.switch button:disabled:not(.zone) {
+  opacity: 1;
+  cursor: default;
+}
+.zone.ally span {
+  position: relative;
+}
+.zone.ally span:after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #132938;
+  background: #68f2dd;
+  transform: rotate(45deg);
+}
+.who2 {
+  color: #cfabff;
+  margin-right: 8px;
+}
+.companion-actions {
+  grid-template-columns: repeat(3, 1fr);
+}
+.fixed {
+  background: #171933;
+  border-style: dashed;
+  color: #c4c4dc;
+  box-shadow: none;
+}
+@media (min-width: 901px) {
+  main:has(.roster, .party) {
+    width: min(1152px, 94%, calc((100svh - 436px) * 2.5 + 70px));
+    min-width: min(94%, 850px);
+  }
+}
+@media (max-width: 900px) {
+  .party,
+  .lineup,
+  .switch {
+    gap: 6px;
+  }
+  .lineup button,
+  .switch button {
+    gap: 6px;
+    font-size: 21px;
+  }
+  .payment button {
+    padding: 3px 7px;
+  }
+  .lineup small,
+  .party small,
+  .payment,
+  .hint,
+  .profile {
+    font-size: 12px;
+  }
+}
+@media (max-width: 730px) {
+  .lineup button {
+    flex-direction: column;
+    gap: 3px;
+    text-align: center;
+    justify-content: flex-end;
+    font-size: 21px;
+    padding: 4px 0;
+  }
+  .lineup button img {
+    width: 31px;
+  }
+  .lineup small {
+    font-size: 10px;
+  }
+  .party {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .switch button {
+    padding: 4px;
+    min-height: 51px;
+    font-size: 19px;
+  }
+  .switch button img:not(.hearts img) {
+    width: 30px;
+  }
+  .switch .hearts {
+    font-size: 16px;
+    gap: 2px;
+  }
+  .hint,
+  .profile {
+    line-height: 1.35;
+  }
+  .profile button {
+    padding: 2px 6px;
+    font-size: 17px;
+  }
+  .roster,
+  .party {
+    margin-top: 11px;
+  }
+  .payment button {
+    flex: 1;
+  }
+}
+@media (max-width: 380px) {
+  .lineup small {
+    font-size: 9px;
+  }
+  .switch {
+    grid-template-columns: 1fr 2fr;
+  }
+  .switch button {
+    font-size: 17px;
+  }
+  .switch .hearts {
+    font-size: 15px;
+  }
+  .profile {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+}

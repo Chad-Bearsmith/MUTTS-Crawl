@@ -1,6 +1,6 @@
 # MUTTS Crawl
 
-**Current Build** · `0.1.0` · Combat Sandbox
+**Current Build** · `0.2.0` · Independent Skills
 
 MUTTS Crawl is a single-player, classless, turn-based roguelite RPG powered by [MUTTS](https://github.com/Chad-Bearsmith/MUTTS-Companion).
 

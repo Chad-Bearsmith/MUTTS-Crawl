@@ -1,7 +1,8 @@
 import Phaser from 'phaser'
 import { landscape, W, H, feet } from './landscape.ts'
 import { sprite } from './art.ts'
-import type { Side, State } from './engine.ts'
+import { roster } from './independent.ts'
+import { present, getActor, threshold, type Unit, type State } from './engine.ts'
 import type { MutableRefObject } from 'react'
 
 export type Frame = { state: State; preview: number }
@@ -9,7 +10,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   class Causeway extends Phaser.Scene {
     units: Phaser.GameObjects.Image[] = []
-    offset = [0, 0]
+    offset = [0, 0, 0]
     last?: State
     create() {
       this.textures.addCanvas('bg', landscape())
@@ -23,6 +24,12 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
           .setOrigin(0.5, 1)
           .setDepth(2)
       }
+      for (const id of roster) for (const f of [0, 1, 2]) this.textures.addCanvas(id + f, sprite(id, f))
+      this.add.ellipse(0, feet, 22, 4, 0x160f29, 0.6).setName('shadow2')
+      this.units[2] = this.add
+        .image(0, feet, roster[0] + '0')
+        .setOrigin(0.5, 1)
+        .setDepth(3)
       if (!still)
         for (let i = 0; i < 44; i++) {
           const x = (i * 127) % 480,
@@ -40,12 +47,12 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
           })
         }
     }
-    effect(i: Side, kind: string, value?: number) {
+    effect(i: Unit, kind: string, value?: number) {
       const actor = this.units[i],
         x = actor.x
       if (kind === 'guard') {
         const ring = this.add
-          .ellipse(x, feet - 17, 46, 42, 0x66e5ff, 0.3)
+          .ellipse(x, actor.y - 17, 46, 42, 0x66e5ff, 0.3)
           .setStrokeStyle(2, 0xacfaff)
           .setDepth(4)
         this.tweens.add({
@@ -59,7 +66,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
       if (kind !== 'hit' && kind !== 'miss') return
       const hit = kind === 'hit' && value
       const popup = this.add
-        .text(x, feet - 43, hit ? '−' + value : kind === 'miss' ? 'MISS' : '0', {
+        .text(x, actor.y - 43, hit ? '−' + value : kind === 'miss' ? 'MISS' : '0', {
           fontFamily: '"Jersey 10"',
           fontSize: '17px',
           color: hit ? '#ffda83' : '#ffffff',
@@ -70,7 +77,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         .setDepth(6)
       this.tweens.add({
         targets: popup,
-        y: feet - 65,
+        y: actor.y - 65,
         alpha: 0,
         delay: 350,
         duration: 630,
@@ -79,11 +86,13 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
       if (hit) {
         this.offset[i] = 6 * (i ? 1 : -1)
         for (let j = 0; j < 10; j++) {
-          const shard = this.add.rectangle(x, feet - 16, 3, 2, j % 2 ? 0xffefaf : 0xff7034).setDepth(5)
+          const shard = this.add
+            .rectangle(x, actor.y - 16, 3, 2, j % 2 ? 0xffefaf : 0xff7034)
+            .setDepth(5)
           this.tweens.add({
             targets: shard,
             x: x + Math.cos(j * 4) * 30,
-            y: feet - 16 + Math.sin(j * 4) * 23,
+            y: actor.y - 16 + Math.sin(j * 4) * 23,
             alpha: 0,
             duration: 360,
             onComplete: () => shard.destroy(),
@@ -91,26 +100,83 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         }
       }
     }
+    summon(arriving: boolean) {
+      const { x, y } = this.units[2]
+      for (let j = 0; j < 12; j++) {
+        const dx = Math.cos((j * Math.PI) / 6) * 18,
+          dy = Math.sin((j * Math.PI) / 6) * 12
+        const spark = this.add
+          .rectangle(
+            x + (arriving ? dx : 0),
+            y - 10 + (arriving ? dy : 0),
+            2,
+            3,
+            j % 3 ? 0x7bfff5 : 0xffdd80
+          )
+          .setDepth(4)
+        this.tweens.add({
+          targets: spark,
+          x: x + (arriving ? 0 : dx),
+          y: y - 10 + (arriving ? 0 : dy),
+          angle: 135,
+          alpha: 0,
+          duration: 380,
+          onComplete: () => spark.destroy(),
+        })
+      }
+    }
     update(t: number, dt: number) {
       const { state: s, preview } = view.current
-      const pos = [s.actors[0].zone || preview, s.actors[1].zone || (preview === 4 ? 5 : 4)]
-      for (const i of [0, 1] as const) {
-        const unit = this.units[i],
-          same = pos[0] === pos[1]
-        const dest = (pos[i] - 0.5) * 96 + (same ? (i ? 21 : -21) : 0)
+      const ally = s.companion
+      const pos = [
+        s.actors[0].zone || preview,
+        s.actors[1].zone || (preview === 4 ? 5 : 4),
+        present(s) ? ally!.unit.zone || preview : 0,
+      ]
+      const both = pos[0] === pos[1],
+        trio = both && pos[0] === pos[2]
+      for (const i of [0, 1, 2] as const) {
+        const unit = this.units[i]
+        const shadow = this.children.getByName('shadow' + i) as Phaser.GameObjects.Ellipse
+        const visible = !!pos[i]
+        const entering = !unit.visible || (i === 2 && this.last?.companion?.id !== ally?.id)
+        shadow.setVisible(visible)
+        unit.setVisible(visible)
+        if (!visible) continue
+        const actor = getActor(s, i)
+        const sharing = pos[i] === pos[2]
+        const shift =
+          i === 2
+            ? trio
+              ? 0
+              : pos[2] === pos[0]
+                ? 23
+                : pos[2] === pos[1]
+                  ? -24
+                  : 0
+            : both
+              ? i
+                ? 21
+                : -21
+              : sharing
+                ? i
+                  ? 13
+                  : -13
+                : 0
+        const dest = (pos[i] - 0.5) * 96 + shift
         const dx = dest - unit.x
-        const moving = this.last && !still && Math.abs(dx) > 1
+        const moving = this.last && !entering && !still && Math.abs(dx) > 1
         const x = moving ? unit.x + dx * Math.min(1, dt / 74) : dest
         const bob = still ? 0 : Math.floor(t / (i ? 390 : 550)) % 2
-        const flip = pos[0] > pos[1]
+        const lift = i !== 2 ? 0 : trio ? 38 : ally!.id === 'pip' ? 0 : 17 + bob
+        const flip = i === 2 ? pos[2] > pos[1] || trio : pos[0] > pos[1]
         this.offset[i] *= Math.pow(0.98, dt)
-        unit.setTexture('unit' + i + (i && !still && t % 3400 < 100 ? 2 : bob)).setFlipX(flip)
-        unit.setPosition(x, feet - bob - (moving ? Math.min(7, Math.abs(dx) * 0.17) : 0))
-        unit.setAlpha(
-          s.actors[i].damage >= s.actors[i].health * 3 ? 0.45 : i === 1 && !s.actors[i].zone ? 0.55 : 1
-        )
+        unit
+          .setTexture((i === 2 ? ally!.id : 'unit' + i) + (i && !still && t % 3400 < 100 ? 2 : bob))
+          .setFlipX(flip)
+        unit.setPosition(x, feet - lift - bob - (moving ? Math.min(7, Math.abs(dx) * 0.17) : 0))
+        unit.setAlpha(actor.damage >= threshold(actor) ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
         unit.setAngle(this.offset[i])
-        const shadow = this.children.getByName('shadow' + i) as Phaser.GameObjects.Ellipse
         shadow.x = x
       }
       if (
@@ -119,6 +185,8 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         this.last &&
         s.commands.length === this.last.commands.length + 1
       ) {
+        const cmd = s.commands.at(-1)
+        if (s.phase === 'turn' && (cmd === 'summon' || cmd === 'withdraw')) this.summon(cmd === 'summon')
         for (const e of s.events.slice(this.last.events.length)) {
           if (e.side === null) continue
           this.effect(e.side, e.kind, e.value)
@@ -127,12 +195,12 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
               target = this.units[e.attack.target]
             if (e.attack.damage === 'Bludgeoning') {
               const arc = this.add
-                .rectangle(target.x, feet - 25, 3, 27, 0xfffadc)
+                .rectangle(target.x, target.y - 25, 3, 27, 0xfffadc)
                 .setAngle(45)
                 .setDepth(4)
               this.tweens.add({
                 targets: arc,
-                y: feet - 8,
+                y: target.y - 8,
                 alpha: 0,
                 duration: 200,
                 onComplete: () => arc.destroy(),
@@ -140,12 +208,13 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
               continue
             }
             const bolt = this.add
-              .circle(unit.x, feet - 14, 4, 0xffe978)
+              .circle(unit.x, unit.y - 14, 4, 0xffe978)
               .setStrokeStyle(2, 0xff7222)
               .setDepth(3)
             this.tweens.add({
               targets: bolt,
               x: target.x,
+              y: target.y - 14,
               duration: 210,
               onComplete: () => bolt.destroy(),
             })
