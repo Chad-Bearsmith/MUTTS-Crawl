@@ -1,0 +1,39 @@
+# Working on MUTTS Crawl
+
+Develop only in [MUTTS-Crawl](https://github.com/Chad-Bearsmith/MUTTS-Crawl). Keep it public-ready, standalone, and independently buildable, testable, deployable, and playable. Read the [plan](docs/PLAN.md) for scope, milestones and open decisions.
+
+## Rules authority and baseline
+
+[MUTTS-Companion](https://github.com/Chad-Bearsmith/MUTTS-Companion) is permanently **read-only**. Retrieve only the files needed for the mechanic at hand. Never require a sibling checkout or fetch upstream at build, test, or play time.
+
+Baseline commit [`7db8e63495efafc6c5b2bfd81c9679eb4d54daff`](https://github.com/Chad-Bearsmith/MUTTS-Companion/tree/7db8e63495efafc6c5b2bfd81c9679eb4d54daff) includes Companion v.138, Foundry 0.15.156 and published SRD edition 33, content version `1.1.33`, rules revision `sha256:52c6fb063d50fb9e1806075452a8fe4168e3aa79634e9a58982a9652680da101`.
+
+Use paths below at that commit. For raw files use `https://raw.githubusercontent.com/Chad-Bearsmith/MUTTS-Companion/<commit>/<path>`.
+
+- Consult the published SRD in `packages/data/releases/srd.json`, the rulebook in `docs/RULES.md`, the Tag Library in `docs/TAG_LIBRARY.md` and `packages/data/`, and confirmed designer decisions in `docs/RULES_REVIEW.md`. Distinguish rulings from open questions and editor conventions.
+- Check `packages/data/index.ts` and `packages/data/rulebook.ts` for release overrides. Review relevant code and tests in `packages/core/`, `apps/companion/` and `apps/foundry/` as evidence. Software behavior alone cannot settle a rule.
+- The MUTTS owner has authorized reuse of relevant Companion and Foundry code, data and tests in Crawl. Reuse verified material where practical. Preserve attribution, license, upstream path, revision and local changes. Follow CC BY-NC-SA 4.0 for rules adaptations. Cite the source section or ruling in each mechanic's tests.
+- Before advancing the pin, compare affected text, rulings, definitions and implementations. Revalidate generated builds, replays and save compatibility, document migrations and run regression tests. Update the pin and affected local snapshots together. Never auto-track `main`.
+
+## Designer decisions for Crawl
+
+- Resolve Initiative ties by Skill Total first. If still tied, use a seeded random draw.
+- Verify affordability before rolling. Determine Critical effects before paying Skill costs immediately afterward (SRD, *Skill Costs*). Apply any specified Critical Failure consequence. Otherwise, use the AP that will remain after the Skill cost to choose exactly one consequence. Lose 1 AP if any will remain, or suffer Disadvantage on the next Skill Roll if none will remain.
+- A `[Defend]` declared after the triggering event resolves has no effect on that event. Preserve the post-resolution window for eligible Reactions. Resolve any other effects of a combined Skill under their own rules.
+- Crawl is a roguelite. On each player Defeat, offer **Death or Consequence** regardless of Damage. Show the exact consequence and its effects before the decision. Persist the pending offer across reloads. Confirm Death before ending the run or apply the chosen consequence once. Keep recovery from Defeated separate. In this sandbox, accepting a Flaw ends the duel and shows the surviving build. Do not automatically start another encounter.
+- Complete the first setting before adding others. Aim for playful, kitchen-sink JRPG fantasy. Mix magic, odd machinery, eccentric monsters and surprising evolutions. Give each region its own internal logic and let its inhabitants take the weirdness seriously. Keep setting content separate from shared MUTTS rules and generation logic. Defer a setting picker until additional settings are requested.
+
+## Design constraints
+
+- Preserve MUTTS terminology and descriptive design. Everything is a Skill. No classes, character levels, fixed Skill trees or mandatory equipment slots. Appearance grants no mechanics.
+- Use the same rules for players, Enemies, bosses and Independent Skills, including explicit exceptions. Taming, summons, companions and constructs use Independent Skills. `[Autonomous N]` is optional. Combat uses abstract Combat Zones.
+- Keep resolution headless and seeded. Players and AI use the same legal actions. Pause for player choices, including optional Reactions. Generate only combinations the supported mechanics registry can validate, price and resolve completely.
+- Never invent, simplify, reinterpret or rebalance MUTTS. Document conflicts and unresolved decisions, exclude affected content and continue independent work. Obtain approval for rules changes, significant gameplay decisions, major architectural deviations or changed requirements. Make routine engineering, interface and art choices independently.
+
+## Delivery
+
+Use the commands in [README.md](README.md). Run `npm run check`, `npm test`, `npm run build` and `npm run test:browser` for the playable slice. Keep the save revision in sync with replay behavior.
+
+Work in small playable slices. Create original pixel art, animation, interface, effects, music and sound alongside gameplay. No asset packs, third-party game art, MUTTS Pixel Generator or earlier mock-ups. Ship local assets. Core play must work offline after caching, without accounts, backend services, paid APIs or runtime AI.
+
+Test changes with focused rules cases, reproducible simulations and browser play where applicable. Inspect real desktop and mobile screenshots, keyboard and touch interaction, and mechanical feedback. Protect versioned saves across updates. Report actual checks, seeds for failures, and untested areas. Keep the README current as commands and releases become available.
