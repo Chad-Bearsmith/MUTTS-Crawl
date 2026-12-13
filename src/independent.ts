@@ -33,10 +33,9 @@ export const independentTags = {
     text: 'An [Independent] Skill with this Tag can’t move or be moved. Incompatible with [Anchored].',
   },
 } as const
-type Modifier = Exclude<keyof typeof independentTags, 'Independent' | 'Autonomous N'>
+export type Modifier = Exclude<keyof typeof independentTags, 'Independent' | 'Autonomous N'>
 type Kit = { attack: 'strike' | 'fire'; name: string }
-export function independent(bp: number, autonomous: number, modifiers: Modifier[], kit: Kit) {
-  if (kit.attack !== 'strike' && kit.attack !== 'fire') throw Error('Unsupported Independent Skill')
+export function independentBody(bp: number, autonomous: number, modifiers: Modifier[]) {
   if (
     !Number.isSafeInteger(bp) ||
     bp < 10 ||
@@ -61,10 +60,6 @@ export function independent(bp: number, autonomous: number, modifiers: Modifier[
   const health = bp - cost
   if (health < 1 || cost < 0) throw Error('Invalid Independent Skill Total')
   const list = ['Independent', ...(autonomous ? ['Autonomous ' + autonomous] : []), ...modifiers]
-  const attack = build(kit.name, 100, skills[kit.attack].list)
-  const defend = build('Defend', 100, skills.defend.list)
-  // Flexible Basic. The parent and each subordinate Skill are purchased separately.
-  const spent = bp + attack.bp + defend.bp
   return {
     bp,
     health,
@@ -74,6 +69,17 @@ export function independent(bp: number, autonomous: number, modifiers: Modifier[
     stationary,
     directed,
     summon: modifiers.includes('Summon'),
+  }
+}
+export function independent(bp: number, autonomous: number, modifiers: Modifier[], kit: Kit) {
+  if (kit.attack !== 'strike' && kit.attack !== 'fire') throw Error('Unsupported Independent Skill')
+  const body = independentBody(bp, autonomous, modifiers)
+  const attack = build(kit.name, 100, skills[kit.attack].list)
+  const defend = build('Defend', 100, skills.defend.list)
+  // Flexible Basic. The parent and each subordinate Skill are purchased separately.
+  const spent = bp + attack.bp + defend.bp
+  return {
+    ...body,
     attackId: kit.attack,
     attack,
     defend,

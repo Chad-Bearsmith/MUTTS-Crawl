@@ -1,5 +1,7 @@
+import { random } from './random.ts'
 import { resolveRoll, initiativeScore, staminaActionPoints } from './dice.ts'
-import { skills, flaws, names } from './skills.ts'
+import { generate, type Builds, type Choice } from './generation.ts'
+import { skills, flaws, names, duelFlaws, type Damage } from './skills.ts'
 
 import { companions, roster, sandboxBudget, type CompanionId, type Lineup } from './independent.ts'
 
@@ -9,7 +11,7 @@ export type Pool = 'own' | 'shared'
 type Paid =
   'left' | 'right' | 'defend' | 'strike' | 'fire' | 'selfStrike' | 'selfFire' | 'allyFire' | 'allyStrike'
 type Attack = 'strike' | 'fire'
-type SkillId = Attack | 'defend'
+type SkillId = Attack | 'defend' | number
 type Critical = 'double' | 'free' | 'flair' | 'narrative'
 type Phase =
   | 'recover'
@@ -38,6 +40,7 @@ export type Command =
   | `toggle:${CompanionId}`
   | `recover:${CompanionId}`
   | `${'summon' | 'withdraw'}:${CompanionId}`
+  | `use:${Unit}:${Unit}:${Unit}:${number}`
   | `act:${Unit}:${Unit}:${Unit}:${SkillId | 'left' | 'right'}`
   | 'summon'
   | 'withdraw'
@@ -72,10 +75,11 @@ export type Entry = {
   text: string
   kind: 'roll' | 'hit' | 'move' | 'guard' | 'turn' | 'note' | 'miss'
   value?: number
-  attack?: { damage: string; target: Unit }
+  attack?: { damage: Damage; target: Unit }
 }
 export type State = {
   seed: number
+  builds?: Builds
   rng: number
   actors: [Actor, Actor]
   party: Partial<
@@ -92,13 +96,6 @@ export type State = {
   flaw?: number
   commands: Command[]
 }
-function random(s: State, max: number) {
-  // Mulberry32. Only legal commands advance this stream.
-  let x = (s.rng = (s.rng + 0x6d2b79f5) >>> 0)
-  x = Math.imul(x ^ (x >>> 15), x | 1)
-  x ^= x + Math.imul(x ^ (x >>> 7), x | 61)
-  return Math.floor((((x ^ (x >>> 14)) >>> 0) / 4294967296) * max)
-}
 function log(s: State, side: Entry['side'], text: string, kind: Entry['kind'] = 'note', value?: number) {
   s.events.push({ side, text, kind, value })
 }
@@ -108,21 +105,43 @@ export function getActor(s: State, i: Unit) {
 export function unitName(s: State, i: Unit) {
   return typeof i === 'string' ? companions[i].name : names[i]
 }
+export function bodyOf(s: State, id: CompanionId) {
+  return s.builds?.allies[id] ?? companions[id]
+}
+export function generatedKit(s: State, id: Unit) {
+  return id === 0 ? s.builds?.rowan : id === 1 ? s.builds?.frog : s.builds?.allies[id]
+}
+export function flawsFor(s: State) {
+  return s.builds ? duelFlaws(s.builds.rowan.attacks) : flaws
+}
 export function skillOf(s: State, i: Unit, id: SkillId) {
+  const kitForUnit = generatedKit(s, i)
+  if (kitForUnit) {
+    const skill =
+      id === 'defend' ? kitForUnit.defend : typeof id === 'number' ? kitForUnit.attacks[id] : null
+    if (!skill) throw Error('Unknown generated Skill')
+    return skill
+  }
+  if (typeof id === 'number') throw Error('No generated Skills')
   if (typeof i === 'number') return skills[id]
   const kit = companions[i]
   if (id === 'defend') return kit.defend
   if (kit.attackId !== id) throw Error('Skill not built for Independent')
   return kit.attack
 }
-function roll(s: State, i: Unit, name: string, total: number) {
+export function rollMode(mode: number, lucky: boolean) {
+  if (lucky) return mode === -1 ? 'ordinary' : 'advantage'
+  return mode === 1 ? 'advantage' : mode === -1 ? 'disadvantage' : 'ordinary'
+}
+function roll(s: State, i: Unit, name: string, total: number, lucky = false) {
   const a = getActor(s, i),
     raw = 1 + random(s, 100)
-  const mode = a.mode === 1 ? 'advantage' : a.mode === -1 ? 'disadvantage' : 'ordinary'
+  const mode = rollMode(a.mode, lucky)
   a.mode = 0
   const r = resolveRoll(raw, total, mode)
   if (r.critical && !a.marks.includes(name)) a.marks.push(name)
-  const swap = mode === 'ordinary' ? '' : ` (${mode} from ${raw})`
+  const swap =
+    mode === 'ordinary' ? (lucky ? ' (Lucky cancels Disadvantage)' : '') : ` (${mode} from ${raw})`
   log(
     s,
     i,
@@ -135,7 +154,7 @@ export function firstSide(a: Actor, b: Actor, draw: () => number): Side {
   const order = a.initiative - b.initiative || a.stamina - b.stamina
   return order === 0 ? (draw() === 0 ? 0 : 1) : order > 0 ? 0 : 1
 }
-export function start(seed: number): State {
+export function start(seed: number, choice?: Choice): State {
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) throw Error('Invalid seed')
   const s: State = {
     seed,
@@ -148,6 +167,18 @@ export function start(seed: number): State {
     round: 1,
     events: [],
     commands: [],
+  }
+  if (choice !== undefined) {
+    const g = (s.builds = generate(seed, choice))
+    s.actors = [actor(g.rowan.health, g.rowan.stamina), actor(g.frog.health, g.frog.stamina)]
+    for (const [id, kit] of Object.entries(g.allies)) {
+      s.party[id as CompanionId] = {
+        unit: actor(kit.health, 0),
+        deployed: true,
+        removed: false,
+        grantedRound: 0,
+      }
+    }
   }
   for (const i of [0, 1] as const) {
     const a = s.actors[i]
@@ -183,7 +214,7 @@ export function pools(s: State, id: Unit): Pool[] {
   if (typeof id === 'number' || !present(s, id)) return []
   const a = getActor(s, id)
   if (a.damage >= threshold(a)) return []
-  const kit = companions[id]
+  const kit = bodyOf(s, id)
   const result: Pool[] = []
   if (kit.autonomous && a.ap > 0) result.push('own')
   if (!kit.directed && s.actors[0].ap > 0 && s.actors[0].damage < threshold(s.actors[0]))
@@ -193,7 +224,7 @@ export function pools(s: State, id: Unit): Pool[] {
 function grant(s: State, id: CompanionId) {
   const c = s.party[id]!
   if (!present(s, id) || c.grantedRound === s.round || c.unit.damage >= threshold(c.unit)) return
-  const { autonomous } = companions[id]
+  const { autonomous } = bodyOf(s, id)
   if (!autonomous) return
   c.unit.ap = autonomous
   c.grantedRound = s.round
@@ -223,7 +254,7 @@ export function summons(s: State): { id: CompanionId; cmd: Command }[] {
   if (s.turn !== 0 || (s.phase !== 'deploy' && s.phase !== 'turn')) return []
   const ids = partyIds(s)
   return ids
-    .filter((id) => companions[id].summon && !s.party[id]!.removed)
+    .filter((id) => bodyOf(s, id).summon && !s.party[id]!.removed)
     .map((id) => {
       const action = s.party[id]!.deployed ? 'withdraw' : 'summon'
       return { id, cmd: ids.length === 1 ? action : `${action}:${id}` }
@@ -242,10 +273,16 @@ export function orders(s: State): Order[] {
   const multiple = partyIds(s).length > 1
   const targets: Unit[] = [0, 1, ...onField(s)]
   function add(source: Unit, payer: Unit, action: Order['action'], target: Unit) {
-    let verb: Paid = action
-    if (action === 'strike' || action === 'fire') {
+    if (typeof action === 'number' || action === 'strike' || action === 'fire') {
       const distance = Math.abs(getActor(s, source).zone - getActor(s, target).zone)
       if (!skillOf(s, source, action).range.includes(distance)) return
+    }
+    if (typeof action === 'number') {
+      out.push({ cmd: `use:${source}:${payer}:${target}:${action}`, source, payer, action, target })
+      return
+    }
+    let verb: Paid = action
+    if (action === 'strike' || action === 'fire') {
       if (source === target) verb = action === 'strike' ? 'selfStrike' : 'selfFire'
       else if (typeof target === 'string' || (typeof source === 'string' && target === 0))
         verb = action === 'strike' ? 'allyStrike' : 'allyFire'
@@ -272,13 +309,15 @@ export function orders(s: State): Order[] {
         add(source, payer, 'defend', source)
         continue
       }
-      const kit = typeof source === 'string' ? companions[source] : null
+      const kit = typeof source === 'string' ? bodyOf(s, source) : null
+      const generated = generatedKit(s, source)
       if (!kit?.anchored && !kit?.stationary) {
         if (actor.zone > 1) add(source, payer, 'left', source)
         if (actor.zone < 5) add(source, payer, 'right', source)
       }
       for (const target of targets) {
-        if (kit) add(source, payer, kit.attackId, target)
+        if (generated) generated.attacks.forEach((_, index) => add(source, payer, index, target))
+        else if (typeof source === 'string') add(source, payer, companions[source].attackId, target)
         else {
           add(source, payer, 'strike', target)
           add(source, payer, 'fire', target)
@@ -297,8 +336,13 @@ export function legal(s: State): Command[] {
     case 'deploy': {
       const list: Command[] = zones.filter((z) => z !== s.actors[other(s.turn)].zone).map(zoneCmd)
       if (s.turn === 0) {
-        list.push('bring:solo', ...roster.map((id) => `bring:${id}` as const))
-        list.push(...roster.map((id) => `toggle:${id}` as const), ...summons(s).map((x) => x.cmd))
+        if (!s.builds)
+          list.push(
+            'bring:solo',
+            ...roster.map((id) => `bring:${id}` as const),
+            ...roster.map((id) => `toggle:${id}` as const)
+          )
+        list.push(...summons(s).map((x) => x.cmd))
       }
       return list
     }
@@ -457,12 +501,12 @@ function execute(s: State, order: Order) {
     a.zone += id === 'left' ? -1 : 1
     getActor(s, payer).ap--
     if (side === 0)
-      for (const id of onField(s)) if (companions[id].anchored) getActor(s, id).zone = a.zone
+      for (const id of onField(s)) if (bodyOf(s, id).anchored) getActor(s, id).zone = a.zone
     log(s, side, `Moved to Zone ${a.zone} · −1 AP${payer === side ? '' : ' from Rowan'}`, 'move')
     return
   }
   const skill = skillOf(s, side, id)
-  const r = { ...roll(s, side, skill.name, skill.total), side, payer, skill: id }
+  const r = { ...roll(s, side, skill.name, skill.total, skill.lucky), side, payer, skill: id }
   if (skill.reaction) {
     s.pending!.defense = r
     s.pending!.late = s.phase === 'late'
@@ -596,6 +640,24 @@ export function ai(s: State): Command {
       return opts[0]
     case 'turn': {
       const actions = orders(s)
+      if (s.builds) {
+        const candidates = actions.filter(
+          (o) =>
+            typeof o.action === 'number' &&
+            (i === 0
+              ? o.target === 1
+              : o.target !== 1 && getActor(s, o.target).damage < threshold(getActor(s, o.target)))
+        )
+        const score = (o: Order) => {
+          const k = skillOf(s, o.source, o.action as number)
+          return k.total + (k.lucky ? 10 : 0) + (typeof o.payer === 'string' ? 100 : 0)
+        }
+        candidates.sort((x, y) => score(y) - score(x))
+        const best = candidates[0]
+        if (best && (typeof best.payer === 'string' || a.ap > 1 || b.ap > 0)) return best.cmd
+        if (a.ap > 1 && a.zone !== b.zone) return a.zone < b.zone ? 'right' : 'left'
+        return 'end'
+      }
       if (i === 0) {
         const free = actions.find(
           (o) => typeof o.source === 'string' && o.source === o.payer && o.target === 1
@@ -636,6 +698,6 @@ export function ai(s: State): Command {
       throw Error('Duel finished')
   }
 }
-export function replay(seed: number, commands: Command[]) {
-  return commands.reduce(step, start(seed))
+export function replay(seed: number, commands: Command[], choice?: Choice) {
+  return commands.reduce(step, start(seed, choice))
 }

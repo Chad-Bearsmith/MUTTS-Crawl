@@ -1320,3 +1320,370 @@ a {
     width: 24px;
   }
 }
+
+/* Bellwater build draft */
+.roster-title .roll-builds,
+.new-build,
+.seed-row button,
+.generated-intro button,
+.draft-picks [aria-pressed='true'] {
+  color: #93f5db;
+  background: linear-gradient(#254151, #192c40);
+  border-color: #559c9e;
+  font-size: 21px;
+  padding: 4px 13px;
+}
+.roster-title .roll-builds {
+  margin: 0 12px 0 auto;
+  min-height: 38px;
+}
+.new-build {
+  margin: 14px auto;
+  width: 100%;
+}
+.generated-intro,
+.generated-intro .inspect,
+.seed-row,
+.sheet h3,
+.confirm-draft,
+.draft-picks button > span,
+.range-caption,
+.cast,
+.skill-rows summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.generated-intro {
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.generated-intro button {
+  min-height: 51px;
+  flex: auto;
+}
+.generated-intro .inspect {
+  color: var(--gold);
+  background: #30273e;
+  border-color: #9d7358;
+  text-align: left;
+  font-size: 25px;
+}
+.generated-intro button[aria-pressed='false'] {
+  color: var(--muted);
+  background: #1a1b30;
+  border-color: #535370;
+}
+dialog:has(.draft) {
+  width: min(610px, 96%);
+  padding-bottom: 0;
+}
+dialog:has(.draft) header {
+  margin-bottom: 5px;
+}
+.seed-row {
+  justify-content: space-between;
+}
+.seed-row label {
+  margin: 4px 0;
+  flex: 1;
+}
+.seed-row input {
+  width: 100%;
+  min-width: 0;
+}
+.draft p,
+.sheet,
+.confirm-draft {
+  font-size: 14px;
+  color: #c8cadd;
+}
+.draft-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.draft-picks button {
+  flex-direction: column;
+  min-height: 94px;
+  padding: 8px 2px;
+  gap: 6px;
+  font-size: 21px;
+}
+.draft-picks button > span {
+  gap: 1px;
+  min-height: 28px;
+}
+.draft-picks button[aria-pressed='true'] {
+  border-color: #81f5d6;
+}
+.draft-picks small,
+.cast small,
+.inspect small,
+.skill-rows small,
+.sheet h3 small {
+  font:
+    12px/1.28 'Nunito Sans',
+    sans-serif;
+  color: #ced2e5;
+  display: block;
+}
+.sheet h3 {
+  font-size: 25px;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.sheet h3 small {
+  margin-left: auto;
+  color: var(--gold);
+}
+.sheet h3 + div {
+  margin-bottom: 7px;
+}
+.skill-rows details {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.skill-rows {
+  background: #14182e;
+  border-radius: 6px;
+  padding: 3px 10px;
+}
+.skill-rows details + details {
+  border-top: 1px solid #30324c;
+}
+.skill-rows summary {
+  font: 21px/1 var(--face);
+  color: var(--paper);
+  margin: 0;
+  min-height: 47px;
+}
+.skill-rows summary:after {
+  content: '+';
+  color: #8a9abb;
+  font-size: 21px;
+}
+.skill-rows details[open] summary:after {
+  content: '−';
+}
+.skill-rows .stat {
+  margin-left: auto;
+  text-align: right;
+  color: #8ce7d9;
+}
+.skill-rows details p {
+  font-size: 13px;
+  margin: 4px 0 9px;
+  color: #ebe1c9;
+}
+.sheet .opponent summary {
+  color: #ffaf9d;
+}
+.sheet .opponent .skill-rows summary {
+  color: var(--paper);
+}
+.confirm-draft {
+  position: sticky;
+  bottom: 0;
+  background: #1c1e37;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+  justify-content: space-between;
+}
+.confirm-draft button {
+  flex: 1;
+  max-width: 300px;
+  min-height: 48px;
+}
+.sigil {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.rolled-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.cast {
+  padding: 6px 9px;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 22px;
+  min-height: 53px;
+  gap: 9px;
+}
+.cast b {
+  font: 24px/1 var(--face);
+  margin-left: auto;
+  color: var(--gold);
+}
+.cast:enabled {
+  border-color: #78769b;
+}
+.range-caption {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+.range-caption span {
+  color: var(--gold);
+}
+.actions.quick {
+  grid-template-columns: 1fr 1fr;
+}
+.quick .action,
+.quick .move {
+  min-height: 49px;
+  flex-direction: row;
+  font-size: 21px;
+  gap: 7px;
+}
+.quick .move > div {
+  width: 100px;
+}
+.quick .action img,
+.quick .move img {
+  width: 23px;
+}
+.quick .fixed img {
+  width: 31px;
+}
+.deck:has(.rolled-actions) .log {
+  display: flex;
+  flex-direction: column;
+}
+.deck:has(.rolled-actions) .entries {
+  flex: 1;
+  min-height: 100px;
+  max-height: 250px;
+  flex-basis: 0;
+}
+@media (max-width: 900px) {
+  .cast {
+    font-size: 19px;
+    gap: 4px;
+    padding: 5px;
+  }
+  .cast small {
+    font-size: 11px;
+  }
+  .quick .action,
+  .quick .move {
+    font-size: 18px;
+    gap: 4px;
+  }
+  .quick .action img {
+    display: none;
+  }
+}
+@media (max-width: 730px) {
+  .generated-intro {
+    gap: 6px;
+  }
+  .generated-intro button {
+    font-size: 19px;
+    padding: 4px 8px;
+  }
+  .generated-intro .inspect {
+    font-size: 22px;
+  }
+  .roster-title .roll-builds {
+    font-size: 18px;
+    gap: 4px;
+    margin-right: 6px;
+    padding: 4px 7px;
+  }
+  .deck:has(.rolled-actions) .entries {
+    max-height: 100px;
+  }
+  .quick .move > div {
+    width: 78px;
+  }
+  .quick .move:not(.fixed) small {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .draft-picks {
+    gap: 5px;
+  }
+  .draft-picks button,
+  .draft-picks button[aria-pressed='true'] {
+    font-size: 18px;
+    padding: 6px 2px;
+    min-height: 85px;
+  }
+  .draft-picks small {
+    font-size: 10px;
+  }
+  .draft p,
+  .sheet {
+    font-size: 13px;
+  }
+  .sheet h3 {
+    font-size: 22px;
+  }
+  .cast .sigil {
+    width: 22px;
+    height: 22px;
+  }
+  .cast b {
+    font-size: 19px;
+  }
+  .cast small {
+    font-size: 10px;
+  }
+  .roster-title {
+    font-size: 18px;
+  }
+  .roster-title small {
+    font-size: 15px;
+  }
+  .roll-builds img {
+    width: 18px;
+  }
+  .rolled-actions {
+    gap: 5px;
+  }
+  .range-caption {
+    font-size: 12px;
+  }
+  .quick .fixed {
+    flex-direction: column;
+  }
+  .quick .fixed img {
+    display: none;
+  }
+  .sheet h3 small {
+    white-space: nowrap;
+  }
+  .seed-row button {
+    font-size: 19px;
+  }
+}
+@media (max-width: 370px) {
+  .roster-title .roll-builds img {
+    display: none;
+  }
+  .cast {
+    font-size: 17px;
+    padding: 4px 3px;
+    gap: 3px;
+  }
+  .cast .sigil {
+    width: 18px;
+    height: 18px;
+  }
+  .draft-picks small {
+    font-size: 9px;
+  }
+  .draft-picks button,
+  .draft-picks button[aria-pressed='true'] {
+    font-size: 16px;
+  }
+  .draft-picks img {
+    max-width: 21px;
+  }
+}

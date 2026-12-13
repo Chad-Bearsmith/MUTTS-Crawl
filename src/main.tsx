@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/jersey-10/latin-400.css'
@@ -24,6 +24,9 @@ import {
   getActor,
   unitName,
   skillOf,
+  bodyOf,
+  generatedKit,
+  flawsFor,
   decidingUnit,
   present,
   partyIds,
@@ -32,8 +35,10 @@ import {
   pools,
   orders,
 } from './engine.ts'
-import { skills, names, flaws } from './skills.ts'
-import { companions, roster, independentTags, sandboxBudget } from './independent.ts'
+import { choices, generate, price, type Builds, type Choice, type Loadout } from './generation.ts'
+import { elements, glyphs } from './bellwater.ts'
+import { skills, names, type Skill } from './skills.ts'
+import { companions, roster, independentTags, sandboxBudget, type CompanionId } from './independent.ts'
 import { tags } from './catalog.ts'
 import { loadRun, saveRun, serialize, readSave } from './storage.ts'
 import { unlock, chime } from './sound.ts'
@@ -219,6 +224,7 @@ function Log({ s, full = false, expand }: { s: State; full?: boolean; expand?: (
   )
 }
 function Party({
+  open,
   s,
   send,
   source,
@@ -229,18 +235,47 @@ function Party({
   s: State
   send: (cmd: Command) => void
   source: Unit
+  open: (d: DialogName) => void
   choose: (id: Unit) => void
   payer: Unit
   payFrom: (pool: Pool) => void
 }) {
   const ids = partyIds(s)
-  const { spent, limit } = sandboxBudget(ids)
   const summonList = summons(s)
+  if (s.builds && s.phase === 'deploy' && s.turn === 0)
+    return (
+      <section className="generated-intro">
+        <button className="inspect" onClick={() => open('sheet')}>
+          <Pixel id="scroll" size={24} />
+          <span>
+            {s.builds.rowan.theme}
+            <small>View Skills · 600 BP</small>
+          </span>
+          {ids.map((id) => (
+            <Pixel id={id} size={30} key={id} />
+          ))}
+        </button>
+        <button onClick={() => open('draft')}>
+          <Pixel id="dice" size={23} />
+          Roll builds
+        </button>
+        {summonList.map(({ id, cmd }) => (
+          <button key={id} aria-pressed={s.party[id]!.deployed} onClick={() => send(cmd)}>
+            {unitName(s, id)} · {s.party[id]!.deployed ? 'Start deployed' : 'Start withdrawn'}
+          </button>
+        ))}
+      </section>
+    )
+  const { spent, limit } = s.builds ? { spent: 600, limit: 600 } : sandboxBudget(ids)
   if (s.phase === 'deploy' && s.turn === 0)
     return (
       <section className="roster" aria-label="Choose companions">
         <div className="roster-title">
           <span>Choose companions</span>
+          <button className="roll-builds" onClick={() => open('draft')}>
+            <Pixel id="dice" size={23} />
+            Roll builds
+          </button>
           <small>
             {spent} / {limit} BP
           </small>
@@ -337,7 +372,7 @@ function Party({
           const mode = u.mode > 0 ? ' · ADV' : u.mode < 0 ? ' · DIS' : ''
           const status = c.removed ? 'Removed' : !c.deployed ? 'Withdrawn' : out ? 'Defeated' : null
           const zoneLabel = status ?? 'Zone ' + romans[u.zone] + mode
-          const balance = kit.autonomous ? u.ap + ' own AP' : 'Shares AP'
+          const balance = bodyOf(s, id).autonomous ? u.ap + ' own AP' : 'Shares AP'
           return (
             <button
               key={id}
@@ -388,7 +423,11 @@ function Party({
               {typeof source === 'string'
                 ? 'Spend ' + unitName(s, payer) + '’s AP'
                 : ids.length === 1
-                  ? companions[ids[0]].description
+                  ? s.builds
+                    ? bodyOf(s, ids[0])
+                        .list.map((t) => '[' + t + ']')
+                        .join(' ')
+                    : companions[ids[0]].description
                   : 'End turn ends the turn for everyone.'}
             </span>
           )
@@ -402,7 +441,172 @@ function Party({
     </section>
   )
 }
+function Sigil({ skill: k }: { skill: Skill }) {
+  if (k.reaction) return <Pixel id="shield" size={24} />
+  const ink = elements[k.damage]
+  return (
+    <svg className="sigil" viewBox="0 0 14 14" aria-hidden="true" shapeRendering="crispEdges">
+      <path d={glyphs[k.damage]} transform="translate(1 2)" fill={ink.shade} fillRule="evenodd" />
+      <path d={glyphs[k.damage]} transform="translate(1 0)" fill={ink.color} fillRule="evenodd" />
+    </svg>
+  )
+}
+function SkillRows({ kit }: { kit: Loadout }) {
+  return (
+    <div className="skill-rows">
+      {[...kit.attacks, kit.defend].map((k) => (
+        <details key={k.name}>
+          <summary>
+            <Sigil skill={k} />
+            <span>
+              {k.name}
+              {k.lucky ? ' ★' : ''}
+              <small>
+                {k.reaction ? 'Reaction · Self' : k.damage + ' · Range ' + k.range.join(', ')}
+              </small>
+            </span>
+            <span className="stat">
+              {k.total}
+              <small>{k.bp} BP</small>
+            </span>
+          </summary>
+          <p>
+            {k.list.map((t) => '[' + t + ']').join(' ')}
+            <br />
+            {k.bp} BP − {k.bp - k.total} Tag cost = {k.total} Skill Total
+          </p>
+        </details>
+      ))}
+    </div>
+  )
+}
+function BuildSheet({ g, s }: { g: Builds; s?: State }) {
+  const { rowan, frog, allies } = g
+  return (
+    <div className="sheet">
+      <h3>
+        <Pixel id="rowan" size={34} />
+        Rowan · {rowan.theme}
+        <small>{price(rowan)} BP</small>
+      </h3>
+      <div>
+        Health {rowan.health} · Stamina {rowan.stamina}
+      </div>
+      <SkillRows kit={rowan} />
+      {s && <p>Marked for Improvement · {s.actors[0].marks.join(', ') || 'None'}</p>}
+      {s?.flaw !== undefined && <p>{flawText(s, s.flaw)}</p>}
+      {(Object.keys(allies) as CompanionId[]).map((id) => {
+        const c = allies[id]!
+        return (
+          <section key={id}>
+            <h3>
+              <Pixel id={id} size={32} />
+              {companions[id].name} · Health {c.health}
+              <small>{c.bp + price(c)} BP</small>
+            </h3>
+            <div className="tagline">
+              {c.bp} BP · {c.list.map((t) => '[' + t + ']').join(' ')}
+            </div>
+            <SkillRows kit={c} />
+            {s && <p>Marked for Improvement · {s.party[id]!.unit.marks.join(', ') || 'None'}</p>}
+          </section>
+        )
+      })}
+      <p>Flexible Basic · 600 Skill BP + 100 Universal BP</p>
+      <details className="opponent">
+        <summary>Lantern Frog · {frog.theme}</summary>
+        <div>
+          Health {frog.health} · Stamina {frog.stamina}
+        </div>
+        <SkillRows kit={frog} />
+        <p>
+          Basic Foe · 300 Skill BP + 100 Universal BP. The separate 100 Expertise BP remain unspent in
+          combat.
+        </p>
+      </details>
+    </div>
+  )
+}
+function Draft({
+  initial,
+  initialSeed,
+  reset,
+}: {
+  initial: State
+  initialSeed: string
+  reset: (s: State) => void
+}) {
+  const [seed, setSeed] = useState(initialSeed)
+  const [choice, select] = useState<Choice>(initial.builds?.choice ?? 0)
+  const valid = /^\d+$/.test(seed) && Number(seed) <= 0xffffffff
+  const options = useMemo(
+    () => (valid ? choices.map((i) => generate(Number(seed), i)) : []),
+    [seed, valid]
+  )
+  const g = options[choice]
+  return (
+    <div className="draft">
+      <div className="seed-row">
+        <label>
+          Seed
+          <input
+            aria-label="Build seed"
+            inputMode="numeric"
+            value={seed}
+            onChange={(e) => setSeed(e.target.value)}
+          />
+        </label>
+        <button onClick={() => setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))}>
+          <Pixel id="dice" size={22} />
+          Reroll
+        </button>
+      </div>
+      {g ? (
+        <>
+          <p>
+            Choose Rowan’s build. The frog stays the same for this seed. Tap any Skill to inspect its
+            Tags. ★ Lucky grants Advantage.
+          </p>
+          <div className="draft-picks">
+            {options.map((o) => {
+              const ids = Object.keys(o.allies) as CompanionId[]
+              return (
+                <button
+                  key={o.choice}
+                  aria-pressed={choice === o.choice}
+                  onClick={() => select(o.choice)}
+                >
+                  <span>
+                    <Pixel id="rowan" size={26} />
+                    {ids.map((id) => (
+                      <Pixel key={id} id={id} size={24} />
+                    ))}
+                  </span>
+                  {o.rowan.theme}
+                  <small>
+                    {o.rowan.attacks.length} attacks ·{' '}
+                    {ids.length ? ids.length + ' ' + (ids.length === 1 ? 'ally' : 'allies') : 'solo'}
+                  </small>
+                </button>
+              )
+            })}
+          </div>
+          <BuildSheet g={g} />
+          <div className="confirm-draft">
+            <small>Replaces this duel</small>
+            <button className="gold" onClick={() => reset(start(Number(seed), choice))}>
+              Use build <Glyph id="right" />
+            </button>
+          </div>
+        </>
+      ) : (
+        <p role="alert">Use a whole number from 0 to 4294967295.</p>
+      )}
+    </div>
+  )
+}
 function Build({ s }: { s: State }) {
+  if (s.builds) return <BuildSheet g={s.builds} s={s} />
   const a = s.actors[0],
     ids = partyIds(s),
     { spent, limit } = sandboxBudget(ids)
@@ -419,7 +623,7 @@ function Build({ s }: { s: State }) {
           · {k.bp} BP <div className="tagline">{k.list.map((t) => '[' + t + ']').join(' ')}</div>
         </div>
       ))}
-      {s.flaw !== undefined && <p>{flawText(s.flaw)}</p>}
+      {s.flaw !== undefined && <p>{flawText(s, s.flaw)}</p>}
       <p>Marked for Improvement · {a.marks.join(', ') || 'None'}</p>
       {ids.map((id) => {
         const c = s.party[id]!,
@@ -452,15 +656,15 @@ function Rules({ s }: { s: State }) {
   return (
     <>
       <p>
-        Defeat the Lantern Frog on the flooded bridge. Choose any combination of companions or go solo.
-        Deploy, then spend Action Points (AP) on your turn. Hold some back to Defend.
+        Defeat the Lantern Frog on the flooded bridge. Use the sandbox companions or roll a generated
+        build. Deploy, then spend Action Points (AP) on your turn. Hold some back to Defend.
       </p>
       <details open>
         <summary>Combat Zones & turns</summary>
         <p>
-          Each step costs 1 AP. Strike in the same zone. Fire Bolt reaches distances 0, 1 or 2. Target
-          the frog by default, or change targets with the Target button. Initiative uses Stamina.
-          Deployment and an empty Surprise Round precede Round 3.
+          Each step costs 1 AP. Each Range Tag is an exact distance. Range 0 includes your own zone. A
+          Skill with 0 and 2 cannot hit at 1. Target the frog by default, or change targets with the
+          Target button. Initiative uses Stamina. Deployment and an empty Surprise Round precede Round 3.
         </p>
         <p>
           Roll Stamina each turn. Gain 2 AP on failure, or 2 plus Final Degrees of Success divided by 25
@@ -472,8 +676,9 @@ function Rules({ s }: { s: State }) {
         <summary>Rolls, Damage & Reactions</summary>
         <p>
           Roll D100 at or below the Skill Total. Advantage uses the lower of the roll and its digit
-          reversal. Disadvantage uses the higher. Doubles, including 100, are Critical. Unless specified,
-          Critical Failure costs 1 extra AP if available, otherwise Disadvantage on your next roll.
+          reversal. Disadvantage uses the higher. ★ Lucky grants Advantage. Advantage and Disadvantage
+          cancel. Doubles, including 100, are Critical. Unless specified, Critical Failure costs 1 extra
+          AP if available, otherwise Disadvantage on your next roll.
         </p>
         <p>
           Degrees = Skill Total minus roll. Defend costs 1 AP and subtracts successful opposition before
@@ -489,11 +694,12 @@ function Rules({ s }: { s: State }) {
       <details>
         <summary>Independent Skills</summary>
         <p>
-          Tap each companion to add or remove it. The sandbox allows 900 Skill BP for two companions and
-          1,200 for three. Select a portrait below the bridge to act on Rowan’s turn. End turn ends the
-          shared turn. Only the target can use its Defend. Choose whose AP to spend before rolling when
-          both pools are available. Companions cannot spend each other’s AP. If several are Defeated,
-          choose the order of their Health rolls.
+          In the fixed sandbox, tap a companion to add or remove it. Generated parties pay for their
+          Independents from the same 600 Skill BP as Rowan. The sandbox allows 900 Skill BP for two
+          companions and 1,200 for three. Select a portrait below the bridge to act on Rowan’s turn. End
+          turn ends the shared turn. Only the target can use its Defend. Choose whose AP to spend before
+          rolling when both pools are available. Companions cannot spend each other’s AP. If several are
+          Defeated, choose the order of their Health rolls.
         </p>
         <p>
           Each companion has its own Combat Zone, Skills and Damage Value. Its Skill Total is its Health.
@@ -501,9 +707,9 @@ function Rules({ s }: { s: State }) {
         </p>
         <p>
           A Defeated companion loses its own AP. On Rowan’s next turn it rolls Health. A Critical Success
-          reduces Damage by Final Degrees. Cog and Glim have Health 10, so neither can roll a Critical
-          Success at their current totals. A Critical Failure removes it for the duel. Withdrawing a
-          Summon suspends its effects and cannot refresh AP within a turn.
+          reduces Damage by Final Degrees. In fixed builds, Cog and Glim have Health 10, so neither can
+          roll a Critical Success at their current totals. A Critical Failure removes it for the duel.
+          Withdrawing a Summon suspends its effects and cannot refresh AP within a turn.
         </p>
         {Object.entries(independentTags).map(([t, r]) => (
           <p key={t}>
@@ -513,10 +719,12 @@ function Rules({ s }: { s: State }) {
       </details>
       <details>
         <summary>Skills & Tags</summary>
-        <p>
-          Lantern Frog · Health {s.actors[1].health} · Stamina {s.actors[1].stamina}. Both duelists share
-          the Action and Reaction Skills below.
-        </p>
+        {!s.builds && (
+          <p>
+            Lantern Frog · Health {s.actors[1].health} · Stamina {s.actors[1].stamina}. Both duelists
+            share the Action and Reaction Skills below.
+          </p>
+        )}
         <Build s={s} />
         {Object.entries(tags).map(([t, r]) => (
           <p key={t}>
@@ -527,7 +735,8 @@ function Rules({ s }: { s: State }) {
       <details>
         <summary>Keyboard</summary>
         <p>
-          Use 1–5 to select a zone and Enter to deploy. A and D move. S uses Strike or Bell Bash, F casts
+          Use 1–5 to select a zone and Enter to deploy. A and D move. For generated attacks, count from 1
+          across each row, starting at the top left. In fixed duels S uses Strike or Bell Bash, F casts
           the selected fighter’s fire Skill. E ends the turn. R defends, P passes. Tab and Enter also
           work on every button. Escape closes dialogs.
         </p>
@@ -540,11 +749,11 @@ function Rules({ s }: { s: State }) {
     </>
   )
 }
-function flawText(n: number) {
-  const f = flaws[n]
+function flawText(s: State, n: number) {
+  const f = flawsFor(s)[n]
   return `${f.name} [Flaw] · [${f.bane}] · Static Magnitude ${f.magnitude} · ${f.points} Flaw Points. ${f.description} No bonus BP.`
 }
-type DialogName = 'book' | 'restart' | 'log' | 'death'
+type DialogName = 'draft' | 'sheet' | 'book' | 'restart' | 'log' | 'death'
 function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -583,9 +792,11 @@ function Controls({
   const targets: Unit[] = [1, source, ...([0, ...onField(s)] as Unit[]).filter((id) => id !== source)]
   const selected = targets.includes(aim) ? aim : 1
   const available = orders(s).filter((o) => o.source === source && o.payer === payer)
-  const command = (action: 'strike' | 'fire' | 'left' | 'right' | 'defend', to = source) =>
+  const command = (action: number | 'strike' | 'fire' | 'left' | 'right' | 'defend', to = source) =>
     available.find((o) => o.action === action && o.target === to)?.cmd
   const kit = typeof source === 'string' ? companions[source] : null
+  const generated = generatedKit(s, source)
+  const body = typeof source === 'string' ? bodyOf(s, source) : null
   const points = getActor(s, payer).ap
   const a = s.actors[0],
     b = s.actors[1],
@@ -607,6 +818,11 @@ function Controls({
         return
       }
       if (e.key === 'Enter' && (e.target as HTMLElement).closest('button,summary,a')) return
+      if (generated && s.phase === 'turn' && /^[1-9]$/.test(e.key)) {
+        const id = command(Number(e.key) - 1, selected)
+        if (id) send(id)
+        return
+      }
       const cmd: Command | undefined = (
         {
           a: left,
@@ -755,7 +971,8 @@ function Controls({
         <div className="pair">
           <button className={late ? '' : 'gold'} onClick={() => send(defend!)}>
             <Pixel id="shield" />
-            {late ? 'Late Defend' : 'Defend'} · 1 AP
+            {late ? 'Late Defend' : 'Defend'}
+            {generated ? ' ' + generated.defend.total + (generated.defend.lucky ? ' ★' : '') : ''} · 1 AP
           </button>
           <button className={late ? 'gold' : ''} onClick={() => send('pass')}>
             {late ? 'Continue' : 'Pass'}
@@ -768,7 +985,7 @@ function Controls({
     return (
       <>
         {title('Death or Consequence', 'Defeated')}
-        <p>{flawText(s.offer!)}</p>
+        <p>{flawText(s, s.offer!)}</p>
         <div className="pair">
           <button onClick={() => open('death')}>Death</button>
           <button className="gold" onClick={() => send('accept')}>
@@ -819,8 +1036,40 @@ function Controls({
           Target · {selected === source ? 'Self' : unitName(s, selected)} <Glyph id="down" />
         </button>
       </div>
-      <div className={'actions' + (kit ? ' companion-actions' : '')}>
-        {(!kit || kit.attackId === 'strike') &&
+      {generated && (
+        <>
+          <div className="range-caption">
+            Distance {Math.abs(getActor(s, source).zone - getActor(s, selected).zone)} · 1 AP each{' '}
+            {generated.attacks.some((k) => k.lucky) && <span>★ Lucky</span>}
+          </div>
+          <div className="rolled-actions">
+            {generated.attacks.map((k, i) => {
+              const cmd = command(i, selected)
+              return (
+                <button
+                  className="cast"
+                  key={k.name}
+                  aria-keyshortcuts={String(i + 1)}
+                  title={k.list.map((t) => '[' + t + ']').join(' ')}
+                  disabled={!cmd}
+                  onClick={() => send(cmd!)}
+                >
+                  <Sigil skill={k} />
+                  <span>
+                    {k.name}
+                    {k.lucky ? ' ★' : ''}
+                    <small>{!points ? 'No AP' : k.damage + ' · ' + k.range.join(', ')}</small>
+                  </span>
+                  <b>{k.total}</b>
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+      <div className={generated ? 'actions quick' : 'actions' + (kit ? ' companion-actions' : '')}>
+        {!generated &&
+          (!kit || kit.attackId === 'strike') &&
           card(
             attack,
             'sword',
@@ -831,18 +1080,19 @@ function Controls({
                 ? 'Same zone'
                 : `${skillOf(s, source, 'strike').total} · 1 AP`
           )}
-        {(!kit || kit.attackId === 'fire') &&
+        {!generated &&
+          (!kit || kit.attackId === 'fire') &&
           card(
             fire,
             'fire',
             kit?.attack.name ?? 'Fire Bolt',
             !points ? 'No AP' : !allowed(fire) ? 'Too far' : `${skillOf(s, source, 'fire').total} · 1 AP`
           )}
-        {kit && (kit.anchored || kit.stationary) ? (
+        {kit && body && (body.anchored || body.stationary) ? (
           <div className="move fixed">
             <Pixel id={kit.art} size={36} />
-            {kit.anchored ? 'Anchored' : 'Stationary'}
-            <small>{kit.anchored ? 'With Rowan' : 'Cannot move'}</small>
+            {body.anchored ? 'Anchored' : 'Stationary'}
+            <small>{body.anchored ? 'With Rowan' : 'Cannot move'}</small>
           </div>
         ) : (
           <div className="move">
@@ -886,7 +1136,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
   const available = pools(s, source)
   const pool = available.includes(preferred) ? preferred : available[0]
   const payer =
-    typeof source === 'string' && (pool === 'shared' || (!pool && !companions[source].autonomous))
+    typeof source === 'string' && (pool === 'shared' || (!pool && !bodyOf(s, source).autonomous))
       ? 0
       : source
   function send(cmd: Command) {
@@ -901,6 +1151,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
       else if (focus === summon.id) choose(0)
     }
     const events = next.events.slice(s.events.length)
+    const cast = events.find((e) => e.attack)?.attack
     if (audio)
       chime(
         cmd.startsWith('summon')
@@ -921,11 +1172,13 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                         ? [160, 90]
                         : cmd.endsWith('defend')
                           ? [659, 988]
-                          : cmd.toLowerCase().endsWith('fire')
-                            ? [293, 587]
-                            : cmd === 'end'
-                              ? [330, 247]
-                              : [440, 554]
+                          : cast && s.builds
+                            ? [330, 440 + Object.keys(elements).indexOf(cast.damage) * 44]
+                            : cmd.toLowerCase().endsWith('fire')
+                              ? [293, 587]
+                              : cmd === 'end'
+                                ? [330, 247]
+                                : [440, 554]
       )
     set(next)
   }
@@ -1012,7 +1265,15 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
         </div>
       </nav>
       <Stage s={s} zone={zone} select={select} />
-      <Party s={s} send={send} source={source} choose={choose} payer={payer} payFrom={payFrom} />
+      <Party
+        open={open}
+        s={s}
+        send={send}
+        source={source}
+        choose={choose}
+        payer={payer}
+        payFrom={payFrom}
+      />
       <div className="deck">
         <section className="controls panel" aria-label="Combat controls" aria-live="polite">
           <Controls
@@ -1030,7 +1291,12 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
       </div>
       <footer>
         <span>
-          <i className="diamond" /> Combat sandbox
+          <i className="diamond" />{' '}
+          {s.builds ? (
+            <button onClick={() => open('sheet')}>{s.builds.rowan.theme} · Skills</button>
+          ) : (
+            'Combat sandbox'
+          )}
         </span>
         <button onClick={() => open('restart')}>Seed {s.seed}</button>
       </footer>
@@ -1054,17 +1320,28 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
       )}
       {modal && (
         <Modal
+          key={modal}
           title={
-            { book: 'Field guide', log: 'Battle log', restart: 'Duel setup', death: 'End this run?' }[
-              modal
-            ]
+            {
+              draft: 'Roll builds',
+              sheet: 'Duel builds',
+              book: 'Field guide',
+              log: 'Battle log',
+              restart: 'Duel setup',
+              death: 'End this run?',
+            }[modal]
           }
           close={() => {
+            input(String(s.seed))
             open(null)
             msg('')
           }}
         >
-          {modal === 'book' ? (
+          {modal === 'draft' ? (
+            <Draft initial={s} initialSeed={seed} reset={reset} />
+          ) : modal === 'sheet' ? (
+            <Build s={s} />
+          ) : modal === 'book' ? (
             <Rules s={s} />
           ) : modal === 'log' ? (
             <Log full s={s} />
@@ -1091,8 +1368,8 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               ) : (
                 <>
                   <p>
-                    Starting a duel replaces the current sandbox save. Use the same seed to replay the
-                    opening.
+                    Start duel opens the fixed sandbox. For generated Skills, choose Roll builds and pick
+                    a build. Either choice replaces your save once you start.
                   </p>
                   <label>
                     Seed{' '}
@@ -1115,6 +1392,10 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                       Start duel
                     </button>
                   </div>
+                  <button className="new-build" onClick={() => open('draft')}>
+                    <Pixel id="dice" />
+                    Roll builds
+                  </button>
                   {!valid && <p>Use a whole number from 0 to 4294967295.</p>}
                 </>
               )}

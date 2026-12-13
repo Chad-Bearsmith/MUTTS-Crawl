@@ -4,9 +4,18 @@ Choose a starting zone, then select **Deploy**. Strike in the same Combat Zone o
 
 The sandbox starts at seed 7. Initiative determines deployment order. No one has a Surprise turn in this encounter, so ordinary combat starts in Round 3. A surviving character keeps the chosen Flaw on the final build screen. Each new duel starts fresh.
 
+## Roll builds
+
+Select **Roll builds** before deployment or in the restart menu. Inspect three builds for the same seed. Each faces the same generated Lantern Frog. Tap a Skill for its Tags, BP and Skill Total. Expand the frog’s sheet to scout its Skills. **Reroll** changes the seed. **Use build** replaces the current save and starts deployment. Closing the preview leaves the duel alone. **Start duel** returns to the fixed sandbox.
+
+- Rowan spends 600 Skill BP across all Skills, including each Independent and its own purchases. The first draft has one companion, the second has two and the third is solo. These choices reflect the current generator’s spending preferences. The larger fixed sandbox allowances never apply.
+- The Basic Foe spends 300 Skill BP. Its 100 dedicated Expertise BP stay separate and unused in this duel. Each side spends a separate 100 Universal BP on Health and Stamina.
+- Check the Tags each time. A familiar companion can have different movement rules, AP and Skills. Choose whether to deploy each Summon. Range numbers are exact distances. A Skill with 0 and 4 can hit in the same zone or four zones away. ★ marks [Lucky], which grants Advantage and cancels Disadvantage.
+- Try seed **7**, first build, from Zone II. Dream Gale reaches the frog in Zone IV. Dusk Jolt needs distance 0 or 4. Try seed **18**, second build, for two Summons.
+
 ## Independent Skills
 
-Before deploying, tap any combination of **Pip**, **Cog** and **Glim**. Tap again to remove one or choose **Solo** to clear the party. Each named companion is available once. Tap a portrait below the bridge to choose who acts. **End turn** ends the shared turn. **Target** cycles through the enemy, self and other deployed allies. A turquoise diamond marks each Combat Zone containing companions.
+In a fixed duel, before deploying, tap any combination of **Pip**, **Cog** and **Glim**. Tap again to remove one or choose **Solo** to clear the party. Each named companion is available once. Tap a portrait below the bridge to choose who acts. **End turn** ends the shared turn. **Target** cycles through the enemy, self and other deployed allies. A turquoise diamond marks each Combat Zone containing companions.
 
 Rowan’s three Skills cost 300 BP. Each Independent and its two Skills cost another 300 BP. The sandbox uses 600 Skill BP for zero or one companion, 900 for two and 1,200 for three. The extra allowance is specific to this playtest. The separate 100 Universal BP and each Skill Total stay the same. Only Rowan can share AP with companions.
 
@@ -24,7 +33,8 @@ The sandbox applies the separate Autonomous deployment grant during deployment. 
 | --- | --- |
 | 1–5, Enter | Select a zone and deploy |
 | A / D | Move left or right |
-| S / F | Physical or fire attack for the selected fighter |
+| S / F | Physical or fire attack in a fixed duel |
+| 1–8 on your turn | Generated attacks in reading order, starting at the top left |
 | E | End turn |
 | R / P | Defend or pass |
 | Tab, Enter, Escape | Navigate, activate, close a dialog |
@@ -53,13 +63,13 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 3, also reads revision 1 solo duels and revision 2 single-companion duels and rejects incompatible imports. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 4, reads fixed duels from revisions 1–3. Generated saves also record the draft choice and generator version (`bellwater-1`). Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
 
 Work directly on `main`. GitHub Actions checks pushes and pull requests. To publish an approved release, select **GitHub Actions** as the [Pages source](https://github.com/Chad-Bearsmith/MUTTS-Crawl/settings/pages) and run **Duel checks and Pages** manually on `main`. The workflow tests the game and uploads only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/). A waiting service worker offers a save and update action.
 
 ## Scope
 
-This is a single encounter with fixed Skill compositions and seeded combat. The engine supports the duel's specific Tag combinations. The sandbox provides three ready-made Independent Skills. Acquiring companions through taming, generated builds and run progression remain future work.
+This is a single encounter. Generated builds currently combine single-type Damage attacks, exact Range Tags, self-only Defend, optional [Lucky] and supported Independent Tags. Taming, rewards, Skill evolution and linked encounters remain future work.
 
 - [Development plan](PLAN.md)
 - [Contributor instructions and pinned rules](../AGENTS.md)

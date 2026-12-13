@@ -1,3 +1,4 @@
+import { elements } from './bellwater.ts'
 import Phaser from 'phaser'
 import { landscape, W, H, feet } from './landscape.ts'
 import { sprite } from './art.ts'
@@ -218,9 +219,10 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
               })
               continue
             }
+            const ink = elements[e.attack.damage]
             const bolt = this.add
-              .circle(unit.x, unit.y - 14, 4, 0xffe978)
-              .setStrokeStyle(2, 0xff7222)
+              .circle(unit.x, unit.y - 14, 4, parseInt(ink.color.slice(1), 16))
+              .setStrokeStyle(2, parseInt(ink.shade.slice(1), 16))
               .setDepth(3)
             this.tweens.add({
               targets: bolt,

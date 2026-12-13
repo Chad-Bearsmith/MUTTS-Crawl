@@ -1,5 +1,60 @@
 // Published Core excerpt, SRD 33. See SOURCES.md for source, license and changes.
 export const tags = {
+  '3': {
+    id: 'range.distance-3',
+    cost: 5,
+    text: 'This Skill can target anyone 3 Combat Zones away.',
+  },
+  '4': {
+    id: 'range.distance-4',
+    cost: 5,
+    text: 'This Skill can target anyone 4 Combat Zones away.',
+  },
+  Piercing: {
+    id: 'damage.piercing',
+    cost: 10,
+    text: 'This Skill applies Piercing Damage equal to your Final Degrees of Success.',
+  },
+  Slashing: {
+    id: 'damage.slashing',
+    cost: 10,
+    text: 'This Skill applies Slashing Damage equal to your Final Degrees of Success.',
+  },
+  Acid: {
+    id: 'damage.acid',
+    cost: 10,
+    text: 'This Skill applies Acid Damage equal to your Final Degrees of Success.',
+  },
+  Cold: {
+    id: 'damage.cold',
+    cost: 10,
+    text: 'This Skill applies Cold Damage equal to your Final Degrees of Success.',
+  },
+  Electric: {
+    id: 'damage.electric',
+    cost: 10,
+    text: 'This Skill applies Electric Damage equal to your Final Degrees of Success.',
+  },
+  Psychic: {
+    id: 'damage.psychic',
+    cost: 10,
+    text: 'This Skill applies Psychic Damage equal to your Final Degrees of Success.',
+  },
+  Radiant: {
+    id: 'damage.radiant',
+    cost: 10,
+    text: 'This Skill applies Radiant Damage equal to your Final Degrees of Success.',
+  },
+  Void: {
+    id: 'damage.void',
+    cost: 10,
+    text: 'This Skill applies Void Damage equal to your Final Degrees of Success.',
+  },
+  Lucky: {
+    id: 'unique.lucky',
+    cost: 15,
+    text: 'A Skill with this Tag is always rolled with Advantage.',
+  },
   '0': {
     id: 'range.same-zone',
     cost: 5,

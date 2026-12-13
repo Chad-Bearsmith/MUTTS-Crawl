@@ -32,7 +32,7 @@ test('SRD Example Skills at 100 BP, exact Range Tags, closed registry', () => {
   assert.deepEqual(variant.range, [0, 2])
   assert.throws(() => build('gap', 100, ['Action', 'Attack', '0']))
   assert.throws(() => build('repeat', 100, [...skills.fire.list, '1']))
-  assert.throws(() => build('unknown', 100, ['Action', 'Attack', 'Fire', '3'] as never))
+  assert.throws(() => build('unknown', 100, ['Action', 'Attack', 'Fire', '5'] as never))
   assert.throws(() => build('Unfunded', 30, skills.strike.list))
   assert.throws(() => build('wrong function', 100, ['Reaction', 'Attack', 'Fire', '0']))
 })

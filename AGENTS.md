@@ -35,7 +35,7 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 
 Work directly on `main` in MUTTS-Crawl. Do not create other branches. Publish approved releases through the GitHub Pages workflow on `main`, using only the production build.
 
-Use the commands in the [sandbox guide](docs/GUIDE.md). Run `npm run check`, `npm test`, `npm run build` and `npm run test:browser` for the playable slice. Keep the save revision in sync with replay behavior.
+Use the commands in the [sandbox guide](docs/GUIDE.md). Run `npm run check`, `npm test`, `npm run build` and `npm run test:browser` for the playable slice. Keep the save revision in sync with replay behavior. Generated saves replay from seed, draft choice and generator version. Preserve or migrate old drafts when changing generation, including the order of content tables. Keep generation and combat randomness separate.
 
 Work in small playable slices. Create original pixel art, animation, interface, effects, music and sound alongside gameplay. No asset packs, third-party game art, MUTTS Pixel Generator or earlier mock-ups. Ship local assets. Core play must work offline after caching, without accounts, backend services, paid APIs or runtime AI.
 

@@ -279,17 +279,106 @@ test('choose recovery order after reloading a party with two Defeated companions
   await p.goto('./')
   await button(p, 'Restart and saves').click()
   p.once('dialog', (d) => d.accept())
-  await p
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'party.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(serialize(s)),
-    })
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'party.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(serialize(s)),
+  })
   await expect(button(p, 'Pip · 50')).toBeVisible()
   await p.reload()
   await expect(button(p, 'Cog · 10')).toBeVisible()
   await button(p, 'Pip · 50').click()
   await expect(button(p, 'Command Rowan')).toBeEnabled()
   await expect(button(p, 'Pip · 50')).toHaveCount(0)
+})
+
+test('roll and inspect builds, attack at exact distance and resume offline', async ({
+  page: p,
+  context,
+}) => {
+  const errors: string[] = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  await p.setViewportSize({ width: 1366, height: 900 })
+  await p.goto('./')
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await button(p, 'Roll builds').click()
+  const modal = p.getByRole('dialog')
+  await expect(modal.locator('.draft-picks button')).toHaveCount(3)
+  await screen(p, 'draft')
+  await modal.locator('.skill-rows summary').first().click()
+  await expect(modal.locator('.skill-rows details[open] p')).toContainText('[Action]')
+  await modal.getByText(/Lantern Frog ·/).click()
+  await expect(modal.getByText(/Basic Foe ·/)).toBeVisible()
+  await button(p, 'Use build').click()
+  await button(p, 'Deploy').click()
+  await expect(p.locator('.cast').first()).toBeDisabled()
+  await expect(p.locator('.cast').nth(1)).toBeEnabled()
+  await p.waitForTimeout(400)
+  await screen(p, 'generated')
+  await p.keyboard.press('2')
+  await expect(p.getByText(/Dream Gale ·/)).toBeVisible()
+  await context.setOffline(true)
+  await p.reload()
+  await expect(p.getByText(/Dream Gale ·/)).toBeVisible()
+  await button(p, 'Command Cog').click()
+  await expect(p.locator('.cast')).toHaveCount(1)
+  await expect(p.locator('.move.fixed').filter({ hasText: 'Anchored' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test.describe('generated touch controls', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  test('reroll without replacing a duel, then choose a solo build and use a long-range Skill', async ({
+    page: p,
+  }) => {
+    await p.goto('./')
+    await button(p, 'Roll builds').tap()
+    await button(p, 'Reroll').tap()
+    await p.getByLabel('Build seed').fill('175')
+    await p.locator('.draft-picks button').last().tap()
+    await screen(p, 'draft-mobile')
+    await button(p, 'Use build').tap()
+    await button(p, 'Zone 1').tap()
+    await button(p, 'Deploy').tap()
+    await expect(p.locator('.cast')).toHaveCount(8)
+    await screen(p, 'generated-phone')
+    await p.setViewportSize({ width: 320, height: 720 })
+    await screen(p, 'generated-small')
+    await p.getByRole('button', { name: /Volt Ring/ }).tap()
+    await expect(button(p, 'Double degrees')).toBeVisible()
+    await button(p, 'Double degrees').tap()
+    await expect(p.getByText(/Electric Damage/)).toBeVisible()
+    await button(p, 'Restart and saves').tap()
+    await button(p, 'Start duel').tap()
+    await expect(p.getByRole('button', { name: /Pip Bellcat/ })).toBeVisible()
+  })
+})
+
+test('previewing another seed preserves the duel until committed, then both Summons work independently', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 720 })
+  await p.goto('./')
+  await button(p, 'Restart and saves').click()
+  await p.getByRole('textbox').fill('18')
+  await button(p, 'Roll builds').click()
+  await expect(p.getByLabel('Build seed')).toHaveValue('18')
+  await p.getByLabel('Build seed').fill('4294967296')
+  await expect(button(p, 'Use build')).toHaveCount(0)
+  await button(p, 'Close').click()
+  await expect(button(p, 'Seed 7')).toBeVisible()
+  await button(p, 'Roll builds').click()
+  await p.getByLabel('Build seed').fill('18')
+  await p.locator('.draft-picks button').nth(1).click()
+  await button(p, 'Use build').click()
+  await button(p, 'Cog · Start deployed').click()
+  await button(p, 'Deploy').click()
+  await expect(button(p, 'Command Cog')).toBeDisabled()
+  await button(p, 'Summon Cog · Free').click()
+  await expect(button(p, 'Command Cog')).toBeEnabled()
+  await screen(p, 'summons-small')
+  await button(p, 'Withdraw Glim · Free').click()
+  await expect(button(p, 'Command Glim')).toBeDisabled()
+  await expect(button(p, 'Command Cog')).toBeEnabled()
 })
