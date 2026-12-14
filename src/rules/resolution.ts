@@ -24,7 +24,6 @@ type Choice = {
   damage?: string
   remove?: Record<string, Selection[]>
   omit?: Binding[]
-  compulsion?: string
 }
 export type TargetChoice = Pick<Choice, 'targets' | 'zones' | 'remove'>
 type Plan = { bindings: Binding[]; effects: Part[]; includeSelf?: boolean; event?: Event }
@@ -123,7 +122,7 @@ export function declareUse(
   for (const b of applied) {
     const { category, label } = lookup(b.id)
     if (category === 'Bane' || category === 'Boon') {
-      const c = conditionFromTag(b, who.id, choice.compulsion)
+      const c = conditionFromTag(b, who.id)
       effects.push({
         effect: { kind: category, condition: c.condition, cumulative: c.cumulative },
         wait: c.delay,

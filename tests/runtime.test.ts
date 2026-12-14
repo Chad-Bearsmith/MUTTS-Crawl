@@ -218,7 +218,7 @@ test('SRD 33 Banes & Boons · apply all published condition kinds through genera
   const seen = new Set<string>()
   const context = {
     skills: ['Strike'],
-    compulsions: ['Move toward the bell'],
+
     customBanes: ['Ash'],
     customBoons: ['Light'],
   }
@@ -242,7 +242,7 @@ test('SRD 33 Banes & Boons · apply all published condition kinds through genera
       continue
     }
     const field = [a, b]
-    const { frame } = useSkill(field, a, 'Test', { ...attack, compulsion: 'Move toward the bell' }, 1)
+    const { frame } = useSkill(field, a, 'Test', attack, 1)
     const { delayed } = finish(field, frame!, { turn: 1 })
     for (const item of delayed.slice())
       releaseBaneOrBoon(
@@ -397,7 +397,7 @@ test('SRD Remove X and Multiremoval · ignore the penalties and Disadvantage of 
   }
 })
 
-test('SRD Automatic and Compel · variable compulsion pauses the mandatory use for a real choice', () => {
+test('SRD Automatic and Compel · the mandatory use requires no GM instruction', () => {
   const a = fighter('A', buy('Spark', ...cold))
   const b = fighter(
     'B',
@@ -414,15 +414,12 @@ test('SRD Automatic and Compel · variable compulsion pauses the mandatory use f
   const s = encounter([a, b], time, 31)
   declare(s, 'A', 'Spark', { targets: ['B'], critical: 'double' })
   const [r] = windowFor(s).required
-  assert.ok(r.compulsionRequired)
+  assert.equal(r.name, 'Order')
   assert.throws(() => pass(s), /Automatic/)
-  const rng = s.rng
-  assert.throws(() => declare(s, 'B', 'Order', { targets: [], compulsion: '  ' }), /Specify X/)
-  assert.equal(s.rng, rng)
-  declare(s, 'B', 'Order', { targets: [], compulsion: 'Approach the bell', critical: 'double' })
+  declare(s, 'B', 'Order', { targets: [], critical: 'double' })
   assert.deepEqual(s.stack.at(-1)?.event.targets, ['A'])
   const e = s.stack.at(-1)?.use.parts[0].effects[0].effect
-  assert.equal(e && 'condition' in e && e.condition.x, 'Approach the bell')
+  assert.equal(e && 'condition' in e && e.condition.x, 'Spend 1 AP')
 })
 
 test('Independent Tags · Revive, Reset, Detached and autonomous recovery do not duplicate AP', () => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { budget, characterPackages, enemyPackages, validateUniversal } from '../src/rules/creation.ts'
 import { generateCharacter, generateEnemy, generateBuild } from '../src/rules/build.ts'
 import { assemble, checkDefaultStarter, funding } from '../src/rules/packages.ts'
-import { session } from '../src/rules/session.ts'
+import { party } from '../src/rules/party.ts'
 import { members } from '../src/rules/combat.ts'
 import { refresh, finishScene } from '../src/rules/runtime.ts'
 import { rollEffects } from '../src/rules/conditions.ts'
@@ -41,7 +41,7 @@ test('Character Creation, R01 designer packages · Wealth, dedicated BP and gene
         spent.reduce((sum, x) => sum + x.dedicated, 0),
         defend
       )
-      assert.equal(session(build, 0).wealth, limit)
+      assert.equal(party(build, 0).wealth, limit)
       assert.ok(!build.skills.some((p) => ['Flaw', 'Expertise'].includes(p.fn)))
       if (name === 'Flexible Basic') {
         assert.deepEqual(build, generateBuild(seed))

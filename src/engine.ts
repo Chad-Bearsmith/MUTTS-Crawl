@@ -40,7 +40,7 @@ type Paid =
   'left' | 'right' | 'defend' | 'strike' | 'fire' | 'selfStrike' | 'selfFire' | 'allyFire' | 'allyStrike'
 type Attack = 'strike' | 'fire'
 type SkillId = Attack | 'defend' | 'oppose' | number
-type Critical = 'double' | 'free' | 'flair' | 'narrative'
+type Critical = 'double' | 'free' | 'flair'
 type Phase =
   | 'move'
   | 'remove'
@@ -556,7 +556,7 @@ export function legal(s: State): Command[] {
     case 'late':
       return [...orders(s).map((o) => o.cmd), 'pass']
     case 'critical':
-      return ['double', 'free', 'flair', 'narrative']
+      return ['double', 'free', 'flair']
     case 'loss':
       return ['lose-own', 'lose-shared']
     case 'defeat':
@@ -803,7 +803,6 @@ function pay(s: State, r: Roll, choice?: Critical) {
         double: `Doubled to ${r.degrees}`,
         free: 'No AP spent',
         flair: 'Advantage next roll',
-        narrative: 'Ignore narrative consequences',
       }[choice]
     )
   }

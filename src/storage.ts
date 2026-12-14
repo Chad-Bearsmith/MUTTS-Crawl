@@ -1,7 +1,7 @@
 import { ai, controller, restoreDuel as start, step, type State } from './engine.ts'
 
 import { choices, generatorVersion } from './generation.ts'
-const version = { format: 1, rules: '1.1.33', setting: 'bellwater', revision: 9 }
+const version = { format: 1, rules: '1.1.33', setting: 'bellwater', revision: 10 }
 export function serialize(s: State) {
   return JSON.stringify({
     ...version,

@@ -6,20 +6,14 @@ import assert from 'node:assert/strict'
 import { allowedInCrawl } from '../src/rules/bindings.ts'
 import { tags } from '../src/rules/library.ts'
 import { assemble } from '../src/rules/packages.ts'
-import { session, stepSession } from '../src/rules/session.ts'
+import { simulate } from '../src/rules/simulation.ts'
+import { party as newParty, stepParty } from '../src/rules/party.ts'
 import { generateSkill, type Request } from '../src/rules/construction.ts'
-import {
-  setup,
-  combat,
-  stepCombat,
-  replayCombat,
-  deploymentZones,
-  type Input,
-} from '../src/rules/combat.ts'
+import { setup, replayCombat } from '../src/rules/combat.ts'
 
-test('SRD 33 inventory · every enabled ID enters a package or Reward and replays through deployment', () => {
+test('SRD 33 inventory · every enabled ID enters a package or Reward and completes a replayed battle', () => {
   const seen = new Set<string>()
-  const context = { compulsions: ['Approach the bell'], customBanes: ['Ash'], customBoons: ['Glow'] }
+  const context = { customBanes: ['Ash'], customBoons: ['Glow'] }
   for (const [seed, t] of tags.entries()) {
     if (!allowedInCrawl(t.id)) continue
     const reward = t.contexts.includes('Reward')
@@ -70,7 +64,7 @@ test('SRD 33 inventory · every enabled ID enters a package or Reward and replay
         skills,
         independent,
       })
-      let party = session(build, seed)
+      let party = newParty(build, seed)
       if (reward) {
         const base = generateSkill(7, {
           purpose: 'Reward',
@@ -78,7 +72,7 @@ test('SRD 33 inventory · every enabled ID enters a package or Reward and replay
           points: 200,
           required: ['reward-unique.transferable', 'function.action', 'range.self', 'effect.recover'],
         })
-        party = stepSession(party, { type: 'awardSkill', skill: base })
+        party = stepParty(party, { type: 'awardSkill', skill: base })
         const skill = generateSkill(seed, {
           name: 'Test',
           purpose: 'Reward',
@@ -86,35 +80,11 @@ test('SRD 33 inventory · every enabled ID enters a package or Reward and replay
           points: 200,
           required: [t.id],
         })
-        party = stepSession(party, { type: 'awardSkill', skill, context })
+        party = stepParty(party, { type: 'awardSkill', skill, context })
       }
       const spec = { ...setup(seed), player: party.build }
-      const inputs: Input[] = []
-      let c = combat(spec, party.field)
-      while (c.stage === 'deploy') {
-        const id = c.state.time.active
-        const zone = deploymentZones(c)[0]
-        const a: Extract<Input, { type: 'deploy' }> = {
-          type: 'deploy',
-          zone,
-          independents: {},
-          activated: {},
-        }
-        for (const u of c.state.field.filter((u) => (u.owner ?? u.id) === id)) {
-          if (u.body)
-            a.independents![u.id] = u.body.bindings.some((b) => b.id === 'independent.x-summon')
-              ? null
-              : zone
-          a.activated![u.id] = Object.fromEntries(
-            u.catalog
-              .filter((i) => i.purchase.labels.includes('Activated'))
-              .map((i) => [i.purchase.name, []])
-          )
-        }
-        c = stepCombat(c, a)
-        inputs.push(a)
-      }
-      assert.deepEqual(c, replayCombat(spec, JSON.parse(JSON.stringify(inputs)), party.field))
+      const { commands, combat: c } = simulate(spec)
+      assert.deepEqual(c, replayCombat(spec, JSON.parse(JSON.stringify(commands)), party.field))
       if (
         c.state.field.some(
           (u) => u.allied && u.catalog.some((i) => i.purchase.bindings.some((b) => b.id === t.id))

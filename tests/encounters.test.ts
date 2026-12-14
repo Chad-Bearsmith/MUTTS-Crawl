@@ -14,7 +14,7 @@ import {
   type Input,
 } from '../src/rules/combat.ts'
 import { decide, simulate } from '../src/rules/simulation.ts'
-import { windowFor } from '../src/rules/encounter.ts'
+import { windowFor, settleCompel } from '../src/rules/encounter.ts'
 function play(c: Combat, n: number) {
   for (let i = 0; i < n; i++) c = stepCombat(c, decide(c))
   return c
@@ -187,14 +187,10 @@ test('Banes, R24 · Control, Compel and Disable before and after spending AP', (
     name: 'Starfall',
     choice: { targets: ['enemy'], controller: 'enemy' },
   }
-  assert.throws(() => stepCombat(c, { type: 'end' }), /Compulsion/)
+  settleCompel(c.state)
+  assert.equal(actor().ap, ap - 1)
   assert.throws(() => stepCombat(c, a), /Controller/)
-  assert.throws(
-    () => stepCombat(c, { ...a, controller: 'enemy', comply: 'Restore Cloud Step' }),
-    /Compulsion/
-  )
-  assert.equal(actor().ap, ap)
-  c = stepCombat(c, { ...a, controller: 'enemy', forced: true, comply: 'Restore Starfall' })
+  c = stepCombat(c, { ...a, controller: 'enemy', forced: true })
   assert.deepEqual(
     actor()
       .conditions.filter((d) => d.kind === 'Bane')
@@ -203,7 +199,7 @@ test('Banes, R24 · Control, Compel and Disable before and after spending AP', (
   )
   assert.throws(() => previewUse(c, b), /Disabled/)
   c = stepCombat(c, { ...a, controller: 'enemy', forced: true })
-  assert.equal(actor().ap, ap - 2)
+  assert.equal(actor().ap, ap - 3)
   assert.throws(() => stepCombat(c, a), /Disable/)
   assert.equal(previewUse(c, { ...b, choice: { targets: ['enemy'] } }).ap, 1)
 })
@@ -403,4 +399,85 @@ test('X Activation and Autonomous · enabling two Boons charges once, enforces a
   const off = stepCombat(next, { ...cmd, enable: false })
   assert.equal(off.state.field[0].ap, p.ap - 1)
   assert.equal(off.state.field[1].ap, 0)
+})
+
+test('SRD Deployment · AI declares Activated Boons and respects compulsory inactivation', () => {
+  const spec = setup(0)
+  for (const [i, build] of [spec.player, spec.enemies[0].build].entries()) {
+    const passive = generateSkill(5, {
+      name: 'Mist',
+      points: 100,
+      required: [
+        'function.passive',
+        'boon.hidden',
+        'unique.activated',
+        ...(i ? [{ id: 'restriction.x-activation', x: { id: 'restriction.charges', n: 1 } }] : []),
+      ],
+    })
+    build.skills[3] = passive
+  }
+  const placed = play(combat(spec), 2)
+  for (const u of placed.state.field) {
+    const condition = u.conditions.find((c) => c.origin === 'Mist')!
+    assert.equal(condition.off, !u.allied)
+  }
+  const { commands, combat: result } = simulate(spec)
+  assert.deepEqual(replayCombat(spec, JSON.parse(JSON.stringify(commands))), result)
+})
+
+test('Crawl Compel · no GM instruction or action, pay once per turn, reduce all, replay', () => {
+  const spec = { ...setup(1), surprise: ['player'] }
+  const baseline = play(combat(spec), 7)
+  for (const [i, id] of ['bane.compel', 'bane.compel-x'].entries()) {
+    spec.player.skills.push(
+      generateSkill(i, { name: 'Urge ' + i, purpose: 'Flaw', points: 90, required: [id] })
+    )
+  }
+  const commands: Input[] = []
+  let c = combat(spec)
+  const next = () => {
+    const cmd = decide(c)
+    commands.push(cmd)
+    c = stepCombat(c, cmd)
+  }
+  while (commands.length < 7) next()
+  const actor = () => c.state.field[0]
+  assert.equal(actor().ap, baseline.state.field[0].ap - 1)
+  assert.deepEqual(
+    actor()
+      .conditions.filter((t) => t.label === 'Compel X')
+      .map((t) => t.magnitude),
+    [9, 13]
+  )
+  assert.ok(!commands.some((a) => a.type === 'use' || a.type === 'move'))
+  assert.equal(c.state.rng, baseline.state.rng)
+  settleCompel(c.state)
+  assert.equal(actor().ap, baseline.state.field[0].ap - 1)
+  assert.deepEqual(replayCombat(spec, JSON.parse(JSON.stringify(commands))), c)
+  assert.throws(() => stepCombat(c, { type: 'compel', id: 'player', payer: 'player' }))
+  assert.throws(() => generateSkill(1, { required: [{ id: 'bane.compel-x', x: 'Open the door' }] }))
+})
+test('Crawl Compel · preserve the legal AP payer choice for an Autonomous Independent', () => {
+  const spec = { ...setup(14), surprise: ['player'] }
+  const i = spec.player.skills.findIndex((p) => p.fn === 'Independent')
+  spec.player.skills[i] = generateSkill(4, {
+    name: 'Bell Wisp',
+    points: 100,
+    required: ['function.independent', 'independent.anchored', { id: 'independent.autonomous-n', n: 1 }],
+  })
+  spec.player.independent[0].flaws = [
+    generateSkill(1, { name: 'Urge', purpose: 'Flaw', points: 100, required: ['bane.compel'] }),
+  ]
+  const c = play(combat(spec), 7)
+  const [owner, child] = c.state.field
+  assert.deepEqual(windowFor(c.state).compel, { id: child.id, payers: [child.id, owner.id] })
+  assert.throws(() => stepCombat(c, { type: 'end' }), /Compel/)
+  assert.throws(() => stepCombat(c, { type: 'compel', id: child.id, payer: 'enemy' }))
+  for (const payer of [owner, child]) {
+    const after = stepCombat(c, { type: 'compel', id: child.id, payer: payer.id })
+    assert.equal(windowFor(after.state).compel, undefined)
+    assert.equal(after.state.field[0].ap, owner.ap - Number(payer === owner))
+    assert.equal(after.state.field[1].ap, child.ap - Number(payer === child))
+    assert.ok(after.state.field[1].complied)
+  }
 })

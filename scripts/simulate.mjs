@@ -16,11 +16,11 @@ for (const tier of enemyPackages) {
     try {
       const spec = setup(i, tier)
       if (matrix) spec.player = generateCharacter(i, characterPackages[i % characterPackages.length])
-      const { combat, commands } = simulate(spec)
+      const { combat, commands, reactions } = simulate(spec)
       if (matrix) deepStrictEqual(replayCombat(spec, JSON.parse(JSON.stringify(commands))), combat)
       if (combat.stage === 'won') wins++
       longest = Math.max(longest, commands.length)
-      if (commands.some((a) => a.type === 'use' && ['Shell', 'Reed Guard'].includes(a.name))) reacted++
+      if (reactions) reacted++
     } catch (cause) {
       throw Error(tier + ' seed ' + i, { cause })
     }

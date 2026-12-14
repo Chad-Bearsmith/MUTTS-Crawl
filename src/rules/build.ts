@@ -11,7 +11,7 @@ import {
   type EnemyPackage,
   type CharacterPackage,
 } from './creation.ts'
-import { aliases, concrete, type Context } from './bindings.ts'
+import { concrete, labelOf, type Context } from './bindings.ts'
 
 export function extend(ctx: Context, p: Purchase): Context {
   const next = { ...ctx }
@@ -26,11 +26,24 @@ export function extend(ctx: Context, p: Purchase): Context {
     const c = lookup(b.id).category
     if (c === 'Bane' || c === 'Boon') {
       const key = c === 'Bane' ? 'banes' : 'boons'
-      for (const name of aliases(b)) append(key, name)
-      if (b.z) append(c === 'Bane' ? 'customBanes' : 'customBoons', b.z)
+      // A Z condition is paid for by its name, never by its Tag label.
+      let effect = b
+      while (typeof effect.x === 'object' && /\.(delayed-n-x|cumulative-x)$/.test(effect.id))
+        effect = effect.x
+      append(key, effect.z ?? labelOf(effect))
+      if (effect.z) append(c === 'Bane' ? 'customBanes' : 'customBoons', effect.z)
     }
   }
   return next
+}
+// Trigger references such as [On Use N Glow] describe another event.
+// Only actual costs, including the nested activation and deployment costs,
+// require a source on the paying entity.
+export function boonCosts(p: Purchase) {
+  return p.bindings.map(concrete).flatMap((b) => {
+    const cost = b.id === 'restriction.x-activation' || b.id === 'independent.x-summon' ? b.x : b
+    return typeof cost === 'object' && cost.id === 'restriction.use-n-x' ? [String(cost.x)] : []
+  })
 }
 export function generateLoadout(seed: number, requests: Request[], context: Context = {}) {
   const r = stream(seed)
@@ -38,12 +51,9 @@ export function generateLoadout(seed: number, requests: Request[], context: Cont
   const purchases: Purchase[] = []
   for (const request of requests) {
     const scope = { ...ctx, ...request.context }
-    const sources = scope.boons ?? scope.customBoons ?? []
+    const sources = scope.boons ?? []
     const p = generateSkill(r.draw(2 ** 32), { ...request, context: { ...scope, boons: sources } })
-    for (const b of p.bindings.map(concrete)) {
-      if (b.id === 'restriction.use-n-x' && !sources.includes(String(b.x)))
-        throw Error('Missing Boon source')
-    }
+    if (boonCosts(p).some((name) => !sources.includes(name))) throw Error('Missing Boon source')
     if (purchases.some((other) => other.name === p.name)) {
       if (request.name || p.fn === 'Universal') throw Error('Duplicate purchase name ' + p.name)
       const base = p.name

@@ -172,7 +172,7 @@ test('Only the current save revision can replay', () => {
   const s = replay(7, ['zone4', 'zone2', 'fire', 'end', 'fire'])
   const saved = JSON.parse(serialize(s))
   assert.deepEqual(readSave(JSON.stringify(saved)), s)
-  for (const revision of [undefined, 1, 2, 3, 4, 5, 6, 7, 8, 10])
+  for (const revision of [undefined, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11])
     assert.throws(() => readSave(JSON.stringify({ ...saved, revision })), /Unsupported/)
 })
 test('300 party duels finish with unique legal orders, bounded AP and exact save replay', () => {

@@ -360,11 +360,10 @@ type Command = Choice & {
   deployment?: boolean
   ownAP?: number
   lose?: 'own' | 'owner'
-  critical?: 'double' | 'free' | 'flair' | 'narrative'
+  critical?: 'double' | 'free' | 'flair'
   controller?: string
   payerController?: string
   forced?: boolean
-  comply?: string
   deferTargets?: boolean
   delayUntil?: Delayed<unknown>['due']
 }
@@ -438,14 +437,6 @@ export function prepare(field: Unit[], u: Unit, name: string, cmd: Command, pare
     throw Error('Controller permission required')
   if (cmd.forced && (!cmd.controller || !controllers.includes(cmd.controller)))
     throw Error('Missing controller')
-  const demands = priorities(u.conditions, 'Compel X')
-  if (
-    !parent &&
-    !u.complied &&
-    demands.length &&
-    (!cost.required || !demands.includes(cmd.comply ?? ''))
-  )
-    throw Error('Compulsion decision required')
   const ownerControllers = owner ? priorities(owner.conditions, 'Controlled by X') : []
   if (
     split.parent &&
@@ -523,11 +514,7 @@ export function useSkill(
     parent
   )
   const roll = resolveRoll(die, total, mode)
-  if (
-    roll.critical &&
-    roll.degrees >= 0 &&
-    !['free', 'flair', 'narrative', 'double'].includes(cmd.critical ?? '')
-  )
+  if (roll.critical && roll.degrees >= 0 && !['free', 'flair', 'double'].includes(cmd.critical ?? ''))
     throw new CriticalChoice(roll)
   if (roll.critical && roll.degrees >= 0 && cmd.critical === 'double') roll.degrees *= 2
   const lost = roll.critical && roll.degrees < 0
@@ -562,15 +549,6 @@ export function useSkill(
     else u.mode = -1
   }
   if (
-    cmd.comply &&
-    cost.required &&
-    !waived &&
-    priorities(u.conditions, 'Compel X').includes(cmd.comply)
-  ) {
-    advance(u.conditions, 'comply')
-    u.complied = true
-  }
-  if (
     cmd.forced &&
     cmd.controller &&
     priorities(u.conditions, 'Controlled by X').includes(cmd.controller)
@@ -587,15 +565,11 @@ export function automatic(
   parent: Frame,
   time: Pick<Command, 'round' | 'turn' | 'active'>
 ) {
-  const options: { actor: string; name: string; commands: Command[]; compulsionRequired?: boolean }[] =
-    []
+  const options: { actor: string; name: string; commands: Command[] }[] = []
   for (const u of field)
     for (const { purchase: p } of u.catalog) {
       if (!p.labels.includes('Automatic')) continue
       const commands: Command[] = []
-      const variable = (b: Binding): boolean =>
-        b.id === 'bane.compel' || (typeof b.x === 'object' && variable(b.x))
-      const compulsionRequired = p.bindings.some(variable)
       const owner = u.body ? field.find((a) => a.id === u.owner) : undefined
       const n = p.bindings.find((b) => b.id === 'restriction.exhausting-n')?.n ?? 1
       for (const free of [true, false]) {
@@ -607,9 +581,7 @@ export function automatic(
         )) {
           const cmd = { ...time, targets: [], free, ownAP: split.own }
           try {
-            // A variable compulsion is a mandatory decision. Preview the
-            // structural requirement only. Never commit a default command.
-            prepare(field, u, p.name, compulsionRequired ? { ...cmd, compulsion: 'X' } : cmd, parent)
+            prepare(field, u, p.name, cmd, parent)
             commands.push(cmd)
           } catch (e) {
             if (!(e instanceof Error)) throw e
@@ -621,7 +593,6 @@ export function automatic(
           actor: u.id,
           name: p.name,
           commands,
-          ...(compulsionRequired ? { compulsionRequired } : {}),
         })
     }
   return options

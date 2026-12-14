@@ -65,14 +65,13 @@ import {
   assisting,
   group,
   learning,
-  training,
   downtime,
   rest,
   improve,
   opposedExpertise,
   intervalWithoutRest,
-  transfer,
-} from '../src/rules/advancement.ts'
+} from './tabletop.ts'
+import { training, transfer } from '../src/rules/advancement.ts'
 import { resolveRoll } from '../src/dice.ts'
 const bind = (...ids: string[]) => ids.map((id) => ({ id }))
 const recipient = (id: string, zone = 1): Recipient => ({
@@ -154,7 +153,7 @@ test('Skill Tags, R28 and Skill Stunting · cap, additional Damage, contexts, ma
 test('SRD 33 · every Bane/Boon Tag maps to its published recipient condition. Apply each condition with a bound example', () => {
   const found = new Set<string>()
   for (const t of tags.filter((t) => t.category === 'Bane' || t.category === 'Boon')) {
-    const { condition } = conditionFromTag(testBinding(t.id), 'Rowan', 'Move')
+    const { condition } = conditionFromTag(testBinding(t.id), 'Rowan')
     const all: Condition[] = []
     apply(all, { ...condition, magnitude: 2 })
     found.add(condition.kind + condition.label)

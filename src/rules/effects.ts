@@ -93,8 +93,7 @@ export function resolveEffect(
 }
 export function conditionFromTag(
   b: Binding,
-  source: string,
-  compulsion?: string
+  source: string
 ): { condition: Condition; delay: number; cumulative: boolean } {
   quote(b)
   const t = lookup(b.id)
@@ -102,7 +101,7 @@ export function conditionFromTag(
   const kind: Kind = t.category
   if (t.label === 'Delayed N X' || t.label === 'Cumulative X') {
     if (!b.x || typeof b.x === 'string') throw Error('Unbound Tag')
-    const nested = conditionFromTag(b.x, source, compulsion)
+    const nested = conditionFromTag(b.x, source)
     return {
       ...nested,
       delay: b.n ?? nested.delay,
@@ -117,7 +116,7 @@ export function conditionFromTag(
         : t.label.startsWith('Z ')
           ? 'Z'
           : t.label
-  const x = t.label === 'Control' ? source : t.label === 'Compel' ? compulsion : (b.z ?? b.x)
+  const x = t.label === 'Control' ? source : t.label === 'Compel' ? 'Spend 1 AP' : (b.z ?? b.x)
   if ((/\b[ZX]\b/.test(label) && (typeof x !== 'string' || !x.trim())) || typeof x === 'object')
     throw Error('Specify X')
   return { condition: { kind, label, x, magnitude: 0 }, delay: 0, cumulative: false }

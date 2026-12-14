@@ -274,11 +274,11 @@ test('Static Boons · Activated, X Activation, Permanent, Stackable and Defeat g
 })
 
 test('R22 and R26 · Permanent Flaws price duration and priority differently from numerical penalties', () => {
-  const context = { skills: ['Shine'], compulsions: ['Retreat'], customBanes: ['Ash'] }
+  const context = { skills: ['Shine'], customBanes: ['Ash'] }
   for (const bane of [
     { id: 'bane.control' },
     { id: 'bane.compel' },
-    { id: 'bane.compel-x', x: 'Retreat' },
+    { id: 'bane.compel-x', x: 'Spend 1 AP' },
     { id: 'flaw-bane.disable-x', x: 'Shine' },
     { id: 'flaw-bane.inactivate-x', x: 'Hidden' },
     { id: 'bane.z-bane', z: 'Ash' },

@@ -2,7 +2,7 @@ import { rollUniversal, payMovement } from '../src/rules/rounds.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { generateSkill } from '../src/rules/construction.ts'
-import { session, stepSession } from '../src/rules/session.ts'
+import { party, stepParty, rollReward } from '../src/rules/party.ts'
 import { generateBuild } from '../src/rules/build.ts'
 import { stepCombat, setup, combat, type Input } from '../src/rules/combat.ts'
 import { decide } from '../src/rules/simulation.ts'
@@ -36,8 +36,8 @@ const lamp = generateSkill(6, {
   ],
 })
 function rewards() {
-  let s = session(generateBuild(14), 9)
-  for (const skill of [flask, lamp]) s = stepSession(s, { type: 'awardSkill', skill })
+  let s = party(generateBuild(14), 9)
+  for (const skill of [flask, lamp]) s = stepParty(s, { type: 'awardSkill', skill })
   return s
 }
 test('Wealth & Rewards · transfer of a Skill and all Attached purchases preserves ownership and tracker state', () => {
@@ -46,15 +46,15 @@ test('Wealth & Rewards · transfer of a Skill and all Attached purchases preserv
     child = 'player/Bell Wisp'
   const used = s.field[0].catalog.find((i) => i.purchase.name === 'Flask')!
   used.uses.count = 1
-  const transfer: Parameters<typeof stepSession>[1] = {
+  const transfer: Parameters<typeof stepParty>[1] = {
     type: 'transfer',
     name: 'Flask',
     from: owner,
     to: child,
   }
-  assert.throws(() => stepSession(s, { ...transfer, name: 'Lamp' }))
-  assert.throws(() => stepSession(s, { type: 'endSession', train: [{ name: 'Flask' }] }))
-  s = stepSession(s, transfer)
+  assert.throws(() => stepParty(s, { ...transfer, name: 'Lamp' }))
+  assert.throws(() => stepParty(s, { type: 'townRest', train: [{ name: 'Flask' }] }))
+  s = stepParty(s, transfer)
   assert.equal(s.build.skills.length, 6)
   assert.deepEqual(
     s.build.independent[0].skills.slice(-2).map((p) => p.name),
@@ -63,7 +63,7 @@ test('Wealth & Rewards · transfer of a Skill and all Attached purchases preserv
   assert.equal(s.field[1].catalog.find((i) => i.purchase.name === 'Flask')?.uses.count, 1)
   assert.ok(active(s.field[1].conditions).some((c) => c.origin === 'Lamp'))
   assert.ok(!active(s.field[0].conditions).some((c) => c.origin === 'Lamp'))
-  assert.throws(() => stepSession(s, transfer))
+  assert.throws(() => stepParty(s, transfer))
 })
 test('Wealth & Rewards · either recipient or giver pays once, final use still resolves after losing both Skills', () => {
   const spec = { ...setup(14), player: rewards().build, surprise: ['player'] }
@@ -94,7 +94,7 @@ test('No Reset · partially depleted Static Magnitude persists and exhaustion re
     points: 50,
     required: ['function.passive', 'boon.hidden', 'reward-restriction.no-reset'],
   })
-  const s = stepSession(session(generateBuild(0), 9), { type: 'awardSkill', skill })
+  const s = stepParty(party(generateBuild(0), 9), { type: 'awardSkill', skill })
   const u = s.field[0]
   reduce(u.conditions, 'Boon', 'Hidden', 3)
   finishScene(u)
@@ -102,15 +102,15 @@ test('No Reset · partially depleted Static Magnitude persists and exhaustion re
   reduce(u.conditions, 'Boon', 'Hidden', 7)
   refresh(u)
   assert.ok(!u.catalog.some((i) => i.purchase.name === 'Mist'))
-  const next = stepSession(s, { type: 'activeScene' })
+  const next = stepParty(s, { type: 'activeScene' })
   assert.ok(!next.build.skills.some((p) => p.name === 'Mist'))
 })
 test('Wealth & Rewards · award Wealth or add the absolute cost of a Tag to one purchase', () => {
-  let s = session(generateBuild(0), 7)
-  s = stepSession(s, { type: 'awardWealth', amount: 45 })
+  let s = party(generateBuild(0), 7)
+  s = stepParty(s, { type: 'awardWealth', amount: 45 })
   assert.equal(s.wealth, 145)
   const tag = { id: 'restriction.cooldown-1' }
-  s = stepSession(s, { type: 'awardTag', skill: { name: 'Starfall' }, tag })
+  s = stepParty(s, { type: 'awardTag', skill: { name: 'Starfall' }, tag })
   const p = s.build.skills[0]
   assert.equal(p.points, 100 + Math.abs(quote(tag)))
   assert.equal(p.total, 50 + 2 * Math.abs(quote(tag)))
@@ -187,8 +187,8 @@ test('Independent Reward · No Improvement also applies to the body’s Health r
     purpose: 'Reward',
     required: ['function.independent', 'reward-independent.no-improvement', 'independent.stationary'],
   })
-  const s = stepSession(session(generateBuild(0), 0), { type: 'awardSkill', skill })
-  assert.throws(() => stepSession(s, { type: 'endSession', train: [{ name: 'Bell' }] }), /Ineligible/)
+  const s = stepParty(party(generateBuild(0), 0), { type: 'awardSkill', skill })
+  assert.throws(() => stepParty(s, { type: 'townRest', train: [{ name: 'Bell' }] }), /Ineligible/)
   const child = s.field[1]
   rollUniversal(child, 'Health', 11)
   assert.deepEqual(child.marks, [])
@@ -212,12 +212,74 @@ test('N Uses and Shared · an exhausted inherited copy stays lost across party r
       { id: 'reward.uses', n: 1 },
     ],
   })
-  let s = stepSession(session(generateBuild(14), 1), { type: 'awardSkill', skill: p })
+  let s = stepParty(party(generateBuild(14), 1), { type: 'awardSkill', skill: p })
   const child = s.field[1]
   child.catalog.find((i) => i.purchase.name === p.name)!.uses.permanent++
   refresh(child)
-  s = stepSession(s, { type: 'awardSkill', skill: flask })
+  s = stepParty(s, { type: 'awardSkill', skill: flask })
   const field = combat({ ...setup(14), player: s.build }, s.field).state.field
   assert.ok(!field[1].catalog.some((i) => i.purchase.name === p.name))
   assert.ok(field[0].catalog.some((i) => i.purchase.name === p.name))
+})
+
+test('Crawl shops · buy Transferable equipment, charge once, preserve No Improvement', () => {
+  const s = party(generateBuild(14), 113, 55)
+  const skill = generateSkill(4, {
+    name: 'Moonlight',
+    points: 100,
+    purpose: 'Reward',
+    required: ['function.passive', 'boon.hidden', 'reward-unique.transferable'],
+  })
+  const buy = { type: 'buyEquipment' as const, skill, price: 30 }
+  const reward = generateSkill(3, {
+    name: 'Crest',
+    purpose: 'Reward',
+    required: ['function.passive', 'boon.hidden'],
+  })
+  assert.throws(() => stepParty(s, { ...buy, skill: reward }), /Transferable/)
+  for (const price of [0, 0.5, -1, 56, Infinity]) assert.throws(() => stepParty(s, { ...buy, price }))
+  const paid = stepParty(s, buy)
+  assert.equal(paid.wealth, 25)
+  assert.ok(paid.field[0].conditions.some((c) => c.origin === 'Moonlight'))
+  assert.throws(() => stepParty(paid, { ...buy, price: 1 }), /Duplicate/)
+  assert.throws(
+    () => stepParty(paid, { type: 'townRest', train: [{ name: 'Moonlight' }] }),
+    /Ineligible/
+  )
+  const moved = stepParty(paid, {
+    type: 'transfer',
+    name: 'Moonlight',
+    from: 'player',
+    to: 'player/Bell Wisp',
+  })
+  assert.ok(moved.field[1].conditions.some((c) => c.origin === 'Moonlight'))
+  assert.equal(moved.wealth, 25)
+})
+
+test('Equipment sales · a lost Transferable takes attachments with it and cannot sell twice', () => {
+  const s = rewards()
+  const sale = { type: 'sell' as const, skill: { name: 'Flask' }, price: 11 }
+  assert.throws(() => stepParty(s, { ...sale, skill: { name: 'Lamp' } }))
+  const next = stepParty(s, sale)
+  assert.equal(next.wealth, s.wealth + 11)
+  assert.ok(!next.build.skills.some((p) => ['Flask', 'Lamp'].includes(p.name)))
+  assert.throws(() => stepParty(next, sale))
+})
+
+test('Crawl Rewards · only explicitly rare slots roll a new Skill, independently of the party RNG', () => {
+  const initial = party(generateBuild(0), 7)
+  const ordinary = [{ type: 'awardWealth' as const, amount: 7 }]
+  const rare = { oneIn: 20, award: { type: 'awardSkill' as const, skill: flask } }
+  let count = 0
+  for (let seed = 0; seed < 500; seed++) {
+    assert.equal(rollReward(seed, ordinary).type, 'awardWealth')
+    const command = rollReward(seed, ordinary, rare)
+    assert.deepEqual(command, rollReward(seed, ordinary, rare))
+    if (command.type === 'awardSkill') count++
+    const awarded = stepParty(initial, command)
+    assert.equal(awarded.rng, initial.rng)
+    assert.equal(awarded.build.skills.length, 6 + Number(command.type === 'awardSkill'))
+  }
+  assert.ok(count > 0 && count < 50)
+  assert.throws(() => rollReward(7, ordinary, { ...rare, oneIn: 1 }))
 })

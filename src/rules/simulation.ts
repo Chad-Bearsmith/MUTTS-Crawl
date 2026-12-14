@@ -100,13 +100,35 @@ export function decide(c: Combat): Input {
         t.body!.bindings.some((b) => b.id === 'independent.x-summon') ? null : zone,
       ])
     )
-    return { type: 'deploy', zone, independents }
+    // The simulation opts into each freely available Boon. A Passive
+    // with [X Activation] must always begin with all its Boons off.
+    const activated: Record<string, Record<string, string[]>> = {}
+    for (const member of [u, ...children]) {
+      if (independents[member.id] === null) continue
+      const options = member.catalog.filter((i) => i.purchase.labels.includes('Activated'))
+      if (!options.length) continue
+      activated[member.id] = Object.fromEntries(
+        options.map(({ purchase: p }) => [
+          p.name,
+          p.bindings.some((b) => b.id === 'restriction.x-activation')
+            ? []
+            : member.conditions.filter((b) => b.origin === p.name).map(nameOf),
+        ])
+      )
+    }
+    return {
+      type: 'deploy',
+      zone,
+      independents,
+      ...(Object.keys(activated).length ? { activated } : {}),
+    }
   }
   const w = windowFor(s)
+  if (w.compel) return { type: 'compel', id: w.compel.id, payer: w.compel.payers[0] }
   if (w.required.length) {
     const r = w.required[0],
       { targets, free, ownAP } = r.commands[0]
-    if (r.compulsionRequired) throw Error('Scenario must supply a compulsion')
+
     return { type: 'use', id: r.actor, name: r.name, choice: { targets, free, ownAP } }
   }
   if (w.pending.length) return { type: 'resolve', index: 0 }
@@ -153,12 +175,14 @@ export function decide(c: Combat): Input {
 export function simulate(spec: Setup, limit = 2000) {
   let c = combat(spec)
   const commands: Input[] = []
+  let reactions = 0
   while (!finished(c)) {
     if (commands.length >= limit)
       throw Error('Simulation command limit at seed ' + spec.seed + ', round ' + c.state.time.round)
     const cmd = decide(c)
+    if (cmd.type === 'use' && c.state.stack.length) reactions++
     commands.push(cmd)
     c = stepCombat(c, cmd)
   }
-  return { combat: c, commands }
+  return { combat: c, commands, reactions }
 }

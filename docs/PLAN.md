@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) is in progress. Review the UI and builds again after rules implementation, tests and the designer’s suitability review. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Review the UI and generated builds next. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Proposed milestones
 
@@ -12,7 +12,7 @@ Bellwater currently supports a seeded duel with generated builds and current sav
 | 3.5 · Visual identity and UI/UX | Classic 2D direction approved. Playtest the new Bellwater scene, command window and crowded zones on desktop and phone. | Review the [presentation findings](VISUAL-REVIEW.md) and test touch comfort and combat feedback before adding more controls. |
 | 4 · MUTTS rules | Implement and test the full pinned SRD, including Tags, Banes and Boons. Keep Bellwater playable during integration. | Test, fix and review what fits Crawl. Get approval before excluding rules or changing them. Then reassess the UI and generated builds. |
 | 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
-| 6 · Progression and evolution | Carry a build through linked fights, choose rewards, improve Skills and acquire Independents through taming. | Agree on acquisition, evolution choices and how a survivor reaches town before they affect a later fight. |
+| 6 · Progression and evolution | Carry a build through linked fights, choose rewards, improve Skills and acquire Independents through taming. | Integrate the approved town and fusion rules. Review taming, evolution and how a survivor reaches town. |
 | 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Decide run endings, retreat and what persists after Death. Test reward pacing and recovery over a run. |
 | 8 · Fantasy world | Travel between settlements, wilderness and dungeons. Customize appearance independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
 | 9 · Build and run refinement | Replay complete expeditions with different builds and viable routes. | Review BP allocation, Independent Skill tradeoffs, synergy, encounter difficulty, reward frequency and progression pacing together. |
@@ -113,4 +113,4 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 
 **Town rest is approved.** Towns fully restore the party. Crawl has no Downtime Activities, Extended Downtime, Intervals or Fatigue from a missed Rest. The overworld and access to towns belong to later milestones.
 
-**Run proposal.** Connect settlements and wilderness to branching dungeon expeditions with hazards, environmental effects and optional objectives. Try one expedition per session. Offer randomized legal Skill, Tag or Wealth rewards. Let players evolve Skills through Improvement and optional Upgrades at the published times. Review session length and reward frequency through play. Consider carrying discoveries and cosmetics across runs. Decide retreat and persistence before building the run loop.
+**Run proposal.** Connect settlements and wilderness to branching dungeon expeditions with hazards, environmental effects and optional objectives. Offer Wealth and Tags with rare Skill Rewards. Integrate town Training, Improvement, fusion and shops using the [approved rules](../AGENTS.md#designer-decisions-for-crawl). Review expedition length, shop prices and reward frequency through play. Consider carrying discoveries and cosmetics across runs. Decide retreat and persistence before building the run loop.

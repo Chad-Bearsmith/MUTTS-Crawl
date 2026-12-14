@@ -8,7 +8,6 @@ export type Context = {
   transferable?: readonly string[]
   banes?: readonly string[]
   boons?: readonly string[]
-  compulsions?: readonly string[]
   customBanes?: readonly string[]
   customBoons?: readonly string[]
 }
@@ -80,7 +79,7 @@ export function domains(id: string, ctx: Context): readonly string[] {
     case 'bane.recurring-x':
       return fixed.damage
     case 'bane.compel-x':
-      return ctx.compulsions ?? []
+      return ['Spend 1 AP']
     case 'bane.amplify-x':
     case 'boon.reduce-x':
       return [...fixed.damage, ...bane]

@@ -1,0 +1,147 @@
+// Crawl designer rulings. Fusion consumes a purchase, not a copy granted
+// through Shared. The Training price always uses the old primary BP.
+import { training } from './advancement.ts'
+import { bind, stream, type Purchase } from './construction.ts'
+import { labelOf, type Context } from './bindings.ts'
+import { lookup, tags, type Binding, type Definition } from './library.ts'
+import type { Build } from './build.ts'
+
+export type Reference = { name: string; independent?: string }
+
+export function ownedSkills(b: Build, ref: Reference) {
+  if (ref.independent === undefined) return b.skills
+  const body = b.independent.find((i) => i.ownerSkill === ref.independent)
+  if (!body) throw Error('Unknown Independent')
+  return body.skills
+}
+export function rewardTagged(p: Purchase) {
+  return p.bindings.some((b) => lookup(b.id).contexts.includes('Reward'))
+}
+function ingredient(b: Build, ref: Reference) {
+  const p = ownedSkills(b, ref).find((q) => q.name === ref.name)
+  if (!p || p.fn === 'Universal' || p.fn === 'Flaw' || rewardTagged(p))
+    throw Error('Ineligible fusion Skill')
+  return p
+}
+function fusionCost(a: Purchase, other: Purchase) {
+  const sum = a.points + other.points
+  const points = Math.ceil(sum / 2) + 25
+  if (!Number.isSafeInteger(sum) || points <= a.points) throw Error('Fusion must increase primary BP')
+  return { points, cost: training(a.points), gain: points - a.points }
+}
+export type Pair = { primary: string; secondary: string }
+// Only the player selects inner pairs. Return every cost and loss before
+// charging for the operation. Even matching names do not imply a pair.
+export function fusionQuote(b: Build, primary: Reference, secondary: Reference, pairs?: Pair[]) {
+  if (primary.independent !== secondary.independent || primary.name === secondary.name)
+    throw Error('Choose two different Skills of the same owner')
+  const a = ingredient(b, primary),
+    other = ingredient(b, secondary)
+  if ((a.fn === 'Independent') !== (other.fn === 'Independent'))
+    throw Error('Independent Skills must fuse together')
+  const main = fusionCost(a, other)
+  if (a.fn !== 'Independent' && pairs !== undefined) throw Error('Pairs require two Independent Skills')
+  const removed =
+    other.fn === 'Independent' ? b.independent.find((i) => i.ownerSkill === other.name) : undefined
+  const equipment =
+    removed?.skills.filter((p) => p.labels.includes('Transferable')).map((p) => p.name) ?? []
+  const attached =
+    removed?.skills
+      .filter((p) => p.bindings.some((b) => b.id === 'reward-unique.attached-to-x'))
+      .map((p) => p.name) ?? []
+  const ordinary =
+    removed?.skills.filter((p) => !equipment.includes(p.name) && !attached.includes(p.name)) ?? []
+  if (ordinary.length && pairs === undefined)
+    throw Error('Choose Independent Skill pairs or explicitly leave them unpaired')
+  if (pairs !== undefined && !Array.isArray(pairs)) throw Error('Expected a pairing list')
+  const chosen = new Set<string>(),
+    consumed = new Set<string>()
+  const inner = (pairs ?? []).map((pair) => {
+    if (chosen.has(pair.primary) || consumed.has(pair.secondary)) throw Error('Pair Skills one to one')
+    chosen.add(pair.primary)
+    consumed.add(pair.secondary)
+    const skill = { name: pair.primary, independent: a.name }
+    const x = ingredient(b, skill)
+    const y = ingredient(b, { name: pair.secondary, independent: other.name })
+    return { skill, secondary: y.name, ...fusionCost(x, y) }
+  })
+  const cost = inner.reduce((total, pair) => total + pair.cost, main.cost)
+  if (!Number.isSafeInteger(cost)) throw Error('Invalid fusion cost')
+  const lost = ordinary.filter((p) => !consumed.has(p.name)).map((p) => p.name)
+  const flaws = removed?.flaws.map((p) => p.name) ?? []
+  return { main, cost, inner, lost, flaws, equipment, attached }
+}
+
+// Candidate policy only. The same compiler, dependency checks and prices
+// used on confirmation decide whether a candidate can actually be offered.
+function candidate(p: Purchase, t: Definition) {
+  if (!t.contexts.includes('Skill') || p.bindings.some((b) => b.id === t.id)) return false
+  if (p.fn === 'Independent') return t.category === 'Independent' && t.id !== 'independent.x-summon'
+  if (p.fn === 'Passive')
+    return (
+      t.category === 'Boon' ||
+      ['unique.activated', 'unique.permanent', 'unique.stackable', 'unique.shared'].includes(t.id)
+    )
+  const has = (label: string) => p.labels.includes(label)
+  switch (t.category) {
+    case 'Bane':
+    case 'Damage':
+      return has('Attack')
+    case 'Boon':
+      return has('Bolster')
+    case 'Effect':
+      return ['effect.recover', 'effect.move'].includes(t.id) && !has('Attack')
+    case 'Range':
+      return (
+        !has('Any') &&
+        !has('Self Only') &&
+        t.id !== 'range.self-only' &&
+        !(has('Attack') && t.id === 'range.self')
+      )
+    case 'Trigger':
+      return p.fn === 'Reaction' && !has('Defend')
+    case 'Unique':
+      if (t.id === 'unique.versatile')
+        return (
+          p.bindings.filter((b) => ['Effect', 'Damage', 'Bane', 'Boon'].includes(lookup(b.id).category))
+            .length > 2
+        )
+      if (t.id === 'unique.ignore')
+        return p.bindings.some((b) => lookup(b.id).category === 'Restriction')
+      if (t.id === 'unique.n-free' && has('Innate')) return false
+      if (
+        has('Self Only') &&
+        ['unique.n-targets', 'unique.multitarget-n', 'unique.explosive-n', 'unique.interpose'].includes(
+          t.id
+        )
+      )
+        return false
+      return ![
+        'unique.shared-only',
+        'unique.activated',
+        'unique.permanent',
+        'unique.stackable',
+        'unique.target-self',
+      ].includes(t.id)
+    default:
+      return false
+  }
+}
+export function offers(p: Purchase, seed: number, scope: Context, validate: (b: Binding) => void) {
+  const r = stream(seed)
+  const pool = tags.filter((t) => candidate(p, t))
+  const choices: Binding[] = []
+  while (pool.length && choices.length < 3) {
+    const [tag] = pool.splice(r.draw(pool.length), 1)
+    try {
+      const b = bind(r, tag.id, scope)
+      if (p.labels.includes(labelOf(b)) || b.z || (typeof b.x === 'object' && b.x.z)) continue
+      validate(b)
+      choices.push(b)
+    } catch (error) {
+      if (!(error instanceof Error) || error instanceof TypeError || error instanceof RangeError)
+        throw error
+    }
+  }
+  return choices
+}

@@ -15,17 +15,9 @@ export function universalTotal(u: Unit, name: Universal, initiative = false) {
   const mods = rollEffects(u.conditions, ['Universal', name], false, initiative)
   return { total: Math.max(0, p.total + mods.delta), mods }
 }
-export function rollUniversal(
-  u: Unit,
-  name: Universal,
-  die: number,
-  initiative = false,
-  difficulty = 0
-) {
+export function rollUniversal(u: Unit, name: Universal, die: number, initiative = false) {
   if (!Number.isInteger(die) || die <= 0 || die > 100 || u.removed) throw Error('Invalid Universal roll')
-  const { total: base, mods } = universalTotal(u, name, initiative)
-  const total = base + difficulty
-  if (!Number.isSafeInteger(total)) throw Error('Invalid Difficulty')
+  const { total, mods } = universalTotal(u, name, initiative)
   const result = rollWithConditions(u, total, die, mods)
   const skill = u.body ?? u.catalog.find((i) => i.purchase.name === name)?.purchase
   if (result.critical && !skill?.labels.includes('No Improvement') && !u.marks.includes(name))
@@ -67,6 +59,7 @@ export function startTurn(
   turn: number,
   emit?: Parameters<typeof beginTurn>[2]
 ) {
+  for (const u of field) if (u.owner === owner.id && u.removed) u.complied = false
   const members = field.filter((u) => !u.removed && (u === owner || u.owner === owner.id))
   for (const u of field)
     if (!u.removed)
@@ -164,17 +157,9 @@ export function moveAdjacent(field: Unit[], u: Unit, to: number, payer = u) {
   return completeMovement(field, u, to)
 }
 
-// Basics & Dice Rules · Untrained is not a Skill and has no Tags or mark.
-// Applicable unscoped effects still apply, as on a Universal roll.
-function rollWithConditions(
-  u: Unit,
-  total: number,
-  die: number,
-  mods: ReturnType<typeof rollEffects>,
-  penalty = false
-) {
+function rollWithConditions(u: Unit, total: number, die: number, mods: ReturnType<typeof rollEffects>) {
   const up = u.mode === 1 || mods.fortune.length > 0,
-    down = penalty || u.mode === -1 || mods.misfortune.length > 0
+    down = u.mode === -1 || mods.misfortune.length > 0
   const mode = up === down ? 'ordinary' : up ? 'advantage' : 'disadvantage'
   const result = resolveRoll(die, total, mode)
   u.mode = 0
@@ -182,18 +167,4 @@ function rollWithConditions(
     reduce(u.conditions, c.kind, nameOf(c), 1, 'self')
 
   return result
-}
-export function untrained(u: Unit, difficulty: number, die: number, penalty = false) {
-  if (
-    !Number.isInteger(die) ||
-    die < 1 ||
-    die > 100 ||
-    !Number.isSafeInteger(difficulty) ||
-    u.defeated ||
-    u.removed
-  )
-    throw Error('Invalid Untrained roll')
-  const mods = rollEffects(u.conditions, [], false)
-  const total = 25 + mods.delta + difficulty
-  return { ...rollWithConditions(u, total, die, mods, penalty), total }
 }

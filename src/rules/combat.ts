@@ -8,6 +8,8 @@ import { activate, deploy, unit, refresh, finishScene, CriticalChoice, type Unit
 import { initiative, spendPoint, turnOrder } from './rounds.ts'
 import {
   encounter,
+  payCompel,
+  settleCompel,
   beginMovement,
   openTurn,
   closeTurn,
@@ -45,9 +47,9 @@ export function setup(seed: number, tier: EnemyPackage = 'Basic Foe'): Setup {
     enemies: [{ id: 'enemy', build: generateEnemy(r.draw(2 ** 32), tier) }],
   }
 }
-// R24. Controller and compulsion choices are supplied at the time of
+// R24. Controller choices are supplied at the time of
 // confirmation, including when two highest Magnitudes are tied.
-type Permission = { controller?: string; forced?: boolean; comply?: string; payerController?: string }
+type Permission = { controller?: string; forced?: boolean; payerController?: string }
 type Activation = Record<string, string[]>
 type Use = {
   type: 'use'
@@ -58,6 +60,7 @@ type Use = {
 type Critical = { type: 'critical'; effect: NonNullable<Declaration['critical']> | 'own' | 'owner' }
 export type Input =
   | Use
+  | { type: 'compel'; id: string; payer: string }
   | Critical
   | {
       type: 'deploy'
@@ -271,7 +274,6 @@ function outcome(c: Combat) {
     c.stage = 'won'
 }
 // Non-rolled actions have the same permission and priority rules as Skills.
-// The caller supplies the actual compulsion fulfilled, never a blanket skip.
 function authorize(u: Unit, a: Permission, payer = u, other?: Unit) {
   const otherBefore = other?.ap ?? 0
   const before = payer.ap
@@ -279,19 +281,12 @@ function authorize(u: Unit, a: Permission, payer = u, other?: Unit) {
   if (controllers.length && !controllers.includes(a.controller ?? ''))
     throw Error('Controller permission required')
   if (a.forced && !controllers.length) throw Error('Missing controller')
-  const compulsions = priorities(u.conditions, 'Compel X')
   return () => {
     const paid = payer.ap < before || (!!other && other.ap < otherBefore)
-    if (!u.complied && compulsions.length && (!paid || !compulsions.includes(a.comply ?? '')))
-      throw Error('Compulsion decision required')
     if (paid && payer !== u) {
       const controls = priorities(payer.conditions, 'Controlled by X')
       if (controls.length && !controls.includes(a.payerController ?? ''))
         throw Error('Owner permission required')
-    }
-    if (paid && a.comply && compulsions.includes(a.comply)) {
-      decay(u.conditions, 'comply')
-      u.complied = true
     }
     if (a.forced) decay(u.conditions, 'forced')
     refresh(u)
@@ -414,6 +409,10 @@ function apply(c: Combat, a: Input) {
     return place(c, a)
   }
   const w = windowFor(s)
+  if (w.compel) {
+    if (a.type !== 'compel') throw Error('Choose AP payer for Compel')
+    return payCompel(s, a.id, a.payer)
+  }
   if (a.type === 'use') return use(c, a)
   if (a.type === 'pass') return pass(s, a.choices)
   if (w.required.length) throw Error('Automatic Reaction pending')
@@ -432,18 +431,6 @@ function apply(c: Combat, a: Input) {
   }
   if (c.stage !== 'turn') throw Error('Outside turn')
   if (a.type === 'end') {
-    for (const u of s.field)
-      if (
-        (u.owner ?? u.id) === s.time.active &&
-        !u.removed &&
-        !u.defeated &&
-        !u.complied &&
-        priorities(u.conditions, 'Compel X').length
-      ) {
-        const funds =
-          u.ap + (u.owner && !u.body?.labels.includes('Self-Directed') ? find(c, u.owner).ap : 0)
-        if (funds > 0) throw Error('Compulsion decision required')
-      }
     closeTurn(s)
     c.stage = 'turnEnd'
     return
@@ -519,6 +506,7 @@ export function stepCombat(current: Combat, input: Input) {
   const next = structuredClone(current)
   apply(next, structuredClone(input))
   if (!next.offer && !finished(next)) advance(next)
+  if (next.stage === 'turn' && !next.critical) settleCompel(next.state)
   reconcileRewards(next.player, next.state.field)
   return next
 }

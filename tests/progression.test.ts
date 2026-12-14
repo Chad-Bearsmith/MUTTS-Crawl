@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fight, fromCombat, session, stepSession as step } from '../src/rules/session.ts'
+import { fight, fromCombat, party, stepParty as step } from '../src/rules/party.ts'
 import { generateBuild } from '../src/rules/build.ts'
 import { setup } from '../src/rules/combat.ts'
 import { simulate } from '../src/rules/simulation.ts'
@@ -12,9 +12,9 @@ test('Skill Advancement · only mark a Skill once, pay before rolling, then upgr
   const attack = { name: 'Starfall' },
     passive = { name: 'Halo' }
   assert.deepEqual(s.marks, [attack])
-  assert.throws(() => step(s, { type: 'endSession', train: [passive, attack] }), /Already marked/)
+  assert.throws(() => step(s, { type: 'townRest', train: [passive, attack] }), /Already marked/)
   assert.equal(s.wealth, 100)
-  s = step(s, { type: 'endSession', train: [passive] })
+  s = step(s, { type: 'townRest', train: [passive] })
   assert.equal(s.wealth, 90)
   assert.throws(() => step(s, { type: 'improve', skill: { name: 'Health' } }))
   s = step(s, { type: 'improve', skill: attack })
@@ -22,13 +22,13 @@ test('Skill Advancement · only mark a Skill once, pay before rolling, then upgr
   assert.equal(s.pending?.gain, 4)
   assert.throws(() => step(s, { type: 'upgrade', remove: 0 }))
   assert.throws(() => step(s, { type: 'improve', skill: attack }))
-  const index = s.build.skills[0].bindings.findIndex((b) => b.id.startsWith('damage.'))
-  const add = {
-    id: s.build.skills[0].bindings[index].id === 'damage.fire' ? 'damage.cold' : 'damage.fire',
-  }
-  s = step(s, { type: 'upgrade', remove: index, add })
+  assert.equal(s.pending!.choices.length, 3)
+  assert.throws(() => step(s, { type: 'upgrade', add: 3 }), /offered/)
+  assert.throws(() => step(s, { type: 'upgrade', add: { id: 'damage.fire' } } as never), /offered/)
+  const add = s.pending!.choices[0]
+  s = step(s, { type: 'upgrade', add: 0 })
   assert.equal(s.build.skills[0].points, 104)
-  assert.equal(s.build.skills[0].total, 54)
+  assert.equal(s.build.skills[0].total, 104 - s.build.skills[0].cost)
   assert.ok(s.build.skills[0].bindings.some((b) => b.id === add.id))
   assert.throws(() => step(s, { type: 'improve', skill: attack }))
   s = step(s, { type: 'improve', skill: passive })
@@ -45,7 +45,7 @@ test('Independent Improvement uses the purchased Skill, marks the body on Health
   let s = fromCombat(c, 2)
   assert.deepEqual(s.marks, [{ name: 'Tin Chorus', independent: 'Bell Wisp' }, { name: 'Bell Wisp' }])
   const flaws = structuredClone(s.build.independent[0].flaws)
-  s = step(s, { type: 'endSession', train: [] })
+  s = step(s, { type: 'townRest', train: [] })
   for (const skill of s.marks) {
     s = step(s, { type: 'improve', skill })
     s = step(s, { type: 'upgrade' })
@@ -67,11 +67,11 @@ test('Crawl Defeat · surviving preserves the offered Flaw and Damage until sepa
 })
 
 test('Scene transitions · replay into another encounter retains Damage, marks and Wealth', () => {
-  const s = session(generateBuild(0), 43, 78)
+  const s = party(generateBuild(0), 43, 78)
   const spec = setup(0)
   const { commands, combat } = simulate(spec)
-  assert.equal(fight(s, spec, commands.slice(0, 8)).session, undefined)
-  const next = fight(s, spec, commands).session!
+  assert.equal(fight(s, spec, commands.slice(0, 8)).party, undefined)
+  const next = fight(s, spec, commands).party!
   assert.ok(next.field[0].damage > 0)
   assert.equal(next.field[0].damage, combat.state.field[0].damage)
   assert.equal(next.wealth, 78)
@@ -84,7 +84,7 @@ test('Scene transitions · replay into another encounter retains Damage, marks a
 })
 
 test('Independent Rewards · no separate Wealth cost or later top-up for Flaw-funded purchases', () => {
-  const start = session(generateBuild(0), 9)
+  const start = party(generateBuild(0), 9)
   const body = generateSkill(5, {
     name: 'Fennel',
     purpose: 'Reward',
@@ -135,10 +135,15 @@ test('Independent Rewards · no separate Wealth cost or later top-up for Flaw-fu
 })
 
 test('Designer town rest · no Intervals, missed-rest Fatigue, Downtime commands or recovery rolls', () => {
-  let s = session(generateBuild(14), 43, 72)
+  let s = party(generateBuild(14), 43, 72)
   for (let i = 0; i < 30; i++) s = step(s, { type: 'activeScene' })
   assert.ok(!('intervals' in s) && !('activities' in s) && !('lessons' in s))
   for (const type of [
+    'endSession',
+    'obstacle',
+    'beginObjective',
+    'sceneCritical',
+    'completeObjective',
     'idle',
     'rest',
     'study',
@@ -169,4 +174,79 @@ test('Designer town rest · no Intervals, missed-rest Fatigue, Downtime commands
   assert.deepEqual(next.build, s.build)
   assert.deepEqual(next.marks, s.marks)
   assert.ok(fight(next, setup(0), []).combat)
+})
+
+test('Skill Upgrade · preserve the only source of a purchased [Use N X] without rerolling Improvement', () => {
+  const skill = { name: 'Glowseed' }
+  const paid = step(party(generateBuild(5), 41), { type: 'townRest', train: [skill] })
+  const choice = step(paid, { type: 'improve', skill })
+  const remove = choice.build.skills
+    .find((p) => p.name === skill.name)!
+    .bindings.findIndex((b) => b.z === 'Star Salt')
+  const change = { type: 'upgrade' as const, remove }
+  assert.throws(() => step(choice, change), /Invalid Skill structure|Missing dependency/)
+  const same = step(choice, { type: 'upgrade' })
+  assert.equal(same.rng, choice.rng)
+  assert.equal(same.wealth, paid.wealth)
+  assert.equal(same.phase, 'play')
+})
+
+test('Town rest · all three offers are legal, repeatable and optional, never reroll on inspection', () => {
+  for (let seed = 0; seed < 24; seed++) {
+    const initial = party(generateBuild(seed), seed)
+    const train = initial.build.skills.map((p) => ({ name: p.name }))
+    assert.throws(() => step(initial, { type: 'improve', skill: train[0] }))
+    const rest = step(initial, { type: 'townRest', train })
+    assert.equal(rest.wealth, 40)
+    assert.throws(() => fight(rest, setup(2), []))
+    for (const skill of train) {
+      const input = { type: 'improve' as const, skill }
+      const rolled = step(rest, input)
+      const offered = rolled.pending!.choices
+      assert.equal(new Set(offered.map((b) => b.id)).size, 3)
+      assert.deepEqual(step(rest, input).pending, rolled.pending)
+      assert.throws(() => step(rolled, { type: 'townRest' }))
+      for (const add of [0, 1, 2, undefined]) {
+        const result = step(rolled, { type: 'upgrade', add })
+        const next = result.build.skills.find((p) => p.name === skill.name)!
+        assert.equal(result.rng, rolled.rng)
+        assert.equal(next.points, 100 + rolled.pending!.gain)
+        assert.equal(
+          next.bindings.length,
+          initial.build.skills.find((p) => p.name === skill.name)!.bindings.length +
+            Number(add !== undefined)
+        )
+      }
+    }
+  }
+})
+test('Town rest · Training Universal Skills grants BP without inventing eligible Tags', () => {
+  const skill = { name: 'Health' }
+  const initial = party(generateBuild(0), 15)
+  const rest = step(initial, { type: 'townRest', train: [skill] })
+  assert.equal(rest.wealth, 98)
+  const rolled = step(rest, { type: 'improve', skill })
+  assert.deepEqual(rolled.pending?.choices, [])
+  assert.throws(() => step(rolled, { type: 'upgrade', add: 0 }), /offered/)
+  const done = step(rolled, { type: 'upgrade' })
+  assert.equal(done.field[0].threshold, initial.field[0].threshold + 3 * rolled.pending!.gain)
+  assert.equal(done.phase, 'play')
+})
+
+test('Town rest · a Reward lost in a later encounter cannot leave an unresolvable mark', () => {
+  const skill = generateSkill(4, {
+    purpose: 'Reward',
+    name: 'Pearl',
+    required: ['function.action', 'effect.recover', 'range.self', { id: 'reward.uses', n: 2 }],
+  })
+  const s = step(party(generateBuild(0), 22), { type: 'awardSkill', skill })
+  s.marks = [{ name: 'Pearl' }, { name: 'Starfall' }]
+  s.field[0].catalog.find((i) => i.purchase.name === 'Pearl')!.uses.permanent = 2
+  const next = step(s, { type: 'townRest' })
+  assert.deepEqual(next.marks, [{ name: 'Starfall' }])
+  assert.ok(!next.build.skills.some((p) => p.name === 'Pearl'))
+  assert.equal(
+    step(step(next, { type: 'improve', skill: { name: 'Starfall' } }), { type: 'upgrade' }).phase,
+    'play'
+  )
 })

@@ -14,6 +14,7 @@ import {
   type Unit,
 } from './runtime.ts'
 import {
+  spendPoint,
   payMovement,
   completeMovement,
   finishUniversal,
@@ -24,7 +25,7 @@ import {
 import { movementFrame, pulseFrame, type TargetChoice } from './resolution.ts'
 import { due } from './timing.ts'
 import { occupy, type Environment } from './effects.ts'
-import type { Pulse } from './conditions.ts'
+import { advance, priorities, type Pulse } from './conditions.ts'
 
 type Command = Parameters<typeof useSkill>[3]
 type Frame = Parameters<typeof finish>[1]
@@ -197,17 +198,54 @@ function availableUniversals(s: Encounter) {
 function deployment(s: Encounter) {
   return s.time.round === 1 && s.time.turn === 0
 }
+// Crawl ruling. After turn-start events and Stamina, waste one AP on
+// Compel before actions. Reactions retain their normal timing. Only the
+// choice of two legal AP pools needs input, never a narrative instruction.
+function compulsion(s: Encounter) {
+  if (s.ended || s.stack.length || s.jobs.length || deployment(s)) return
+  const { health, stamina } = availableUniversals(s)
+  if (health.length || stamina) return
+  const owner = find(s, s.time.active)
+  for (const u of [owner, ...s.field.filter((t) => t.owner === owner.id)]) {
+    if (u.removed || u.defeated || u.complied || !priorities(u.conditions, 'Compel X').length) continue
+    const payers: string[] = []
+    if (u.ap > 0) payers.push(u.id)
+    if (
+      u.owner &&
+      !u.body?.labels.includes('Self-Directed') &&
+      owner.ap > 0 &&
+      !owner.removed &&
+      !owner.defeated
+    )
+      payers.push(owner.id)
+    if (payers.length) return { id: u.id, payers }
+  }
+}
+export function payCompel(s: Encounter, id: string, payer: string) {
+  const due = compulsion(s)
+  if (!due || due.id !== id || !due.payers.includes(payer)) throw Error('Invalid Compel payment')
+  const u = find(s, id)
+  spendPoint(u, find(s, payer))
+  u.complied = true
+  advance(u.conditions, 'comply')
+  refresh(u)
+}
+export function settleCompel(s: Encounter) {
+  for (let due = compulsion(s); due?.payers.length === 1; due = compulsion(s))
+    payCompel(s, due.id, due.payers[0])
+}
 export function windowFor(s: Encounter) {
   const current = s.stack.at(-1)
   const pending = s.jobs.filter((j) => j.depth === s.stack.length)
   const required = current && !deployment(s) ? automatic(targets(s), current, s.time) : []
   const phase = current ? (current.event.resolved ? 'after' : 'before') : 'idle'
-  return { phase, required, pending, ...availableUniversals(s) }
+  return { phase, required, pending, compel: compulsion(s), ...availableUniversals(s) }
 }
 function idle(s: Encounter) {
   if (s.stack.length || s.jobs.length) throw Error('Pending event')
   const { health, stamina } = availableUniversals(s)
   if (health.length || stamina) throw Error('Pending Universal')
+  if (compulsion(s)) throw Error('Pending Compel payment')
 }
 export type Declaration = Omit<Command, keyof Time>
 function inputs(s: Encounter, id: string, name: string, choice: Declaration) {
@@ -290,6 +328,7 @@ export function pass(s: Encounter, choices: Parameters<typeof finish>[2] = {}) {
   if (pending.length) throw Error('Scheduled event pending')
   if (frame.event.resolved) {
     s.stack.pop()
+    settleCompel(s)
     return
   }
   if (frame.movement !== undefined) {
@@ -347,6 +386,7 @@ export function resolveNext(s: Encounter, job: Job, choice?: TargetChoice) {
     else outcome = 'noEffect'
   }
   s.jobs.splice(s.jobs.indexOf(job), 1)
+  settleCompel(s)
   return outcome
 }
 export function resume(s: Encounter, at: At, item: Item, choice?: TargetChoice) {
@@ -406,4 +446,5 @@ export function openTurn(s: Encounter, id: string, round: number) {
   s.stamina = false
   s.recovery = new Set(startTurn(s.field, owner, turn, collect(s)).map((u) => u.id))
   signalTurn(s, 'turnStart')
+  settleCompel(s)
 }

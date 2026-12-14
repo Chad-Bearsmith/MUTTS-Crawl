@@ -209,7 +209,7 @@ const pool = (category: string) =>
 const damage = pool('Damage'),
   boons = pool('Boon'),
   banes = pool('Bane')
-function bind(r: Stream, input: Binding | string, ctx: Context): Binding {
+export function bind(r: Stream, input: Binding | string, ctx: Context): Binding {
   const b = typeof input === 'string' ? { id: input } : structuredClone(input)
   const t = lookup(b.id)
   if (pricedReference(b.id) && typeof b.x === 'object' && b.x) b.x = bind(r, b.x, ctx)

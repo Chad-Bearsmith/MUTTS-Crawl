@@ -13,7 +13,7 @@ const context = {
   summons: ['Wisp', 'Cog'],
   skills: ['Strike', 'Guard'],
   transferable: ['Moonstone'],
-  compulsions: ['Move toward the bell'],
+
   customBanes: ['Scalded'],
   customBoons: ['Cloudstep'],
 }
@@ -49,7 +49,7 @@ test('SRD 33 Skill Tags, Flaw Tags, Rewards · seeded construction, serializatio
       assert.equal(p.points, p.cost + (p.total ?? p.magnitude! * 5 + p.remainder!))
       for (const b of p.bindings) {
         if (!['Bane', 'Boon'].includes(lookup(b.id).category)) continue
-        const c = conditionFromTag(concrete(b), 'caster', 'Move toward the bell')
+        const c = conditionFromTag(concrete(b), 'caster')
         const all: Condition[] = []
         apply(all, { ...c.condition, magnitude: 3 }, c.cumulative)
       }
@@ -136,4 +136,32 @@ test('Bellwater · generated Flaw variety and split budgets', () => {
     }
   }
   assert.equal(all.size, 6)
+})
+
+test('Boon costs · nested Activation and Summon require real sources, including wrapped Z Boons', () => {
+  const source = {
+    name: 'Glimmer',
+    required: [
+      'function.action',
+      'range.self',
+      { id: 'boon.delayed-n-x', n: 1, x: { id: 'boon.z-boon', z: 'Glow' } },
+    ],
+  }
+  for (const [fn, mod, id] of [
+    ['function.passive', 'unique.activated', 'restriction.x-activation'],
+    ['function.independent', 'independent.summon', 'independent.x-summon'],
+  ]) {
+    const required = [fn, mod, ...(fn === 'function.passive' ? ['boon.hidden'] : [])]
+    const cost = (x: string) => ({
+      id,
+      x: { id: 'restriction.use-n-x', x: { id: 'boon.z-boon', z: x }, n: 1 },
+    })
+    const request = (x: string) => ({ name: 'Echo', points: 200, required: [...required, cost(x)] })
+    assert.throws(
+      () => generateLoadout(1, [request('Glow')], { customBoons: ['Glow'] }),
+      /Missing Boon source/
+    )
+    assert.throws(() => generateLoadout(1, [source, request('Mist')]), /Missing Boon source/)
+    assert.equal(generateLoadout(1, [source, request('Glow')]).length, 2)
+  }
 })

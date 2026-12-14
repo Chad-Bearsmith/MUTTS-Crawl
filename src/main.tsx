@@ -920,7 +920,6 @@ function Controls({
               ['double', 'Double degrees'],
               ['free', 'Spend no AP'],
               ['flair', 'Next roll Advantage'],
-              ['narrative', 'Ignore narrative harm'],
             ] as const
           ).map(([id, label]) => (
             <button key={id} onClick={() => send(id)}>

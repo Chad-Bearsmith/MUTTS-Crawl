@@ -68,30 +68,3 @@ export function assess(list: Objective[], s: Encounter, roundEnded = false) {
     }
   }
 }
-
-// Out-of-combat Objectives have no generic progress meter. A scenario
-// supplies the consequences of a choice, including alternate routes.
-export type Obstacle = { name: string; success: string; failure: string; difficulty: number }
-export type ActiveObjective = {
-  name: string
-  obstacles: Obstacle[]
-  outcomes: string[]
-  completed: boolean
-}
-export function beginObjective(name: string, obstacles: Obstacle[]): ActiveObjective {
-  const seen = new Set<string>()
-  if (!name.trim()) throw Error('Missing Objective')
-  for (const t of obstacles) {
-    if (
-      !t.name.trim() ||
-      seen.has(t.name) ||
-      !t.success.trim() ||
-      !t.failure.trim() ||
-      t.success === t.failure ||
-      !Number.isSafeInteger(t.difficulty)
-    )
-      throw Error('Expected distinct Obstacle outcomes')
-    seen.add(t.name)
-  }
-  return { name, obstacles, outcomes: [], completed: false }
-}
