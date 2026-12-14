@@ -1,6 +1,16 @@
-# Bellwater visual review · Milestone 3.5
+# Bellwater visual review
 
-## Production direction · 0.3.2
+## Milestone 4.5 production conventions
+
+- Use one expressive, still battle stance per appearance. The reference is Rowan and the Lantern Frog against Bellwater at dusk. Keep silhouettes, shadows and feet stable between commands. Animate deliberate movement, attack, Defend, impact and Defeat. Keep water and petals on separate layers. Reduced motion holds poses and suppresses effects.
+- Work at 480×192 logical units, with a 2× canvas and a baseline at 153. A Combat Zone spans 96 units. Give each appearance a preferred bounding box and posture. Fit the whole silhouette uniformly and use a second rank for crowds. Stance, facing, size, depth and flight convey no MUTTS properties. Test all five occupants in one zone and check the portrait list on a 320px phone.
+- Keep a creature ID, source rectangles for battle and portrait, preferred size, natural facing, availability and named cosmetic variants together. Shared appearances may appear on either side. Reserve Enemy-only and Independent-only entries where appropriate. Variants must keep identity across the scene, menus and reloads. Draw new silhouettes for anatomical changes. Test a small representative batch before scaling production.
+- For player customization, use the same boot anchor and facing for each pose. Align body, clothing, hair, scarf and accessories to each pose before compositing. Match colors and visible details in the portrait. A missing action pose falls back to the assembled stance with an effect. No layer implies a Skill, equipment slot or other mechanic. Full customization is planned for Milestone 8.
+- Keep portraits and rules labels separate from battle art. Reserve space for costs, ordered Tags, inspections and AP payer choices before ornament. Review keyboard focus, compact controls, long lists and touch access at every change.
+
+## Milestone 3.5 record
+
+### Production direction · 0.3.2
 
 Use Option A’s classic side-on JRPG composition. At Bellwater, Rowan’s bright scarf and ivory hair stand out against deep water, the Lantern Frog carries a village belfry and Pip has gold wings. Keep the warm mill windows, purple dusk and falling petals. Reserve cinematic framing for banners.
 
@@ -8,7 +18,7 @@ Use Option A’s classic side-on JRPG composition. At Bellwater, Rowan’s brigh
 - **Commands.** Use deep blue windows with gold corners, cream lettering, red meters and cyan AP diamonds. Show the ordered Tags on each Skill. Inspect the Skill name or any Tag by hover, keyboard focus or tap. Use a separate button to declare it. Preserve the separate Target menu, payer and Reaction choices. Compact the portrait for generated attacks and phones.
 - **Regression checks.** Use seed 175 with all three Independent Skills in Zone III, then bring everyone together in IV. Check the middle plaque at 320×680 with reduced motion. With the solo draft from Zone I, check all eight attacks, Move and End turn at 1280×720 and 390×844. The formation test checks all 5,400 combinations of the current duelists and three optional Independent Skills. Revisit grouping for multiple enemies at Milestone 5.
 
-## First pass · 0.3.0 to 0.3.1
+### First pass · 0.3.0 to 0.3.1
 
 | Scene | Finding and change | Check |
 | --- | --- | --- |

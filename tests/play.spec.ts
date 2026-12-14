@@ -626,3 +626,36 @@ test('retire old autosaves and reject old imports without replacing the current 
   await expect(p.getByRole('alert')).toContainText('Current save unchanged')
   expect(await local()).toEqual(fresh)
 })
+
+test('all five sprites hold one pose between commands with motion enabled', async ({ page: p }) => {
+  await p.emulateMedia({ reducedMotion: 'no-preference' })
+  await p.addInitScript(() => {
+    // Track just the actual sprite blits. Petals and glints animate on the
+    // same transparent canvas and can change pixels along a sprite edge.
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    const samples = new Map<CanvasImageSource, Set<string>>()
+    Object.assign(window, { samples })
+    CanvasRenderingContext2D.prototype.drawImage = function (
+      this: CanvasRenderingContext2D,
+      ...args: Parameters<typeof draw>
+    ) {
+      const [image, ...coords] = args
+      if (this.canvas.width === 960 && image instanceof HTMLCanvasElement) {
+        if (!samples.has(image)) samples.set(image, new Set())
+        samples.get(image)!.add([this.getTransform().toString(), ...coords].join())
+      }
+      return draw.apply(this, args)
+    } as typeof draw
+  })
+  await p.goto('./')
+  await example(p, 175)
+  await button(p, 'Zone 3').click()
+  await p.waitForTimeout(1000)
+  const samples = await p.evaluate(async () => {
+    const { samples } = window as unknown as Window & { samples: Map<unknown, Set<string>> }
+    samples.clear()
+    await new Promise((resolve) => setTimeout(resolve, 1250))
+    return Array.from(samples.values(), (set) => set.size)
+  })
+  expect(samples).toEqual([1, 1, 1, 1, 1])
+})

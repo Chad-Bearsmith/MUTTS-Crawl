@@ -290,11 +290,8 @@ export function sprite(id: Icon, frame = 0) {
   rows.forEach((row, y) =>
     [...row].forEach((k, x) => {
       if (!ink[k]) return
-      ctx.fillStyle = id === 'glim' && frame === 1 && k === 'y' ? '#b48bff' : ink[k]
-      if (frame === 2 && id === 'pip' && y >= 5 && y <= 7 && (k === 'g' || k === 'f' || k === 'B'))
-        ctx.fillStyle = y === 6 ? ink.f : ink.k
-      const wing = (id === 'cog' && y >= 9 && (x < 5 || x > 19)) || (id === 'pip' && y < 11 && x < 11)
-      ctx.fillRect(x, y - (wing ? (frame % 2) * 2 : 0), 1, 1)
+      ctx.fillStyle = ink[k]
+      ctx.fillRect(x, y, 1, 1)
     })
   )
   return c

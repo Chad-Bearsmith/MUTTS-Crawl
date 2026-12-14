@@ -1,39 +1,58 @@
 import type { Unit } from './engine.ts'
+import { creatures, type Footprint } from './creatures.ts'
 import { roster } from './independent.ts'
 
-// Scene coordinates are presentation only. Each of the five zones owns a 96-unit span.
+// These dimensions reserve space in the 480 × 192 scene. Never use them for targeting.
 export const feet = 153
 export type Positions = Record<Unit, number>
 type Slot = { x: number; y: number; width: number; height: number; pointerBelow: boolean }
 
-export function formation(pos: Positions) {
+// A second rank can also hold grounded figures. Keep allies and foes in caller order.
+export function arrangeZone<T>(zone: number, figures: { id: T; size: Footprint }[]) {
+  const slots = new Map<T, Slot>()
+  const ground = figures.filter((f) => !f.size.airborne)
+  const air = figures.filter((f) => f.size.airborne)
+  const front = ground.slice(0, 3)
+  const back = [...ground.slice(3), ...air]
+  function rank(items: typeof figures, baseline: number, ceiling: number, below: boolean) {
+    const spacing = 96 / items.length
+    items.forEach(({ id, size }, i) => {
+      const scale = Math.min(1, (spacing - 4) / size.width, (baseline - ceiling) / size.height)
+      slots.set(id, {
+        x: (zone - 1) * 96 + (i + 0.5) * spacing,
+        y: baseline,
+        width: Math.floor(size.width * scale),
+        height: Math.floor(size.height * scale),
+        pointerBelow: below,
+      })
+    })
+  }
+  if (front.length) rank(front, feet, !back.length ? 60 : back.length >= 3 ? 94 : 103, true)
+  if (back.length) {
+    const baseline = front.length
+      ? Math.min(...front.map(({ id }) => feet - slots.get(id)!.height)) - 5
+      : 133
+    rank(back, baseline, 65, false)
+  }
+  return slots
+}
+
+const sizes: Record<Unit, Footprint> = {
+  0: { width: 77, height: 71, airborne: false },
+  1: creatures.frog.size,
+  pip: creatures.pip.size,
+  cog: creatures.cog.size,
+  glim: creatures.glim.size,
+}
+
+export function formation(pos: Positions, footprints = sizes) {
   const slots: Partial<Record<Unit, Slot>> = {}
   for (const zone of new Set(Object.values(pos))) {
     if (!zone) continue
-    const center = (zone - 0.5) * 96
-    const ground = ([0, 1] as const).filter((id) => pos[id] === zone)
-    const air = roster.filter((id) => pos[id] === zone)
-    for (const id of ground) {
-      const paired = ground.length === 2
-      const width = paired ? (id ? 46 : 43) : air.length ? 59 : id ? 93 : 77
-      slots[id] = {
-        x: center + (paired ? (id ? 24 : -25) : 0),
-        y: feet,
-        width,
-        height: Math.round(width * (id ? 0.96 : 0.915)),
-        pointerBelow: !!air.length || (!paired && id === 1),
-      }
-    }
-    const width = air.length === 3 ? 27 : 30
-    air.forEach((id, i) => {
-      slots[id] = {
-        x: center + (i - (air.length - 1) / 2) * (width + 4),
-        y: ground.length === 0 ? 132 : ground.length === 2 ? 101 : 94,
-        width,
-        height: Math.round(width * 0.75),
-        pointerBelow: false,
-      }
-    })
+    const figures = ([0, ...roster, 1] as const)
+      .filter((id) => pos[id] === zone)
+      .map((id) => ({ id, size: footprints[id] }))
+    for (const [id, slot] of arrangeZone(zone, figures)) slots[id] = slot
   }
   return slots
 }

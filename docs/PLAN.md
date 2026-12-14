@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Review the UI and generated builds next. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 reviews the interface, artwork and starting builds before procedural encounters. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Proposed milestones
 
@@ -11,6 +11,7 @@ Bellwater currently supports a seeded duel with generated builds and current sav
 | 3 · Procedural builds | First slice playable. [Roll builds](GUIDE.md#roll-builds) composes and validates three parties against one seeded Foe. | Treat draft sizes, purchase patterns and encounter difficulty as provisional. |
 | 3.5 · Visual identity and UI/UX | Classic 2D direction approved. Playtest the new Bellwater scene, command window and crowded zones on desktop and phone. | Review the [presentation findings](VISUAL-REVIEW.md) and test touch comfort and combat feedback before adding more controls. |
 | 4 · MUTTS rules | Implement and test the full pinned SRD, including Tags, Banes and Boons. Keep Bellwater playable during integration. | Test, fix and review what fits Crawl. Get approval before excluding rules or changing them. Then reassess the UI and generated builds. |
+| 4.5 · Battle presentation and build review | [Bellwater production sample](VISUAL-REVIEW.md) with steady stances, formations, cosmetic variants and legible party commands. | Review the visual mock-up with the designer before implementing new designs. Verify a small cast in play before commissioning hundreds of creatures. Compare both starting generators. |
 | 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
 | 6 · Progression and evolution | Carry a build through linked fights, choose rewards, improve Skills and acquire Independents through taming. | Integrate the approved town and fusion rules. Review taming, evolution and how a survivor reaches town. |
 | 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Decide run endings, retreat and what persists after Death. Test reward pacing and recovery over a run. |
@@ -27,7 +28,20 @@ Bellwater currently supports a seeded duel with generated builds and current sav
 
 ### Starting builds
 
-Spend 600 Skill BP on six 100 BP Skills, with reliable Damage, survivability, distinct choices and satisfied dependencies. Start without personal Flaws. Independent Skills are rare. Each costs one purchase and uses its own 100 Flaw Points to fund a 100 BP Skill. The provisional generator rolls 1 in 32 independently for each of the three remaining purchases after the two attacks and Defend. These odds are provisional for testing.
+Spend 600 Skill BP on six 100 BP Skills, with reliable Damage, survivability, distinct choices and satisfied dependencies. Start without personal Flaws. Independent Skills are rare. Each costs one purchase and uses its own 100 Flaw Points to fund a 100 BP Skill. Bellwater rolls 1 in 32 for each of three purchases after two attacks and Defend. The headless starter rolls once at 1 in 32. Neither sampling rate sets the final odds.
+
+### Milestone 4.5 build review
+
+Seeds 1–1,000 produced the following counts. Reproduce with `generateBuild(seed)` in `src/rules/build.ts` and `validateBuilds(generate(seed, choice))` for each Bellwater choice in `src/generation.ts`.
+
+| Starter | No Independent Skills | One | Two | Three |
+| --- | ---: | ---: | ---: | ---: |
+| Headless | 964 | 36 | 0 | 0 |
+| Bellwater, all three drafts | 2,731 | 262 | 7 | 0 |
+
+All sampled starts passed the purchase, Damage and Defend checks. Headless starts included 309 named Boon costs with a source in the same build. In 100 starts, passive Regenerate appeared with Recover. They differ in timing and AP use, but Bellwater deliberately excludes this overlap. Headless builds also replace Cloud Step whenever an Independent Skill appears. Both patterns narrow the choices.
+
+Use seed 133, first Bellwater draft, to inspect two Independent Skills with two attacks, Defend and one other purchase. Keep six equal purchases and each Independent's separate funding intact. At Milestone 5, compare how often the extra body, movement and active healing matter against groups. Review overlapping sustain and the one-versus-three draws before unifying starter selection. Run effectiveness remains untested by these construction checks. Leave odds and final tuning open for Milestone 9.
 
 ## First setting · Kitchen-sink JRPG fantasy
 

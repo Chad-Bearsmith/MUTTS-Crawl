@@ -36,22 +36,18 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
           .setOrigin(0.5, 1)
           .setDepth(2)
       }
-      for (const id of roster) for (const f of [0, 1, 2]) this.textures.addCanvas(id + f, sprite(id, f))
+      for (const id of roster) this.textures.addCanvas(id, sprite(id))
       for (const id of roster) {
         this.offset[id] = 0
         this.add.ellipse(0, feet, 22, 4, 0x160f29, 0.6).setName('shadow' + id)
-        this.units[id] = this.add
-          .image(0, feet, id + '0')
-          .setOrigin(0.5, 1)
-          .setDepth(3)
-          .setVisible(false)
+        this.units[id] = this.add.image(0, feet, id).setOrigin(0.5, 1).setDepth(3).setVisible(false)
       }
       if (!still)
         for (let i = 0; i < 36; i++) {
           const petal = i % 3 === 0
           const x = petal ? 345 + ((i * 29) % 134) : 42 + ((i * 127) % 390)
           const y = petal ? 20 + ((i * 19) % 45) : 113 + ((i * 7) % 31)
-          const mote = this.add.rectangle(x, y, petal ? 2 : 5, 1, petal ? 0xffc0ff : 0xffde9d)
+          const mote = this.add.rectangle(x, y, petal ? 2 : 5, 1, petal ? 0xffc0ff : 0xffde9d, 0.75)
           this.tweens.add({
             targets: mote,
             x: x - (petal ? 58 : 7),
@@ -128,7 +124,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         onComplete: () => bolt.destroy(),
       })
     }
-    effect(i: Unit, kind: string, value?: number) {
+    effect(i: Unit, kind: string, value?: number, fell = false) {
       const actor = this.units[i],
         x = actor.x
       if (kind === 'guard') {
@@ -173,7 +169,8 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         onComplete: () => popup.destroy(),
       })
       if (hit) {
-        this.offset[i] = 6 * (i ? 1 : -1)
+        this.offset[i] = 6 * ((i === 1) !== actor.flipX ? 1 : -1)
+        if (fell) this.summon(i, false)
         for (let j = 0; j < 10; j++) {
           const shard = this.add
             .rectangle(x, actor.y - actor.displayHeight * 0.4, 3, 2, j % 2 ? 0xffefaf : 0xff7034)
@@ -214,7 +211,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         })
       }
     }
-    update(t: number, dt: number) {
+    update(_t: number, dt: number) {
       const { state: s, preview, source } = view.current
       const pos = {} as Positions
       pos[0] = s.actors[0].zone || preview
@@ -232,25 +229,26 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         const actor = getActor(s, i)
         const slot = slots[i]!
         const dest = slot.x
-        const dx = dest - unit.x
-        const moving = this.last && !entering && !still && Math.abs(dx) > 1
-        const x = moving ? unit.x + dx * Math.min(1, dt / 74) : dest
-        const bob = still ? 0 : Math.floor(t / (i ? 390 : 550)) % 2
+        const dx = dest - shadow.x
+        const ease = this.last && !entering && !still ? Math.min(1, dt / 74) : 1
+        const moving = ease < 1 && Math.abs(dx) > 1
+        const x = moving ? shadow.x + dx * ease : dest
         const flip = typeof i === 'string' ? pos[i] > pos[1] : pos[0] > pos[1]
         this.offset[i] *= Math.pow(0.98, dt)
         const cue = this.poses.get(i)
         const pose = cue && cue.until > this.time.now ? cue.frame : 0
-        const icon =
-          typeof i === 'string'
-            ? i + (!still && t % 3400 < 100 ? 2 : bob)
-            : 'unit' + i + (i === 1 && pose === 2 ? 0 : pose)
+        const icon = typeof i === 'string' ? i : 'unit' + i + (i === 1 && pose === 2 ? 0 : pose)
         const leap = moving ? Math.min(7, Math.abs(dx) * 0.17) : 0
         unit.setTexture(icon).setFlipX(flip)
         const scale = Math.min(slot.width / unit.width, slot.height / unit.height)
-        unit.setScale(scale, scale * (1 - bob * 0.012))
-        unit.setPosition(x, slot.y - (typeof i === 'string' ? bob * 2 : 0) - leap)
-        unit.setAlpha(defeated(actor) ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
-        unit.setAngle(this.offset[i])
+        // Only an actual game event can displace the fixed stance.
+        const forward = (i === 1) !== flip ? -1 : 1
+        const strike = pose === 1 && cue ? Math.sin((Math.PI * (cue.until - this.time.now)) / 380) : 0
+        const down = defeated(actor)
+        unit.setScale(scale)
+        unit.setPosition(x + forward * strike * 7, slot.y - leap)
+        unit.setAlpha(down ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
+        unit.setAngle(Math.abs(this.offset[i]) < 0.05 ? 0 : this.offset[i])
         shadow.setPosition(x, feet).setDisplaySize(slot.width * 0.8, typeof i === 'number' ? 6 : 3)
       }
 
@@ -285,9 +283,10 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         for (const { side, kind, value, attack } of events) {
           if (side === null) continue
           if (attack) this.cast(side, attack.target, attack.damage)
-          if (launched && (kind === 'hit' || kind === 'miss'))
-            this.time.delayedCall(225, () => this.effect(side, kind, value))
-          else if (kind !== 'guard' || (this.last.phase !== 'late' && !this.last.pending?.late))
+          if (launched && (kind === 'hit' || kind === 'miss')) {
+            const fell = defeated(getActor(s, side))
+            this.time.delayedCall(225, () => this.effect(side, kind, value, fell))
+          } else if (kind !== 'guard' || (this.last.phase !== 'late' && !this.last.pending?.late))
             this.effect(side, kind, value)
         }
       }
