@@ -342,16 +342,25 @@ export function sprite(id: keyof typeof symbols, frame = 0) {
       if (frame === 2 && id === 'pip' && y === 6 && k === '#' && (x === 11 || x === 18))
         ctx.fillStyle = ink.q
       if (id === 'glim' && frame === 1 && k === 'y') ctx.fillStyle = '#b48bff'
+      // The frog's throat warms on the exhale, behind the moth.
+      if (id === 'frog' && frame === 1 && y >= 18 && y <= 25 && x >= 5 && x < 22) {
+        if (k === 'g') ctx.fillStyle = '#fffbc6'
+        if (k === 'f') ctx.fillStyle = '#ffed79'
+      }
       const wing = id === 'cog' && y >= 9 && (x < 5 || x > 19)
       const wave = wing ? -(frame % 2) * 2 : id === 'rowan' && y > 17 && x < 7 ? frame % 2 : 0
       ctx.fillRect(x, y + wave, 1, 1)
     })
   )
   if (id === 'frog') {
-    ctx.fillStyle = '#ad542f'
-    ctx.fillRect(13, 22 - (frame % 2), 2, 2)
-    ctx.fillRect(17, 22 - (frame % 2), 2, 2)
-    ctx.fillRect(15, 23 - (frame % 2), 2, 2)
+    const flutter = frame === 1
+    ctx.fillStyle = '#74334b'
+    ctx.fillRect(14, 22, 1, 3)
+    ctx.fillStyle = '#ae4a35'
+    for (const x of [12, 15]) {
+      ctx.fillRect(x, flutter ? 20 : 22, 2, 2)
+      ctx.fillRect(x, flutter ? 22 : 24, 2, 1)
+    }
   }
   return c
 }

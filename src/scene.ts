@@ -6,16 +6,25 @@ import { roster } from './independent.ts'
 import { present, summons, getActor, threshold, type Unit, type State } from './engine.ts'
 import type { MutableRefObject } from 'react'
 
-export type Frame = { state: State; preview: number }
+export type Frame = { state: State; preview: number; source: Unit }
 export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   class Causeway extends Phaser.Scene {
     units = {} as Record<Unit, Phaser.GameObjects.Image>
     offset = {} as Record<Unit, number>
     last?: State
+    marker!: Phaser.GameObjects.Graphics
     create() {
       this.textures.addCanvas('bg', landscape())
       this.add.image(0, 0, 'bg').setOrigin(0)
+      // A brass pointer follows the acting sprite even when a whole party shares a zone.
+      this.marker = this.add.graphics().setDepth(5)
+      for (let y = 0; y < 7; y++) {
+        this.marker.fillStyle(0x1b142a).fillRect(-7 + y, y, 15 - 2 * y, 3)
+      }
+      for (let y = 0; y < 7; y++) {
+        this.marker.fillStyle(y < 2 ? 0xfff9c2 : 0xffc557).fillRect(-6 + y, y + 1, 13 - 2 * y, 1)
+      }
       for (const i of [0, 1] as const) {
         this.offset[i] = 0
         for (const f of [0, 1, 2])
@@ -132,7 +141,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
       }
     }
     update(t: number, dt: number) {
-      const { state: s, preview } = view.current
+      const { state: s, preview, source } = view.current
       const pos = {} as Record<Unit, number>
       pos[0] = s.actors[0].zone || preview
       pos[1] = s.actors[1].zone || (preview === 4 ? 5 : 4)
@@ -189,6 +198,23 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         unit.setAlpha(actor.damage >= threshold(actor) ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
         unit.setAngle(this.offset[i])
         shadow.x = x
+      }
+      const acting = this.units[source]
+      const indicate =
+        s.phase === 'turn' ||
+        s.phase === 'react' ||
+        s.phase === 'late' ||
+        s.phase === 'critical' ||
+        s.phase === 'loss'
+      this.marker.setVisible(indicate && acting.visible)
+      if (indicate && acting.visible) {
+        const stacked = roster.some(
+          (id) => id !== source && pos[id] === pos[source] && this.units[id].y < acting.y - 10
+        )
+        // Grounded units have little space above their heads under a flying companion.
+        const under = stacked && (typeof source === 'number' || acting.y > feet - 8)
+        this.marker.setScale(1, under ? -1 : 1)
+        this.marker.setPosition(acting.x, under ? feet + 9 : acting.y - acting.height - 11)
       }
       if (
         !still &&

@@ -15,7 +15,7 @@ Select **Roll builds** before deployment or in the restart menu. Inspect three b
 
 ## Independent Skills
 
-In a fixed duel, before deploying, tap any combination of **Pip**, **Cog** and **Glim**. Tap again to remove one or choose **Solo** to clear the party. Each named companion is available once. Tap a portrait below the bridge to choose who acts. **End turn** ends the shared turn. **Target** cycles through the enemy, self and other deployed allies. A turquoise diamond marks each Combat Zone containing companions.
+In a fixed duel, before deploying, tap any combination of **Pip**, **Cog** and **Glim**. Tap again to remove one or choose **Solo** to clear the party. Each named companion is available once. Tap a portrait below the bridge to choose who acts. **End turn** ends the shared turn. A gold pointer marks the acting fighter. Open **Target** to choose the enemy, self or an ally by portrait, zone and distance. Press Escape to cancel. Choosing a target costs no AP. A turquoise diamond marks each Combat Zone containing companions.
 
 Rowan’s three Skills cost 300 BP. Each Independent and its two Skills cost another 300 BP. The sandbox uses 600 Skill BP for zero or one companion, 900 for two and 1,200 for three. The extra allowance is specific to this playtest. The separate 100 Universal BP and each Skill Total stay the same. Only Rowan can share AP with companions.
 

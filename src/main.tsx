@@ -122,10 +122,20 @@ function Hud({ s, i }: { s: State; i: Side }) {
     </div>
   )
 }
-function Stage({ s, zone, select }: { s: State; zone: number; select: (n: number) => void }) {
+function Stage({
+  s,
+  source,
+  zone,
+  select,
+}: {
+  s: State
+  source: Unit
+  zone: number
+  select: (n: number) => void
+}) {
   const root = useRef<HTMLDivElement>(null)
-  const view = useRef<Frame>({ state: s, preview: zone })
-  view.current = { state: s, preview: zone }
+  const view = useRef<Frame>({ state: s, preview: zone, source })
+  view.current = { state: s, preview: zone, source }
   useEffect(() => mount(root.current!, view), [])
   const hero = s.actors[0].zone || zone,
     foe = s.actors[1].zone
@@ -789,6 +799,13 @@ function Controls({
   select: (z: number) => void
 }) {
   const [aim, target] = useState<Unit>(1)
+  const [picking, pick] = useState(false)
+  const targetButton = useRef<HTMLButtonElement>(null)
+  function closePicker() {
+    pick(false)
+    requestAnimationFrame(() => targetButton.current?.focus({ preventScroll: true }))
+  }
+  const distanceTo = (id: Unit) => Math.abs(getActor(s, source).zone - getActor(s, id).zone)
   const targets: Unit[] = [1, source, ...([0, ...onField(s)] as Unit[]).filter((id) => id !== source)]
   const selected = targets.includes(aim) ? aim : 1
   const available = orders(s).filter((o) => o.source === source && o.payer === payer)
@@ -865,10 +882,8 @@ function Controls({
       <>
         {title('Choose your zone', 'Deployment')}
         <p>
-          {b.zone
-            ? 'Pick a starting position on the bridge.'
-            : 'You deploy first. The frog will choose its zone next.'}{' '}
-          Moving later costs 1 AP per zone.
+          {b.zone ? 'Pick a starting zone.' : 'You deploy before the frog.'} Moving later costs 1 AP per
+          zone.
         </p>
         <div className="deploy">
           <div className="stepper">
@@ -1026,22 +1041,59 @@ function Controls({
   }
   return (
     <>
-      <div className="title">
+      <div className="title command-title">
         <i className="diamond" />
         {unitName(s, source)}
+        {generated && (
+          <div className="range-caption">
+            Distance {distanceTo(selected)} · 1 AP each
+            {generated.attacks.some((k) => k.lucky) && <span>★ Lucky</span>}
+          </div>
+        )}
         <button
-          className="target"
-          onClick={() => target(targets[(targets.indexOf(selected) + 1) % targets.length])}
+          ref={targetButton}
+          className={'target' + (selected === 1 ? '' : ' friendly')}
+          aria-haspopup="dialog"
+          onClick={() => pick(true)}
         >
+          <Pixel id={selected === 1 ? 'frog' : selected === 0 ? 'rowan' : selected} size={24} />
           Target · {selected === source ? 'Self' : unitName(s, selected)} <Glyph id="down" />
         </button>
       </div>
+      {picking && (
+        <Modal title="Choose target" close={closePicker}>
+          <div className="targets">
+            {targets.map((id) => {
+              const u = getActor(s, id)
+              return (
+                <button
+                  key={id}
+                  aria-pressed={id === selected}
+                  onClick={() => {
+                    target(id)
+                    closePicker()
+                  }}
+                >
+                  <Pixel id={id === 1 ? 'frog' : id === 0 ? 'rowan' : id} size={38} />
+                  <span>
+                    {unitName(s, id)}
+                    <small>
+                      {id === source ? 'Self' : id === 1 ? 'Enemy' : 'Ally'} · Zone {romans[u.zone]}
+                      {u.damage >= threshold(u) ? ' · Defeated' : ''}
+                    </small>
+                  </span>
+                  <span>Distance {distanceTo(id)}</span>
+                </button>
+              )
+            })}
+          </div>
+          <p>
+            Choose who {unitName(s, source)} aims at. Range and AP determine which attacks are available.
+          </p>
+        </Modal>
+      )}
       {generated && (
         <>
-          <div className="range-caption">
-            Distance {Math.abs(getActor(s, source).zone - getActor(s, selected).zone)} · 1 AP each{' '}
-            {generated.attacks.some((k) => k.lucky) && <span>★ Lucky</span>}
-          </div>
           <div className="rolled-actions">
             {generated.attacks.map((k, i) => {
               const cmd = command(i, selected)
@@ -1264,7 +1316,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
           </button>
         </div>
       </nav>
-      <Stage s={s} zone={zone} select={select} />
+      <Stage s={s} source={source} zone={zone} select={select} />
       <Party
         open={open}
         s={s}

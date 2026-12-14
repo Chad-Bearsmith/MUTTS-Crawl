@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater currently supports a seeded duel with fixed or generated builds. The next proposed step is to expand what those builds can do. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater currently supports a seeded duel with fixed or generated builds. [Milestone 3.5](VISUAL-REVIEW.md) reviews how the player sees and controls those builds before wider Tag coverage. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Proposed milestones
 
@@ -9,6 +9,7 @@ Bellwater currently supports a seeded duel with fixed or generated builds. The n
 | 1 · Combat sandbox | Playable. Fight across five Combat Zones, react, resolve Defeat and replay a seed offline. | Preserve the approved duel rulings below. |
 | 2 · Independent Skills | Playable. Command multiple Independents and choose a legal AP payer. | Resolve the open deployment ruling before relying on it in new mechanics. |
 | 3 · Procedural builds | First slice playable. [Roll builds](GUIDE.md#roll-builds) composes and validates three parties against one seeded Foe. | Treat draft sizes, purchase patterns and encounter difficulty as provisional. |
+| 3.5 · Visual identity and UI/UX | First pass playable. Compare the fixed party, generated Skills and target selection on desktop and phone. | Review the [presentation findings](VISUAL-REVIEW.md) and test touch comfort and combat feedback before adding more controls. |
 | 4 · Broader MUTTS combat | Play duels with meaningful Restrictions, more Effects, Banes, Boons, Passives and interacting Reactions, added in small batches. | Start with a Restriction whose cost, use limits and reset timing can be verified. Resolve ambiguous rulings before enabling affected combinations. |
 | 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
 | 6 · Progression and evolution | Carry a build through linked fights, choose rewards, improve Skills and acquire Independents through taming. | Agree on acquisition, evolution choices and recovery after Consequence before they affect a later fight. |
@@ -76,7 +77,7 @@ Use these fixtures to test generic composition. No action handler should depend 
 
 ### Art and controls
 
-Stage a copper-cloaked wanderer and a lantern frog on a flooded bell causeway. The frog wears a municipal brass badge. Its throat lights up as it croaks, and a sleepy moth inside casts a silhouette. Use a side view, blue-green stone, amber highlights and five numbered spans reflected in water. Occupants can share a span. Sprite coordinates never determine range. Start with a 320×180 pixel art canvas, 32-pixel character silhouettes, crisp nearest-neighbor scaling and separately sized text. Animate idle, movement, impact and Defend. Pair original bell tones and reed sounds with visible outcomes. Keep cosmetic variants independent of builds.
+Stage a copper-cloaked wanderer and a lantern frog on a flooded bell causeway. The frog wears a municipal brass badge. Its throat lights up as it croaks, and a sleepy moth inside casts a silhouette. Use a side view, blue-green stone, amber highlights and five numbered spans reflected in water. Occupants can share a span. Sprite coordinates never determine range. Use the 480×192 battle canvas, crisp nearest-neighbor scaling and separately sized text. Preserve the sprite proportions on phones. Animate idle, movement, impact and Defend. Pair original bell tones and reed sounds with visible outcomes. Keep cosmetic variants independent of builds.
 
 Show AP, Damage Value, turn and valid targets first. Reveal roll arithmetic, Tag text and disabled-action reasons on demand. Keep the action tray reachable in portrait mode. Use labels and shapes alongside color.
 
