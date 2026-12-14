@@ -12,7 +12,7 @@ import {
   validateBinding,
   type Context,
 } from './bindings.ts'
-import { makeFlaw } from './flaws.ts'
+import { makeFlaw, requiredPermanentMagnitude } from './flaws.ts'
 import { random } from '../random.ts'
 
 type Purpose = 'Skill' | 'Flaw' | 'Reward'
@@ -391,12 +391,16 @@ export function generateSkill(seed: number, request: Request = {}): Purchase {
           ? list.reduce((v, b) => v + quote(b), 0)
           : priceTags(list) -
             list.reduce((n, b) => n + (request.uncredited?.includes(labelOf(b)) ? quote(b) : 0), 0)
+      const fixed =
+        fn === 'Flaw' && has(list, 'flaw.permanent')
+          ? requiredPermanentMagnitude(group(list, 'Bane')[0])
+          : undefined
       const points =
         request.points ??
         (fn === 'Universal'
           ? 50
           : fn === 'Flaw'
-            ? Math.max(5, cost + 5 * (5 + r.draw(10)))
+            ? Math.max(5, cost + 5 * (fixed ?? 5 + r.draw(10)))
             : Math.max(100, cost + 5 * (4 + r.draw(9))))
       return compile(name, points, list, { ...request, purpose })
     } catch (e) {

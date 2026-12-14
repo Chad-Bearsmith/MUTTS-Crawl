@@ -43,6 +43,7 @@ export type Encounter = {
   stack: Frame[]
   skills: Scheduled
   conditions: Conditions
+  suspended: { item: Conditions[number]; at: At }[]
   jobs: Job[]
   turns: Map<string, number>
   lastRound: Map<string, number>
@@ -85,6 +86,7 @@ export function encounter(
     stack: [],
     skills: [],
     conditions: [],
+    suspended: [],
     jobs: [],
     turns: new Map([[time.active, time.turn]]),
     lastRound: new Map([[time.active, time.round]]),
@@ -142,8 +144,30 @@ function schedule(s: Encounter, at: At) {
   for (const item of [...s.skills, ...s.conditions]) {
     if (!due<unknown>(item, at) || s.jobs.some((job) => job.kind === 'delay' && job.item === item))
       continue
+    if ('condition' in item.rolled && suspend(s, item as Conditions[number], at)) continue
     s.jobs.push({ kind: 'delay', item, at, depth: s.stack.length })
   }
+}
+// A previously resolved Skill already fixed this Magnitude. A withdrawn
+// Summon suspends application only. Keep the original due signal so the
+// duration cannot restart or charge the caster again.
+function suspend(s: Encounter, item: Conditions[number], at: At) {
+  const target = find(s, item.targets![0])
+  if (!target.removed || !target.body?.labels.includes('Summon')) return false
+  s.conditions.splice(s.conditions.indexOf(item), 1)
+  s.suspended.push({ item, at })
+  return true
+}
+export function onRedeploy(s: Encounter, u: Unit) {
+  if (u.removed || !s.field.includes(u)) throw Error('Missing deployment')
+  const ready = s.suspended.filter((q) => q.item.targets![0] === u.id)
+  s.suspended = s.suspended.filter((q) => q.item.targets![0] !== u.id)
+  for (const { item, at } of ready) {
+    s.conditions.push(item)
+    if (ready.length === 1) releaseBaneOrBoon(s.conditions, item, at, u, collect(s))
+    else s.jobs.push({ kind: 'delay', item, at, depth: s.stack.length })
+  }
+  if (ready.length) afterEffects(s)
 }
 function push(s: Encounter, frame: Frame) {
   s.stack.push(frame)
@@ -311,8 +335,10 @@ export function resolveNext(s: Encounter, job: Job, choice?: TargetChoice) {
     if (choice) throw Error('Targets already locked')
     const u = find(s, job.item.targets![0])
     if (u.removed) {
-      s.conditions.splice(s.conditions.indexOf(job.item as Conditions[number]), 1)
-      outcome = 'noEffect'
+      if (!suspend(s, job.item as Conditions[number], job.at)) {
+        s.conditions.splice(s.conditions.indexOf(job.item as Conditions[number]), 1)
+        outcome = 'noEffect'
+      }
     } else releaseBaneOrBoon(s.conditions, job.item as Conditions[number], job.at, u, collect(s))
     afterEffects(s)
   } else {

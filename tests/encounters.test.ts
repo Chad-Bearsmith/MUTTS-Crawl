@@ -276,3 +276,131 @@ test('Designer ruling · [On Move] before an unrolled AP move, [If Failure] afte
     assert.equal(c.state.field[0].ap, pc.ap - 1)
   }
 })
+
+test('Crawl ruling · a delayed Bane or Boon waits for a withdrawn Summon and applies exactly once on redeployment', () => {
+  for (const id of ['bane.blind', 'boon.hidden', 'bane.recurring-x', 'bane.immobile']) {
+    const pair = id === 'bane.immobile'
+    const t = id === 'bane.recurring-x' ? { id, x: 'Fire' } : { id }
+    const spec = { ...setup(222), surprise: ['player'] }
+    const name = 'Toll'
+    spec.player.skills.push(
+      generateSkill(1, {
+        name,
+        points: 200,
+        required: [
+          'function.action',
+          'range.any',
+          { id: id.startsWith('bane') ? 'bane.delayed-n-x' : 'boon.delayed-n-x', n: 1, x: t },
+          ...(pair ? [{ id: 'boon.delayed-n-x', n: 1, x: { id: 'boon.hidden' } }] : []),
+        ],
+      })
+    )
+    let c = combat(spec)
+    const inputs: Input[] = []
+    function run(input: Input) {
+      inputs.push(input)
+      c = stepCombat(c, input)
+    }
+    const child = 'player/Bell Wisp'
+    const who = () => c.state.field.find((u) => u.id === child)!
+    const zone = () => c.state.field[0].zone
+    const ready = () =>
+      c.stage === 'turn' &&
+      c.state.time.active === 'player' &&
+      !c.state.stack.length &&
+      !windowFor(c.state).stamina &&
+      !c.state.jobs.length
+    while (!ready() && inputs.length < 20) run(decide(c))
+    assert.ok(!who().removed)
+    run({ type: 'use', id: 'player', name, choice: { targets: [child] } })
+    while (c.critical || c.state.stack.length) run(decide(c))
+    const magnitude = c.state.conditions[0].rolled.condition.magnitude
+    run({ type: 'summon', id: child, zone: null })
+    run({ type: 'end' })
+    while (!ready() && inputs.length < 60) {
+      const next = decide(c)
+      run(next.type === 'use' ? { type: 'end' } : next)
+    }
+    assert.ok(ready())
+    assert.equal(c.state.suspended.length, pair ? 2 : 1)
+    assert.equal(c.state.suspended[0].item.rolled.condition.magnitude, magnitude)
+    assert.equal(c.state.conditions.length, 0)
+    const rng = c.state.rng
+    const withdrawn = c
+    run({ type: 'summon', id: child, zone: zone() })
+    assert.equal(c.state.rng, rng)
+    assert.equal(c.state.suspended.length, 0)
+    if (pair) {
+      assert.equal(c.state.jobs.length, 2)
+      assert.throws(() => stepCombat(c, { type: 'end' }), /Pending/)
+      run({ type: 'resolve', index: 1 })
+      assert.ok(who().conditions.some((c) => c.label === 'Hidden'))
+      run({ type: 'resolve', index: 0 })
+    }
+    const label = pair
+      ? 'Immobile'
+      : id === 'bane.blind'
+        ? 'Blind'
+        : id === 'boon.hidden'
+          ? 'Hidden'
+          : 'Recurring X'
+    const copies = () => who().conditions.filter((c) => c.label === label && c.static === undefined)
+    assert.equal(copies()[0].magnitude, magnitude)
+    if (id === 'bane.recurring-x') {
+      assert.equal(c.state.jobs.length, 1)
+      run({ type: 'resolve', index: 0 })
+      run({ type: 'pass' })
+      run({ type: 'pass' })
+    }
+    run({ type: 'summon', id: child, zone: null })
+    run({ type: 'summon', id: child, zone: zone() })
+    assert.equal(copies().length, 1)
+    assert.equal(copies()[0].magnitude, magnitude)
+    assert.deepEqual(replayCombat(spec, JSON.parse(JSON.stringify(inputs))), c)
+    const end = structuredClone(withdrawn)
+    end.state.field.find((u) => !u.allied)!.defeated = true
+    const won = stepCombat(end, { type: 'end' })
+    assert.equal(won.stage, 'won')
+    assert.equal(won.state.suspended.length, 0)
+  }
+})
+
+test('X Activation and Autonomous · enabling two Boons charges once, enforces an explicit split and separate controller permissions', () => {
+  const spec = { ...setup(14), surprise: ['player'] }
+  spec.player.skills[spec.player.skills.findIndex((p) => p.fn === 'Independent')] = generateSkill(4, {
+    name: 'Bell Wisp',
+    points: 200,
+    required: ['function.independent', { id: 'independent.autonomous-n', n: 1 }],
+  })
+  const aura = generateSkill(6, {
+    name: 'Aurora',
+    independent: true,
+    points: 150,
+    required: [
+      'function.passive',
+      'boon.hidden',
+      'boon.boost',
+      'unique.activated',
+      { id: 'restriction.x-activation', x: { id: 'restriction.exhausting-n', n: 2 } },
+    ],
+  })
+  spec.player.independent[0].skills.push(aura)
+  const id = 'player/Bell Wisp'
+  let c = combat(spec)
+  for (let i = 0; i < 7; i++) {
+    const a = decide(c)
+    if (a.type === 'deploy' && c.state.time.active === 'player') a.activated = { [id]: { Aurora: [] } }
+    c = stepCombat(c, a)
+  }
+  const [p, u] = c.state.field
+  const cmd: Input = { type: 'activate', id, name: 'Aurora', boons: ['Boost', 'Hidden'], enable: true }
+  assert.throws(() => stepCombat(c, cmd), /split/)
+  p.conditions.push({ kind: 'Bane', label: 'Controlled by X', x: 'enemy', magnitude: 3 })
+  assert.throws(() => stepCombat(c, { ...cmd, ownAP: 1 }), /permission/)
+  const next = stepCombat(c, { ...cmd, ownAP: 1, payerController: 'enemy' })
+  assert.equal(next.state.field[0].ap, p.ap - 1)
+  assert.equal(next.state.field[1].ap, u.ap - 1)
+  const off = stepCombat(next, { ...cmd, enable: false })
+  assert.equal(off.state.field[0].ap, p.ap - 1)
+  assert.equal(off.state.field[1].ap, 0)
+})

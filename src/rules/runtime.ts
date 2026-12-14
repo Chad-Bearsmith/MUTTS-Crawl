@@ -224,17 +224,34 @@ export function refresh(u: Unit, events: Notice[] = []) {
   }
   if (u.defeated) u.ap = 0
 }
-function restrict(u: Unit, b: Binding[], uses: Tracker, round: number) {
+type Payment = { owner?: Unit; ownAP?: number; payerController?: string }
+function restrict(u: Unit, b: Binding[], uses: Tracker, round: number, payment: Payment = {}) {
   if (!enabled(b, u)) throw Error('Ineligible activation')
-  const cost = costOfUse(
-    b,
-    uses,
-    round,
-    u,
-    u.ap + Number(!b.some((t) => t.id === 'restriction.exhausting-n'))
-  )
-  if (!b.some((t) => t.id === 'restriction.exhausting-n')) cost.required = 0
-  u.ap -= payUse(cost, uses, u)
+  const parent = payment.owner
+  if (parent && u.owner !== parent.id) throw Error('Wrong owner')
+  const owner =
+    parent && !parent.removed && !parent.defeated && !u.body?.labels.includes('Self-Directed')
+      ? parent
+      : undefined
+  // Activation and Summon have no base AP cost. A bound Exhausting N
+  // sets the entire cost, with the ordinary legal splits for Independents.
+  const free = !b.some((t) => t.id === 'restriction.exhausting-n')
+  const cost = costOfUse(b, uses, round, u, u.ap + (owner?.ap ?? 0) + Number(free))
+  if (free) cost.required = 0
+  const splits = payers(cost.required, u.ap, owner?.ap ?? 0, !owner)
+  const split =
+    payment.ownAP === undefined && splits.length === 1
+      ? splits[0]
+      : splits.find((p) => p.own === payment.ownAP)
+  if (!split) throw Error('Choose AP split')
+  if (owner && split.parent) {
+    const permission = priorities(owner.conditions, 'Controlled by X')
+    if (permission.length && !permission.includes(payment.payerController ?? ''))
+      throw Error('Owner permission required')
+  }
+  payUse(cost, uses, u)
+  u.ap -= split.own
+  if (owner) owner.ap -= split.parent
 }
 export function activate(
   u: Unit,
@@ -242,7 +259,8 @@ export function activate(
   boons: string[],
   enable: boolean,
   round: number,
-  deployment = false
+  deployment = false,
+  payment: Payment = {}
 ) {
   const { purchase: p, uses } = instance(u, name)
   const selected = u.conditions.filter((c) => c.origin === name && boons.includes(nameOf(c)))
@@ -258,7 +276,7 @@ export function activate(
     const restrictions = bindings
       .filter((b) => b.id === 'restriction.x-activation')
       .map((b) => b.x as Binding)
-    if (restrictions.length) restrict(u, restrictions, uses, round)
+    if (restrictions.length) restrict(u, restrictions, uses, round, payment)
   }
   for (const c of selected) c.off = !enable
   refresh(u)

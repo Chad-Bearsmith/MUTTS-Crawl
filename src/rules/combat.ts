@@ -13,6 +13,7 @@ import {
   closeTurn,
   roundBoundary,
   syncEnvironment,
+  onRedeploy,
   windowFor,
   declare,
   preview,
@@ -73,7 +74,14 @@ export type Input =
       recipientController?: string
     })
   | (Permission & { type: 'summon'; id: string; zone: number | null; activated?: Activation })
-  | (Permission & { type: 'activate'; id: string; name: string; boons: string[]; enable: boolean })
+  | (Permission & {
+      type: 'activate'
+      id: string
+      name: string
+      boons: string[]
+      enable: boolean
+      ownAP?: number
+    })
   | (Permission & { type: 'task'; name: string; id: string; payer?: string })
   | (Permission & { type: 'move'; id: string; zone: number; payer?: string })
   | (Permission & { type: 'reduceDisable'; id: string; skill: string; payer?: string })
@@ -264,7 +272,8 @@ function outcome(c: Combat) {
 }
 // Non-rolled actions have the same permission and priority rules as Skills.
 // The caller supplies the actual compulsion fulfilled, never a blanket skip.
-function authorize(u: Unit, a: Permission, payer = u) {
+function authorize(u: Unit, a: Permission, payer = u, other?: Unit) {
+  const otherBefore = other?.ap ?? 0
   const before = payer.ap
   const controllers = priorities(u.conditions, 'Controlled by X')
   if (controllers.length && !controllers.includes(a.controller ?? ''))
@@ -272,7 +281,7 @@ function authorize(u: Unit, a: Permission, payer = u) {
   if (a.forced && !controllers.length) throw Error('Missing controller')
   const compulsions = priorities(u.conditions, 'Compel X')
   return () => {
-    const paid = payer.ap < before
+    const paid = payer.ap < before || (!!other && other.ap < otherBefore)
     if (!u.complied && compulsions.length && (!paid || !compulsions.includes(a.comply ?? '')))
       throw Error('Compulsion decision required')
     if (paid && payer !== u) {
@@ -312,6 +321,7 @@ function advance(c: Combat) {
     if (c.offer || finished(c)) {
       s.skills.length = 0
       s.conditions.length = 0
+      s.suspended.length = 0
       s.ended = true
       return
     }
@@ -482,7 +492,7 @@ function apply(c: Combat, a: Input) {
     )
       throw Error('Cannot act')
     const payer = a.type === 'activate' ? u : find(c, a.payer ?? a.id)
-    const commit = authorize(u, a, payer)
+    const commit = authorize(u, a, payer, a.type === 'activate' && u.owner ? owner : undefined)
     if (a.type === 'task') work(c.objectives, a.name, u, payer)
     else if (a.type === 'move') beginMovement(s, u.id, a.zone, payer.id)
     else if (a.type === 'reduceDisable') {
@@ -492,10 +502,16 @@ function apply(c: Combat, a: Input) {
       if (!disabled) throw Error('No reducible Disable')
       spendPoint(u, payer)
       reduce(u.conditions, 'Bane', nameOf(disabled), 1)
-    } else activate(u, a.name, a.boons, a.enable, s.time.round)
+    } else
+      activate(u, a.name, a.boons, a.enable, s.time.round, false, {
+        owner: u.owner ? owner : undefined,
+        ownAP: a.ownAP,
+        payerController: a.payerController,
+      })
     commit()
   }
   syncEnvironment(s)
+  if (a.type === 'summon' && !u.removed) onRedeploy(s, u)
 }
 // Keep rejected commands atomic, including commands that select several
 // deployments, or resolve one of several simultaneous effects.

@@ -13,7 +13,7 @@ export function group(totals: (number | null)[], lead: number, difficulty = 0) {
   if (values[lead] !== Math.min(...values)) throw Error('Choose a lowest total')
   return values[lead] + assisting(values.filter((_, i) => i !== lead)) + difficulty
 }
-export function opposedExpertise(rolls: { degrees: number; total: number }[]) {
+export function opposedExpertise<T extends { degrees: number; total: number }>(rolls: T[]) {
   const degrees = Math.max(...rolls.map((r) => r.degrees))
   const best = rolls.filter((r) => r.degrees === degrees)
   const total = Math.max(...best.map((r) => r.total))

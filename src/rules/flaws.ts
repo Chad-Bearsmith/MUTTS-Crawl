@@ -43,6 +43,26 @@ export function flawActive(tags: Binding[], actor: Recipient, independent: boole
     return !blockedByDamage(label, actor.damage, actor.threshold, actor.defeated, b.n)
   })
 }
+// R22 and R26. A Permanent source whose number only sets duration or
+// priority must use its printed cost as Magnitude. Blind is numerical.
+export function requiredPermanentMagnitude(bane: Binding): number | undefined {
+  const label = lookup(bane.id).label
+  if (label === 'Cumulative X' && typeof bane.x === 'object') {
+    return requiredPermanentMagnitude(bane.x) === undefined ? undefined : quote(bane)
+  }
+  return [
+    'Compel',
+    'Compel X',
+    'Control',
+    'Disable X',
+    'Inactivate X',
+    'Misfortune',
+    'Misfortune X',
+    'Z Bane',
+  ].includes(label)
+    ? quote(bane)
+    : undefined
+}
 export function flawMagnitude(points: number, bane: Binding, tags: Binding[]) {
   const t = lookup(bane.id)
   if (
@@ -89,10 +109,8 @@ export function flawMagnitude(points: number, bane: Binding, tags: Binding[]) {
   if (tags.some((b) => b.id === 'flaw.permanent')) {
     if (['Amplify Fatigue', 'Hinder Initiative'].includes(t.label))
       throw Error('Incompatible with Permanent')
-    if (
-      ['Compel', 'Compel X', 'Misfortune', 'Misfortune X', 'Fortune', 'Fortune X'].includes(t.label) &&
-      magnitude !== base
-    )
+    const required = requiredPermanentMagnitude(bane)
+    if (required !== undefined && magnitude !== required)
       throw Error('Permanent Magnitude must equal Bane cost')
   }
   return magnitude

@@ -1,18 +1,11 @@
 // SRD 33 Skill Advancement, Damage & Defeat and Scenes & Downtime.
-// The caller defines session boundaries, Difficulty and extended downtime.
+// Crawl uses town rest. No Intervals, Downtime Activities or missed Rest.
 // A session does not imply a dungeon, an encounter count or a reward rate.
 import { beginObjective, type Obstacle, type ActiveObjective } from './objectives.ts'
 import { handover, reconcileRewards, retainLosses } from './rewards.ts'
+import { settleCritical, type Success } from './sceneRoll.ts'
 import { random } from '../random.ts'
-import {
-  clearFatigue,
-  downtime,
-  improvementGain,
-  intervalWithoutRest,
-  learning,
-  rest,
-  training,
-} from './advancement.ts'
+import { clearFatigue, improvementGain, training } from './advancement.ts'
 import { extend, type Build } from './build.ts'
 import { type Context, labelOf } from './bindings.ts'
 import { members, afterCombat, type Combat, type Setup, type Input, replayCombat } from './combat.ts'
@@ -20,43 +13,28 @@ import { active } from './conditions.ts'
 import { compile, type Purchase } from './construction.ts'
 import { budget } from './creation.ts'
 import { quote, type Binding } from './library.ts'
-import { rollUniversal, untrained } from './rounds.ts'
+import { untrained } from './rounds.ts'
 import { finishScene, refresh, type Unit } from './runtime.ts'
 
 export type Reference = { name: string; independent?: string }
 type Improvement = { skill: Reference; die: number; gain: number }
 type Independent = Build['independent'][number]
-type Lesson = {
-  independent?: Independent
-  skill: Purchase
-  spent: number
-  activities: number
-  wealth: number
-}
-type Objective = { name: string; required: number; progress: number; disadvantage: boolean }
 type Trial = {
   objective?: string
   roll: ReturnType<typeof untrained>
-  gain: number
-  complication?: string
+  criticalEffect?: Success
 }
 export type Session = {
   activeObjectives: ActiveObjective[]
-  objectives: Objective[]
-  extended?: { remaining: number; disadvantage: boolean }
   trial?: Trial
-  consequenceDue?: boolean
+  criticalActor?: string
   build: Build
   field: Unit[]
   rng: number
   wealth: number
-  activities: number
-  rested: boolean
-  intervals: number
-  lessons: Lesson[]
   marks: Reference[]
   pending?: Improvement
-  phase: 'play' | 'improve' | 'extended'
+  phase: 'play' | 'improve'
 }
 function same(a: Reference, b: Reference) {
   return a.name === b.name && a.independent === b.independent
@@ -94,12 +72,7 @@ export function session(
     field: members('player', build, true),
     rng: seed,
     wealth,
-    activities: 0,
-    rested: false,
-    intervals: 0,
-    lessons: [],
     activeObjectives: [],
-    objectives: [],
     marks: [],
     phase: 'play',
   }
@@ -112,9 +85,9 @@ export function fromCombat(c: Combat, seed: number, wealth?: number) {
   return s
 }
 // Replay an explicitly chosen encounter. Taking a consequence never starts
-// another battle. Keep accumulated marks, lesson progress and Interval time.
+// another battle. Carry forward accumulated marks and unresolved Objectives.
 export function fight(s: Session, spec: Omit<Setup, 'player'>, inputs: Input[]) {
-  if (s.phase !== 'play' || s.consequenceDue || s.field[0].defeated) throw Error('Not ready for combat')
+  if (s.phase !== 'play' || s.criticalActor || s.field[0].defeated) throw Error('Not ready for combat')
   const c = replayCombat({ ...spec, player: s.build }, inputs, s.field)
   if (c.stage === 'dead') return { combat: c }
   if (c.stage !== 'objective' && c.stage !== 'won' && c.stage !== 'survived') return { combat: c }
@@ -180,34 +153,13 @@ function scene(s: Session) {
   reconcileRewards(s.build, s.field)
   collect(s)
 }
-function activity(s: Session, resting = false) {
-  if (s.extended && --s.extended.remaining === 0) delete s.extended
-  scene(s)
-  s.rested ||= resting
-  if (++s.activities === 3) {
-    if (!s.rested)
-      for (const u of s.field) {
-        if (u.body?.labels.includes('Reset')) continue
-        intervalWithoutRest(u.conditions)
-        refresh(u)
-      }
-    s.intervals++
-    s.rested = false
-    s.activities = 0
-  }
-}
 function improveNext(s: Session, ref: Reference) {
   const p = purchase(s, ref)
   const die = random(s, 100) + 1
   s.pending = { skill: ref, die, gain: improvementGain(p.points - p.cost, die) }
 }
 export type SessionCommand =
-  | { type: 'beginExtended'; intervals: number }
-  | { type: 'objective'; name: string; required: number }
-  | { type: 'pursue'; name: string; requirementsMet: boolean; difficulty: number }
-  | { type: 'endeavor'; difficulty: number }
-  | { type: 'complication'; narrative?: string }
-  | { type: 'reducedLearning'; name: string; costReduction: number; timeReduction: number }
+  | { type: 'sceneCritical'; effect: Success }
   | { type: 'transfer'; from: string; to: string; name: string }
   | {
       type: 'awardSkill'
@@ -217,27 +169,24 @@ export type SessionCommand =
     }
   | { type: 'awardWealth'; amount: number }
   | { type: 'awardTag'; skill: Reference; tag: Binding; context?: Context }
-  | { type: 'rest'; difficulty: number }
+  | { type: 'townRest' }
   | { type: 'beginObjective'; name: string; obstacles: Obstacle[] }
   | { type: 'obstacle'; name: string; obstacle: string; actor: string }
   | { type: 'completeObjective'; name: string; outcome: string }
-  | { type: 'activeScene' | 'idle' }
-  | { type: 'learn'; skill: Purchase; context?: Context; independent?: Omit<Independent, 'ownerSkill'> }
-  | { type: 'study'; name: string }
+  | { type: 'activeScene' }
   | { type: 'endSession'; train: Reference[] }
   | { type: 'improve'; skill: Reference }
   | { type: 'upgrade'; remove?: number; add?: Binding; context?: Context; uncredited?: string[] }
-  | { type: 'extendedTraining'; skill: Reference }
 function act(s: Session, a: SessionCommand) {
-  if (s.consequenceDue) {
-    if (a.type !== 'complication') throw Error('Choose Critical Failure consequence')
-    const trial = s.trial!
-    if (a.narrative !== undefined) {
-      if (!a.narrative.trim()) throw Error('Missing narrative consequence')
-      trial.complication = a.narrative
-    } else if (trial.objective) s.objectives.find((o) => o.name === trial.objective)!.disadvantage = true
-    else if (s.extended) s.extended.disadvantage = true
-    delete s.consequenceDue
+  if (s.criticalActor) {
+    if (a.type !== 'sceneCritical') throw Error('Choose a Critical Success effect')
+    settleCritical(
+      s.field.find((t) => t.id === s.criticalActor)!,
+      s.trial!.roll,
+      a.effect
+    )
+    s.trial!.criticalEffect = a.effect
+    delete s.criticalActor
     return
   }
   if (s.pending) {
@@ -273,55 +222,6 @@ function act(s: Session, a: SessionCommand) {
     return improveNext(s, a.skill)
   }
   switch (a.type) {
-    case 'beginExtended': {
-      if (s.extended || !Number.isSafeInteger(a.intervals * 3) || a.intervals <= 0)
-        throw Error('Invalid Extended Downtime')
-      s.extended = { remaining: 3 * a.intervals, disadvantage: false }
-      return
-    }
-    case 'objective': {
-      if (
-        !a.name.trim() ||
-        s.objectives.some((o) => o.name === a.name) ||
-        !Number.isSafeInteger(a.required) ||
-        a.required <= 0
-      )
-        throw Error('Invalid Objective')
-      s.objectives.push({ name: a.name, required: a.required, progress: 0, disadvantage: false })
-      return
-    }
-    case 'pursue':
-    case 'endeavor': {
-      const target = a.type === 'pursue' ? s.objectives.find((o) => o.name === a.name) : undefined
-      if (a.type === 'pursue' && (!a.requirementsMet || !target || target.progress >= target.required))
-        throw Error('Unavailable Objective')
-      if (!target && (!s.extended || s.extended.remaining < 10))
-        throw Error('Requires 10 Extended Downtime Activities')
-      const source = target ?? s.extended!
-      const roll = untrained(s.field[0], a.difficulty, random(s, 100) + 1, source.disadvantage)
-      source.disadvantage = false
-      const { gain, activities, choice } = downtime(roll, target ? 'Objective' : 'Endeavor')
-      if (target) target.progress += gain
-      else s.wealth += gain
-      s.trial = { objective: target?.name, roll, gain }
-      if (choice.length) s.consequenceDue = true
-      for (let i = 0; i < activities; i++) activity(s)
-      return
-    }
-    case 'reducedLearning': {
-      const lesson = s.lessons.find((l) => l.skill.name === a.name)
-      if (
-        !lesson ||
-        ![a.costReduction, a.timeReduction].every((n) => Number.isSafeInteger(n) && n >= 0) ||
-        a.costReduction > lesson.wealth ||
-        a.timeReduction > lesson.activities - lesson.spent
-      )
-        throw Error('Invalid Learning reduction')
-      lesson.activities -= a.timeReduction
-      lesson.wealth -= a.costReduction
-      if (lesson.spent === lesson.activities) finishLesson(s, lesson)
-      return
-    }
     case 'awardWealth':
       if (!Number.isSafeInteger(a.amount) || a.amount <= 0 || !Number.isSafeInteger(s.wealth + a.amount))
         throw Error('Invalid Wealth')
@@ -345,11 +245,7 @@ function act(s: Session, a: SessionCommand) {
         uncredited: p.uncredited,
       })
       if (granted.fn === 'Universal' || granted.fn === 'Flaw') throw Error('Invalid Reward')
-      if (
-        [...s.build.universal, ...s.build.skills, ...s.lessons.map((l) => l.skill)].some(
-          (q) => q.name === granted.name
-        )
-      )
+      if ([...s.build.universal, ...s.build.skills].some((q) => q.name === granted.name))
         throw Error('Duplicate Reward')
       if (granted.fn === 'Independent')
         s.build.independent.push(createIndependent(s.build, granted, a.independent, a.context))
@@ -393,29 +289,24 @@ function act(s: Session, a: SessionCommand) {
       const roll = untrained(actor, t.difficulty, random(s, 100) + 1)
       o.outcomes.push(roll.degrees >= 0 ? t.success : t.failure)
       o.obstacles.splice(o.obstacles.indexOf(t), 1)
-      s.trial = { objective: a.name, roll, gain: 0 }
+      s.trial = { objective: a.name, roll }
+      if (roll.critical && roll.degrees >= 0) s.criticalActor = actor.id
+      else settleCritical(actor, roll)
+      refresh(actor)
       return
     }
     case 'activeScene':
       return scene(s)
-    case 'idle':
-      return activity(s)
-    case 'rest': {
-      if (!Number.isSafeInteger(a.difficulty)) throw Error('Invalid Difficulty')
-      const resting = s.field.filter((u) => !u.body?.labels.includes('Reset'))
-      // R29 clears every participant before the first Health roll.
-      for (const u of resting) {
+    case 'townRest': {
+      // The town event is explicit. It cannot run during combat and is
+      // never inferred from an encounter ending or a number of scenes.
+      for (const u of s.field) {
         clearFatigue(u.conditions)
-        refresh(u)
+        u.conditions = u.conditions.filter((c) => c.label !== 'Fatigue')
+        u.damage = 0
+        u.removed = false
       }
-      for (const u of resting) {
-        const before = u.damage
-        u.damage = rest(u.conditions, before, u.threshold, () =>
-          rollUniversal(u, 'Health', random(s, 100) + 1, false, a.difficulty)
-        )
-        outside(u, before)
-      }
-      return activity(s, true)
+      return scene(s)
     }
     case 'endSession': {
       for (const ref of a.train) {
@@ -429,50 +320,8 @@ function act(s: Session, a: SessionCommand) {
       if (s.marks.length) s.phase = 'improve'
       return
     }
-    case 'extendedTraining': {
-      const p = purchase(s, a.skill)
-      const cost = training(p.points)
-      if (cost > s.wealth) throw Error('Insufficient Wealth')
-      s.wealth -= cost
-      if (!s.extended || s.extended.remaining < Math.ceil(cost / 5))
-        throw Error('Insufficient Extended Downtime')
-      for (let i = 0; i < Math.ceil(cost / 5); i++) activity(s)
-      s.phase = 'extended'
-      return improveNext(s, a.skill)
-    }
-    case 'learn': {
-      const p = a.skill
-      if (p.purpose !== 'Skill' || ['Universal', 'Flaw'].includes(p.fn))
-        throw Error('Expected a new individual Skill')
-      const owned = [...s.build.universal, ...s.build.skills]
-      if ([...owned, ...s.lessons.map((l) => l.skill)].some((t) => t.name === p.name))
-        throw Error('Duplicate Skill')
-      const skill = compile(p.name, p.points, p.bindings, {
-        purpose: 'Skill',
-        context: context(s.build, a.context),
-        uncredited: p.uncredited,
-      })
-      if (skill.fn === 'Universal' || skill.fn === 'Flaw') throw Error('Invalid lesson')
-      if (skill.fn !== 'Independent' && a.independent) throw Error('Unexpected Independent purchases')
-      const independent =
-        skill.fn === 'Independent'
-          ? createIndependent(s.build, skill, a.independent, a.context)
-          : undefined
-      const terms = learning(
-        skill.points,
-        Math.max(...owned.filter((t) => t.fn !== 'Flaw').map((t) => t.points))
-      )
-      s.lessons.push({ skill, independent, spent: 0, ...terms })
-      return
-    }
-    case 'study': {
-      const l = s.lessons.find((l) => l.skill.name === a.name)
-      if (!l) throw Error('Unknown lesson')
-      if (++l.spent === l.activities) finishLesson(s, l)
-      return activity(s)
-    }
     default:
-      throw Error('No pending Improvement')
+      throw Error('Unavailable session command')
   }
 }
 export function stepSession(before: Session, input: SessionCommand) {
@@ -481,8 +330,8 @@ export function stepSession(before: Session, input: SessionCommand) {
   return next
 }
 
-// A learned Independent earns BP once, on creation. Only its own Flaws
-// fund these additional purchases. The lesson itself is priced on the body.
+// An Independent Reward earns BP once, on creation. Only its own Flaws
+// fund its additional purchases.
 function createIndependent(
   b: Build,
   body: Purchase,
@@ -512,14 +361,4 @@ function createIndependent(
   if (total(skills) > Math.min(body.points, total(flaws)))
     throw Error('Insufficient Independent Flaw Points')
   return { ownerSkill: body.name, skills, flaws }
-}
-
-function finishLesson(s: Session, l: Lesson) {
-  if (s.wealth < l.wealth) throw Error('Insufficient Wealth')
-  s.wealth -= l.wealth
-  if (s.build.skills.some((p) => p.name === l.skill.name)) throw Error('Duplicate Skill')
-  s.build.skills.push(l.skill)
-  if (l.independent) s.build.independent.push(l.independent)
-  s.lessons.splice(s.lessons.indexOf(l), 1)
-  sync(s)
 }

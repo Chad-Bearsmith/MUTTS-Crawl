@@ -88,7 +88,7 @@ test('Objectives & Obstacles, Untrained Skill Rolls · an attempt changes circum
   assert.deepEqual(result.activeObjectives[0].outcomes, [
     result.trial!.roll.degrees >= 0 ? obstacle.success : obstacle.failure,
   ])
-  assert.equal(result.activities, 0)
+  assert.ok(!('activities' in result))
   assert.throws(() => stepSession(result, attempt), /Obstacle/)
   const alt = stepSession(open, { type: 'completeObjective', name, outcome: 'Take the ferry' })
   assert.equal(alt.rng, initial.rng)
