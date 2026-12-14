@@ -1,8 +1,16 @@
 // SRD 33 Character Creation and Independent Skills. The workshop accepts
 // arbitrary ordered purchases. The default recipe uses the Crawl PC budget.
-import { generateSkill, stream, type Purchase, type Request } from './construction.ts'
+import { enemyFlaws } from './enemyFlaws.ts'
+import { compile, generateSkill, stream, type Purchase, type Request } from './construction.ts'
 import { lookup, tags, type Binding } from './library.ts'
-import { budget, remaining, validateUniversal } from './creation.ts'
+import {
+  budget,
+  remaining,
+  validateUniversal,
+  enemyPackages,
+  type EnemyPackage,
+  type CharacterPackage,
+} from './creation.ts'
 import { aliases, concrete, type Context } from './bindings.ts'
 
 export function extend(ctx: Context, p: Purchase): Context {
@@ -207,9 +215,8 @@ export function generateBuild(seed: number) {
 
 // SRD 33 Enemy Rules. Appearance and the number of creatures depicted in
 // a mob are deliberately absent. The dedicated Expertise pool stays unspent.
-export const enemyPackages = ['Basic Foe', 'Basic Elite', 'Basic Boss'] as const
-export type EnemyPackage = (typeof enemyPackages)[number]
-export type Build = ReturnType<typeof generateBuild>
+export { enemyPackages, type EnemyPackage }
+export type Build = ReturnType<typeof generateBuild> & { characterPackage?: CharacterPackage }
 export function generateEnemy(seed: number, tier: EnemyPackage = 'Basic Foe'): Build {
   if (!enemyPackages.includes(tier)) throw Error('Unknown Enemy package')
   const r = stream(seed),
@@ -221,9 +228,37 @@ export function generateEnemy(seed: number, tier: EnemyPackage = 'Basic Foe'): B
     { name: 'Health', points: health, required: ['function.universal'] },
     { name: 'Stamina', points: stamina, required: ['function.universal'] },
   ])
+  const { required, element } = combatPurchases(r, (b.skills + b.flaws) / b.limit)
+  const skills = generateLoadout(
+    r.draw(2 ** 32),
+    required.map((p) => ({ ...p, points: b.limit }))
+  )
+  const flaws = enemyFlaws(r.draw(2 ** 32), b.flaws, {
+    attack: skills[0].name,
+    damage: lookup(element).label,
+  }).map((f) =>
+    compile(f.name, f.points, [{ id: 'flaw.function' }, ...f.tags, f.bane], {
+      purpose: 'Flaw',
+      context: { skills: skills.map((p) => p.name) },
+    })
+  )
+  const fp = flaws.reduce((n, p) => n + p.points, 0)
+  const left = remaining(
+    tier,
+    skills.map((p) => ({ pool: 'skills', bp: p.points, labels: p.labels })),
+    fp
+  )
+  if (fp !== b.flaws || left.skills || left.expertise !== b.expertise)
+    throw Error('Invalid Enemy budget')
+  return { seed, skills: [...skills, ...flaws], universal, independent: [] }
+}
+
+// The same legal purchases are available to both sides. The package
+// determines the number and price of purchases, never a class.
+function combatPurchases(r: ReturnType<typeof stream>, count: number) {
   const element = r.pick(damage)
   const second = r.pick(damage.filter((id) => id !== element))
-  const options: Request[] = [
+  const required: Request[] = [
     { name: 'Flash', required: damageAction(element) },
     {
       name: 'Shell',
@@ -233,7 +268,7 @@ export function generateEnemy(seed: number, tier: EnemyPackage = 'Basic Foe'): B
         'opposition.defend',
         'range.self-only',
         'restriction.reactive',
-        r.pick(['unique.lucky', 'unique.unerring', { id: 'unique.n-free', n: 1 }]),
+        r.pick(['unique.lucky', { id: 'unique.n-free', n: 1 }]),
       ],
     },
     {
@@ -253,31 +288,142 @@ export function generateEnemy(seed: number, tier: EnemyPackage = 'Basic Foe'): B
       required: [
         'function.passive',
         r.pick([
-          'boon.fortune',
           'boon.boost-initiative',
           { id: 'boon.boost-x-damage-bane-boon', x: lookup(element).label },
+          { id: 'boon.boost-x-universal-or-category', x: 'Health' },
         ]),
       ],
     },
+  ]
+  const passive = (name: string, tag: Tag): Request => ({ name, required: ['function.passive', tag] })
+  const act = (name: string, ...effects: Tag[]): Request => ({
+    name,
+    required: ['function.action', ...effects, 'range.self'],
+  })
+  const reaction = (name: string, trigger: Tag, ...effects: Tag[]): Request => ({
+    name,
+    required: ['function.reaction', trigger, ...effects, 'range.self-only'],
+  })
+  // Choose without replacement. Every added attack has a distinct effect
+  // or timing window. No appearance or tier selects a predetermined build.
+  const pool: Request[] = [
+    act('Reform', 'effect.recover', 'restriction.if-wounded', 'restriction.cooldown-2'),
+    act('Surge', 'effect.move', 'unique.deployment', 'unique.lucky'),
+    act('Clearwater', 'effect.remove-bane', 'unique.multiremoval', 'unique.unerring'),
+    passive('Veil', 'boon.hidden'),
+    passive('Second Wind', { id: 'boon.boost-x-universal-or-category', x: 'Stamina' }),
+    passive('Bright Eyes', { id: 'boon.fortune-x-damage-bane-boon', x: lookup(second).label }),
+    passive('Hard Shell', 'boon.reduce-bane'),
+    passive('Resonance', { id: 'boon.boost-x-damage-bane-boon', x: lookup(second).label }),
+    reaction('Quickening', 'trigger.on-stamina', 'effect.support', 'restriction.self-active'),
+    reaction(
+      'Rebound',
+      'trigger.on-damage',
+      'effect.recover',
+      'restriction.if-success',
+      'restriction.if-targeted'
+    ),
+    reaction(
+      'Fade',
+      'trigger.on-attack',
+      'effect.move',
+      'restriction.if-targeted',
+      'restriction.if-initial-failure'
+    ),
     {
-      name: 'Reform',
+      name: 'Thorns',
+      required: [
+        'function.reaction',
+        'trigger.on-attack',
+        'restriction.reactive',
+        'restriction.source-only',
+        'range.any',
+        r.pick(damage),
+        'restriction.cooldown-1',
+      ],
+    },
+    {
+      name: 'Riptide',
       required: [
         'function.action',
-        'effect.recover',
-        'range.self',
+        'effect.attack',
+        r.pick(damage),
+        { id: 'bane.hinder-x-universal-or-category', x: 'Defend' },
+        'effect.move',
+        'range.any',
+        'restriction.cooldown-2',
+      ],
+    },
+    {
+      name: 'Hush',
+      required: [
+        'function.action',
+        'effect.attack',
+        r.pick(damage),
+        { id: 'bane.misfortune-x-function', x: 'Action' },
+        'range.any',
+        { id: 'restriction.charges', n: 2 + r.draw(5) },
+      ],
+    },
+    {
+      name: 'Nightfall',
+      required: [
+        'function.action',
+        'effect.attack',
+        r.pick(damage),
+        { id: 'bane.hinder-x-function', x: 'Action' },
+        'range.any',
         'restriction.if-wounded',
+      ],
+    },
+    {
+      name: 'Siphon',
+      required: [
+        'function.action',
+        'effect.attack',
+        r.pick(damage),
+        'effect.remove-boon',
+        'range.any',
+        'restriction.cooldown-1',
+      ],
+    },
+    {
+      name: 'Aftershock',
+      required: [
+        'function.action',
+        'effect.attack',
+        r.pick(damage),
+        { id: 'bane.delayed-n-x', n: 1, x: { id: 'bane.recurring-x', x: lookup(second).label } },
+        'range.any',
         'restriction.cooldown-2',
       ],
     },
   ]
+
+  if (count < required.length || count > required.length + pool.length || !Number.isInteger(count))
+    throw Error('Invalid purchase count')
+  while (required.length < count) required.push(...pool.splice(r.draw(pool.length), 1))
+  return { required, element }
+}
+
+export function generateCharacter(seed: number, name: CharacterPackage): Build {
+  const b = budget(name)
+  if (!('wealth' in b)) throw Error('Unknown character package')
+  if (name === 'Flexible Basic') return generateBuild(seed)
+  const r = stream(seed)
+  const health = b.minimum + r.draw(b.maximum - b.minimum + 1)
+  const universal = generateLoadout(
+    r.draw(2 ** 32),
+    ['Health', 'Stamina'].map((name, i) => ({
+      name,
+      points: i ? b.universal - health : health,
+      required: ['function.universal'],
+    }))
+  )
+  const { required } = combatPurchases(r, (b.skills + b.defend) / b.limit)
   const skills = generateLoadout(
     r.draw(2 ** 32),
-    options.slice(0, b.skills / b.limit).map((p) => ({ ...p, points: b.limit }))
+    required.map((p) => ({ ...p, points: b.limit }))
   )
-  const left = remaining(
-    tier,
-    skills.map((p) => ({ pool: 'skills', bp: p.points, labels: p.labels }))
-  )
-  if (left.skills || left.expertise !== b.expertise) throw Error('Invalid Enemy budget')
-  return { seed, skills, universal, independent: [] }
+  return { seed, characterPackage: name, universal, skills, independent: [] }
 }

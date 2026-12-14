@@ -22,22 +22,25 @@ function play(c: Combat, n: number) {
 function start(seed: number, surprise: string[] = []) {
   return combat({ ...setup(seed), surprise })
 }
-test('SRD 33 Enemy Rules · Basic budgets reserve dedicated Expertise, no redistribution', () => {
+test('SRD 33 Enemy Rules · all Enemy budgets reserve dedicated Expertise, no redistribution', () => {
   for (const tier of enemyPackages)
     for (let seed = 0; seed < 50; seed++) {
       const b = generateEnemy(seed, tier),
         pool = budget(tier)
       assert.deepEqual(generateEnemy(seed, tier), b)
       validateUniversal(tier, b.universal[0].points, b.universal[1].points)
+      const flaws = b.skills.filter((p) => p.fn === 'Flaw'),
+        paid = b.skills.filter((p) => p.fn !== 'Flaw')
       assert.equal(
-        b.skills.reduce((n, p) => n + p.points, 0),
-        pool.skills
+        flaws.reduce((n, p) => n + p.points, 0),
+        pool.flaws
       )
-      assert.ok(
-        b.skills.every(
-          (p) => p.points <= pool.limit && p.points >= 100 && !p.labels.includes('Expertise')
-        )
+      assert.equal(
+        paid.reduce((n, p) => n + p.points, 0),
+        pool.skills + pool.flaws
       )
+      assert.ok(paid.every((p) => p.points <= pool.limit && p.points >= 100))
+      assert.ok(b.skills.every((p) => !p.labels.includes('Expertise')))
     }
 })
 test('SRD Combat Rules · initiative gates placement, all five zones blocked permits any, default skips Surprise', () => {

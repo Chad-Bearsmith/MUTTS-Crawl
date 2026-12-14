@@ -486,8 +486,8 @@ test.describe('compact battlefield', () => {
 test('React to Defend after import, inspect both Skills and resolve in reverse order', async ({
   page: p,
 }) => {
-  let s = start(2, 0)
-  while (s.commands.length < 24) s = step(s, ai(s))
+  let s = start(6, 0)
+  while (s.commands.length < 44) s = step(s, ai(s))
   await p.goto('./')
   await button(p, 'Restart and saves').click()
   p.once('dialog', (d) => d.accept())
@@ -498,11 +498,11 @@ test('React to Defend after import, inspect both Skills and resolve in reverse o
   })
   await button(p, '[Oppose]').hover()
   await expect(p.getByRole('tooltip')).toContainText('Final Degrees')
-  await button(p, 'Lime Song').focus()
+  await button(p, 'Glass Gale').focus()
   await expect(p.getByRole('tooltip')).toContainText('before Defend')
   await screen(p, 'oppose')
   await p.keyboard.press('r')
-  await expect(p.getByRole('log').getByText(/21 Psychic Damage/)).toBeVisible()
+  await expect(p.getByRole('log').getByText(/65 Radiant Damage/)).toBeVisible()
 })
 test.describe('SRD reference', () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })

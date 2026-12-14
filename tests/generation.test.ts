@@ -52,7 +52,7 @@ test('SRD Flexible Basic and Basic Foe · separate Universal pools, full party s
     for (const g of drafts) {
       assert.deepEqual(g, generate(seed, g.choice))
       assert.deepEqual(g.frog, drafts[0].frog)
-      assert.equal(price(g.frog), 300)
+      assert.equal(price(g.frog), 400)
       const allies = Object.values(g.allies)
       assert.equal(price(g.rowan) + allies.reduce((total, a) => total + a.bp, 0), 600)
       for (const c of [g.rowan, g.frog]) {

@@ -43,7 +43,7 @@ import {
   orders,
 } from './engine.ts'
 import {
-  IndependentFlaws,
+  BuildFlaws,
   FlawInfo,
   SkillInfo,
   IndependentInfo,
@@ -476,7 +476,7 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
               Independent Skill <small>{c.bp + ' BP'}</small>
             </h3>
             <IndependentInfo name={independents[id].name} body={c} />
-            {c.flaws && <IndependentFlaws flaws={c.flaws} current={s?.party[id]?.unit.conditions} />}
+            {c.flaws && <BuildFlaws flaws={c.flaws} current={s?.party[id]?.unit.conditions} />}
             <SkillRows kit={c} />
             {s && <p>Marked for Improvement · {s.party[id]!.unit.marks.join(', ') || 'None'}</p>}
           </section>
@@ -489,9 +489,10 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
           <UniversalInfo {...frog} />
         </div>
         <SkillRows kit={frog} />
+        <BuildFlaws flaws={frog.flaws} current={s?.actors[1].conditions} />
         <p>
-          Basic Foe · 300 Skill BP + 100 Universal BP. The separate 100 Expertise BP remain unspent in
-          combat.
+          Basic Foe · 400 Skill BP including 100 from Flaws, plus 100 Universal BP. The separate 100
+          Expertise BP remain unspent in combat.
         </p>
       </details>
     </div>

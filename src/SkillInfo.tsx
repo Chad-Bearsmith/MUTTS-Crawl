@@ -145,7 +145,7 @@ export function FlawInfo({ flaw: f }: { flaw: (typeof flaws)[number] }) {
   )
 }
 
-export function IndependentFlaws({ flaws, current }: { flaws: Flaw[]; current?: Condition[] }) {
+export function BuildFlaws({ flaws, current }: { flaws: Flaw[]; current?: Condition[] }) {
   return (
     <>
       {flaws.map((f, i) => {

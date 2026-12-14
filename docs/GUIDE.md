@@ -13,7 +13,7 @@ Hover, focus or tap a Skill name for its combined effects. Inspect any bracketed
 Select **Roll builds** before deployment or in the restart menu. Inspect three builds for the same seed. Each faces the same generated Lantern Frog. Tap a Skill for its Tags, BP and Skill Total. Expand the frog’s sheet to scout its Skills. **Reroll** changes the seed. **Use build** replaces the current save and starts deployment. Closing the preview leaves the duel alone. **Start duel** uses the first generated build for the entered seed.
 
 - Rowan starts with six 100 BP Skills, including a reliable attack, a second attack with a Bane and longer reach, and [Defend]. The remaining purchases vary. Rowan starts without Flaws.
-- The Basic Foe spends 300 Skill BP. Its 100 dedicated Expertise BP stay separate and unused in this duel. Each side spends a separate 100 Universal BP on Health and Stamina.
+- The Lantern Frog is a Basic Foe. It spends 300 Skill BP and another 100 BP from its Flaw. Inspect its fourth purchase and the Flaw that pays for it. Its 100 dedicated Expertise BP stay separate and unused in this duel. Each side spends a separate 100 Universal BP on Health and Stamina.
 - Check the Tags each time. An Independent Skill with familiar artwork can have different movement rules, AP and Skills. Choose whether to deploy each Summon. Range numbers are exact distances. A Skill with 0 and 4 can hit in the same zone or four zones away. [Lucky] grants Advantage and cancels Disadvantage.
 - Try seed **7**, first build, Zone I. Use Dusk Song against the frog in Zone IV. The frog can Defend and Rowan can Oppose. Seed **15** offers [Move]. Seed **5** offers a choice between paid and free Defend when eligible. [Automatic] resolves without a prompt for declaring the Reaction.
 
@@ -61,7 +61,7 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Only format 1, content revision 8 is supported. An outdated local save starts a fresh duel. Outdated imports are rejected. Drafts use `bellwater-4`. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Only format 1, content revision 9 is supported. An outdated local save starts a fresh duel. Outdated imports are rejected. Drafts use `bellwater-5`. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
 
 Work directly on `main`. Push each playtest to `main`. **Duel checks and Pages** runs the checks, builds the game and deploys only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) on a successful push to `main`. Pull requests run checks only. Verify the [workflow](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/workflows/pages.yml) and the live page. A waiting service worker offers a save and update action.
 

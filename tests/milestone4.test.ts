@@ -147,13 +147,13 @@ test('SRD Banes & Boons · [Bolster], Static Magnitude, [Recover] and [Remove X]
   assert.equal(adjustedTotal(step(s, cmd), 0, k.attacks[0]), k.attacks[0].total)
 })
 test('SRD Reaction Skills · Oppose resolves first, late Oppose cannot retroactively change Defend', () => {
-  let s = start(2, 0)
-  while (s.commands.length < 24) s = step(s, ai(s))
+  let s = start(6, 0)
+  while (s.commands.length < 44) s = step(s, ai(s))
   assert.equal(s.phase, 'counter')
   assert.deepEqual(readSave(serialize(s)), s)
   const before = s.actors[1].damage
   const opposed = step(s, 'oppose')
-  assert.equal(opposed.actors[1].damage - before, 21)
+  assert.equal(opposed.actors[1].damage - before, 65)
   const late = step(s, 'pass')
   assert.equal(late.phase, 'counterLate')
   assert.deepEqual(readSave(serialize(late)), late)
@@ -164,7 +164,7 @@ test('SRD Reaction Skills · Oppose resolves first, late Oppose cannot retroacti
 test('Outdated generators and Stunts are rejected for the current revision', () => {
   const s = start(175, 2)
   const data = JSON.parse(serialize(s))
-  for (const generator of ['bellwater-1', 'bellwater-2', 'bellwater-3'])
+  for (const generator of ['bellwater-1', 'bellwater-2', 'bellwater-3', 'bellwater-4'])
     assert.throws(() => readSave(JSON.stringify({ ...data, generator })), /Unknown generator/)
   const command = 'stunt:0:0:1:0:Any'
   assert.throws(() => step(s, command as never))

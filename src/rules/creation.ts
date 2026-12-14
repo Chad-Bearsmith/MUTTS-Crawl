@@ -1,63 +1,57 @@
-// SRD 33 Character Creation and Enemy Rules. R01 leaves the XXX entries unpriced.
-const basic = {
-  'Flexible Basic': {
-    universal: 100,
-    minimum: 20,
-    maximum: 80,
-    expertise: 0,
+// SRD 33 Character Creation and Enemy Rules, supplemented by the
+// designer-approved R01 budgets in AGENTS.md. Never extrapolate other tiers.
+const powers = ['Basic', 'Heroic', 'Legendary'] as const
+const forms = ['Foe', 'Elite', 'Boss'] as const
+export type CharacterPackage = `${'Flexible' | 'Well-Rounded'} ${(typeof powers)[number]}`
+export type EnemyPackage = `${(typeof powers)[number] | 'Mythic'} ${(typeof forms)[number]}`
+export type Package = CharacterPackage | EnemyPackage
+const universal = (limit: number) => ({
+  universal: limit,
+  minimum: limit / 5,
+  maximum: (limit * 4) / 5,
+  limit,
+})
+function character(level: number, rounded: boolean) {
+  const limit = 100 + 50 * level
+  const expertise = rounded ? 2 * limit : 0,
+    defend = rounded ? limit : 0
+  return {
+    ...universal(limit),
+    expertise,
+    defend,
+    skills: (6 + 2 * level) * limit - expertise - defend,
+    flaws: (2 + 2 * level) * limit,
+    wealth: limit,
+  }
+}
+function enemy(rank: number) {
+  const limit = 100 + 25 * rank
+  return {
+    ...universal(limit),
+    expertise: limit,
     defend: 0,
-    skills: 600,
-    limit: 100,
-    flaws: 200,
-    wealth: 100,
-  },
-  'Well-Rounded Basic': {
-    universal: 100,
-    minimum: 20,
-    maximum: 80,
-    expertise: 200,
-    defend: 100,
-    skills: 300,
-    limit: 100,
-    flaws: 200,
-    wealth: 100,
-  },
-  'Basic Foe': {
-    universal: 100,
-    minimum: 20,
-    maximum: 80,
-    expertise: 100,
-    defend: 0,
-    skills: 300,
-    limit: 100,
-    flaws: 100,
-  },
-  'Basic Elite': {
-    universal: 125,
-    minimum: 25,
-    maximum: 100,
-    expertise: 125,
-    defend: 0,
-    skills: 500,
-    limit: 125,
-    flaws: 250,
-  },
-  'Basic Boss': {
-    universal: 150,
-    minimum: 30,
-    maximum: 120,
-    expertise: 150,
-    defend: 0,
-    skills: 750,
-    limit: 150,
-    flaws: 450,
-  },
-} as const
-export function budget<T extends keyof typeof basic>(name: T): (typeof basic)[T]
-export function budget(name: string): (typeof basic)[keyof typeof basic]
+    skills: (3 + rank) * limit,
+    flaws: (1 + rank) * limit,
+  }
+}
+const characters = new Map<CharacterPackage, ReturnType<typeof character>>()
+const enemies = new Map<EnemyPackage, ReturnType<typeof enemy>>()
+for (const [level, power] of [...powers, 'Mythic' as const].entries()) {
+  if (power !== 'Mythic') {
+    characters.set(`Flexible ${power}`, character(level, false))
+    characters.set(`Well-Rounded ${power}`, character(level, true))
+  }
+  for (const [offset, form] of forms.entries())
+    enemies.set(`${power} ${form}`, enemy(level * 2 + offset))
+}
+export const characterPackages = Object.freeze([...characters.keys()])
+export const enemyPackages = Object.freeze([...enemies.keys()])
+export function budget(name: CharacterPackage): ReturnType<typeof character>
+export function budget(name: string): ReturnType<typeof enemy>
 export function budget(name: string) {
-  if (!Object.hasOwn(basic, name)) throw Error('No published budget for ' + name)
-  return basic[name as keyof typeof basic]
+  const b = characters.get(name as CharacterPackage) ?? enemies.get(name as EnemyPackage)
+  if (!b) throw Error('Unknown package ' + name)
+  return { ...b }
 }
 export function validateUniversal(name: string, health: number, stamina: number) {
   const b = budget(name)

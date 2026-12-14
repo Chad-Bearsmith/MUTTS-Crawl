@@ -1,5 +1,6 @@
 import { generateFlaws, validateFlaws } from './independentFlaws.ts'
-import type { Flaw } from './rules/flaws.ts'
+import { enemyFlaws } from './rules/enemyFlaws.ts'
+import { flawMagnitude, type Flaw } from './rules/flaws.ts'
 import { budget, validateUniversal } from './rules/creation.ts'
 import {
   build,
@@ -17,7 +18,7 @@ import { elements, forms, motifs } from './bellwater.ts'
 import { tags } from './catalog.ts'
 import { random } from './random.ts'
 
-export const generatorVersion = 'bellwater-4'
+export const generatorVersion = 'bellwater-5'
 export const choices = [0, 1, 2] as const
 export type Choice = (typeof choices)[number]
 export type Loadout = {
@@ -35,7 +36,7 @@ export type Builds = {
   generator: typeof generatorVersion
   choice: Choice
   rowan: Combatant
-  frog: Combatant
+  frog: Combatant & { flaws: Flaw[] }
   allies: Partial<Record<IndependentId, Ally>>
 }
 
@@ -163,7 +164,22 @@ export function validateBuilds(g: Builds) {
     spent += kit.bp
   }
   validateStart(g)
-  if (spent !== budget('Flexible Basic').skills || price(g.frog) !== budget('Basic Foe').skills)
+  const cap = budget('Basic Foe')
+  const f = g.frog.flaws?.[0]
+  if (
+    g.frog.flaws?.length !== 1 ||
+    !f ||
+    !f.name.trim() ||
+    f.points !== cap.flaws ||
+    !['bane.blind', 'flaw-bane.hinder-x', 'flaw-bane.misfortune-x'].includes(f.bane.id) ||
+    (f.bane.id === 'bane.blind' ? f.bane.x !== undefined : f.bane.x !== g.frog.attacks[0].name) ||
+    !(f.tags.length === 1 || (f.tags.length === 2 && f.tags[0].id === 'flaw.if-wounded')) ||
+    f.tags.at(-1)?.id !== 'flaw.n-on-damage' ||
+    f.tags.at(-1)?.n !== 1 ||
+    f.magnitude !== flawMagnitude(f.points, f.bane, f.tags)
+  )
+    throw Error('Invalid Enemy Flaw')
+  if (spent !== budget('Flexible Basic').skills || price(g.frog) !== cap.skills + cap.flaws)
     throw Error('Invalid combat BP')
 }
 
@@ -220,7 +236,20 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
     return { kit, name, effect, elementsInUse }
   }
   const { kit: rowan, name, effect, elementsInUse } = core(r)
-  const { kit: frog } = core(stream(seed, 0xc2b2ae35))
+  const { kit: base, name: enemyName } = core(stream(seed, 0xc2b2ae35))
+  const first = base.attacks[0]
+  const frog: Builds['frog'] = {
+    ...base,
+    passive: passive(
+      enemyName(2),
+      100,
+      stream(seed, 0xfe72357a).pick(['Boost Attack', 'Boost Defend', 'Boost Health'] as const)
+    ),
+    flaws: enemyFlaws((seed ^ 0x8d210f93) >>> 0, budget('Basic Foe').flaws, {
+      attack: first.name,
+      damage: first.damage,
+    }),
+  }
   // Keep the enemy and optional defensive choices on independent random streams.
   const extras = stream(seed, 0x5127970a ^ choice)
   const guard = extras.draw(10)

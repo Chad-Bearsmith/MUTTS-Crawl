@@ -288,7 +288,7 @@ export function restoreDuel(seed: number, choice?: Choice, fixed: readonly Indep
       grantedRound: 0,
     }
   for (const id of [0, 1, ...partyIds(s)] as const) {
-    const ally = typeof id === 'string' ? s.builds?.allies[id] : undefined
+    const ally = id === 1 ? s.builds?.frog : typeof id === 'string' ? s.builds?.allies[id] : undefined
     if (ally?.flaws) {
       const actor = getActor(s, id)
       for (const [flawIndex, f] of ally.flaws.entries()) {
@@ -583,19 +583,19 @@ function recipient(s: State, id: Unit) {
     allied: id !== 1,
   }
 }
-// The generated Independent owns its Flaws directly. Growth affects subsequent
+// Each generated entity owns its Flaws directly. Growth affects subsequent
 // events, never the Final Degrees that caused the increase.
 function notifyFlaws(s: State, id: Unit, events: Notice[] = [], silent = false) {
-  if (typeof id !== 'string') return
-  const flaws = s.builds?.allies[id]?.flaws
-  if (!flaws || (!silent && !present(s, id))) return
+  const flaws =
+    id === 1 ? s.builds?.frog.flaws : typeof id === 'string' ? s.builds?.allies[id]?.flaws : undefined
+  if (!flaws || (!silent && typeof id === 'string' && !present(s, id))) return
   const changes = flawNotices(flaws, recipient(s, id), events)
   if (silent) return
   for (const { flaw, before, after, applied } of changes) {
     const name = boundLabel(flaw.bane)
     const status = applied ? 'active' : before === after ? 'inactive' : '+' + (after - before)
     log(s, id, flaw.name + ' · ' + name + ' ' + after + ' · ' + status)
-    if (applied && flaw.bane.id === 'bane.recurring-x' && after > 0)
+    if (typeof id === 'string' && applied && flaw.bane.id === 'bane.recurring-x' && after > 0)
       recurring(s, id, String(flaw.bane.x), after)
   }
 }

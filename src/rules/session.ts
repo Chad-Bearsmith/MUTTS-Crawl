@@ -69,7 +69,7 @@ function collect(s: Session) {
 export function session(
   b: Build,
   seed: number,
-  wealth: number = budget('Flexible Basic').wealth
+  wealth: number = budget(b.characterPackage ?? 'Flexible Basic').wealth
 ): Session {
   if (
     !Number.isSafeInteger(wealth) ||

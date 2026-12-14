@@ -18,11 +18,23 @@ The first command rolls a six-purchase Flexible Basic PC. The second lists all I
 
 [Construction tests](../tests/construction.test.ts) generate and reprice candidates for **216 of 221** definitions. The five reference-only IDs cover the Expertise Function, Broad, Limited, Specific and No Stunt. Candidate generation tests structure, cost and variable domains. It does not certify every combination, determine whether a drawback matters in an encounter or admit arbitrary purchases into live play. The default starter uses a smaller pool. The command line does not change a saved duel.
 
+## Character Creation and Enemies
+
+The [designer’s R01 decision](../AGENTS.md) fills the unpublished values in SRD 33. [Package tests](../tests/packages.test.ts) pin each row individually. Basic through Legendary have Flexible and Well-Rounded character packages. Basic through Mythic have Foe, Elite and Boss packages. A Boss has the same budget as the next tier’s Foe.
+
+```sh
+npm run generate -- 42 --character 'Well-Rounded Heroic'
+npm run generate -- 42 --enemy 'Mythic Boss'
+npm run generate -- 42 --package '{"package":"Flexible Legendary","health":100,"skills":[{"name":"Flare","points":200,"required":["function.action","effect.attack","damage.fire","range.any"]}]}'
+```
+
+The first two commands spend the available non-Expertise BP. Every generated Enemy spends its full Flaw allowance. The third command prices a partial character plan. Inspect the ledger for unspent pools and each purchase’s funding. Character packages determine starting Wealth in a new session. Crawl still starts the player on Flexible Basic with no personal Flaws. A starting Independent Skill funds its own purchase separately.
+
 ## Headless encounters and sessions
 
-Run `npm run simulate -- 0 500` for seeds 0–499 against each Basic Enemy package. Omit the second number to reproduce a single seed. The [simulation](../src/rules/simulation.ts) chooses attacks and Defend through the same declaration checks as a player. It accepts the offered consequence for test purposes. The command limit reports a failure without assigning a winner. This policy tests combat flow and does not evaluate build strength.
+Run `npm run simulate -- 0 500` for seeds 0–499 against all 12 Enemy packages. Omit the second number to reproduce a single seed. The [simulation](../src/rules/simulation.ts) chooses attacks and Defend through the same declaration checks as a player. It accepts the offered consequence for test purposes. The command limit reports a failure without assigning a winner. This policy tests combat flow and does not evaluate build strength.
 
-- [Combat](../src/rules/combat.ts) starts at Initiative. Use `setup` with a seed and Basic Enemy type, or supply purchases, multiple Enemies, Environmental Zones and the IDs granted Surprise turns. `stepCombat` processes one input. `previewUse` checks a declaration without drawing dice. Save the inputs to reproduce even a pending choice with `replayCombat`. These headless commands are separate from Bellwater saves.
+- [Combat](../src/rules/combat.ts) starts at Initiative. Use `setup` with a seed and Enemy package, or supply purchases, multiple Enemies, Environmental Zones and the IDs granted Surprise turns. `stepCombat` processes one input. `previewUse` checks a declaration without drawing dice. Save the inputs to reproduce even a pending choice with `replayCombat`. These headless commands are separate from Bellwater saves.
 - [Encounter tests](../tests/encounters.test.ts) check Deployment, Surprise, Critical decisions, AP, movement, Control, Summon, Defeat and replay. [Autonomous N] first grants AP on the owner’s first Surprise or normal turn. An adjacent 1 AP move opens [On Move] when declared. If Immobile prevents all movement it resolves as a failure. [Runtime tests](../tests/runtime.test.ts) separately cover the 47 condition definitions and selected interactions.
 - [Session tests](../tests/session.test.ts) take Improvement marks and lasting consequences into [session.ts](../src/rules/session.ts). Run `endSession` with any Training purchases, choose a marked Skill with `improve`, then commit `upgrade` with zero or one addition and zero or one removal. `rest`, `idle` and `study` each consume one Downtime Activity. Use `beginExtended` with an authorized number of Intervals for Extended Training or an Endeavor. Use `fight` to replay a chosen battle from the session, carrying forward Damage, lasting conditions, Improvement marks, consumed Rewards, Wealth and lessons. No automatic session cadence is assumed.
 - [Rewards](../tests/rewards.test.ts) cover Wealth, adding a Tag, [Transferable], [Attached To X], [N Uses], [No Reset] and preservation of remaining uses. [Reduced Learning](../tests/session.test.ts) takes explicit cost and time reductions. A Downtime Objective takes a name, required progress, prerequisites and Difficulty. Resolve an attempt with the published Untrained roll. The caller supplies circumstances, any narrative complication and permission for the activity.
@@ -60,7 +72,3 @@ Run `npm run simulate -- 0 500` for seeds 0–499 against each Basic Enemy packa
 4. Identify cases needing judgment, including narrative consequences, free-form compulsions, relevance, Difficulty, meaningful Restriction credits and group choices. Preserve the published text and collect examples for review. Do not silently substitute random outcomes or drop a rule.
 
 A mechanic is ready for generation when its binding, cost, prerequisites, decisions, execution, reset timing, feedback, replay and tests all work together. Record evidence for any proposed exclusion before revisiting presentation and build design.
-
-## Unpublished values
-
-Edition 33 supplies Flexible Basic, Well-Rounded Basic and the Basic Foe, Elite and Boss budgets. It prints `XXX` for the Heroic and Legendary character packages and Heroic, Legendary and Mythic Enemy budgets. R01 identifies the gap. The designer approved keeping all 13 of these packages unavailable until the SRD publishes budgets. Do not extrapolate or fall back to a Basic budget.
