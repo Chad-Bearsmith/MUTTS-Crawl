@@ -13,7 +13,7 @@ import {
   step,
   threshold,
   type State,
-} from './previous.ts'
+} from './duel.ts'
 import { independents, independent, roster } from '../src/independent.ts'
 import { readSave, serialize } from '../src/storage.ts'
 
@@ -67,20 +67,13 @@ test('Pip shares the turn, rolls no Stamina and uses its own position and Rowanâ
 test('Cog can be attacked before Rowan acts and cannot move independently', () => {
   const s = replay(7, ['zone4', 'zone2'], undefined, ['cog'])
   assert.equal(s.actors[0].ap, 0)
-  assert.equal(s.party.cog!.unit.ap, 1)
+  assert.equal(s.party.cog!.unit.ap, 0)
   assert.equal(ai(s), 'allyFire')
-  const react = step(s, ai(s))
-  assert.equal(react.phase, 'react')
-  assert.equal(decidingUnit(react), 'cog')
-  assert.equal(controller(react), 0)
-  assert.deepEqual(legal(react), ['own:defend', 'pass'])
-  assert.deepEqual(readSave(serialize(react)), react)
-  const late = step(react, 'pass')
-  assert.equal(late.phase, 'late')
-  const paid = step(late, 'own:defend')
-  assert.equal(paid.party.cog!.unit.ap, 0)
-  assert.equal(paid.party.cog!.unit.damage, late.party.cog!.unit.damage)
-  const next = step(paid, 'end')
+  const hit = step(s, ai(s))
+  assert.equal(hit.phase, 'turn')
+  assert.equal(hit.party.cog!.unit.ap, 0)
+  assert.deepEqual(readSave(serialize(hit)), hit)
+  const next = step(hit, 'end')
   assert.equal(next.party.cog!.unit.ap, 1)
   assert.deepEqual(pools(next, 'cog'), ['own', 'shared'])
   assert.throws(() => step(next, 'own:left'))
@@ -175,12 +168,12 @@ test('Independent Skill Defeat leaves Rowanâ€™s AP intact and rolls Health at tu
     assert.deepEqual(next.party.pip!.unit.marks, ['Pip'])
   }
 })
-test('revision 1 imports as solo only, preserving the original seed and choices', () => {
+test('Only the current save revision can replay', () => {
   const s = replay(7, ['zone4', 'zone2', 'fire', 'end', 'fire'])
-  const old = { ...JSON.parse(serialize(s)), revision: 1 }
-  assert.deepEqual(readSave(JSON.stringify(old)), s)
-  assert.throws(() => readSave(JSON.stringify({ ...old, commands: ['zone4', 'bring:pip'] })))
-  assert.throws(() => readSave(JSON.stringify({ ...old, revision: 8 })))
+  const saved = JSON.parse(serialize(s))
+  assert.deepEqual(readSave(JSON.stringify(saved)), s)
+  for (const revision of [undefined, 1, 2, 3, 4, 5, 6, 7, 9])
+    assert.throws(() => readSave(JSON.stringify({ ...saved, revision })), /Unsupported/)
 })
 test('300 party duels finish with unique legal orders, bounded AP and exact save replay', () => {
   for (const id of roster)

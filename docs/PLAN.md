@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater currently supports a seeded duel with generated builds and older saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) is in progress. Review the UI and builds again after rules implementation, tests and the designer’s suitability review. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) is in progress. Review the UI and builds again after rules implementation, tests and the designer’s suitability review. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Proposed milestones
 
@@ -27,7 +27,7 @@ Bellwater currently supports a seeded duel with generated builds and older saves
 
 ### Starting builds
 
-Spend 600 Skill BP on six 100 BP Skills, with reliable Damage, survivability, distinct choices and satisfied dependencies. Start without personal Flaws. Independent Skills are rare. Each costs one purchase and uses its own 100 Flaw Points to fund a 100 BP Skill. Preserve older budgets for replay. The provisional generator rolls 1 in 32 independently for each of the three remaining purchases after the two attacks and Defend. These odds are provisional for testing.
+Spend 600 Skill BP on six 100 BP Skills, with reliable Damage, survivability, distinct choices and satisfied dependencies. Start without personal Flaws. Independent Skills are rare. Each costs one purchase and uses its own 100 Flaw Points to fund a 100 BP Skill. The provisional generator rolls 1 in 32 independently for each of the three remaining purchases after the two attacks and Defend. These odds are provisional for testing.
 
 ## First setting · Kitchen-sink JRPG fantasy
 
@@ -94,7 +94,7 @@ Use TypeScript and Vite with Phaser for the animated world and React for accessi
 
 Pin Node and dependencies, commit the lockfile and run `npm ci`, type checks, tests, build and Playwright in GitHub Actions. On every verified playtest push to main deploy only production `dist/` to Pages. Align Vite base, manifest start URL, icons and service worker scope with the repository subpath. Test installation, offline reload and asset paths.
 
-Extend the existing versioned IndexedDB duel saves to cover full runs, including pending decisions. Validate imports, allow export, back up before transactional migrations and preserve incompatible saves. Stage new caches separately. Offer activation after a safe save, with recovery tests for interrupted upgrades.
+Extend the existing versioned IndexedDB duel saves to cover full runs, including pending decisions. Validate imports, allow export, reject incompatible imports and start fresh on retired local save revisions. Stage new caches separately. Offer activation after a safe save, with recovery tests for interrupted upgrades.
 
 ## Designer decisions and open proposals
 
@@ -109,6 +109,6 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 
 **Milestone 2 · Independent Skills.** Builds can contain multiple Independent Skills. Each tracks its own Skill purchases, targeting, Damage, recovery and Reactions. Test shared AP, optional [Autonomous N], [Anchored] movement and a [Stationary], [Self-Directed] [Summon] with the [playtest seeds](GUIDE.md#independent-skills).
 
-**Pending designer review.** Confirm whether the separate Autonomous deployment grant applies in the Deployment Round before Rowan’s first normal turn. The current build applies the grant and prohibits actions and Reactions until deployment ends. Defer taming and acquisition decisions to progression design.
+**Autonomous timing is approved.** Deployment grants no AP. The first grant occurs at the beginning of the owner’s first Surprise or normal turn. Defer taming and acquisition decisions to progression design.
 
 **Run proposal.** Connect settlements and wilderness to branching dungeon expeditions with hazards, environmental effects and optional objectives. Try one expedition per session. Offer randomized legal Skill, Tag or Wealth rewards. Let players evolve Skills through Improvement and optional Upgrades at the published times. Review session length and reward frequency through play. Consider carrying discoveries and cosmetics across runs. Decide retreat and persistence before building the run loop.

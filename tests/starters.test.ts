@@ -87,7 +87,7 @@ test('Crawl rejects duplicate attacks, a missing prerequisite, missing Independe
   delete c.allies.cog!.flaws
   assert.throws(() => validateBuilds(c), /Flaw/)
   const s = until(start(15), (s) => s.phase === 'turn')
-  const cmd = 'stunt:0:0:1:0:Any'
+  const cmd = 'stunt:0:0:1:0:Any' as never
   assert.throws(() => step(s, cmd))
   assert.throws(() =>
     readSave(JSON.stringify({ ...JSON.parse(serialize(s)), commands: [...s.commands, cmd] }))

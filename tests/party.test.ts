@@ -13,7 +13,7 @@ import {
   step,
   threshold,
   type Command,
-} from './previous.ts'
+} from './duel.ts'
 import { sandboxBudget, roster, type IndependentId } from '../src/independent.ts'
 import { readSave, serialize } from '../src/storage.ts'
 
@@ -114,17 +114,10 @@ test('simultaneous recovery rolls pause, replay in the chosen order, then grant 
     assert.deepEqual(readSave(serialize(next)), next)
   }
 })
-test('revision 2 imports single Independent Skills without turning former replacements into additions', () => {
-  const s = replay(7, ['zone4', 'zone2', 'allyFire'], undefined, ['cog'])
-  const data = {
-    ...JSON.parse(serialize(s)),
-    fixed: undefined,
-    commands: ['zone4', 'bring:glim', 'bring:cog', 'zone2', 'allyFire'],
-  }
-  assert.deepEqual(readSave(JSON.stringify({ ...data, revision: 2 })), s)
-  assert.throws(() =>
-    readSave(JSON.stringify({ ...data, revision: 2, commands: ['zone4', 'toggle:pip'] }))
-  )
+test('Fixed builds reject retired deployment commands', () => {
+  const data = JSON.parse(serialize(start(7)))
+  for (const cmd of ['bring:glim', 'toggle:pip'])
+    assert.throws(() => readSave(JSON.stringify({ ...data, commands: ['zone4', cmd] })), /Illegal/)
 })
 test('400 seeded duels cover all combinations of Independent Skills and replay exactly', () => {
   const groups: IndependentId[][] = [['pip', 'cog'], ['pip', 'glim'], ['cog', 'glim'], roster]

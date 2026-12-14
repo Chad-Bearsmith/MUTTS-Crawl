@@ -25,7 +25,7 @@ Select a portrait below the bridge to act. When both pools are legal, choose who
 
 The heart shows remaining Damage before Defeat. Independent Skills track Damage, rolls and Improvement separately. A Defeated Independent Skill loses only its own AP and rolls Health at the beginning of Rowan’s turn while present. Choose the order of Health rolls when several are Defeated. A Critical Failure removes that Independent Skill for the duel. A Critical Success can reduce its Damage.
 
-The sandbox applies the separate Autonomous deployment grant during deployment. No actions or Reactions are available in the Deployment Round. Unspent private AP expires at the start of Rowan’s next turn. Redeploying a Summon in the same turn does not refresh AP. The field guide shows Tag text, Skill Totals and BP.
+[Autonomous N] grants no AP during deployment. Its first grant comes at the beginning of the owner’s first Surprise or normal turn. No actions or Reactions are available in the Deployment Round. Unspent private AP expires at the start of Rowan’s next turn. Redeploying a Summon in the same turn does not refresh AP. The field guide shows Tag text, Skill Totals and BP.
 
 | Keyboard | Action |
 | --- | --- |
@@ -61,7 +61,7 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 7, reads revisions 1–6. Old deployment selections migrate to fixed purchases. Generated saves retain their version and draft choice. New drafts use `bellwater-4`. The original fixed examples, the three earlier generators and historical Stunts remain replayable. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Only format 1, content revision 8 is supported. An outdated local save starts a fresh duel. Outdated imports are rejected. Drafts use `bellwater-4`. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
 
 Work directly on `main`. Push each playtest to `main`. **Duel checks and Pages** runs the checks, builds the game and deploys only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) on a successful push to `main`. Pull requests run checks only. Verify the [workflow](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/workflows/pages.yml) and the live page. A waiting service worker offers a save and update action.
 

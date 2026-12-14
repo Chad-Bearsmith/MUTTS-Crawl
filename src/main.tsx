@@ -459,14 +459,7 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
       <h3>
         <Pixel id="rowan" size={34} />
         Rowan · {rowan.theme}
-        <small>
-          {price(rowan) +
-            Object.values(allies).reduce(
-              (v, c) => v + c.bp + (c.flaw || c.flaws ? 0 : price(c)),
-              0
-            )}{' '}
-          BP
-        </small>
+        <small>{price(rowan) + Object.values(allies).reduce((v, c) => v + c.bp, 0)} BP</small>
       </h3>
       <div>
         <UniversalInfo {...rowan} />
@@ -480,13 +473,9 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
           <section key={id}>
             <h3>
               <Pixel id={id} size={32} />
-              Independent Skill{' '}
-              <small>
-                {c.flaw || c.flaws ? c.bp + ' BP' : c.bp + price(c) + ' BP including its Skills'}
-              </small>
+              Independent Skill <small>{c.bp + ' BP'}</small>
             </h3>
             <IndependentInfo name={independents[id].name} body={c} />
-            {c.flaw && <FlawInfo flaw={c.flaw} independent />}
             {c.flaws && <IndependentFlaws flaws={c.flaws} current={s?.party[id]?.unit.conditions} />}
             <SkillRows kit={c} />
             {s && <p>Marked for Improvement · {s.party[id]!.unit.marks.join(', ') || 'None'}</p>}

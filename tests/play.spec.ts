@@ -1,12 +1,12 @@
 import { test, expect, type Page } from '@playwright/test'
-import { ai, legal, start, step } from './previous.ts'
+import { ai, legal, start, step } from './duel.ts'
 import { serialize } from '../src/storage.ts'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 async function fixture(p: Page, s = start(7)) {
   await button(p, 'Restart and saves').click()
   p.once('dialog', (d) => d.accept())
   await p.locator('input[type=file]').setInputFiles({
-    name: 'previous.json',
+    name: 'duel.json',
     mimeType: 'application/json',
     buffer: Buffer.from(serialize(s)),
   })
@@ -16,16 +16,8 @@ async function example(p: Page, seed = 7) {
   await fixture(p, start(seed, undefined, ['pip', 'cog', 'glim']))
   await expect(button(p, 'Glim · Start deployed')).toBeVisible()
 }
-async function loadPrevious(p: Page, id: string) {
-  await button(p, 'Restart and saves').click()
-  p.once('dialog', (d) => d.accept())
-  const data = { ...JSON.parse(serialize(start(7))), revision: 4, commands: ['zone4', 'bring:' + id] }
-  await p.locator('input[type=file]').setInputFiles({
-    name: 'previous.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(data)),
-  })
-  await expect(button(p, 'Deploy')).toBeVisible()
+async function loadFixed(p: Page, id: 'cog' | 'glim' | 'pip') {
+  await fixture(p, step(start(7, undefined, [id]), 'zone4'))
 }
 async function screen(p: Page, name: string) {
   await p.screenshot({ path: test.info().outputPath(name + '.png'), fullPage: true })
@@ -164,7 +156,7 @@ test('a complete player victory with a chosen Critical effect', async ({ page: p
 test('Pip moves separately, uses Rowan’s AP and attacks from its own zone', async ({ page: p }) => {
   await p.setViewportSize({ width: 1366, height: 850 })
   await p.goto('./')
-  await loadPrevious(p, 'pip')
+  await loadFixed(p, 'pip')
   await expect(button(p, 'Zone 2 Pip + Rowan')).toBeVisible()
   await p.waitForTimeout(350)
   await screen(p, 'lineup')
@@ -185,12 +177,10 @@ test('Pip moves separately, uses Rowan’s AP and attacks from its own zone', as
 test('Cog can choose an AP payer, Defend and resume offline', async ({ page: p, context }) => {
   await p.setViewportSize({ width: 1280, height: 850 })
   await p.goto('./')
-  await loadPrevious(p, 'cog')
+  await loadFixed(p, 'cog')
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
   await button(p, 'Deploy').click()
-  await button(p, 'Pass').click()
-  await button(p, 'Continue').click()
   await button(p, 'Command Cog').click()
   await button(p, 'Rowan · 3 AP').click()
   await screen(p, 'clockwork')
@@ -209,7 +199,7 @@ test.describe('Summon', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   test('withdraw, summon, move and spend only Glim’s AP', async ({ page: p }) => {
     await p.goto('./')
-    await loadPrevious(p, 'glim')
+    await loadFixed(p, 'glim')
     await p.waitForTimeout(400)
     await screen(p, 'summon')
     await button(p, 'Glim · Start deployed').tap()
@@ -431,7 +421,7 @@ test('previewing another seed preserves the duel until committed, then deploy a 
   await expect(p.locator('.controls .conditions')).toContainText('Amplify Slashing 9')
 })
 
-test('the stage stays put and all eight Skills, movement and End turn fit on a short laptop', async ({
+test('the stage stays put and all generated Actions, movement and End turn fit on a short laptop', async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 1280, height: 720 })
@@ -443,15 +433,15 @@ test('the stage stays put and all eight Skills, movement and End turn fit on a s
   await fixture(p, start(175, 2))
   await button(p, 'Zone 1').click()
   await button(p, 'Deploy').click()
-  await expect(p.locator('.cast')).toHaveCount(8)
+  await expect(p.locator('.cast')).toHaveCount(4)
   expect(await stage.boundingBox()).toEqual(bounds)
   await expect(p.locator('.controls')).toBeInViewport({ ratio: 1 })
   const target = button(p, 'Target · Lantern Frog')
   await target.click()
-  await p.keyboard.press('7')
+  await p.keyboard.press('4')
   await p.keyboard.press('Escape')
   await expect(target).toBeFocused()
-  await expect(p.locator('.cast')).toHaveCount(8)
+  await expect(p.locator('.cast')).toHaveCount(4)
   await screen(p, 'laptop-spells')
 })
 
@@ -496,8 +486,8 @@ test.describe('compact battlefield', () => {
 test('React to Defend after import, inspect both Skills and resolve in reverse order', async ({
   page: p,
 }) => {
-  let s = start(34, 2)
-  while (s.commands.length < 21) s = step(s, ai(s))
+  let s = start(2, 0)
+  while (s.commands.length < 24) s = step(s, ai(s))
   await p.goto('./')
   await button(p, 'Restart and saves').click()
   p.once('dialog', (d) => d.accept())
@@ -508,11 +498,11 @@ test('React to Defend after import, inspect both Skills and resolve in reverse o
   })
   await button(p, '[Oppose]').hover()
   await expect(p.getByRole('tooltip')).toContainText('Final Degrees')
-  await button(p, 'Glass Lance').focus()
+  await button(p, 'Lime Song').focus()
   await expect(p.getByRole('tooltip')).toContainText('before Defend')
   await screen(p, 'oppose')
   await p.keyboard.press('r')
-  await expect(p.getByRole('log').getByText(/14 Piercing Damage/)).toBeVisible()
+  await expect(p.getByRole('log').getByText(/21 Psychic Damage/)).toBeVisible()
 })
 test.describe('SRD reference', () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
@@ -587,4 +577,48 @@ test('choose a Bane before rolling, then use a free Reaction without spending th
   await expect(button(p, 'Defend · 1 AP')).toBeEnabled()
   await button(p, 'Defend · Free').click()
   await expect(p.getByRole('log')).toContainText('Defend · [1 Free]')
+})
+
+test('retire old autosaves and reject old imports without replacing the current duel', async ({
+  page: p,
+}) => {
+  await p.goto('./')
+  await expect(button(p, 'Deploy')).toBeVisible()
+  const current = JSON.parse(serialize(start(7, 0)))
+  const old = JSON.stringify({ ...current, revision: current.revision - 1, commands: ['retired'] })
+  async function local(write?: string) {
+    return p.evaluate(
+      (write) =>
+        new Promise<string>((resolve, reject) => {
+          const open = indexedDB.open('mutts-crawl')
+          open.onerror = () => reject(open.error)
+          open.onsuccess = () => {
+            const db = open.result
+            const tx = db.transaction('runs', write ? 'readwrite' : 'readonly')
+            const runs = tx.objectStore('runs')
+            if (write) runs.put(write, 'current')
+            const read = runs.get('current')
+            tx.oncomplete = () => {
+              db.close()
+              resolve(read.result)
+            }
+            tx.onabort = () => reject(tx.error)
+          }
+        }),
+      write
+    )
+  }
+  await expect.poll(() => local()).toContain('"zone4"')
+  expect(await local(old)).toEqual(old)
+  await p.reload()
+  await expect(button(p, 'Deploy')).toBeVisible()
+  await expect.poll(() => local()).toContain('"zone4"')
+  const fresh = await local()
+  expect(JSON.parse(fresh)).toEqual({ ...current, commands: ['zone4'] })
+  await button(p, 'Restart and saves').click()
+  await p
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(old) })
+  await expect(p.getByRole('alert')).toContainText('Current save unchanged')
+  expect(await local()).toEqual(fresh)
 })

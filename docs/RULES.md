@@ -1,6 +1,6 @@
 # Milestone 4 rules coverage
 
-Crawl omits Skill Stunting. The generator also leaves out [Expertise] and indirect Expertise bindings because a GM would need to determine relevance and interpret the outcome. Keep the published reference, historical saves and isolated tabletop calculations intact. Do not redistribute dedicated Expertise BP. Defer presentation and build tuning.
+Crawl omits Skill Stunting. The generator also leaves out [Expertise] and indirect Expertise bindings because a GM would need to determine relevance and interpret the outcome. Keep the published reference and isolated tabletop calculations intact. Do not redistribute dedicated Expertise BP. Defer presentation and build tuning.
 
 ## Headless generation
 
@@ -49,7 +49,7 @@ The first command rolls a six-purchase Flexible Basic PC. The second lists all I
 1. Integrate the scheduler with complete combat setup and turn progression. Exercise forced choices, nested [Automatic] and [Innate] loops, suspended Summons, mixed removal Skills, and recovery during a turn. Verify save replay and AI before expanding playable generation.
 2. Verify interactions across deployment, activation, environmental sources, threshold changes, recurring effects, control, [Revive], [Shared], [Inherited] and removal. A test that installs a condition does not demonstrate all of its timing rules.
 3. Test the remaining SRD procedures in their play contexts, including full character and Enemy creation, scene and session transitions, objectives, obstacles, advancement, rewards and lasting consequences.
-4. Identify cases needing judgment, including narrative consequences, free-form compulsions, relevance, Difficulty, meaningful Restriction credits and group choices. Preserve the published text and collect examples for review. Do not silently substitute random outcomes or drop a rule. The deployment grant question remains in the [plan](PLAN.md#designer-decisions-and-open-proposals).
+4. Identify cases needing judgment, including narrative consequences, free-form compulsions, relevance, Difficulty, meaningful Restriction credits and group choices. Preserve the published text and collect examples for review. Do not silently substitute random outcomes or drop a rule.
 
 A mechanic is ready for generation when its binding, cost, prerequisites, decisions, execution, reset timing, feedback, replay and tests all work together. Record evidence for any proposed exclusion before revisiting presentation and build design.
 

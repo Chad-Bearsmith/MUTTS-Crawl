@@ -1,6 +1,6 @@
 import { random } from './random.ts'
 import { resolveRoll, initiativeScore, staminaActionPoints } from './dice.ts'
-import { generatorVersion, generate, type Builds, type Choice, type Generator } from './generation.ts'
+import { generate, type Builds, type Choice } from './generation.ts'
 import {
   active,
   adjustment,
@@ -21,10 +21,6 @@ import { degrees, inRange, reactionTarget, triggers, type Event } from './rules/
 import {
   binding,
   type Tag,
-  canStunt,
-  stunts,
-  stunted,
-  type Stunt,
   skills,
   banes,
   boons,
@@ -63,7 +59,6 @@ type Phase =
   | 'won'
 export type Command =
   | `remove:${string}`
-  | `stunt:${string}`
   | 'zone1'
   | 'zone2'
   | 'zone3'
@@ -142,7 +137,6 @@ type Roll = ReturnType<typeof resolveRoll> & {
   payer: Unit
   skill: SkillId
   freeDefense?: boolean
-  stunt?: Stunt
 }
 type Pending = {
   distance?: number
@@ -263,12 +257,7 @@ export function firstSide(a: Actor, b: Actor, draw: () => number): Side {
 export function start(seed: number, choice: Choice = 0) {
   return restoreDuel(seed, choice)
 }
-export function restoreDuel(
-  seed: number,
-  choice?: Choice,
-  fixed: readonly IndependentId[] = [],
-  generator?: Generator
-): State {
+export function restoreDuel(seed: number, choice?: Choice, fixed: readonly IndependentId[] = []): State {
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) throw Error('Invalid seed')
   const s: State = {
     seed,
@@ -284,7 +273,7 @@ export function restoreDuel(
   }
   if (choice !== undefined) {
     if (fixed.length) throw Error('Cannot change a generated build')
-    const g = (s.builds = generate(seed, choice, generator))
+    const g = (s.builds = generate(seed, choice))
     s.actors = [actor(g.rowan.health, g.rowan.stamina), actor(g.frog.health, g.frog.stamina)]
   } else {
     if (fixed.some((id) => !roster.includes(id))) throw Error('Unknown Independent Skill')
@@ -313,16 +302,6 @@ export function restoreDuel(
           inactive: !flawActive(f.tags, recipient(s, id), false),
         })
       }
-    }
-    if (ally?.flaw) {
-      const magnitude = ally.flaw.magnitude
-      apply(getActor(s, id).conditions, {
-        kind: 'Bane',
-        label: 'Hinder X',
-        x: ally.attacks[0].name,
-        static: magnitude,
-        magnitude,
-      })
     }
     const p = generatedKit(s, id)?.passive
     if (p)
@@ -391,8 +370,8 @@ function deployIndependent(s: State, id: IndependentId) {
   c.unit.zone = s.actors[0].zone
   c.deployed = true
   log(s, id, `Deployed in Zone ${c.unit.zone}.`, 'move')
-  // Deployment grants are separate from start-of-turn effects.
-  grant(s, id)
+  // Crawl ruling. The first Autonomous grant waits for a Surprise or normal turn.
+  if (s.phase !== 'deploy') grant(s, id)
 }
 function recover(s: State, id: IndependentId) {
   const c = s.party[id]!
@@ -467,10 +446,9 @@ export function restriction(s: State, source: Unit, index: number, target: Unit)
 }
 export function usedSkill(s: State, r: Roll) {
   const k = skillOf(s, r.side, r.skill)
-  return r.stunt ? stunted(k, r.stunt) : k
+  return k
 }
 type Order = {
-  stunt?: Stunt
   cmd: Command
   source: Unit
   payer: Unit
@@ -480,7 +458,7 @@ type Order = {
 export function orders(s: State) {
   return enumerate(s)
 }
-function enumerate(s: State, includeStunts = false): Order[] {
+function enumerate(s: State): Order[] {
   const out: Order[] = []
   const multiple = partyIds(s).length > 1
   const targets: Unit[] = [0, 1, ...onField(s)]
@@ -490,19 +468,6 @@ function enumerate(s: State, includeStunts = false): Order[] {
       if (typeof action === 'number' && restriction(s, source, action, target)) return
       const k = skillOf(s, source, action)
       const valid = inRange(k.list, distance, target === source)
-      if (includeStunts && k.list.includes('Attack')) {
-        for (const stunt of stunts) {
-          if (!canStunt(k, stunt) || (!valid && stunt !== 'Any')) continue
-          out.push({
-            cmd: `stunt:${source}:${payer}:${target}:${action}:${stunt}`,
-            source,
-            payer,
-            action,
-            target,
-            stunt,
-          })
-        }
-      }
       if (!valid) return
     }
     if (typeof action === 'number') {
@@ -519,7 +484,6 @@ function enumerate(s: State, includeStunts = false): Order[] {
       else if (typeof target === 'string' || (typeof source === 'string' && target === 0))
         verb = action === 'strike' ? 'allyStrike' : 'allyFire'
     }
-    // Keep revision 1 and 2 command streams stable for existing duels.
     const cmd: Command =
       multiple && (typeof source === 'string' || typeof target === 'string')
         ? `act:${source}:${payer}:${target}:${action}`
@@ -985,15 +949,12 @@ function execute(s: State, order: Order, selected?: string) {
     )
     return
   }
-  const base = skillOf(s, side, id)
-  const skill = order.stunt ? stunted(base, order.stunt) : base
+  const skill = skillOf(s, side, id)
   if (skill.list.includes('Remove Bane') && !selected) {
     s.phase = 'remove'
     s.removing = order
     return
   }
-  if (order.stunt)
-    log(s, side, 'Skill Stunting · [' + order.stunt + '] · −' + (base.total - skill.total))
   const r: Roll = {
     ...roll(s, side, skill.name, skill.total, skill, target, selected),
     side,
@@ -1001,7 +962,6 @@ function execute(s: State, order: Order, selected?: string) {
     skill: id,
   }
   if (order.cmd === 'free-defend') r.freeDefense = true
-  if (order.stunt) r.stunt = order.stunt
   const entry = s.events.at(-1)!
   if (id === 'oppose') s.pending!.opposition = r
   else if (skill.reaction) {
@@ -1017,22 +977,8 @@ function execute(s: State, order: Order, selected?: string) {
   else pay(s, r)
 }
 export function step(prev: State, cmd: Command): State {
-  return transition(prev, cmd, false)
-}
-// Old saves are command histories. Only their pre-v3 builds can replay a Stunt.
-export function restoreCommand(prev: State, cmd: Command) {
-  return transition(
-    prev,
-    cmd,
-    prev.builds?.generator !== generatorVersion &&
-      prev.builds?.generator !== 'bellwater-3' &&
-      cmd.startsWith('stunt:')
-  )
-}
-function transition(prev: State, cmd: Command, historical: boolean) {
-  const order = enumerate(prev, historical).find((o) => o.cmd === cmd)
-  if (!(historical && order?.stunt) && !legal(prev).includes(cmd))
-    throw Error(`Illegal ${cmd} in ${prev.phase}`)
+  const order = enumerate(prev).find((o) => o.cmd === cmd)
+  if (!legal(prev).includes(cmd)) throw Error(`Illegal ${cmd} in ${prev.phase}`)
   const s: State = {
     ...prev,
     actors: structuredClone(prev.actors),
@@ -1208,7 +1154,6 @@ export function ai(s: State): Command {
         const best = candidates[0]
         // Close distance when repeated low-total or [Minimal] rolls stall a duel.
         if (
-          s.builds.generator !== 'bellwater-1' &&
           best &&
           a.ap > 1 &&
           a.zone !== b.zone &&

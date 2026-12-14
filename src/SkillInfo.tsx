@@ -126,14 +126,8 @@ export function UniversalInfo({ health, stamina }: { health: number; stamina: nu
   )
 }
 
-export function FlawInfo({
-  flaw: f,
-  independent = false,
-}: {
-  independent?: boolean
-  flaw: (typeof flaws)[number]
-}) {
-  const funding = independent ? 'Funds a 100 BP Skill for this Independent Skill only.' : 'No bonus BP.'
+export function FlawInfo({ flaw: f }: { flaw: (typeof flaws)[number] }) {
+  const funding = 'No bonus BP.'
   const tag = definition(f.bane === 'Hinder Initiative' ? 'Hinder Initiative' : 'Hinder X')
   return (
     <div className="skill-info">

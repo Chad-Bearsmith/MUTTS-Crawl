@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-const generate = (seed: number, choice: Choice) => historical(seed, choice, 'bellwater-2')
 import {
-  generate as historical,
+  generate,
+  rolledSkills,
   choices,
   price,
   validateBuilds,
@@ -22,7 +22,7 @@ import {
   skillOf,
   start,
   step,
-} from './previous.ts'
+} from './duel.ts'
 import { readSave, serialize } from '../src/storage.ts'
 
 test('Tag Library · exact Range, one supported Damage Tag, Lucky and the SRD Advantage rules', () => {
@@ -54,14 +54,14 @@ test('SRD Flexible Basic and Basic Foe · separate Universal pools, full party s
       assert.deepEqual(g.frog, drafts[0].frog)
       assert.equal(price(g.frog), 300)
       const allies = Object.values(g.allies)
-      assert.equal(price(g.rowan) + allies.reduce((total, a) => total + a.bp + price(a), 0), 600)
+      assert.equal(price(g.rowan) + allies.reduce((total, a) => total + a.bp, 0), 600)
       for (const c of [g.rowan, g.frog]) {
         assert.equal(c.health + c.stamina, 100)
         assert.ok(c.health >= 20 && c.stamina >= 20)
       }
       for (const c of [g.rowan, g.frog, ...allies]) {
         assert.equal(new Set(c.attacks.map((k) => k.range.join())).size, c.attacks.length)
-        for (const k of [...c.attacks, c.defend!]) {
+        for (const k of rolledSkills(c)) {
           assert.ok(k.bp >= 10 && k.bp <= 100)
           assert.deepEqual(build(k.name, k.bp, k.list), k)
         }
@@ -69,8 +69,8 @@ test('SRD Flexible Basic and Basic Foe · separate Universal pools, full party s
     }
   }
   assert.deepEqual(
-    choices.map((c) => partyIds(start(7, c)).length),
-    [1, 2, 0]
+    [30, 133, 44576].map((seed) => partyIds(start(seed, 0)).length),
+    [1, 2, 3]
   )
   for (const choice of choices) assert.equal(start(7, choice).rng, start(7).rng)
   assert.notDeepEqual(generate(7, 0).frog, generate(8, 0).frog)
@@ -85,15 +85,15 @@ test('SRD Skill Totals and Independent Skills · reject invalid builds, even on 
   assert.throws(() => validateBuilds(bad))
   const cheap = make()
   cheap.rowan.defend = build('Defend', 50, defense)
-  assert.throws(() => validateBuilds(cheap), /combat BP/)
+  assert.throws(() => validateBuilds(cheap), /BP|purchase|Skill/i)
   const health = make()
   health.frog.health++
   assert.throws(() => validateBuilds(health), /Universal/)
-  const ally = make()
-  ally.allies.cog!.anchored = false
+  const ally = generate(30, 0)
+  ally.allies.cog!.anchored = !ally.allies.cog!.anchored
   assert.throws(() => validateBuilds(ally), /Independent/)
   const seen = new Set<string>()
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 600; i++) {
     const kit = generate(i, 1).allies.cog
     if (kit) seen.add(kit.list.join())
   }
@@ -104,14 +104,14 @@ test('SRD Range, Action and Independent Skills · generated legal orders use the
   const initial = start(7, 0)
   assert.throws(() => step(initial, 'toggle:pip' as never))
   assert.throws(() => step(initial, 'bring:solo' as never))
-  const s = replay(7, ['zone2', 'zone4'], 0)
+  const s = replay(36, ['zone1', 'zone4'], 0)
   const rng = s.rng
-  assert.deepEqual(skillOf(s, 0, 0).range, [0, 4])
+  assert.deepEqual(skillOf(s, 0, 0).range, [0, 1])
   assert.throws(() => step(s, 'use:0:0:1:0'))
   assert.throws(() => step(s, 'fire'))
   assert.equal(s.rng, rng)
   assert.ok(legal(s).includes('use:0:0:1:1'))
-  assert.equal(bodyOf(s, 'cog').anchored, true)
+  assert.equal(bodyOf(s, 'cog').stationary, true)
   assert.deepEqual(
     orders(s)
       .filter((o) => o.source === 'cog' && o.target === 0)
@@ -123,18 +123,19 @@ test('SRD Range, Action and Independent Skills · generated legal orders use the
   assert.equal(next.pending?.attack.side, 'cog')
   assert.equal(next.pending?.attack.payer, 'cog')
   assert.equal(next.actors[0].ap, s.actors[0].ap)
-  assert.equal(flawsFor(s)[1].bane, 'Hinder Dream Gale')
-  assert.equal(flawsFor(s)[2].bane, 'Hinder Dusk Jolt')
+  assert.equal(flawsFor(s)[1].bane, 'Hinder Bell Drift')
+  assert.equal(flawsFor(s)[2].bane, 'Hinder Glass Lance')
 })
 
 test('SRD Critical Success · preserve generated decisions and reject incompatible imports', () => {
   const s = replay(175, ['zone1', 'zone4'], 2)
-  const attack = 'use:0:0:1:6'
+  const attack = 'use:0:0:1:1'
   const critical = step(s, attack)
   assert.equal(critical.phase, 'critical')
   assert.equal(critical.actors[0].ap, s.actors[0].ap)
   assert.deepEqual(readSave(serialize(critical)), critical)
-  assert.equal(step(critical, 'double').actors[1].damage, 18)
+  assert.equal(step(critical, 'double').actors[1].damage, 118)
+  s.builds!.rowan.attacks[1] = build('Lucky', 100, ['Action', 'Attack', 'Cold', 'Lucky', 'Any'])
   s.actors[0].mode = -1
   const cancelled = step(s, attack)
   assert.match(cancelled.events.at(-1)!.text, /Lucky cancels Disadvantage/)

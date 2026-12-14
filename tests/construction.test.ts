@@ -5,8 +5,6 @@ import { allowedInCrawl, validateBinding, concrete, labelOf } from '../src/rules
 import { compile, generateSkill } from '../src/rules/construction.ts'
 import { generateBuild, generateLoadout } from '../src/rules/build.ts'
 import { generate } from '../src/generation.ts'
-import { restoreDuel } from '../src/engine.ts'
-import { serialize, readSave } from '../src/storage.ts'
 import { conditionFromTag } from '../src/rules/effects.ts'
 import { apply, type Condition } from '../src/rules/conditions.ts'
 
@@ -124,7 +122,7 @@ test('Crawl PC generation · six separate purchases, no personal Flaws and a fun
   assert.ok(count > 0 && count < 100)
   assert.deepEqual(generateBuild(123), generateBuild(123))
 })
-test('Bellwater revision 7 · generated Flaw variety, split budgets and revision 6 replay', () => {
+test('Bellwater · generated Flaw variety and split budgets', () => {
   const all = new Set<string>()
   for (const seed of [3, 30, 60, 82, 125, 129, 133, 44576]) {
     const b = generate(seed, 0)
@@ -138,8 +136,4 @@ test('Bellwater revision 7 · generated Flaw variety, split budgets and revision
     }
   }
   assert.equal(all.size, 6)
-  const old = restoreDuel(30, 0, [], 'bellwater-3')
-  const imported = readSave(JSON.stringify({ ...JSON.parse(serialize(old)), revision: 6 }))
-  assert.deepEqual(imported, old)
-  assert.ok(imported.builds?.allies.cog?.flaw)
 })
