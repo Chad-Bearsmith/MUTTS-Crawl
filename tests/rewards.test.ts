@@ -1,7 +1,7 @@
 import { rollUniversal, payMovement } from '../src/rules/rounds.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { generateSkill } from '../src/rules/construction.ts'
+import { generateSkill, compile } from '../src/rules/construction.ts'
 import { party, stepParty, rollReward } from '../src/rules/party.ts'
 import { generateBuild } from '../src/rules/build.ts'
 import { stepCombat, setup, combat, type Input } from '../src/rules/combat.ts'
@@ -282,4 +282,32 @@ test('Crawl Rewards · only explicitly rare slots roll a new Skill, independentl
   }
   assert.ok(count > 0 && count < 50)
   assert.throws(() => rollReward(7, ordinary, { ...rare, oneIn: 1 }))
+})
+
+test('Designer ruling · every N Uses Reward includes No Improvement exactly once, even without Transferable', () => {
+  for (let n = 1; n <= 10; n++) {
+    const skill = generateSkill(7, {
+      purpose: 'Reward',
+      name: 'Berry',
+      points: 80,
+      required: ['function.action', 'range.self', 'effect.recover', { id: 'reward.uses', n }],
+    })
+    assert.equal(skill.labels.filter((t) => t === 'No Improvement').length, 1)
+    const missing = skill.bindings.filter((b) => b.id !== 'reward-restriction.no-improvement')
+    assert.throws(
+      () => compile(skill.name, skill.points, missing, { purpose: 'Reward' }),
+      /No Improvement/
+    )
+    const initial = party(generateBuild(0), 5)
+    assert.throws(
+      () => stepParty(initial, { type: 'awardSkill', skill: { ...skill, bindings: missing } }),
+      /No Improvement/
+    )
+    const granted = stepParty(initial, { type: 'awardSkill', skill })
+    assert.throws(
+      () => stepParty(granted, { type: 'townRest', train: [{ name: 'Berry' }] }),
+      /Ineligible/
+    )
+  }
+  assert.equal(flask.labels.filter((t) => t === 'No Improvement').length, 1)
 })

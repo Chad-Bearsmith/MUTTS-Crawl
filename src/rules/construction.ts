@@ -122,6 +122,9 @@ export function compile(
   if (purpose !== 'Reward' && list.some((b) => lookup(b.id).contexts.includes('Reward')))
     throw Error('Reward only')
   if (purpose === 'Flaw') throw Error('Missing Flaw Function')
+  // Crawl designer ruling. Never grant or import a trainable consumable.
+  if (has(list, 'reward.uses') && !has(list, 'reward-restriction.no-improvement'))
+    throw Error('[N Uses] requires [No Improvement]')
   if (
     independent &&
     (fn === 'Independent' || labels.includes('Shared') || labels.includes('Shared Only'))
@@ -293,7 +296,11 @@ function fill(r: Stream, required: (Binding | string)[], purpose: Purpose, ctx: 
       )
     return list
   }
-  if (hasId('reward-unique.transferable') || hasId('reward-unique.attached-to-x'))
+  if (
+    hasId('reward.uses') ||
+    hasId('reward-unique.transferable') ||
+    hasId('reward-unique.attached-to-x')
+  )
     add('reward-restriction.no-improvement')
   if (fn === 'Universal') return list
   if (fn === 'Independent') {

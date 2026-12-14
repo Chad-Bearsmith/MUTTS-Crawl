@@ -4,7 +4,7 @@ import { handover, reconcileRewards, retainLosses } from './rewards.ts'
 import { random } from '../random.ts'
 import { clearFatigue, improvementGain, training } from './advancement.ts'
 import { boonCosts, extend, type Build } from './build.ts'
-import { aliases, type Context, labelOf } from './bindings.ts'
+import { aliases, type Context, labelOf, accepts } from './bindings.ts'
 import { members, afterCombat, type Combat, type Setup, type Input, replayCombat } from './combat.ts'
 import { active } from './conditions.ts'
 import { compile, stream, type Purchase } from './construction.ts'
@@ -218,6 +218,20 @@ function improveNext(s: Party, ref: Reference) {
   const gain = improvementGain(p.points - p.cost, die)
   offerUpgrade(s, ref, gain, die)
 }
+// A condition name already bound on a purchased Skill remains valid when
+// another purchase changes. It can describe an opponent's condition. The
+// cost and trigger checks above still require real sources for dependencies.
+function upgradeContext(b: Build, p: Purchase) {
+  const scope = context(b)
+  function retain(binding: Binding): void {
+    if (typeof binding.x === 'object') return retain(binding.x)
+    if (!binding.x) return
+    if (accepts(binding.id, 'Bane')) scope.banes = [...new Set([...(scope.banes ?? []), binding.x])]
+    if (accepts(binding.id, 'Boon')) scope.boons = [...new Set([...(scope.boons ?? []), binding.x])]
+  }
+  p.bindings.forEach(retain)
+  return scope
+}
 function upgrade(s: Party, a: { add?: number; remove?: number }) {
   const { skill, gain, choices } = s.pending!
   const p = purchase(s, skill)
@@ -232,7 +246,7 @@ function upgrade(s: Party, a: { add?: number; remove?: number }) {
   const upgraded = compile(p.name, p.points + gain, bindings, {
     purpose: p.purpose,
     independent: !!skill.independent,
-    context: context(s.build),
+    context: upgradeContext(s.build, p),
     uncredited,
   })
   if (upgraded.fn !== p.fn) throw Error('Function replacement requires build review')

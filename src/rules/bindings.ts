@@ -118,7 +118,7 @@ export function domains(id: string, ctx: Context): readonly string[] {
       throw Error('No X domain for ' + id)
   }
 }
-function accepts(id: string, category: string) {
+export function accepts(id: string, category: string) {
   if (pricedReference(id))
     return (
       category === (id.startsWith('bane.') ? 'Bane' : id.startsWith('boon.') ? 'Boon' : 'Restriction')

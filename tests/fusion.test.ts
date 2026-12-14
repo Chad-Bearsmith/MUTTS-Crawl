@@ -222,3 +222,16 @@ test('Independent fusion · player pairs, full cost, separate Upgrades, remainin
   assert.ok(current.field[1].conditions.some((c) => c.origin === 'Gem'))
   assert.equal(fight(current, setup(7), []).combat.state.field.length, 3)
 })
+
+test('Upgrade and fusion · retain already bound Bane names, including nested Delayed effects', () => {
+  for (const seed of [8, 59]) {
+    const s = party(generateBuild(seed), seed)
+    const trained = step(s, { type: 'townRest', train: [primary] })
+    const rolled = step(trained, { type: 'improve', skill: primary })
+    const upgraded = step(rolled, { type: 'upgrade', add: seed % 3 })
+    const pending = step(upgraded, { type: 'fuse', primary, secondary: { name: 'Briar Echo' } })
+    const final = step(pending, { type: 'upgrade' })
+    assert.deepEqual(final.build.skills[0].bindings, upgraded.build.skills[0].bindings)
+    assert.ok(final.build.skills[0].points > upgraded.build.skills[0].points)
+  }
+})

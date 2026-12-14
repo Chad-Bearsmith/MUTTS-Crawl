@@ -111,6 +111,7 @@ test('Designer Critical Failure · decline invalid uses before spending, reset C
   }
   a.ap = 2
   assert.throws(() => useSkill(f, a, 'Seed', attack, 2), /lost/)
+  assert.deepEqual(a.marks, [])
 })
 test('SRD 33 Delayed N and Delayed N X · hold one roll and release a nested cumulative Bane once', () => {
   const p = buy(

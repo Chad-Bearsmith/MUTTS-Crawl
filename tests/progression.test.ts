@@ -233,7 +233,7 @@ test('Town rest · Training Universal Skills grants BP without inventing eligibl
   assert.equal(done.phase, 'play')
 })
 
-test('Town rest · a Reward lost in a later encounter cannot leave an unresolvable mark', () => {
+test('Town rest · a consumed Reward cannot leave an unresolvable mark', () => {
   const skill = generateSkill(4, {
     purpose: 'Reward',
     name: 'Pearl',
