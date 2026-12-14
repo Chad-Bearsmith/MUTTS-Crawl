@@ -9,7 +9,8 @@ import './style.css'
 import './bellwater.css'
 import { mount, type Frame } from './scene.ts'
 import { castArt } from './creatures.ts'
-import { emblem, sprite, artReady, type Icon } from './art.ts'
+import { Pixel, Sigil } from './Pixel.tsx'
+import { sprite, artReady } from './art.ts'
 import {
   start,
   actionsOf,
@@ -61,8 +62,8 @@ import {
   type Choice,
   type Loadout,
 } from './generation.ts'
-import { elements, glyphs } from './bellwater.ts'
-import { skills, names, type Skill } from './skills.ts'
+import { elements, regions, type Region } from './bellwater.ts'
+import { skills, names } from './skills.ts'
 import { independents, independentTags, sandboxBudget, type IndependentId } from './independent.ts'
 import { loadRun, saveRun, serialize, readSave } from './storage.ts'
 import { unlock, chime } from './sound.ts'
@@ -73,11 +74,6 @@ function Face({ id, size = 38 }: { id: Unit; size?: number }) {
   const art = useContext(Portraits)[id]
   if (!faces.has(art)) faces.set(art, sprite(art, 'face').toDataURL())
   return <img data-look={art} src={faces.get(art)} width={size} height={size} alt="" draggable={false} />
-}
-const icons = new Map<Icon, string>()
-function Pixel({ id, size = 26 }: { id: Icon; size?: number }) {
-  if (!icons.has(id)) icons.set(id, emblem(id).toDataURL())
-  return <img src={icons.get(id)} width={size} aria-hidden="true" alt="" draggable={false} />
 }
 const paths = {
   close: 'M5 5L19 19M5 19L19 5',
@@ -117,7 +113,7 @@ function Hud({ s, i }: { s: State; i: Side }) {
           {names[i]} {a.mode !== 0 && <span title="Next Skill Roll">{a.mode > 0 ? 'ADV' : 'DIS'}</span>}
         </div>
         <div className="life" title={`Damage Value ${a.damage} / Defeat Threshold ${max}`}>
-          <Pixel id="heart" size={16} />
+          <Pixel id="heart" />
           <div
             className="meter"
             role="meter"
@@ -185,12 +181,14 @@ function ZoneDetails({ s, zone }: { s: State; zone: number }) {
 }
 
 function Stage({
+  region,
   s,
   source,
   zone,
   inspect,
   select,
 }: {
+  region: Region
   inspect: (n: number) => void
   s: State
   source: Unit
@@ -200,7 +198,7 @@ function Stage({
   const root = useRef<HTMLDivElement>(null)
   const view = useRef<Frame>({ state: s, preview: zone, source })
   view.current = { state: s, preview: zone, source }
-  useEffect(() => mount(root.current!, view), [])
+  useEffect(() => mount(root.current!, view, region), [region])
   const hero = s.actors[0].zone || zone,
     foe = s.actors[1].zone
   const deploy = s.phase === 'deploy' && s.turn === 0
@@ -221,14 +219,13 @@ function Stage({
                   ? 'Critical!'
                   : 'Your Turn'
   return (
-    <section className="stage" aria-label="Bellwater Causeway battlefield">
+    <section className="stage" aria-label={regions[region] + ' battlefield'}>
       <div className="scene" ref={root} aria-hidden="true" />
       <div className="hudrow">
         <Hud i={0} s={s} />
         <div className="round">
           <small>Round {String(s.round).padStart(2, '0')}</small>
           <span>{label}</span>
-          <Pixel id="pin" size={19} />
         </div>
         <Hud i={1} s={s} />
       </div>
@@ -254,11 +251,7 @@ function Stage({
               aria-pressed={deploy ? n === hero : undefined}
               className={`zone ${ally ? 'ally' : ''} ${hero === n ? 'player' : ''} ${foe === n ? 'foe' : ''}`}
             >
-              <span>
-                <Pixel id="laurel" size={20} />
-                {romans[n]}
-                <Pixel id="laurel" size={20} />
-              </span>
+              <span>{romans[n]}</span>
               {ally && <b aria-hidden="true">{occupants.length}</b>}
             </button>
           )
@@ -276,7 +269,7 @@ function Log({ s, full = false, expand }: { s: State; full?: boolean; expand?: (
     <div className={'log ' + (full ? 'full' : 'panel')}>
       {!full && (
         <div className="title">
-          <Pixel id="scroll" size={24} />
+          <Pixel id="scroll" />
           Battle Log
           <button onClick={expand} aria-label="Expand Battle Log">
             <Glyph id="expand" />
@@ -321,7 +314,7 @@ function Party({
     return (
       <section className="generated-intro">
         <button className="inspect" onClick={() => open('sheet')}>
-          <Pixel id="scroll" size={24} />
+          <Pixel id="scroll" />
           <span>
             {s.builds ? 'Build ' + (s.builds.choice + 1) : 'Rowan'}
             <small>View Skills · {s.builds ? 600 : sandboxBudget(ids).spent} BP</small>
@@ -331,7 +324,7 @@ function Party({
           ))}
         </button>
         <button onClick={() => open('draft')}>
-          <Pixel id="dice" size={23} />
+          <Pixel id="dice" />
           Roll Builds
         </button>
         {summonList.map(({ id, cmd }) => (
@@ -398,7 +391,7 @@ function Party({
                 <small>{balance}</small>
               </span>
               <span className="hearts">
-                <Pixel id="heart" size={15} />
+                <Pixel id="heart" />
                 {max - u.damage}/{max}
               </span>
             </button>
@@ -440,25 +433,11 @@ function Party({
     </section>
   )
 }
-function Sigil({ skill: k }: { skill: Skill }) {
-  if (k.list.includes('Self')) return <Pixel id="mark" size={23} />
-  if (k.reaction) return <Pixel id="shield" size={24} />
-  if (k.damage === 'Fire') return <Pixel id="fire" size={24} />
-  const ink = elements[k.damage]
-  return (
-    <svg className="sigil" viewBox="0 0 14 14" aria-hidden="true" shapeRendering="crispEdges">
-      <path d={glyphs[k.damage]} transform="translate(1 2)" fill={ink.shade} fillRule="evenodd" />
-      <path d={glyphs[k.damage]} transform="translate(1 0)" fill={ink.color} fillRule="evenodd" />
-    </svg>
-  )
-}
 function SkillRows({ kit }: { kit: Loadout }) {
   return (
     <div className="skill-rows">
       {rolledSkills(kit).map((k) => (
-        <SkillInfo key={k.name} skill={k} extra={k.bp + ' BP'}>
-          <Sigil skill={k} />
-        </SkillInfo>
+        <SkillInfo key={k.name} skill={k} extra={k.bp + ' BP'} />
       ))}
       {kit.passive && <SkillInfo skill={kit.passive} extra={kit.passive.bp + ' BP'} />}
     </div>
@@ -540,7 +519,7 @@ function Draft({
           />
         </label>
         <button onClick={() => setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))}>
-          <Pixel id="dice" size={22} />
+          <Pixel id="dice" />
           Reroll
         </button>
       </div>
@@ -560,7 +539,10 @@ function Draft({
                   onClick={() => select(o.choice)}
                 >
                   <span>
-                    <Face id={0} size={26} />
+                    {rolledSkills(o.rowan).map((k) => (
+                      <Sigil key={k.name} skill={k} />
+                    ))}
+                    {o.rowan.passive && <Sigil skill={o.rowan.passive} />}
                     {ids.map((id) => (
                       <Face key={id} id={id} size={24} />
                     ))}
@@ -623,8 +605,8 @@ function Rules({ s }: { s: State }) {
   return (
     <>
       <p>
-        Defeat the Lantern Frog on the flooded bridge. Inspect a Skill name or Tag for its effects. Use
-        declares the Skill. Deploy, then spend Action Points (AP) on your turn. Hold some back to Defend.
+        Defeat the Lantern Frog in combat. Inspect a Skill name or Tag for its effects. Use declares the
+        Skill. Deploy, then spend Action Points (AP) on your turn. Hold some back to Defend.
       </p>
       <details open>
         <summary>Combat Zones & Turns</summary>
@@ -1118,9 +1100,7 @@ function Controls({
             .join(' · ')
           return (
             <div key={k.name} className="skill-order">
-              <SkillInfo skill={k} extra={meta}>
-                <Sigil skill={k} />
-              </SkillInfo>
+              <SkillInfo skill={k} extra={meta} />
               <button
                 className={generated ? 'cast' : 'execute'}
                 disabled={!cmd}
@@ -1138,7 +1118,7 @@ function Controls({
       <div className="actions quick">
         {kit && body && (body.anchored || body.stationary) ? (
           <div className="move fixed">
-            <Pixel id="anchor" size={27} />
+            <Pixel id="anchor" />
             {body.anchored ? 'Anchored' : 'Stationary'}
             <small>{body.anchored ? 'With Rowan' : 'Cannot Move'}</small>
           </div>
@@ -1148,7 +1128,7 @@ function Controls({
               <button aria-label="Move Left" disabled={!left} onClick={() => send(left!)}>
                 <Glyph id="left" />
               </button>
-              <Pixel id="boot" size={28} />
+              <Pixel id="boot" />
               <button aria-label="Move Right" disabled={!right} onClick={() => send(right!)}>
                 <Glyph id="right" />
               </button>
@@ -1167,6 +1147,15 @@ function Controls({
   )
 }
 function App({ initial, blocked }: { initial: State; blocked: boolean }) {
+  const [region, setRegion] = useState<Region>(() => {
+    try {
+      const saved = localStorage.getItem('crawl-battlefield')
+      if (saved && Object.hasOwn(regions, saved)) return saved as Region
+    } catch {
+      /* preferences are optional */
+    }
+    return 'bellwater'
+  })
   const [s, set] = useState(initial),
     [zone, select] = useState(2),
     [modal, open] = useState<DialogName | null>(null)
@@ -1278,6 +1267,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
   return (
     <Portraits.Provider value={appearances}>
       <main
+        data-region={region}
         onPointerDown={() => {
           if (audio) unlock()
         }}
@@ -1287,16 +1277,14 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
       >
         <nav>
           <div className="brand">
-            <Pixel id="flowers" size={58} />
-            <Pixel id="mark" size={38} />
+            <Pixel id="flag" />
             <h1>
               MUTTS <em>CRAWL</em>
             </h1>
-            <Pixel id="laurel" size={32} />
           </div>
           <div className="location">
-            <Pixel id="pin" size={25} />
-            Bellwater Causeway
+            <Pixel id="pin" />
+            {regions[region]}
           </div>
           <div className="tools">
             <button
@@ -1310,22 +1298,30 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                 toggle(!audio)
               }}
             >
-              <Pixel id="sound" size={28} />
+              <Pixel id="sound" />
               {!audio && <i className="muted" />}
             </button>
             <button title="Field Guide" aria-label="Field Guide" onClick={() => open('book')}>
-              <Pixel id="book" size={30} />
+              <Pixel id="book" />
             </button>
             <button
               title="Restart and Saves"
               aria-label="Restart and Saves"
               onClick={() => open('restart')}
             >
-              <Pixel id="restart" size={26} />
+              <Pixel id="restart" />
             </button>
           </div>
         </nav>
-        <Stage s={s} inspect={open} source={source} zone={zone} select={select} />
+        <Stage
+          key={region}
+          region={region}
+          s={s}
+          inspect={open}
+          source={source}
+          zone={zone}
+          select={select}
+        />
         <Party
           open={open}
           s={s}
@@ -1364,11 +1360,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
             />{' '}
             <button onClick={() => open('sheet')}>Duel Skills</button>
           </span>
-          <div className="crest">
-            <Pixel id="laurel" size={28} />
-            <Pixel id="pin" size={24} />
-            <Pixel id="laurel" size={28} />
-          </div>
+          <div className="crest">◇</div>
           <button onClick={() => open('restart')}>Seed {s.seed}</button>
         </footer>
         {warning && <p role="alert">{warning}</p>}
@@ -1476,6 +1468,28 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                     {!valid && <p>Use a whole number from 0 to 4294967295.</p>}
                   </>
                 )}
+                <label className="battlefield">
+                  Battlefield
+                  <select
+                    aria-label="Battlefield"
+                    value={region}
+                    onChange={(e) => {
+                      const choice = e.target.value as Region
+                      setRegion(choice)
+                      try {
+                        localStorage.setItem('crawl-battlefield', choice)
+                      } catch {
+                        /* still available for this session */
+                      }
+                    }}
+                  >
+                    {Object.entries(regions).map(([id, title]) => (
+                      <option key={id} value={id}>
+                        {title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <h3>Local Save</h3>
                 <p>Progress saves on this device. Importing a duel replaces the current one.</p>
                 <div className="pair">

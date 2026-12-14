@@ -724,3 +724,82 @@ test.describe('square pixels on a dense phone display', () => {
     await checkRatio()
   })
 })
+
+test('battlefields and pixel icons survive an offline scene change without changing the duel', async ({
+  page: p,
+  context,
+}) => {
+  await p.goto('./')
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await button(p, 'Roll Builds').click()
+  await p.getByLabel('Build Seed').fill('10')
+  await p.locator('.draft-picks button').nth(2).click()
+  await screen(p, 'review-build')
+  await button(p, 'Use Build').click()
+  await expect(button(p, 'Zone 2 Rowan')).toHaveAttribute('aria-pressed', 'true')
+  await button(p, 'Deploy').click()
+  await expect(p.locator('.skill-order').first()).toBeVisible()
+  await context.setOffline(true)
+  const sizes = await p.evaluate(async () => {
+    const manifest = await (await fetch('./manifest.webmanifest')).json()
+    const urls = ['./favicon.png', ...manifest.icons.map((entry: { src: string }) => entry.src)]
+    return Promise.all(
+      urls.map(async (src) => {
+        const icon = new Image()
+        icon.src = src
+        await icon.decode()
+        return [icon.naturalWidth, icon.naturalHeight]
+      })
+    )
+  })
+  expect(sizes).toEqual([
+    [48, 48],
+    [192, 192],
+    [512, 512],
+  ])
+  expect(
+    await p
+      .locator('.skill-order img[data-icon]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('data-icon')))
+  ).toEqual(['Fire', 'Radiant', 'Boost Defend', 'Hidden'])
+  const state = await p.locator('.deck').textContent()
+  for (const region of ['bellwater', 'meadow', 'forge']) {
+    if (region !== 'bellwater') {
+      await button(p, 'Restart and Saves').click()
+      await p.getByRole('combobox', { name: 'Battlefield' }).selectOption(region)
+      await button(p, 'Close').click()
+    }
+    await expect(p.locator('main')).toHaveAttribute('data-region', region)
+    await expect(p.locator('.scene canvas')).toHaveCount(1)
+    expect(await p.locator('.deck').textContent()).toEqual(state)
+    for (const [width, height] of [
+      [1280, 900],
+      [360, 800],
+    ]) {
+      await p.setViewportSize({ width, height })
+      await expect
+        .poll(() => p.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width)
+      const malformed = await p.locator('img[data-icon]').evaluateAll(async (els) => {
+        const images = els as HTMLImageElement[]
+        await Promise.all(images.map((image) => image.decode()))
+        return images
+          .filter(
+            (el) =>
+              el.naturalWidth !== 16 ||
+              el.naturalHeight !== 16 ||
+              ![0, 16, 32].includes(el.width) ||
+              el.width !== el.height
+          )
+          .map((el) => [el.dataset.icon, el.width, el.height, el.naturalWidth])
+      })
+      expect(malformed).toEqual([])
+      await p.evaluate(() => document.fonts.ready.then(() => true))
+      await screen(p, 'review-' + region + '-' + width)
+    }
+  }
+  await reloadSaved(p)
+  await expect(p.locator('main')).toHaveAttribute('data-region', 'forge')
+  await expect(p.locator('.skill-order').first()).toBeVisible()
+})

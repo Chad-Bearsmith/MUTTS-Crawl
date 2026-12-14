@@ -2,7 +2,7 @@
 
 **Approved production plan.** These minimums apply to the completed first fantasy setting. Use eight regions for budgeting until the world map is defined. Build small playable batches first. The [roadmap](PLAN.md#proposed-milestones) sets the order.
 
-Keep the [approved battle art and proportions](VISUAL-REVIEW.md). Use 16×16 Skill icons with distinctive silhouettes, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and one combat background. Windmill Hills, Ember Foundry and the revised icon studies are previews.
+Keep the [approved battle art and proportions](VISUAL-REVIEW.md). Use 16×16 Skill icons with distinctive silhouettes, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and three combat backgrounds. Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The Milestone 4.5 batch awaits designer review.
 
 ## What Counts
 

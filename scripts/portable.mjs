@@ -7,7 +7,7 @@ const inlineArt = (path) =>
   read(path).replace(/\/MUTTS-Crawl\/(assets\/[\w.-]+\.webp)/g, (_, asset) => data(asset, 'image/webp'))
 const page = read('index.html')
   .replace(/<link rel="(apple-touch-icon|manifest)"[^>]+>/g, '')
-  .replace('/MUTTS-Crawl/icon-192.png', () => data('icon-192.png', 'image/png'))
+  .replace('/MUTTS-Crawl/favicon.png', () => data('favicon.png', 'image/png'))
   .replace(/<link rel="stylesheet"[^>]*href="\/MUTTS-Crawl\/([^"]+)"[^>]*>/, (_, path) => {
     const css = inlineArt(path).replace(/\/MUTTS-Crawl\/(assets\/[\w.-]+\.(woff2?))/g, (_, font, ext) =>
       data(font, 'font/' + ext)

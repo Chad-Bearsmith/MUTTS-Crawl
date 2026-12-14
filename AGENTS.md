@@ -54,6 +54,10 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 
 ## Delivery
 
+Use a separate Codex plan for each requested milestone. Track its goal, work in progress, acceptance checks, publication and any designer review gates. Keep working through outstanding checks. Respect pauses and wait for required review before crossing a milestone boundary.
+
+Run at least three documented review passes on every asset batch before approval. Inspect the source at native and enlarged sizes for legibility, silhouettes, distinctive shapes, palette and technical defects. Compare actual desktop, narrow phone and crowded gameplay with the approved direction. Check the packaged result, including offline reuse, scaling and masks where relevant. Rework failures and recheck affected passes. Keep designer approval distinct from automated checks.
+
 Work directly on `main` in MUTTS-Crawl. Do not create other branches. Push every playtest to `main` and publish it to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/). Verify the Actions result and the live build. Deploy only production files.
 
 Use the commands in the [sandbox guide](docs/GUIDE.md). Run `npm run check`, `npm test`, `npm run build` and `npm run test:browser` for the playable slice. Keep the save revision in sync with replay behavior. Generated saves replay from seed, draft choice and generator version. Until the engine is finalized, support only the current save revision. Do not maintain old formats or migrations. Keep old fixtures only when useful for testing. Revisit compatibility at engine finalization. Retire obsolete generator and command paths. Reject incompatible imports and start fresh when an older local save is detected. Keep generation and combat randomness separate.

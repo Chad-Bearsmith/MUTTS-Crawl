@@ -1,10 +1,14 @@
 # Bellwater Causeway sandbox guide
 
-Choose a starting zone, then select **Deploy**. Check the bracketed distances on each attack. Moving one zone costs 1 AP. Ending a turn with AP left lets you Defend during the frog's turn. The book opens the field guide. The arrow menu restarts the duel, changes the seed and imports or exports a save.
+Choose a starting zone, then select **Deploy**. Check the bracketed distances on each attack. Moving one zone costs 1 AP. Ending a turn with AP left lets you Defend during the frog's turn. The book opens the field guide. The hourglass menu restarts the duel, changes the seed and imports or exports a save.
 
 The sandbox starts at seed 7. Initiative determines deployment order. No one has a Surprise turn in this encounter, so ordinary combat starts in Round 3. A surviving character keeps the chosen Flaw on the final build screen. Each new duel starts fresh.
 
 The diamond beside **Duel Skills** turns mint when the local save completes. Wait for it before refreshing during a decision.
+
+## Compare battlefields
+
+Open **Restart and Saves** (hourglass) and change **Battlefield**. Close the menu to continue the same duel on Bellwater Causeway, Windmill Hills or Ember Foundry. The choice is local to this device and has no effect on the seed, Tags or Combat Zones. For the approved four-icon comparison use **Roll Builds**, seed **10**, **Build 3**, **Use Build**, then deploy in Zone II.
 
 ## Inspect and use Skills
 

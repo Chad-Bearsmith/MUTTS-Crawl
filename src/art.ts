@@ -1,3 +1,4 @@
+import iconsUrl from './assets/symbols.webp'
 import actorsUrl from './assets/actors.webp'
 import formsUrl from './assets/familiars.webp'
 import emblemUrl from './assets/emblems.webp'
@@ -8,10 +9,11 @@ function sheet(url: string) {
   image.src = url
   return image
 }
-const actors = sheet(actorsUrl),
+const icons = sheet(iconsUrl),
+  actors = sheet(actorsUrl),
   forms = sheet(formsUrl),
   emblems = sheet(emblemUrl)
-export const artReady = Promise.all([actors, forms, emblems].map((image) => image.decode()))
+export const artReady = Promise.all([actors, forms, emblems, icons].map((image) => image.decode()))
 
 type Rect = readonly [number, number, number, number]
 type Cut = { atlas: HTMLImageElement; poses: Rect[]; face: Rect; portraitAtlas?: HTMLImageElement }
@@ -39,22 +41,41 @@ const art: Record<'rowan' | (typeof creatures)[keyof typeof creatures]['family']
   glim: { atlas: forms, poses: [[775, 65, 348, 264]], face: [784, 408, 347, 330] },
 }
 const symbols = [
-  'frogFace',
-  'mark',
-  'pin',
-  'sound',
+  'Fire',
+  'Radiant',
+  'Boost Defend',
+  'Hidden',
   'book',
+  'sound',
   'restart',
-  'scroll',
-  'heart',
-  'boot',
   'flag',
-  'anchor',
-  'dice',
+  'boot',
+  'scroll',
+  'pin',
   'shield',
-  'fire',
-  'laurel',
-  'flowers',
+  'Oppose',
+  'Recover',
+  'Remove Bane',
+  'Fortune',
+  'Bludgeoning',
+  'Cold',
+  'Electric',
+  'Void',
+  'Acid',
+  'Slashing',
+  'Piercing',
+  'Psychic',
+  'heart',
+  'dice',
+  'anchor',
+  'Regenerate',
+  'Boost',
+  'Boost Attack',
+  'Boost Initiative',
+  'Boost Stamina',
+  'Boost Health',
+  'Reduce Bane',
+  'Lucky',
 ] as const
 export type Icon = (typeof symbols)[number]
 
@@ -79,5 +100,5 @@ export function sprite(id: ArtId, frame: number | 'face' = 0) {
 
 export function emblem(id: Icon) {
   const index = symbols.indexOf(id)
-  return cut(emblems, [(index % 4) * 160, Math.floor(index / 4) * 160, 160, 160])
+  return cut(icons, [(index % 8) * 16, Math.floor(index / 8) * 16, 16, 16])
 }

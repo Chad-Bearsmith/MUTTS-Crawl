@@ -2,6 +2,13 @@
 
 Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
+## Codex Plan · Milestone 4.5
+
+- [x] Compare both starting generators and record the [build findings](#milestone-45-build-review).
+- [x] Integrate the reviewed 16×16 icon direction, Twin Flames launcher, three window palettes and battle scenery.
+- [x] Review source shapes, rendered combat and offline assets. Record changes in the [visual review](VISUAL-REVIEW.md).
+- [ ] Obtain designer review of the 4.5 playtest artwork before starting the Milestone 5 plan.
+
 ## Proposed milestones
 
 | Milestone | Playable result | Decision point |

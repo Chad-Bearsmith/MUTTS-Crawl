@@ -1,7 +1,5 @@
 /* Bellwater window trim and portrait proportions. The layout lives in style.css. */
 :root {
-  --enamel: linear-gradient(155deg, #1f2c55, #111939 48%, #101532);
-  --inlay: inset 0 0 0 1px #fff1a6, inset 0 0 0 3px #080b20, inset 0 0 0 4px #647198;
   --serif: Georgia, 'Times New Roman', serif;
 }
 body {
@@ -26,21 +24,8 @@ nav {
   border-bottom: 2px solid #ffe798;
   box-shadow: 0 2px #9f502a;
 }
-.brand img:first-child {
-  align-self: flex-start;
-  position: absolute;
-  top: 0;
-  left: -16px;
-  z-index: 3;
-  pointer-events: none;
-}
 .brand {
-  padding-left: 36px;
-  gap: 4px;
-}
-.brand img:last-child,
-.crest img:last-child {
-  transform: scaleX(-1);
+  gap: 10px;
 }
 h1,
 .location,
@@ -123,11 +108,6 @@ dialog {
   padding: 11px 24px;
   gap: 4px;
 }
-.round img {
-  position: absolute;
-  bottom: -9px;
-  z-index: 3;
-}
 .round small {
   color: #ffde8d;
 }
@@ -137,16 +117,6 @@ dialog {
   box-shadow:
     var(--inlay),
     0 2px 0 1px #100e28;
-}
-.zone span img {
-  position: absolute;
-  bottom: -2px;
-  left: -16px;
-}
-.zone span img:last-child {
-  left: auto;
-  right: -16px;
-  transform: scaleX(-1);
 }
 .zone.player span {
   outline: 2px solid #98fbe8;
@@ -291,8 +261,7 @@ dialog {
   }
 }
 @media (max-width: 1030px) {
-  .brand img:first-child,
-  .brand img:last-child {
+  .brand img {
     display: none;
   }
   .brand {
@@ -337,9 +306,6 @@ dialog {
     padding: 5px 10px;
     gap: 6px;
   }
-  .round img {
-    display: none;
-  }
   .hudrow {
     gap: 4px;
     padding: 5px 4px;
@@ -366,13 +332,6 @@ dialog {
   .hud .name {
     font-size: 19px;
   }
-  .zone span img {
-    width: 14px;
-    left: -9px;
-  }
-  .zone span img:last-child {
-    right: -9px;
-  }
   .switch button,
   .group .switch button {
     min-height: 52px;
@@ -388,9 +347,6 @@ dialog {
   }
   .controls .title button.target {
     padding-inline: 9px;
-  }
-  .crest img:not(:nth-child(2)) {
-    display: none;
   }
 }
 @media (max-width: 380px) {
@@ -441,8 +397,7 @@ dialog {
 }
 
 @container (max-width:915px) {
-  .brand img:first-child,
-  .brand img:last-child {
+  .brand img {
     display: none;
   }
   .brand {
@@ -483,5 +438,193 @@ footer .diamond[title='Autosave Unavailable'] {
   }
   .controls .title .target {
     padding-inline: 10px;
+  }
+}
+
+/* Scene colors never carry targeting or action eligibility information. */
+main {
+  --enamel: linear-gradient(145deg, #242644, #11132b);
+  --inlay: inset 0 0 0 1px #0a0d1c, inset 0 0 0 2px #fff0ba54;
+  --rule: #ffffff2e;
+  --edge: #514c69;
+  --wash: #74dbc528;
+  --gold: #ffcd7b;
+  color: var(--paper);
+}
+main[data-region='meadow'] {
+  --enamel: linear-gradient(145deg, #1d443b, #112529);
+  --edge: #4a7060;
+  --paper: #ffffde;
+  --gold: #ffdf86;
+  --wash: #b4e98b25;
+}
+main[data-region='forge'] {
+  --enamel: linear-gradient(145deg, #422630, #201721);
+  --edge: #7c5050;
+  --paper: #fff0da;
+  --gold: #ffad64;
+  --wash: #e683532e;
+}
+body:has([data-region='meadow']) {
+  background: radial-gradient(ellipse at top, #305546, #08181c);
+}
+body:has([data-region='forge']) {
+  background: radial-gradient(ellipse at top, #663732, #170f1c);
+}
+:is([data-region='meadow'], [data-region='forge']) .scene {
+  background-image: url('./assets/regions.webp');
+  background-size: 100% 200%;
+  background-position: center top;
+}
+[data-region='forge'] .scene {
+  background-position: center bottom;
+}
+nav,
+.quick .move,
+.stage,
+.zone:not(.player, .foe) span,
+.quick button.action,
+.targets button,
+.switch button,
+.skill-rows .skill-info,
+.controls > .skill-info,
+.stage .hudrow {
+  background: var(--enamel);
+}
+@media (min-width: 731px) {
+  .stage .hudrow {
+    background: none;
+  }
+}
+nav {
+  border: 0;
+  box-shadow: none;
+}
+.brand {
+  padding: 0;
+}
+h1 em,
+.log .title,
+.location {
+  color: var(--gold);
+}
+main .tools button,
+.controls .title button.target {
+  border: 0;
+  background: none;
+  border-radius: 2px;
+  box-shadow: none;
+}
+.tools button + button {
+  border-left: 1px solid var(--rule);
+}
+main img[data-icon] {
+  image-rendering: pixelated;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+@media (min-width: 731px) {
+  .skill-order .skill-info:has([data-icon]) {
+    position: relative;
+    padding-left: 42px;
+  }
+  .skill-order .skill-label img[data-icon] {
+    position: absolute;
+    left: 1px;
+    top: calc(50% - 16px);
+    width: 32px;
+    height: 32px;
+  }
+  .tools img[data-icon],
+  .brand img[data-icon],
+  .log img[data-icon],
+  .location img[data-icon] {
+    width: 32px;
+    height: 32px;
+  }
+}
+.draft-picks button > span {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+.draft-picks img[data-look] {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 445px) {
+  .draft-picks button > span {
+    max-width: 62px;
+  }
+}
+.skill-orders .skill-order,
+.skill-orders .skill-order:has(> button:enabled) {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+}
+.skill-orders .skill-order:has(> button:enabled) {
+  background: linear-gradient(90deg, var(--wash), transparent);
+  box-shadow: inset 2px 0 #7cddcc;
+}
+.skill-orders .skill-order > button:enabled {
+  background: linear-gradient(#ffdc94, #eda767);
+  border: 1px solid #ffdf98;
+  color: #311a22;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #622f33;
+}
+.skill-order > button:enabled small {
+  color: inherit;
+}
+.skill-info .skill-name {
+  font: bold 16px/1.15 var(--serif);
+}
+.battlefield {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  color: var(--gold);
+  font: bold 17px var(--serif);
+}
+.battlefield select {
+  flex: 1;
+  min-height: 44px;
+  color: var(--paper);
+  background: #171929;
+  font:
+    15px 'Nunito Sans',
+    sans-serif;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  padding: 4px;
+}
+
+.zone.player:not(.foe) span {
+  background: #164853;
+  color: #ccfffd;
+  border-color: #9ff2e5;
+  box-shadow: var(--inlay);
+}
+@media (min-width: 981px) and (min-height: 876px) {
+  nav {
+    height: 62px;
+  }
+  .controls:has(.skill-orders) {
+    padding-block: 7px;
+  }
+  .skill-orders .skill-order {
+    padding-block: 3px;
+  }
+  .skill-orders {
+    gap: 0;
+  }
+  .skill-order .skill-info .skill-name {
+    font-size: 18px;
   }
 }

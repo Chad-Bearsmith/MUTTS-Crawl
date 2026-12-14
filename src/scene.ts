@@ -1,15 +1,16 @@
-import { elements, glyphs } from './bellwater.ts'
+import { elements, type Region } from './bellwater.ts'
 import Phaser from 'phaser'
 import { castArt, figures, type ArtId } from './creatures.ts'
 import { battlePixels, formation, feet, type Positions } from './formation.ts'
 import type { Damage } from './skills.ts'
-import { sprite } from './art.ts'
+import { sprite, emblem } from './art.ts'
 import { roster } from './independent.ts'
 import { present, summons, getActor, defeated, type Unit, type State } from './engine.ts'
 import type { MutableRefObject } from 'react'
 
 export type Frame = { state: State; preview: number; source: Unit }
-export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
+export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Region) {
+  const ground = region === 'forge' ? -8 : region === 'meadow' ? 3 : 0
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const resolution = () => battlePixels(el.getBoundingClientRect().width, window.devicePixelRatio)
   const initial = resolution()
@@ -58,7 +59,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         this.add.ellipse(0, feet, 44, 6, 0x160f29, 0.66).setName('shadow' + id)
         this.units[id] = this.add.image(0, feet, '__DEFAULT').setOrigin(0.5, 1).setVisible(false)
       }
-      if (!still)
+      if (!still && region === 'bellwater')
         for (let i = 0; i < 36; i++) {
           const petal = i % 3 === 0
           const x = petal ? 345 + ((i * 29) % 134) : 42 + ((i * 127) % 390)
@@ -78,20 +79,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
     }
     projectile(damage: Damage) {
       if (this.textures.exists(damage)) return damage
-      const c = document.createElement('canvas')
-      c.width = c.height = 16
-      const ctx = c.getContext('2d')!
-      const path = new Path2D(glyphs[damage])
-      ctx.translate(2, 2)
-      ctx.lineWidth = 3
-      ctx.strokeStyle = '#281332'
-      ctx.stroke(path)
-      ctx.fillStyle = elements[damage].shade
-      ctx.fill(path, 'evenodd')
-      ctx.translate(0, -1)
-      ctx.fillStyle = elements[damage].color
-      ctx.fill(path, 'evenodd')
-      this.textures.addCanvas(damage, c)
+      this.textures.addCanvas(damage, emblem(damage))
       return damage
     }
     cast(i: Unit, to: Unit, damage: Damage) {
@@ -270,10 +258,12 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         const strike = pose === 1 && cue ? Math.sin((Math.PI * (cue.until - this.time.now)) / 380) : 0
         const down = defeated(actor)
         unit.setScale(scale)
-        unit.setPosition(x + forward * strike * 7, slot.y - leap)
+        unit.setPosition(x + forward * strike * 7, slot.y + ground - leap)
         unit.setAlpha(down ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
         unit.setAngle(Math.abs(this.offset[i]) < 0.05 ? 0 : this.offset[i])
-        shadow.setPosition(x, feet).setDisplaySize(slot.width * 0.8, figure.size.airborne ? 3 : 6)
+        shadow
+          .setPosition(x, feet + ground)
+          .setDisplaySize(slot.width * 0.8, figure.size.airborne ? 3 : 6)
       }
 
       const indicate = [
@@ -291,7 +281,10 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
       if (indicate && active.visible) {
         const under = slots[source]!.pointerBelow
         this.marker.setScale(1, under ? -1 : 1)
-        this.marker.setPosition(active.x, under ? feet + 10 : active.y - active.displayHeight - 11)
+        this.marker.setPosition(
+          active.x,
+          under ? feet + ground + 10 : active.y - active.displayHeight - 11
+        )
       }
       if (
         !still &&

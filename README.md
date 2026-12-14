@@ -1,6 +1,6 @@
 # MUTTS Crawl
 
-**Current Build** · `0.4.14` · Bellwater Causeway
+**Current Build** · `0.4.15` · Bellwater Causeway
 
 MUTTS Crawl is a single-player, classless, turn-based roguelite RPG powered by [MUTTS](https://github.com/Chad-Bearsmith/MUTTS-Companion).
 

@@ -2,7 +2,7 @@ import { boundLabel, type Flaw } from './rules/flaws.ts'
 import { lookup, quote, conditions } from './rules/library.ts'
 import type { Condition } from './rules/conditions.ts'
 import { useId, useRef } from 'react'
-import type { ReactNode } from 'react'
+import { Sigil } from './Pixel.tsx'
 import { definition, describe, describeIndependent } from './descriptions.ts'
 import type { Skill, Passive, flaws } from './skills.ts'
 
@@ -71,19 +71,11 @@ export function TagLine({ list }: { list: readonly string[] }) {
     </span>
   )
 }
-export function SkillInfo({
-  skill: k,
-  extra,
-  children,
-}: {
-  skill: Skill | Passive
-  extra?: string
-  children?: ReactNode
-}) {
+export function SkillInfo({ skill: k, extra }: { skill: Skill | Passive; extra?: string }) {
   return (
     <div className="skill-info">
       <div className="skill-label">
-        {children}
+        <Sigil skill={k} />
         <Tip label={k.name} help={describe(k) + ' ' + k.bp + ' BP.'} />
         <span>{'magnitude' in k ? 'Magnitude ' + k.magnitude : k.total}</span>
         {extra && <small>{extra}</small>}

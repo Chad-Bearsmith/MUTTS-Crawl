@@ -13,6 +13,7 @@
   box-sizing: border-box;
 }
 body {
+  margin: 0;
   min-height: 100vh;
   background:
     radial-gradient(ellipse at 52% 38%, #28244088, transparent 72%),
@@ -198,8 +199,9 @@ dialog header button {
   position: absolute;
   inset: -2px;
   z-index: 2;
-  border: 16px solid transparent;
-  border-image: url('./assets/frame.svg') 18;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: var(--inlay);
   pointer-events: none;
 }
 .hud {
@@ -368,10 +370,7 @@ footer,
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(245px, 1fr);
   margin-top: 12px;
-  background:
-    repeating-linear-gradient(45deg, #43469921 0 1px, transparent 1px 13px),
-    repeating-linear-gradient(-45deg, #43469921 0 1px, transparent 1px 13px),
-    linear-gradient(#12143b, #0b0b29);
+  background: var(--enamel);
   box-shadow: 0 4px #06051c;
 }
 .panel {
@@ -749,9 +748,6 @@ a {
   .brand {
     gap: 4px;
   }
-  .brand img {
-    width: 30px;
-  }
   .location {
     display: none;
   }
@@ -890,9 +886,6 @@ a {
     min-width: 42px;
     padding: 1px;
   }
-  .move img {
-    width: 20px;
-  }
   .entries {
     font-size: 13px;
     height: 100px;
@@ -927,9 +920,6 @@ a {
   }
   .ap div {
     gap: 4px;
-  }
-  .brand img {
-    width: 25px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1190,9 +1180,6 @@ a {
     gap: 1px;
     font-size: 15px;
   }
-  .group .switch .hearts img {
-    width: 13px;
-  }
   .group .switch button:first-child:nth-last-child(3) {
     grid-column: span 2;
   }
@@ -1356,11 +1343,6 @@ dialog:has(.draft) header {
   max-width: 300px;
   min-height: 48px;
 }
-.sigil {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-}
 .cast {
   padding: 6px 9px;
   justify-content: flex-start;
@@ -1402,13 +1384,6 @@ button.cast:disabled {
 .quick .move > div {
   width: 115px;
 }
-.quick .action img,
-.quick .move img {
-  width: 23px;
-}
-.quick .fixed img {
-  width: 31px;
-}
 @media (max-width: 900px) {
   .cast {
     font-size: 19px;
@@ -1438,8 +1413,9 @@ button.cast:disabled {
   .quick .move > div {
     width: 92px;
   }
-  .quick .move:not(.fixed) small {
-    display: none;
+  .quick .move span {
+    flex-direction: column;
+    gap: 2px;
   }
 }
 @media (max-width: 480px) {
@@ -1461,9 +1437,6 @@ button.cast:disabled {
   }
   .sheet h3 {
     font-size: 22px;
-  }
-  .roll-builds img {
-    width: 18px;
   }
   .range-caption {
     font-size: 12px;
@@ -1714,7 +1687,7 @@ button.cast:disabled {
     font-size: 12px;
   }
   .controls .title button.target:not(.friendly) {
-    background: #19193c;
+    background: transparent;
     color: var(--paper);
     border-color: #8d779b;
   }
@@ -1729,11 +1702,6 @@ button.cast:disabled {
   }
 }
 @media (max-width: 730px) {
-  .hud::after,
-  .round::after {
-    border-width: 10px;
-  }
-
   .controls .command-title {
     gap: 6px;
   }
@@ -1855,11 +1823,6 @@ button.cast:disabled {
     sans-serif;
   color: #ffcf92;
 }
-.skill-label img,
-.skill-label .sigil {
-  width: 21px;
-  height: auto;
-}
 .skill-info {
   min-width: 0;
 }
@@ -1952,19 +1915,21 @@ button.cast:disabled {
   gap: 5px;
 }
 @media (min-width: 731px) {
-  .deck:has(.skill-order:nth-child(4)) {
-    grid-template-columns: 1fr;
-  }
-  .deck:has(.skill-order:nth-child(4)) .log {
-    border: 0;
-    border-top: 1px solid #ab805c;
-  }
-  .skill-orders:has(.skill-order:nth-child(4)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-height: clamp(159px, calc(100svh - 525px), 354px);
-  }
-  .skill-orders:has(.skill-order:nth-child(4)) .skill-order {
-    padding: 3px 6px;
+  @media (max-height: 875px) or (max-width: 980px) {
+    .deck:has(.skill-order:nth-child(4)) {
+      grid-template-columns: 1fr;
+    }
+    .deck:has(.skill-order:nth-child(4)) .log {
+      border: 0;
+      border-top: 1px solid #ab805c;
+    }
+    .skill-orders:has(.skill-order:nth-child(4)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-height: clamp(159px, calc(100svh - 525px), 354px);
+    }
+    .skill-orders:has(.skill-order:nth-child(4)) .skill-order {
+      padding: 3px 6px;
+    }
   }
   .skill-orders .skill-info .tag-line .tag {
     font-size: 12px;
@@ -2035,9 +2000,6 @@ button.cast:disabled {
   .skill-order > button {
     min-width: 47px;
     max-width: 55px;
-  }
-  .skill-label .sigil {
-    width: 18px;
   }
   .controls .skill-label .skill-name {
     font-size: 21px;
