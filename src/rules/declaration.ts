@@ -1,11 +1,12 @@
 // SRD 33, Skill Costs, Targeting, Reactions, Range, Unique and Restriction Tags.
 import { labelOf } from './bindings.ts'
 import { active, nameOf, reduce, type Condition } from './conditions.ts'
-import { inRange, reactionTarget, triggers, type Event } from './events.ts'
+import { inRange, reactionTarget, reactionWindow, triggers, type Event } from './events.ts'
 import { checkStructure, lookup, quote, type Binding } from './library.ts'
 export type Recipient = {
   id: string
   zone: number
+  environmentalZones?: number[]
   damage: number
   threshold: number
   defeated: boolean
@@ -40,50 +41,80 @@ export function blockedByDamage(
 function present(c: Recipient, x: Binding['x']) {
   return active(c.conditions).some((e) => nameOf(e) === x)
 }
-export function eligible(bindings: Binding[], who: Recipient, field: Recipient[], event?: Event) {
+// Use gates are evaluated once, even when the Skill will acquire targets
+// later. The original trigger remains the authority for a delayed Reaction.
+export function canInitiate(bindings: Binding[], who: Recipient, field: Recipient[], event?: Event) {
   const labels = bindings.map((b) => lookup(b.id).label)
   if (
     labels.includes('Reaction') &&
     (!event ||
+      !reactionWindow(event, labels, who.id) ||
       !bindings.some((b) => {
         const t = lookup(b.id)
         return t.category === 'Trigger' && triggers(t.label, event, String(b.x))
       }))
   )
-    return []
+    return false
+  return bindings.every((b) => {
+    const label = lookup(b.id).label
+    if (label.startsWith('If Target ')) return true
+    if (blockedByDamage(label, who.damage, who.threshold, who.defeated, b.n)) return false
+    switch (label) {
+      case 'If X':
+        return present(who, b.x)
+      case 'If Not X':
+        return !present(who, b.x)
+      case 'If Source X':
+        return field.some((c) => c.id === event?.source && present(c, b.x))
+      case 'If Recipient X':
+        return field.some((c) => event?.targets.includes(c.id) && present(c, b.x))
+      default:
+        return true
+    }
+  })
+}
+export function targetPool(bindings: Binding[], who: Recipient, field: Recipient[], event?: Event) {
+  const labels = bindings.map((b) => lookup(b.id).label)
   return field.filter((target) => {
     const self = target.id === who.id
+    const zones = target.environmentalZones ?? [target.zone]
     if (
-      !inRange(labels, Math.abs(target.zone - who.zone), self) ||
+      !zones.some((zone) => inRange(labels, Math.abs(zone - who.zone), self)) ||
       (event && !reactionTarget(event, labels, who.id, target.id))
     )
       return false
+    if (target.environmentalZones) {
+      const effects = bindings
+        .map((b) => lookup(b.id))
+        .filter((t) => t.category === 'Effect' || t.category === 'Opposition')
+      if (!effects.length || effects.some((t) => !t.label.startsWith('Remove'))) return false
+      if (labels.some((t) => t.startsWith('If Target ') && t !== 'If Target X')) return false
+    }
     return bindings.every((b) => {
       const t = lookup(b.id).label
-      const subject = t.startsWith('If Target ') ? target : who
-      if (blockedByDamage(t, subject.damage, subject.threshold, subject.defeated, b.n)) return false
+      if (
+        t.startsWith('If Target ') &&
+        blockedByDamage(t, target.damage, target.threshold, target.defeated, b.n)
+      )
+        return false
       switch (t) {
         case 'Others':
           return !self
-        case 'If X':
         case 'If Target X':
-          return present(subject, b.x)
-        case 'If Not X':
-          return !present(subject, b.x)
+          return present(target, b.x)
         case 'If Target Defeated':
         case 'If Target Not Defeated':
           return self || target.allied
-        case 'If Source X':
-          return field.some((c) => c.id === event?.source && present(c, b.x))
         case 'If Recipient X':
-          return event?.targets.includes(target.id)
-            ? present(target, b.x)
-            : field.some((c) => event?.targets.includes(c.id) && present(c, b.x))
+          return !event?.targets.includes(target.id) || present(target, b.x)
         default:
           return true
       }
     })
   })
+}
+export function eligible(bindings: Binding[], who: Recipient, field: Recipient[], event?: Event) {
+  return canInitiate(bindings, who, field, event) ? targetPool(bindings, who, field, event) : []
 }
 export function lockTargets(
   bindings: Binding[],
@@ -97,7 +128,9 @@ export function lockTargets(
   const explode = get('unique.explosive-n'),
     multi = get('unique.multitarget-n')
   const automatic = get('restriction.automatic')
-  const available = candidates.filter((c) => (!multi && !explode) || zones.includes(c.zone))
+  const available = candidates.filter(
+    (c) => (!multi && !explode) || (c.environmentalZones ?? [c.zone]).some((z) => zones.includes(z))
+  )
   if (multi || explode) {
     if (
       new Set(zones).size !== zones.length ||

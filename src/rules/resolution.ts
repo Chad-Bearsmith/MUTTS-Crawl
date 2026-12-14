@@ -1,11 +1,18 @@
 // SRD 33, Targeting, Order of Operations & Resolutions, Skill Tags.
 // Decision inputs are explicit so simulations and the UI can share the same declarations.
 import { aliases, concrete } from './bindings.ts'
-import { active, apply, nameOf, type Kind, type Condition } from './conditions.ts'
-import { declaration, eligible, lockTargets, type Recipient } from './declaration.ts'
+import { active, apply, nameOf, type Kind, type Condition, type Pulse } from './conditions.ts'
+import { declaration, canInitiate, targetPool, lockTargets, type Recipient } from './declaration.ts'
 import { lookup, type Binding } from './library.ts'
-import { conditionFromTag, outcome, resolveEffect, type Effect, type Resolution } from './effects.ts'
-import { affected, interpose, react, type Event, type Frame } from './events.ts'
+import {
+  interact,
+  conditionFromTag,
+  outcome,
+  resolveEffect,
+  type Effect,
+  type Resolution,
+} from './effects.ts'
+import { inRange, affected, interpose, react, type Event, type Frame } from './events.ts'
 import { delay, type Delayed } from './timing.ts'
 
 type Selection = { kind: Kind; name: string }
@@ -19,11 +26,14 @@ type Choice = {
   omit?: Binding[]
   compulsion?: string
 }
+export type TargetChoice = Pick<Choice, 'targets' | 'zones' | 'remove'>
+type Plan = { bindings: Binding[]; effects: Part[]; includeSelf?: boolean; event?: Event }
 type Part = { effect: Effect; wait?: number }
 type Use = {
   source: string
   tags: string[]
   penalty: number
+  plan?: Plan
   redirect?: string
   parts: { id: string; effects: Part[] }[]
 }
@@ -33,7 +43,10 @@ function matches(label: string, b: Binding, c: Selection) {
 function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) {
   const tags = bindings.map((b) => lookup(b.id).label)
   const removes = bindings.filter((b) => lookup(b.id).label.startsWith('Remove'))
-  const pool = active(target.conditions).map((c) => ({ kind: c.kind, name: nameOf(c) }))
+  const pool = active(target.conditions.filter((c) => !c.environment)).map((c) => ({
+    kind: c.kind,
+    name: nameOf(c),
+  }))
   const automatic = tags.includes('Automatic')
   const chosen = choice.remove?.[target.id] ?? []
   const keys = new Set<string>()
@@ -67,24 +80,31 @@ export function declareUse(
   field: Recipient[],
   choice: Choice,
   event?: Event,
-  uncredited: string[] = []
+  uncredited: string[] = [],
+  deferTargets = false
 ): Use {
   const { applied: raw, penalty } = declaration(bindings, choice.omit, uncredited)
   const applied = raw.map(concrete)
   const tags = [...new Set(raw.flatMap((b) => [lookup(b.id).label, ...aliases(b)]))]
   if (!tags.includes(event ? 'Reaction' : 'Action')) throw Error('Wrong declaration window')
-  const candidates = eligible(applied, who, field, event)
-  const ids = lockTargets(applied, who, candidates, choice.targets, choice.zones, choice.includeSelf)
-  if (choice.interpose && (!event || event.resolved || !tags.includes('Interpose') || ids.length !== 1))
-    throw Error('Expected one unresolved Interpose target')
+  if (!canInitiate(applied, who, field, event)) throw Error('Invalid targets or use conditions')
+  if (deferTargets) {
+    if (!tags.includes('Delay') && !tags.includes('Delayed N')) throw Error('Delay required')
+    if (choice.targets.length || choice.zones || choice.remove || choice.interpose)
+      throw Error('Select targets at release')
+    if (
+      tags.includes('Explosive N') &&
+      !tags.includes('Self-Destructive') &&
+      choice.includeSelf === undefined
+    )
+      throw Error('Declare self eligibility')
+  }
   const damages = applied
     .map((b) => lookup(b.id))
     .filter((t) => t.category === 'Damage')
     .map((t) => t.label)
   const damage = choice.damage ?? (damages.length === 1 ? damages[0] : undefined)
   if (damage ? !damages.includes(damage) : damages.length) throw Error('Declare one Damage Tag')
-  if (Object.keys(choice.remove ?? {}).some((id) => !ids.includes(id)))
-    throw Error('Unknown removal target')
   const effects: Part[] = []
   if (damage) effects.push({ effect: { kind: 'Damage', label: damage } })
   for (const b of applied) {
@@ -100,17 +120,70 @@ export function declareUse(
     else if (label === 'Move') effects.push({ effect: { kind: 'Move', destination: 0 } })
     else if (label === 'Remove X') tags.push('Remove ' + b.x)
   }
-  const parts = ids.map((id) => {
-    const target = candidates.find((c) => c.id === id)!
-    return { id, effects: [...effects, ...selectRemovals(target, applied, choice)] }
-  })
-  return structuredClone({
+  const use: Use = {
     source: who.id,
-    redirect: choice.interpose ? ids[0] : undefined,
     tags: tags.filter((t) => !damages.includes(t) || t === damage),
     penalty,
-    parts,
+    parts: [],
+    plan: { bindings: applied, effects, includeSelf: choice.includeSelf, event },
+  }
+  if (deferTargets) return structuredClone(use)
+  const locked = chooseTargets(use, who, field, choice)
+  if (choice.interpose) {
+    if (!event || event.resolved || !tags.includes('Interpose') || locked.parts.length !== 1)
+      throw Error('Expected one unresolved Interpose target')
+    locked.redirect = locked.parts[0].id
+  }
+  return locked
+}
+// An invalid selection must never discard an otherwise legal use. Check
+// availability independently of the caller's requested IDs and zones.
+export function hasReleaseTarget(use: Use, who: Recipient, field: Recipient[]) {
+  if (!use.plan) throw Error('Targets already locked')
+  const { bindings, includeSelf, event } = use.plan
+  const explosion = bindings.find((b) => b.id === 'unique.explosive-n')
+  const area = explosion ?? bindings.find((b) => b.id === 'unique.multitarget-n')
+  if (
+    area &&
+    [1, 2, 3, 4, 5].filter((z) => inRange(use.tags, Math.abs(who.zone - z), false)).length < area.n!
+  )
+    return false
+  const removes = bindings.filter((t) =>
+    ['Remove', 'Remove Bane', 'Remove Boon'].includes(lookup(t.id).label)
+  )
+  return targetPool(bindings, who, field, event).some((t) => {
+    if (explosion && !includeSelf && !use.tags.includes('Self-Destructive') && who.id === t.id)
+      return false
+    if (
+      area &&
+      !(t.environmentalZones ?? [t.zone]).some((z) => inRange(use.tags, Math.abs(who.zone - z), false))
+    )
+      return false
+    if (!removes.length || use.tags.includes('Automatic')) return true
+    const pool = active(t.conditions.filter((c) => !c.environment)).filter(
+      (c) => !bindings.some((b) => b.id === 'effect.remove-specific' && b.x === nameOf(c))
+    )
+    return (
+      pool.length >= removes.length &&
+      removes.every((b) =>
+        pool.some((c) => matches(lookup(b.id).label, b, { kind: c.kind, name: nameOf(c) }))
+      )
+    )
   })
+}
+export function chooseTargets(use: Use, who: Recipient, field: Recipient[], choice: TargetChoice): Use {
+  const { plan, ...locked } = use
+  if (!plan || who.id !== use.source) throw Error('Targets already locked')
+  const { bindings, effects, includeSelf, event } = plan
+  const candidates = targetPool(bindings, who, field, event)
+  const ids = lockTargets(bindings, who, candidates, choice.targets, choice.zones, includeSelf)
+  if (Object.keys(choice.remove ?? {}).some((id) => !ids.includes(id)))
+    throw Error('Unknown removal target')
+  const parts = ids.map((id) => {
+    const target = candidates.find((c) => c.id === id)!
+    return { id, effects: [...effects, ...selectRemovals(target, bindings, choice)] }
+  })
+  return structuredClone({ ...locked, parts })
 }
 type Adjustment = { opposition: number[]; support: number[] }
 type Pending = Frame & {
@@ -127,6 +200,7 @@ export function rolledUse(
   parent?: Pending,
   detached = false
 ): Pending {
+  if (use.plan) throw Error('Select targets at release')
   if (parent?.waitingFor) throw Error('Resolve the pending Reaction first')
   const { tags, parts, source } = use
   if ((!!parent || detached) !== tags.includes('Reaction')) throw Error('Missing or unexpected trigger')
@@ -222,7 +296,7 @@ export function resolveUse(
     const r: Resolution = {
       initial: frame.event.initial!,
       critical: frame.critical,
-      own: id === source,
+      own: frame.event.kind === 'Other' || id === source,
       tags,
       ...frame.adjustments.get(id)!,
     }
@@ -239,6 +313,21 @@ export function resolveUse(
         effect.kind === 'Move'
           ? { ...effect, destination: choices.destinations?.[id] ?? next.zone }
           : effect
+      if (target.environmentalZones) {
+        if (e.kind !== 'Remove') throw Error('Invalid Environmental target')
+        // The zone stores its unadjusted Magnitudes. Its effects apply to
+        // occupants, never to the zone itself.
+        const value = outcome([], r, e)
+        const selected = next.conditions.find(
+          (c) => c.kind === e.selected.kind && nameOf(c) === e.selected.name
+        )
+        if (value.success && selected) {
+          const env = { zones: target.environmentalZones, interactable: true, effects: next.conditions }
+          interact(env, target.zone, selected, value.final)
+          next.conditions = env.effects
+        }
+        return value
+      }
       const value = outcome(target.conditions, r, e)
       if (wait && 'condition' in e) {
         if (!Number.isSafeInteger(choices.turn) || choices.turn! < 0) throw Error('Missing source turn')
@@ -302,5 +391,31 @@ export function universalFrame(
     event: { kind: 'Other', tags, effects: [], source: id, targets: [id], initial: roll.degrees },
     use: { source: id, tags, penalty: 0, parts: [{ id, effects: [] }] },
     adjustments: new Map([[id, { opposition: [], support: [] }]]),
+  }
+}
+
+// Banes & Boons / Reaction Skills. The condition itself is the source.
+// No character acts, pays, rolls, or acquires a Skill improvement mark.
+// Hidden only applies to Skills. Recurring and Regenerate are separate events.
+export function pulseFrame(target: string, pulse: Pulse): Pending {
+  const damage = pulse.effect === 'Damage'
+  const effect: Effect = damage ? { kind: 'Damage', label: pulse.x! } : { kind: 'Recover' }
+  const label = damage ? pulse.x! : 'Recover'
+  const tags = [label]
+  return {
+    skill: JSON.stringify(['', target, pulse.effect, label]),
+    used: [],
+    innateEdges: [],
+    critical: false,
+    event: {
+      kind: 'Other',
+      tags,
+      effects: [{ kind: pulse.effect, label }],
+      source: '',
+      targets: [target],
+      initial: pulse.degrees,
+    },
+    use: { source: '', tags, penalty: 0, parts: [{ id: target, effects: [{ effect }] }] },
+    adjustments: new Map([[target, { opposition: [], support: [] }]]),
   }
 }

@@ -132,6 +132,7 @@ test('SRD 33 Delayed N and Delayed N X · hold one roll and release a nested cum
   const at = { type: 'turnStart' as const, owner: 'A', number: 3 }
   assert.throws(() => release(q, scheduled!, { ...at, number: 2 }))
   const ready = release(q, scheduled!, at)
+  assert.ok(ready)
   assert.equal(ready.event.initial, roll.degrees)
   assert.throws(() => release(q, scheduled!, at))
   const { delayed } = finish(f, ready, { turn: 3 })

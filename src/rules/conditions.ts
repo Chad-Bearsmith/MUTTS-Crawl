@@ -89,7 +89,7 @@ export function apply(all: Condition[], c: Condition, cumulative = false) {
     if (c.label === 'Fatigue' && b.label === 'Reduce Fatigue') m -= b.magnitude
   }
   if (m <= 0 || c.magnitude <= 0) return []
-  if (c.label === 'Erase X') {
+  if (c.label === 'Erase X' && !c.environment) {
     reduce(all, 'Boon', c.x!, m)
     return []
   }

@@ -46,7 +46,7 @@ export function triggers(trigger: string, e: Event, x?: string) {
       throw Error('Unknown Trigger')
   }
 }
-export function reactionTarget(e: Event, tags: string[], source: string, target: string) {
+export function reactionWindow(e: Event, tags: string[], source: string) {
   const has = (t: string) => tags.includes(t)
   const attack = triggers('On Attack', e)
   if (e.tags.includes('Unreactable') && !has('Defend') && !has('Oppose')) return false
@@ -64,9 +64,17 @@ export function reactionTarget(e: Event, tags: string[], source: string, target:
     (has('If Initial Failure') && !(e.initial !== undefined && e.initial < 0))
   )
     return false
-  const outcomes = e.targets.includes(target)
-    ? e.resolved?.[target]
-    : Object.values(e.resolved ?? {}).flat()
+  const all = Object.values(e.resolved ?? {}).flat()
+  return (!has('If Success') || all.includes(true)) && (!has('If Failure') || all.includes(false))
+}
+export function reactionTarget(e: Event, tags: string[], source: string, target: string) {
+  if (!reactionWindow(e, tags, source)) return false
+  const has = (t: string) => tags.includes(t)
+  // R12: the initiator can itself be a recipient of a mixed event.
+  const outcomes =
+    !has('Source Only') && e.targets.includes(target)
+      ? e.resolved?.[target]
+      : Object.values(e.resolved ?? {}).flat()
   if (
     (has('If Success') && !outcomes?.includes(true)) ||
     (has('If Failure') && !outcomes?.includes(false))

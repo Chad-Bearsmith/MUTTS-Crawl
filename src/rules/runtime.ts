@@ -23,7 +23,15 @@ import {
   type Uses,
 } from './declaration.ts'
 import { conditionFromTag, resolveEffect } from './effects.ts'
-import { declareUse, rolledUse, resolveUse, releaseCondition } from './resolution.ts'
+import {
+  hasReleaseTarget,
+  chooseTargets,
+  type TargetChoice,
+  declareUse,
+  rolledUse,
+  resolveUse,
+  releaseCondition,
+} from './resolution.ts'
 import {
   activated,
   availableTo,
@@ -37,7 +45,7 @@ import {
   restoration,
   type Delayed,
 } from './timing.ts'
-import { lookup, type Binding } from './library.ts'
+import { tags, lookup, type Binding } from './library.ts'
 import { flawActive, increase, type Notice } from './flaws.ts'
 import { react } from './events.ts'
 
@@ -232,7 +240,7 @@ export function deploy(
     if (c.origin && instance(u, c.origin).purchase.labels.includes('Activated')) c.off = true
   refresh(u)
 }
-function grant(u: Unit, turn: number) {
+export function grant(u: Unit, turn: number) {
   if (u.body && !u.defeated && !u.removed && u.grantTurn !== turn) {
     u.grantTurn = turn
     u.ap = u.body.bindings.find((b) => b.id === 'independent.autonomous-n')?.n ?? 0
@@ -245,12 +253,13 @@ function pulse(u: Unit, p: Pulse) {
     { initial: p.degrees, critical: false, opposition: [], support: [], own: true, tags: [] }
   )
 }
-export function beginTurn(u: Unit, turn: number) {
+type PulseSink = (u: Unit, pulses: Pulse[]) => void
+export function beginTurn(u: Unit, turn: number, emit: PulseSink = applyPulses) {
   if (u.removed) return
   u.complied = false
   for (const { uses } of u.catalog) beginningOfTurn(uses)
   grant(u, turn)
-  applyPulses(u, startPulses(u.conditions))
+  emit(u, startPulses(u.conditions))
   refresh(u)
 }
 export function finishScene(u: Unit) {
@@ -292,7 +301,11 @@ type Command = Choice & {
   controller?: string
   forced?: boolean
   comply?: string
+  deferTargets?: boolean
   delayUntil?: Delayed<unknown>['due']
+}
+function relativeField(field: Unit[], u: Unit) {
+  return field.filter((t) => !t.removed).map((t) => ({ ...t, allied: t.allied === u.allied }))
 }
 function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Frame) {
   const { purchase: p, uses } = instance(u, name)
@@ -310,8 +323,8 @@ function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Fr
     throw Error('Cannot act')
   if (cmd.deployment && parent) throw Error('Invalid Deployment use')
   if (!parent && !cmd.deployment && cmd.active !== (u.owner ?? u.id)) throw Error('Not your turn')
-  const present = field.filter((t) => !t.removed).map((t) => ({ ...t, allied: t.allied === u.allied }))
-  const use = declareUse(p.bindings, u, present, cmd, parent?.event, p.uncredited)
+  const present = relativeField(field, u)
+  const use = declareUse(p.bindings, u, present, cmd, parent?.event, p.uncredited, cmd.deferTargets)
   const ids = use.parts.map((a) => a.id)
   if (
     cmd.deployment &&
@@ -374,7 +387,12 @@ function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Fr
   const mods = rollEffects(
     u.conditions,
     [name, ...use.tags],
-    ids.some((id) => id !== u.id),
+    // Blind applies if choosing other targets is possible. The final
+    // recipients cannot be used to revise the roll.
+    use.plan
+      ? !has('Self Only') &&
+          (!has('Self') || list.some((b) => lookup(b.id).category === 'Range' && b.id !== 'range.self'))
+      : ids.some((id) => id !== u.id),
     false,
     removed
   )
@@ -385,6 +403,12 @@ function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Fr
   const n = list.find((b) => b.id === 'restriction.delayed-n')?.n
   if (cmd.delayUntil && !has('Delay')) throw Error('Missing Delay')
   const when = n ? { type: 'turnStart' as const, owner: u.id, number: cmd.turn + n } : cmd.delayUntil
+  if (cmd.deferTargets && !when) throw Error('Select a resolution time')
+  if (when?.type === 'event') {
+    const trigger = tags.find((t) => t.category === 'Trigger' && t.label === when.label)
+    if (!trigger || trigger.parameters.some((p) => p.name === 'X') !== !!when.x)
+      throw Error('Invalid delay trigger')
+  }
   if (when && cmd.interpose) throw Error('Cannot redirect before delayed resolution')
   return {
     use,
@@ -432,9 +456,9 @@ export function useSkill(
   const scheduled = when
     ? delay(
         u.id,
-        { use, key, roll, parent: parent?.event },
+        { use, key, roll, reaction: !!parent, deployment: !!cmd.deployment },
         when,
-        use.parts.map((t) => t.id)
+        use.plan ? undefined : use.parts.map((t) => t.id)
       )
     : undefined
   if (scheduled && parent) react(parent, key, parent.event, use.tags.includes('Innate'))
@@ -509,11 +533,42 @@ export function automatic(
 }
 type Scheduled = NonNullable<ReturnType<typeof useSkill>['scheduled']>
 type At = Parameters<typeof due>[1]
-export function release(queue: Scheduled[], item: Scheduled, at: At) {
-  if (!queue.includes(item) || !due(item, at)) throw Error('Skill is not due')
-  const { use, key, roll, parent } = item.rolled
-  const frame = rolledUse(use, key, roll, undefined, !!parent)
-  queue.splice(queue.indexOf(item), 1)
+// Crawl ruling: when no target remains, spend this queue entry without
+// producing a new event. Costs and Critical outcomes were committed on use.
+export function release(
+  queue: Scheduled[],
+  item: Scheduled,
+  at: At,
+  field?: Unit[],
+  choice?: TargetChoice
+) {
+  const { use, key, roll, reaction, deployment } = item.rolled
+  const early = at.type === 'release' && at.owner === item.owner && use.tags.includes('Delay')
+  const index = queue.indexOf(item)
+  if (index < 0 || (!early && !due(item, at))) throw Error('Skill is not due')
+  let locked = use
+  if (use.plan) {
+    const actor = field?.find((u) => u.id === use.source)
+    if (!actor || !field) throw Error('Missing source')
+    const present = relativeField(field, actor).filter((t) => !deployment || t.allied)
+    if (!hasReleaseTarget(use, actor, present)) {
+      queue.splice(index, 1)
+      return
+    }
+    if (!choice && !use.tags.includes('Automatic')) throw Error('Select targets at release')
+    locked = chooseTargets(use, actor, present, choice ?? { targets: [] })
+  } else {
+    if (choice) throw Error('Targets already locked')
+    // Locked targets can move out of range. Removed entities are unavailable.
+    if (field)
+      locked = { ...use, parts: use.parts.filter((p) => field.some((t) => t.id === p.id && !t.removed)) }
+    if (!locked.parts.length) {
+      queue.splice(index, 1)
+      return
+    }
+  }
+  const frame = rolledUse(locked, key, roll, undefined, reaction)
+  queue.splice(index, 1)
   return frame
 }
 function applyPulses(u: Unit, pulses: Pulse[]) {
@@ -524,22 +579,29 @@ function applyPulses(u: Unit, pulses: Pulse[]) {
   }
 }
 type Deferred = ReturnType<typeof resolveUse>['delayed'][number]
-export function releaseBaneOrBoon(queue: Deferred[], item: Deferred, at: At, u: Unit) {
+export function releaseBaneOrBoon(
+  queue: Deferred[],
+  item: Deferred,
+  at: At,
+  u: Unit,
+  emit: PulseSink = applyPulses
+) {
   if (!queue.includes(item) || !due(item, at) || u.removed) throw Error('Condition is not due')
   const pulses = releaseCondition(item, u)
   queue.splice(queue.indexOf(item), 1)
   const c = item.rolled.condition
   refresh(u, [{ type: 'receive', kind: c.kind, success: true, labels: [nameOf(c)] }])
-  applyPulses(u, pulses)
+  emit(u, pulses)
 }
 export function finish(
   field: Unit[],
   frame: Frame,
   choices: Parameters<typeof resolveUse>[2] = {},
-  parent?: Frame
+  parent?: Frame,
+  emit: PulseSink = applyPulses
 ) {
   const source = field.find((u) => u.id === frame.event.source)
-  if (!source) throw Error('Missing source')
+  if (!source && frame.event.kind !== 'Other') throw Error('Missing source')
   const locked = field.filter((u) => !u.removed)
   for (const { id } of frame.use.parts) {
     const u = locked.find((t) => t.id === id)
@@ -564,19 +626,20 @@ export function finish(
     }
     refresh(u, events)
     for (const result of results)
-      if ('pulses' in result && Array.isArray(result.pulses)) applyPulses(u, result.pulses)
+      if ('pulses' in result && Array.isArray(result.pulses)) emit(u, result.pulses)
     for (const child of locked)
       if (child.owner === u.id && child.body?.labels.includes('Anchored')) child.zone = u.zone
     if (u.defeated) for (const a of locked) advance(a.conditions, 'controllerTurnOrDefeat', id)
   }
   const outcomes = new Set(resolved.results.flatMap((t) => t.results.map((r) => r.success)))
-  refresh(
-    source,
-    [...outcomes].map((success) => ({
-      type: 'resolve',
-      success,
-      labels: [JSON.parse(frame.skill)[1], ...frame.use.tags],
-    }))
-  )
+  if (source)
+    refresh(
+      source,
+      [...outcomes].map((success) => ({
+        type: 'resolve',
+        success,
+        labels: [JSON.parse(frame.skill)[1], ...frame.use.tags],
+      }))
+    )
   return resolved
 }

@@ -20,6 +20,15 @@ The first command rolls a six-purchase Flexible Basic PC. The second lists all I
 
 [Runtime tests](../tests/runtime.test.ts) exercise the 47 condition definitions, a sample of 300 starting builds and selected interactions. Use [encounter.ts](../src/rules/encounter.ts) for seeded dice, mandatory Reaction checks and both windows of the event stack. For lower-level simulations, create units from purchases with [runtime.ts](../src/rules/runtime.ts), supply a legal turn and a seeded die, then call `useSkill`. Check `automatic` at each window before optional Reactions. Resolve nested declarations with `finish` in reverse order and preserve the frame for the post-resolution window. Retain scheduled entries until due. [Rounds](../src/rules/rounds.ts) handles Initiative, Surprise participants, turn operations and Universal outcomes. Callers still supply timing, ordering and decisions.
 
+## Delays and Trigger Events
+
+[Timing tests](../tests/timing.test.ts) cover target selection, removal, simultaneous events, Environmental Zones and generated dependencies. Headless starter seed 5 links a uniquely named Boon to a [Use N X] cost and a Reaction that matches any N for that Boon.
+
+- With [Delay] or [Delayed N], set `deferTargets` before rolling to choose targets at release. Otherwise, movement does not invalidate locked targets. The Crawl designer ruled that if no legal target remains, end that use with no effect. Preserve costs and the original Critical result. An incorrect choice when a legal target exists leaves the decision pending.
+- `encounter` starts inside a turn. Use `closeTurn`, `roundBoundary` and `openTurn` in Initiative order. Supply only granted Surprise turns and count former Initiative positions for removed casters as specified in the upstream review. Each Independent uses its owner’s turn count.
+- Inspect `windowFor` for required Reactions, outstanding Health and Stamina rolls and simultaneous effects. Call `resolveNext` on a pending entry, or `resume` for a voluntary release on the owner’s turn. Keep passing resolved frames until the prior window reopens. Orders, targets and Critical choices come from the player or simulation.
+- Supply named Environmental Zones at encounter creation. Entry and exit cause no trigger. Recurring and Regenerate have their own Reaction windows. An [Interactable] zone is a single target for removal across all affected Combat Zones. Use `syncEnvironment` after externally changing positions.
+
 ## What is available
 
 | Layer | Current scope | Verification |
@@ -37,7 +46,7 @@ The first command rolls a six-purchase Flexible Basic PC. The second lists all I
 
 ## Remaining implementation and decision checks
 
-1. Complete autonomous event scheduling. Exercise delayed target selection, concurrent triggers, forced choices, [Automatic] and [Innate] loops, reaction windows on environmental effects and pulses, and recovery during a turn. Verify save replay and AI before expanding playable generation.
+1. Integrate the scheduler with complete combat setup and turn progression. Exercise forced choices, nested [Automatic] and [Innate] loops, suspended Summons, mixed removal Skills, and recovery during a turn. Verify save replay and AI before expanding playable generation.
 2. Verify interactions across deployment, activation, environmental sources, threshold changes, recurring effects, control, [Revive], [Shared], [Inherited] and removal. A test that installs a condition does not demonstrate all of its timing rules.
 3. Test the remaining SRD procedures in their play contexts, including full character and Enemy creation, scene and session transitions, objectives, obstacles, advancement, rewards and lasting consequences.
 4. Identify cases needing judgment, including narrative consequences, free-form compulsions, relevance, Difficulty, meaningful Restriction credits and group choices. Preserve the published text and collect examples for review. Do not silently substitute random outcomes or drop a rule. The deployment grant question remains in the [plan](PLAN.md#designer-decisions-and-open-proposals).

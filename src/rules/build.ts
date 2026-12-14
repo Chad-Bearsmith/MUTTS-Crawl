@@ -145,10 +145,11 @@ export function generateBuild(seed: number) {
     'range.same-zone',
     'range.distance-1',
     r.pick(['restriction.cooldown-1', 'restriction.cooldown-2', 'restriction.if-wounded']),
+    ...(r.draw(3) === 0 ? ['unique.delay'] : []),
   ])
   // A named Boon has no inherent effect. Always generate its consumer in the
   // same build, and provide enough Magnitude on a renewable source.
-  const resource = r.draw(3) === 0
+  const resource = r.draw(3) === 0 ? r.pick(['Glow', 'Moon Dust', 'Cinder', 'Star Salt']) : undefined
   const boon = r.pick<Tag>([
     'boon.regenerate',
     'boon.hidden',
@@ -161,12 +162,12 @@ export function generateBuild(seed: number) {
     buy('Glowseed', [
       'function.action',
       'effect.bolster',
-      { id: 'boon.z-boon', z: 'Glow' },
+      { id: 'boon.z-boon', z: resource },
       'range.self',
       'unique.lucky',
     ])
   else buy('Halo', ['function.passive', boon, ...(companion ? ['unique.shared'] : [])])
-  const gates: Tag[] = resource ? [{ id: 'restriction.use-n-x', x: 'Glow', n: 1 + r.draw(3) }] : []
+  const gates: Tag[] = resource ? [{ id: 'restriction.use-n-x', x: resource, n: 1 + r.draw(3) }] : []
   buy('Spring Tide', [
     'function.action',
     'effect.recover',
@@ -178,7 +179,17 @@ export function generateBuild(seed: number) {
       ['unique.ignore', 'restriction.cooldown-1'],
     ]),
   ])
-  if (!companion)
+  // The Reaction refers to the family, so changing the generated cost
+  // never leaves a stale N in the trigger.
+  if (!companion && resource && r.draw(2)) {
+    buy('Cloud Step', [
+      'function.reaction',
+      { id: 'trigger.on-x', x: { id: 'restriction.use-n-x', x: resource } },
+      'effect.move',
+      'range.self-only',
+      'unique.innate',
+    ])
+  } else if (!companion)
     buy('Cloud Step', [
       'function.action',
       'effect.move',

@@ -1,8 +1,22 @@
-// SRD Reaction Skills, Trigger Events, R11–12. Keep one ledger per event
-// through both windows. Only commit the die after a legal declaration.
+// SRD Trigger Events, Delay, R11–12. Reserve an event's mandatory work
+// before opening its optional window. Nested events have their own ledger.
 import { random } from '../random.ts'
-import { automatic, finish, release, releaseBaneOrBoon, useSkill, type Unit } from './runtime.ts'
-import { finishUniversal, startUniversal } from './rounds.ts'
+import {
+  unit,
+  refresh,
+  automatic,
+  finish,
+  release,
+  releaseBaneOrBoon,
+  useSkill,
+  grant,
+  type Unit,
+} from './runtime.ts'
+import { finishUniversal, startUniversal, startTurn, endTurn } from './rounds.ts'
+import { pulseFrame, type TargetChoice } from './resolution.ts'
+import { due } from './timing.ts'
+import { occupy, type Environment } from './effects.ts'
+import type { Pulse } from './conditions.ts'
 
 type Command = Parameters<typeof useSkill>[3]
 type Frame = Parameters<typeof finish>[1]
@@ -10,6 +24,10 @@ type Scheduled = Parameters<typeof release>[0]
 type Conditions = Parameters<typeof releaseBaneOrBoon>[0]
 type At = Parameters<typeof release>[2]
 type Time = Pick<Command, 'round' | 'turn' | 'active'>
+type Item = Scheduled[number] | Conditions[number]
+type Job = { depth: number } & (
+  { kind: 'pulse'; target: string; pulse: Pulse } | { kind: 'delay'; item: Item; at: At }
+)
 export type Encounter = {
   field: Unit[]
   time: Time
@@ -17,43 +35,184 @@ export type Encounter = {
   stack: Frame[]
   skills: Scheduled
   conditions: Conditions
+  jobs: Job[]
+  turns: Map<string, number>
+  lastRound: Map<string, number>
+  environments: Record<string, Environment>
+  recovery: Set<string>
+  stamina: boolean
+  ended: boolean
 }
-export function encounter(field: Unit[], time: Time, seed: number): Encounter {
+export function encounter(
+  field: Unit[],
+  time: Time,
+  seed: number,
+  environments: Record<string, Environment> = {}
+): Encounter {
   if (
     !Number.isInteger(seed) ||
     seed < 0 ||
     seed > 0xffffffff ||
-    new Set(field.map((u) => u.id)).size !== field.length
+    field.some((u) => !u.id) ||
+    new Set(field.map((u) => u.id)).size !== field.length ||
+    !field.some((u) => u.id === time.active && !u.owner)
   )
     throw Error('Invalid encounter')
-  return { field, time, rng: seed, stack: [], skills: [], conditions: [] }
+  // Initially inside a turn. Other counters are relative to this checkpoint.
+  for (const [id, env] of Object.entries(environments)) {
+    if (
+      !id ||
+      field.some((u) => u.id === id) ||
+      !env.zones.length ||
+      env.zones.some((z) => !Number.isInteger(z) || z < 1 || z > 5) ||
+      env.effects.some((c) => c.label.includes('Environmental'))
+    )
+      throw Error('Invalid Environmental Zone')
+  }
+  const state: Encounter = {
+    field,
+    environments,
+    time: { ...time },
+    rng: seed,
+    stack: [],
+    skills: [],
+    conditions: [],
+    jobs: [],
+    turns: new Map([[time.active, time.turn]]),
+    lastRound: new Map([[time.active, time.round]]),
+    recovery: new Set(),
+    stamina: true,
+    ended: false,
+  }
+  syncEnvironment(state)
+  return state
+}
+// Expose [Interactable] zones only to targeting. Each occupies all its
+// listed zones with one ID and one shared set of Magnitudes.
+function targets(s: Encounter) {
+  const field = s.field.slice()
+  for (const [id, env] of Object.entries(s.environments)) {
+    if (!env.interactable || !env.effects.length) continue
+    const proxy = unit(
+      {
+        id,
+        environmentalZones: env.zones,
+        zone: env.zones[0],
+        conditions: [],
+        allied: false,
+        damage: 0,
+        threshold: 1,
+        defeated: false,
+      },
+      0,
+      []
+    )
+    proxy.conditions = env.effects
+    field.push(proxy)
+  }
+  return field
+}
+export function syncEnvironment(s: Encounter) {
+  const areas = Object.values(s.environments)
+  if (!areas.length) return
+  for (const u of s.field) {
+    if (u.removed) continue
+    u.conditions = occupy(u.conditions, u.zone, areas)
+    refresh(u)
+  }
 }
 function find(s: Encounter, id: string) {
   const u = s.field.find((a) => a.id === id)
   if (!u) throw Error('Unknown entity')
   return u
 }
+function turnOf(s: Encounter, id: string) {
+  if (!id) return 0
+  return s.turns.get(find(s, id).owner ?? id) ?? 0
+}
+function schedule(s: Encounter, at: At) {
+  for (const item of [...s.skills, ...s.conditions]) {
+    if (!due<unknown>(item, at) || s.jobs.some((job) => job.kind === 'delay' && job.item === item))
+      continue
+    s.jobs.push({ kind: 'delay', item, at, depth: s.stack.length })
+  }
+}
+function push(s: Encounter, frame: Frame) {
+  s.stack.push(frame)
+  schedule(s, { type: 'event', event: frame.event })
+}
+function collect(s: Encounter) {
+  return (u: Unit, pulses: Pulse[]) => {
+    for (const pulse of pulses)
+      s.jobs.push({ kind: 'pulse', pulse, target: u.id, depth: s.stack.length })
+  }
+}
+function availableUniversals(s: Encounter) {
+  const owner = find(s, s.time.active)
+  const health = [...s.recovery].filter((id) => {
+    const u = find(s, id)
+    return u.defeated && !u.removed
+  })
+  const stamina =
+    !s.stamina &&
+    !owner.removed &&
+    !owner.defeated &&
+    owner.catalog.some((i) => i.purchase.fn === 'Universal' && i.purchase.name === 'Stamina')
+  return { health, stamina }
+}
 export function windowFor(s: Encounter) {
   const current = s.stack.at(-1)
-  if (!current) return { phase: 'idle' as const, required: [] }
-  const required = automatic(s.field, current, s.time)
-  return { phase: current.event.resolved ? ('after' as const) : ('before' as const), required }
+  const pending = s.jobs.filter((j) => j.depth === s.stack.length)
+  const required = current ? automatic(targets(s), current, s.time) : []
+  const phase = current ? (current.event.resolved ? 'after' : 'before') : 'idle'
+  return { phase, required, pending, ...availableUniversals(s) }
+}
+function idle(s: Encounter) {
+  if (s.stack.length || s.jobs.length) throw Error('Pending event')
+  const { health, stamina } = availableUniversals(s)
+  if (health.length || stamina) throw Error('Pending Universal')
 }
 export function declare(s: Encounter, id: string, name: string, choice: Omit<Command, keyof Time>) {
-  const { required } = windowFor(s)
+  const { required, pending } = windowFor(s)
   if (required.length && !required.some((r) => r.actor === id && r.name === name))
     throw Error('Automatic Reaction pending')
+  if (!required.length && pending.length) throw Error('Scheduled event pending')
+  if (!s.stack.length) {
+    idle(s)
+    if (s.ended) throw Error('Turn ended')
+  }
+  const when = choice.delayUntil
+  if (when && 'number' in when) {
+    if (when.type === 'roundStart' || when.type === 'roundEnd') {
+      if (
+        when.owner !== undefined ||
+        when.number < s.time.round ||
+        (when.type === 'roundStart' && when.number === s.time.round)
+      )
+        throw Error('Invalid round delay')
+    } else {
+      if (!when.owner) throw Error('Specify the turn owner')
+      const entity = find(s, when.owner)
+      const turn = turnOf(s, entity.id)
+      if (
+        when.number < turn ||
+        (when.number === turn &&
+          (when.type === 'turnStart' || s.ended || (entity.owner ?? entity.id) !== s.time.active))
+      )
+        throw Error('Invalid turn delay')
+    }
+  }
   const next = { rng: s.rng }
   const result = useSkill(
-    s.field,
+    targets(s),
     find(s, id),
     name,
-    { ...choice, ...s.time },
+    { ...choice, ...s.time, turn: turnOf(s, id) },
     random(next, 100) + 1,
     s.stack.at(-1)
   )
   s.rng = next.rng
-  if (result.frame) s.stack.push(result.frame)
+  if (result.frame) push(s, result.frame)
   if (result.scheduled) s.skills.push(result.scheduled)
   return result.roll
 }
@@ -61,38 +220,125 @@ export function universal(s: Encounter, id: string, name: 'Health' | 'Stamina') 
   if (s.stack.length) throw Error('Pending event')
   const next = { rng: s.rng }
   const u = find(s, id)
-  if ((u.owner ?? u.id) !== s.time.active) throw Error('Not your turn')
-  s.stack.push(startUniversal(u, name, random(next, 100) + 1))
+  const { health, stamina } = availableUniversals(s)
+  if (name === 'Health' ? !health.includes(id) : !stamina || id !== s.time.active)
+    throw Error('Universal not due')
+  push(s, startUniversal(u, name, random(next, 100) + 1))
+  if (name === 'Health') s.recovery.delete(id)
+  else s.stamina = true
   s.rng = next.rng
+}
+function afterEffects(s: Encounter) {
+  for (const u of s.field) {
+    if (!u.defeated || u.removed) s.recovery.delete(u.id)
+    if (u.owner === s.time.active && !s.ended) grant(u, s.time.turn)
+  }
 }
 export function pass(s: Encounter, choices: Parameters<typeof finish>[2] = {}) {
   const frame = s.stack.at(-1)
   if (!frame) throw Error('No event')
-  if (windowFor(s).required.length) throw Error('Automatic Reaction pending')
-  // Keep the resolved frame on top for post-resolution Reactions until
-  // the caller passes that window too.
+  const { required, pending } = windowFor(s)
+  if (required.length) throw Error('Automatic Reaction pending')
+  if (pending.length) throw Error('Scheduled event pending')
   if (frame.event.resolved) {
     s.stack.pop()
     return
   }
-  if (frame.event.kind === 'Other') return finishUniversal(find(s, frame.event.source), frame)
+  if (frame.event.kind === 'Other' && frame.event.tags.includes('Universal')) {
+    const result = finishUniversal(find(s, frame.event.source), frame)
+    afterEffects(s)
+    return result
+  }
+  const field = targets(s)
   const result = finish(
-    s.field,
+    field,
     frame,
-    { ...choices, turn: s.time.turn },
-    frame.detached || frame.event.kind !== 'Reaction' ? undefined : s.stack.at(-2)
+    { ...choices, turn: turnOf(s, frame.event.source) },
+    frame.detached || frame.event.kind !== 'Reaction' ? undefined : s.stack.at(-2),
+    collect(s)
   )
+  for (const t of field) if (t.environmentalZones) s.environments[t.id].effects = t.conditions
+  syncEnvironment(s)
   s.conditions.push(...result.delayed)
+  afterEffects(s)
   return result
 }
-export function resume(s: Encounter, at: At, item: Scheduled[number] | Conditions[number]) {
-  if ('condition' in item.rolled) {
-    const u = find(s, item.targets![0])
-    releaseBaneOrBoon(s.conditions, item as Conditions[number], at, u)
+// The caller chooses among simultaneous effects. Invalid selections leave
+// the pending job and its original roll intact.
+export function resolveNext(s: Encounter, job: Job, choice?: TargetChoice) {
+  let outcome: 'noEffect' | undefined
+  if (!s.jobs.includes(job) || job.depth !== s.stack.length) throw Error('Event is not due')
+  if (job.kind === 'pulse') {
+    if (choice) throw Error('Targets already locked')
+    push(s, pulseFrame(job.target, job.pulse))
+  } else if ('condition' in job.item.rolled) {
+    if (choice) throw Error('Targets already locked')
+    const u = find(s, job.item.targets![0])
+    releaseBaneOrBoon(s.conditions, job.item as Conditions[number], job.at, u, collect(s))
+    afterEffects(s)
+  } else {
+    const frame = release(s.skills, job.item as Scheduled[number], job.at, targets(s), choice)
+    if (frame) push(s, frame)
+    else outcome = 'noEffect'
+  }
+  s.jobs.splice(s.jobs.indexOf(job), 1)
+  return outcome
+}
+export function resume(s: Encounter, at: At, item: Item, choice?: TargetChoice) {
+  if (at.type === 'release') {
+    idle(s)
+    const u = find(s, item.owner)
+    if (s.ended || u.defeated || u.removed || (u.owner ?? u.id) !== s.time.active)
+      throw Error('Not your turn')
+    if ('condition' in item.rolled) throw Error('Cannot release a condition early')
+    const frame = release(s.skills, item as Scheduled[number], at, targets(s), choice)
+    if (!frame) return 'noEffect' as const
+    push(s, frame)
     return
   }
-  if (at.type === 'release' && (find(s, item.owner).owner ?? item.owner) !== s.time.active)
-    throw Error('Not your turn')
-  if (windowFor(s).required.length) throw Error('Automatic Reaction pending')
-  s.stack.push(release(s.skills, item as Scheduled[number], at))
+  const job = s.jobs.find(
+    (j) => j.kind === 'delay' && j.item === item && j.at.type === at.type && due<unknown>(item, at)
+  )
+  if (!job) throw Error('Event is not due')
+  return resolveNext(s, job, choice)
+}
+// Ruling on Delayed N after removal: count a granted Surprise or normal
+// slot once per round, including the former position of a removed caster.
+function signalTurn(s: Encounter, type: 'turnStart' | 'turnEnd') {
+  for (const u of s.field)
+    if ((u.owner ?? u.id) === s.time.active) schedule(s, { type, owner: u.id, number: s.time.turn })
+}
+export function closeTurn(s: Encounter) {
+  idle(s)
+  if (s.ended) throw Error('Turn ended')
+  const owner = find(s, s.time.active)
+  if (!owner.removed) endTurn(s.field, owner)
+  s.ended = true
+  signalTurn(s, 'turnEnd')
+}
+export function roundBoundary(s: Encounter, type: 'roundStart' | 'roundEnd', number: number) {
+  idle(s)
+  if (!s.ended || !Number.isSafeInteger(number) || number < s.time.round)
+    throw Error('Invalid round boundary')
+  schedule(s, { type, number })
+}
+export function openTurn(s: Encounter, id: string, round: number) {
+  idle(s)
+  const owner = find(s, id)
+  if (
+    !s.ended ||
+    owner.owner ||
+    !Number.isSafeInteger(round) ||
+    round < s.time.round ||
+    s.lastRound.get(id) === round
+  )
+    throw Error('Invalid turn slot')
+  const turn = turnOf(s, id) + 1
+  s.turns.set(id, turn)
+  s.lastRound.set(id, round)
+  s.time = { round, turn, active: id }
+  s.ended = false
+  s.stamina = false
+  s.recovery = new Set(startTurn(s.field, owner, turn, collect(s)).map((u) => u.id))
+  signalTurn(s, 'turnStart')
 }

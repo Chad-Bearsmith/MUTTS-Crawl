@@ -30,24 +30,43 @@ function roll(u: Unit, name: Universal, die: number, initiative = false) {
 }
 export function initiative(field: Unit[], seed: number) {
   const r = stream(seed)
-  return field
+  const order = field
     .filter((u) => !u.body && !u.removed)
     .map((u) => {
       const die = r.draw(100) + 1
       const result = roll(u, 'Stamina', die, true)
-      return { id: u.id, die, score: initiativeScore(result), total: result.total, tie: r.draw(2 ** 32) }
+      return { id: u.id, die, score: initiativeScore(result), total: result.total }
     })
-    .sort((a, b) => b.score - a.score || b.total - a.total || b.tie - a.tie)
+    .sort((a, b) => b.score - a.score || b.total - a.total)
+  // Only shuffle complete ties, after rolling every combatant's Stamina.
+  for (let i = 0; i < order.length;) {
+    const first = order[i]
+    let j = i + 1
+    while (j < order.length && order[j].score === first.score && order[j].total === first.total) j++
+    for (let k = j - 1; k > i; k--) {
+      const pick = i + r.draw(k - i + 1)
+      const next = order[pick]
+      order[pick] = order[k]
+      order[k] = next
+    }
+    i = j
+  }
+  return order
 }
 export function turnOrder(order: ReturnType<typeof initiative>, surprise?: string[]) {
   if (surprise?.some((id) => !order.some((u) => u.id === id))) throw Error('Unknown combatant')
   return order.map((u) => u.id).filter((id) => !surprise || surprise.includes(id))
 }
-export function startTurn(field: Unit[], owner: Unit, turn: number) {
+export function startTurn(
+  field: Unit[],
+  owner: Unit,
+  turn: number,
+  emit?: Parameters<typeof beginTurn>[2]
+) {
   for (const u of field) if (!u.removed) advance(u.conditions, 'controllerTurnOrDefeat', owner.id)
   const members = field.filter((u) => !u.removed && (u === owner || u.owner === owner.id))
   const recover = members.filter((u) => u.defeated)
-  for (const u of members) beginTurn(u, turn)
+  for (const u of members) beginTurn(u, turn, emit)
   return recover
 }
 export function startUniversal(u: Unit, name: Universal, die: number) {
