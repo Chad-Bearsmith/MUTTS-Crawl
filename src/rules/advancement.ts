@@ -33,6 +33,12 @@ export function learning(bp: number, highest: number) {
     wealth = points(wealth + rate * Math.min(50, rest))
   return { wealth, activities: Math.ceil(wealth / 5) }
 }
+export function improvementGain(total: number, die: number) {
+  if (!Number.isSafeInteger(total) || !Number.isInteger(die) || die < 1 || die > 100)
+    throw Error('Invalid Improvement')
+  const { critical, degrees } = resolveRoll(die, total, 'ordinary')
+  return (degrees >= 0 ? 2 : 4) + Number(critical)
+}
 export function improve(
   bp: number,
   bindings: Binding[],
@@ -46,8 +52,7 @@ export function improve(
     bindings.some((b) => lookup(b.id).label === 'No Improvement')
   )
     throw Error('Invalid Improvement')
-  const { critical, degrees } = resolveRoll(die, bp - priceTags(bindings), 'ordinary')
-  const gain = (degrees >= 0 ? 2 : 4) + Number(critical)
+  const gain = improvementGain(bp - priceTags(bindings), die)
   if (upgrade.remove && !bindings.includes(upgrade.remove)) throw Error('Unknown Tag')
   const next = bindings.filter((b) => b !== upgrade.remove)
   if (upgrade.add) next.push(upgrade.add)
@@ -88,9 +93,12 @@ export function intervalWithoutRest(all: Condition[]) {
     before.static! += m
   } else all.push({ ...added, static: m, magnitude: m })
 }
-export function rest(all: Condition[], damage: number, threshold: number, rollHealth: () => Roll) {
+export function clearFatigue(all: Condition[]) {
   reduce(all, 'Bane', 'Fatigue', Number.MAX_SAFE_INTEGER)
   for (const c of all) if (c.label === 'Fatigue' && !c.environment) c.static = 0
+}
+export function rest(all: Condition[], damage: number, threshold: number, rollHealth: () => Roll) {
+  clearFatigue(all)
   if (!damage) return 0
   const r = rollHealth()
   if (r.degrees < 0) return r.critical ? Math.min(threshold, damage - r.degrees) : damage

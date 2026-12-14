@@ -307,7 +307,7 @@ type Command = Choice & {
 function relativeField(field: Unit[], u: Unit) {
   return field.filter((t) => !t.removed).map((t) => ({ ...t, allied: t.allied === u.allied }))
 }
-function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Frame) {
+export function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Frame) {
   const { purchase: p, uses } = instance(u, name)
   if (p.fn !== 'Action' && p.fn !== 'Reaction') throw Error('Expected Action or Reaction')
   const { applied } = declaration(p.bindings, cmd.omit, p.uncredited)
@@ -423,6 +423,15 @@ function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Fr
     when,
   }
 }
+// No costs, marks, RNG changes or Reaction reservations have been committed
+// when this request is raised. The combat driver locks the declaration.
+export class CriticalChoice extends Error {
+  roll: ReturnType<typeof resolveRoll>
+  constructor(roll: ReturnType<typeof resolveRoll>) {
+    super(roll.degrees >= 0 ? 'Choose Critical Success' : 'Choose AP loss')
+    this.roll = roll
+  }
+}
 export function useSkill(
   field: Unit[],
   u: Unit,
@@ -445,12 +454,12 @@ export function useSkill(
     roll.degrees >= 0 &&
     !['free', 'flair', 'narrative', 'double'].includes(cmd.critical ?? '')
   )
-    throw Error('Choose Critical Success')
+    throw new CriticalChoice(roll)
   if (roll.critical && roll.degrees >= 0 && cmd.critical === 'double') roll.degrees *= 2
   const lost = roll.critical && roll.degrees < 0
   const own = u.ap - split.own,
     shared = (owner?.ap ?? 0) - split.parent
-  if (lost && own && shared && !cmd.lose) throw Error('Choose AP loss')
+  if (lost && own && shared && !cmd.lose) throw new CriticalChoice(roll)
   const waived = roll.critical && roll.degrees >= 0 && cmd.critical === 'free'
   const frame = when ? undefined : rolledUse(use, key, roll, parent)
   const scheduled = when
@@ -612,7 +621,10 @@ export function finish(
     )
       throw Error('Cannot move')
   }
-  const resolved = resolveUse(frame, locked, choices, parent)
+  // An intervening Reaction can remove an Enemy while an earlier use
+  // is waiting. Never apply effects to that removed target or retarget.
+  const live = frame.use.parts.filter((p) => locked.some((u) => u.id === p.id))
+  const resolved = resolveUse({ ...frame, use: { ...frame.use, parts: live } }, locked, choices, parent)
   for (const { id, results } of resolved.results) {
     const u = locked.find((t) => t.id === id)!
     const { effects } = frame.use.parts.find((t) => t.id === id)!

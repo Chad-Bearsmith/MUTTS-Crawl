@@ -1,0 +1,469 @@
+// SRD 33 Combat Rules, Enemy Rules, Independent Skills and Trigger Events.
+// A deployment, use, decision, or pass is an input. Round boundaries and
+// former Initiative slots are consequences of those inputs, never commands.
+import { generateBuild, generateEnemy, type Build, type EnemyPackage } from './build.ts'
+import { generateSkill, stream, type Purchase } from './construction.ts'
+import { activate, deploy, unit, refresh, finishScene, CriticalChoice, type Unit } from './runtime.ts'
+import { initiative, spendPoint, turnOrder } from './rounds.ts'
+import {
+  encounter,
+  beginMovement,
+  openTurn,
+  closeTurn,
+  roundBoundary,
+  syncEnvironment,
+  windowFor,
+  declare,
+  preview,
+  pass,
+  resolveNext,
+  resume,
+  universal,
+  type Declaration,
+  type Encounter,
+} from './encounter.ts'
+import type { TargetChoice } from './resolution.ts'
+import { active, advance as decay, nameOf, priorities, reduce } from './conditions.ts'
+
+export type Setup = {
+  seed: number
+  player: Build
+  enemies: { id: string; build: Build }[]
+  surprise?: string[]
+  environments?: Encounter['environments']
+}
+export function setup(seed: number, tier: EnemyPackage = 'Basic Foe'): Setup {
+  const r = stream(seed)
+  return {
+    seed,
+    player: generateBuild(seed),
+    enemies: [{ id: 'enemy', build: generateEnemy(r.draw(2 ** 32), tier) }],
+  }
+}
+// R24. Controller and compulsion choices are supplied at the time of
+// confirmation, including when two highest Magnitudes are tied.
+type Permission = { controller?: string; forced?: boolean; comply?: string; payerController?: string }
+type Activation = Record<string, string[]>
+type Use = {
+  type: 'use'
+  id: string
+  name: string
+  choice: Omit<Declaration, 'critical' | 'lose' | 'deployment' | 'omit'> & { omit?: number[] }
+}
+type Critical = { type: 'critical'; effect: NonNullable<Declaration['critical']> | 'own' | 'owner' }
+export type Input =
+  | Use
+  | Critical
+  | {
+      type: 'deploy'
+      zone: number
+      independents?: Record<string, number | null>
+      activated?: Record<string, Activation>
+    }
+  | (Permission & { type: 'summon'; id: string; zone: number | null; activated?: Activation })
+  | (Permission & { type: 'activate'; id: string; name: string; boons: string[]; enable: boolean })
+  | (Permission & { type: 'move'; id: string; zone: number; payer?: string })
+  | (Permission & { type: 'reduceDisable'; id: string; skill: string; payer?: string })
+  | { type: 'universal'; id: string; name: 'Health' | 'Stamina' }
+  | { type: 'resolve'; index: number; choice?: TargetChoice }
+  | (Permission & { type: 'release'; index: number; choice?: TargetChoice })
+  | { type: 'pass'; choices?: Omit<NonNullable<Parameters<typeof pass>[1]>, 'turn'> }
+  | { type: 'end' | 'death' | 'confirm' | 'cancel' | 'accept' }
+export type Combat = {
+  state: Encounter
+  order: ReturnType<typeof initiative>
+  surprise: string[]
+  stage:
+    | 'deploy'
+    | 'deploymentSkills'
+    | 'roundStart'
+    | 'turn'
+    | 'turnEnd'
+    | 'roundEnd'
+    | 'defeat'
+    | 'confirm'
+    | 'survived'
+    | 'dead'
+    | 'won'
+  slot: number
+  seed: number
+  player: Build
+  offer?: Purchase
+  critical?: { use: Use; roll: CriticalChoice['roll'] }
+}
+export function members(id: string, b: Build, allied: boolean) {
+  const base = { id, allied, zone: 0, damage: 0, threshold: 0, defeated: false, conditions: [] }
+  const skills = [...b.universal, ...b.skills]
+  const owner = unit(base, 0, skills)
+  if (!owner.threshold || !b.universal.some((p) => p.name === 'Stamina'))
+    throw Error('Missing Universal')
+  const children = b.independent.map((i) => {
+    const body = b.skills.find((p) => p.name === i.ownerSkill && p.fn === 'Independent')
+    if (!body) throw Error('Missing Independent')
+    return unit({ ...base, id: id + '/' + body.name }, 0, [...i.skills, ...i.flaws], {
+      id,
+      body,
+      skills,
+    })
+  })
+  if (children.length !== b.skills.filter((p) => p.fn === 'Independent').length)
+    throw Error('Incomplete Independent')
+  return [owner, ...children]
+}
+export function combat(spec: Setup): Combat {
+  const { seed, player, enemies, surprise, environments } = structuredClone(spec)
+  if (!enemies.length) throw Error('Missing Enemy')
+  const field = [
+    ...members('player', player, true),
+    ...enemies.flatMap((e) => members(e.id, e.build, false)),
+  ]
+  const r = stream((seed ^ 0xb462e2c1) >>> 0)
+  const order = initiative(field, r.draw(2 ** 32))
+  const state = encounter(
+    field,
+    { active: order[0].id, round: 1, turn: 0 },
+    r.draw(2 ** 32),
+    environments
+  )
+  state.turns.clear()
+  state.lastRound.clear()
+  state.ended = true
+  return {
+    state,
+    seed,
+    order,
+    surprise: turnOrder(order, surprise ?? []),
+    slot: 0,
+    stage: 'deploy',
+    player,
+  }
+}
+function find(c: Combat, id: string) {
+  const u = c.state.field.find((a) => a.id === id)
+  if (!u) throw Error('Unknown combatant')
+  return u
+}
+export function deploymentZones(c: Combat) {
+  const u = find(c, c.state.time.active)
+  const zones = [1, 2, 3, 4, 5]
+  const free = zones.filter(
+    (z) => !c.state.field.some((a) => !a.removed && a.allied !== u.allied && a.zone === z)
+  )
+  return free.length ? free : zones
+}
+function activation(u: Unit, choices: Activation = {}, round: number) {
+  const passives = u.catalog.filter((i) => i.purchase.labels.includes('Activated'))
+  if (Object.keys(choices).length !== passives.length) throw Error('Declare Activated Boons')
+  for (const { purchase: p } of passives) {
+    const on = choices[p.name]
+    if (!Array.isArray(on)) throw Error('Declare Activated Boons')
+    const off = u.conditions.filter((c) => c.origin === p.name && !on.includes(nameOf(c))).map(nameOf)
+    if (on.length) activate(u, p.name, on, true, round, true)
+    if (off.length) activate(u, p.name, off, false, round, true)
+  }
+}
+function place(c: Combat, a: Extract<Input, { type: 'deploy' }>) {
+  const s = c.state,
+    u = find(c, s.time.active),
+    zones = deploymentZones(c)
+  if (!zones.includes(a.zone)) throw Error('Invalid deployment zone')
+  u.zone = a.zone
+  activation(u, a.activated?.[u.id], 1)
+  const children = s.field.filter((t) => t.owner === u.id)
+  if (Object.keys(a.independents ?? {}).some((id) => !children.some((t) => t.id === id)))
+    throw Error('Unknown Independent')
+  for (const child of children) {
+    const selected = a.independents?.[child.id]
+    const labels = child.body!.labels
+    const forced = child.body!.bindings.some((b) => b.id === 'independent.x-summon')
+    if (forced && selected != null) throw Error('Starts removed')
+    if (!forced && selected === undefined && (labels.includes('Summon') || labels.includes('Detached')))
+      throw Error('Choose Independent deployment')
+    const zone = forced || selected === null ? undefined : (selected ?? a.zone)
+    if (zone !== undefined && !zones.includes(zone)) throw Error('Occupied deployment zone')
+    deploy(u, child, zone, 1, 0, true)
+    if (!child.removed) activation(child, a.activated?.[child.id], 1)
+  }
+  syncEnvironment(s)
+  if (++c.slot === c.order.length) {
+    c.stage = 'deploymentSkills'
+    c.slot = 0
+  }
+  s.time.active = c.order[c.slot].id
+}
+function outcome(c: Combat) {
+  const s = c.state
+  const pc = find(c, 'player')
+  if (pc.defeated) {
+    c.stage = 'defeat'
+    const r = stream((c.seed ^ 0x1738d49f) >>> 0)
+    const names = pc.catalog
+      .filter((i) => ['Action', 'Reaction'].includes(i.purchase.fn))
+      .map((i) => i.purchase.name)
+    // Same 55-point Hinder consequence as the duel. No BP refund.
+    const name = 'Rattled'
+    let unique = name
+    for (let i = 2; pc.catalog.some((p) => p.purchase.name === unique); i++) unique = name + ' ' + i
+    c.offer = generateSkill(r.draw(2 ** 32), {
+      name: unique,
+      purpose: 'Flaw',
+      points: 55,
+      context: { skills: names },
+      required: [
+        names.length ? { id: 'flaw-bane.hinder-x', x: r.pick(names) } : 'flaw-bane.hinder-initiative',
+      ],
+    })
+  } else if (
+    !s.field.some(
+      (u) =>
+        !u.allied &&
+        !u.removed &&
+        (!u.owner || u.body?.bindings.some((b) => b.id === 'independent.autonomous-n'))
+    )
+  )
+    c.stage = 'won'
+}
+// Non-rolled actions have the same permission and priority rules as Skills.
+// The caller supplies the actual compulsion fulfilled, never a blanket skip.
+function authorize(u: Unit, a: Permission, payer = u) {
+  const before = payer.ap
+  const controllers = priorities(u.conditions, 'Controlled by X')
+  if (controllers.length && !controllers.includes(a.controller ?? ''))
+    throw Error('Controller permission required')
+  if (a.forced && !controllers.length) throw Error('Missing controller')
+  const compulsions = priorities(u.conditions, 'Compel X')
+  return () => {
+    const paid = payer.ap < before
+    if (!u.complied && compulsions.length && (!paid || !compulsions.includes(a.comply ?? '')))
+      throw Error('Compulsion decision required')
+    if (paid && payer !== u) {
+      const controls = priorities(payer.conditions, 'Controlled by X')
+      if (controls.length && !controls.includes(a.payerController ?? ''))
+        throw Error('Owner permission required')
+    }
+    if (paid && a.comply && compulsions.includes(a.comply)) {
+      decay(u.conditions, 'comply')
+      u.complied = true
+    }
+    if (a.forced) decay(u.conditions, 'forced')
+    refresh(u)
+  }
+}
+function advance(c: Combat) {
+  const s = c.state
+  for (const u of s.field) {
+    if (!u.allied) {
+      u.marks = []
+      if (u.defeated) {
+        u.removed = true
+        u.recoveryLocked = true
+        u.ap = 0
+      }
+    }
+  }
+  for (const source of s.field)
+    if (source.removed || source.defeated)
+      for (const target of s.field)
+        if (!target.removed) decay(target.conditions, 'controllerTurnOrDefeat', source.id)
+  while (!s.stack.length && !s.jobs.length && !c.critical) {
+    if (c.stage === 'deploy' || c.stage === 'deploymentSkills') return
+    outcome(c)
+    if (c.offer || c.stage === 'won') {
+      s.skills.length = 0
+      s.conditions.length = 0
+      s.ended = true
+      return
+    }
+    if (c.stage === 'roundEnd') {
+      const round = s.time.round + 1
+      roundBoundary(s, 'roundStart', round)
+      s.time.round = round
+      c.stage = 'roundStart'
+      c.slot = 0
+    } else if (c.stage === 'roundStart' || c.stage === 'turnEnd') {
+      const ids = s.time.round === 2 ? c.surprise : turnOrder(c.order)
+      if (c.slot === ids.length) {
+        roundBoundary(s, 'roundEnd', s.time.round)
+        c.stage = 'roundEnd'
+      } else {
+        openTurn(s, ids[c.slot++], s.time.round)
+        c.stage = 'turn'
+      }
+    } else if (
+      c.stage === 'turn' &&
+      find(c, s.time.active).removed &&
+      !s.field.some((u) => u.owner === s.time.active && !u.removed)
+    ) {
+      closeTurn(s)
+      c.stage = 'turnEnd'
+    } else return
+  }
+}
+function choices(c: Combat, a: Use): Declaration {
+  const u = find(c, a.id)
+  const p = u.catalog.find((i) => i.purchase.name === a.name)?.purchase
+  if (!p) throw Error('Unknown Skill')
+  if (c.stage === 'deploymentSkills' && (u.owner ?? u.id) !== c.state.time.active)
+    throw Error('Deployment order')
+  const omit = a.choice.omit?.map((i) => {
+    if (!Number.isInteger(i) || !p.bindings[i]) throw Error('Unknown omission')
+    return p.bindings[i]
+  })
+  return {
+    ...a.choice,
+    omit,
+    critical: undefined,
+    lose: undefined,
+    deployment: c.stage === 'deploymentSkills',
+  }
+}
+export function previewUse(c: Combat, a: Use) {
+  if (c.critical || c.stage === 'deploy' || finished(c) || c.offer) throw Error('Not a Skill window')
+  return preview(c.state, a.id, a.name, choices(c, a))
+}
+function use(c: Combat, a: Use, decision?: Critical) {
+  const choice = choices(c, a)
+  if (decision) {
+    const effect = decision.effect
+    if (effect === 'own' || effect === 'owner') choice.lose = effect
+    else choice.critical = effect
+  }
+  try {
+    const roll = declare(c.state, a.id, a.name, choice)
+    delete c.critical
+    return roll
+  } catch (e) {
+    if (!(e instanceof CriticalChoice) || decision) throw e
+    c.critical = { use: a, roll: e.roll }
+  }
+}
+export function finished(c: Combat) {
+  return c.stage === 'won' || c.stage === 'dead' || c.stage === 'survived'
+}
+function apply(c: Combat, a: Input) {
+  const s = c.state
+  if (finished(c)) throw Error('Combat over')
+  if (c.stage === 'defeat' || c.stage === 'confirm') {
+    if (c.stage === 'defeat' && a.type === 'accept') {
+      c.player.skills.push(c.offer!)
+      c.stage = 'survived'
+    } else if (c.stage === 'defeat' && a.type === 'death') c.stage = 'confirm'
+    else if (c.stage === 'confirm' && a.type === 'cancel') c.stage = 'defeat'
+    else if (c.stage === 'confirm' && a.type === 'confirm') c.stage = 'dead'
+    else throw Error('Death or Consequence')
+    return
+  }
+  if (c.critical) {
+    if (a.type !== 'critical') throw Error('Pending Critical decision')
+    use(c, c.critical.use, a)
+    return
+  }
+  if (c.stage === 'deploy') {
+    if (a.type !== 'deploy') throw Error('Deploy first')
+    return place(c, a)
+  }
+  const w = windowFor(s)
+  if (a.type === 'use') return use(c, a)
+  if (a.type === 'pass') return pass(s, a.choices)
+  if (w.required.length) throw Error('Automatic Reaction pending')
+  if (a.type === 'resolve') return resolveNext(s, w.pending[a.index], a.choice)
+  if (a.type === 'universal') return universal(s, a.id, a.name)
+  if (w.pending.length || w.phase !== 'idle' || w.health.length || w.stamina)
+    throw Error('Pending event')
+  if (c.stage === 'deploymentSkills') {
+    if (a.type !== 'end') throw Error('Deployment Skills only')
+    if (++c.slot < c.order.length) s.time.active = c.order[c.slot].id
+    else {
+      roundBoundary(s, 'roundEnd', 1)
+      c.stage = 'roundEnd'
+    }
+    return
+  }
+  if (c.stage !== 'turn') throw Error('Outside turn')
+  if (a.type === 'end') {
+    for (const u of s.field)
+      if (
+        (u.owner ?? u.id) === s.time.active &&
+        !u.removed &&
+        !u.defeated &&
+        !u.complied &&
+        priorities(u.conditions, 'Compel X').length
+      ) {
+        const funds =
+          u.ap + (u.owner && !u.body?.labels.includes('Self-Directed') ? find(c, u.owner).ap : 0)
+        if (funds > 0) throw Error('Compulsion decision required')
+      }
+    closeTurn(s)
+    c.stage = 'turnEnd'
+    return
+  }
+  if (a.type === 'release') {
+    const item = s.skills[a.index]
+    if (!item) throw Error('Unknown delayed Skill')
+    const commit = authorize(find(c, item.owner), a)
+    resume(s, { type: 'release', owner: item.owner }, item, a.choice)
+    return commit()
+  }
+  if (a.type !== 'move' && a.type !== 'reduceDisable' && a.type !== 'activate' && a.type !== 'summon')
+    throw Error('Invalid command')
+  const u = find(c, a.id),
+    owner = find(c, s.time.active)
+  if ((u.owner ?? u.id) !== owner.id) throw Error('Not your turn')
+  if (a.type === 'summon') {
+    if (owner.defeated || owner.removed) throw Error('Cannot summon')
+    const commit = authorize(owner, a)
+    deploy(owner, u, a.zone ?? undefined, s.time.round, s.time.turn)
+    if (!u.removed) activation(u, a.activated, s.time.round)
+    commit()
+  } else {
+    if (
+      u.defeated ||
+      u.removed ||
+      (owner.defeated && !u.body?.bindings.some((b) => b.id === 'independent.autonomous-n'))
+    )
+      throw Error('Cannot act')
+    const payer = a.type === 'activate' ? u : find(c, a.payer ?? a.id)
+    const commit = authorize(u, a, payer)
+    if (a.type === 'move') beginMovement(s, u.id, a.zone, payer.id)
+    else if (a.type === 'reduceDisable') {
+      const disabled = active(u.conditions.filter((d) => !d.environment && !d.permanent)).find(
+        (d) => d.label === 'Disable X' && d.x === a.skill
+      )
+      if (!disabled) throw Error('No reducible Disable')
+      spendPoint(u, payer)
+      reduce(u.conditions, 'Bane', nameOf(disabled), 1)
+    } else activate(u, a.name, a.boons, a.enable, s.time.round)
+    commit()
+  }
+  syncEnvironment(s)
+}
+// Keep rejected commands atomic, including commands that select several
+// deployments, or resolve one of several simultaneous effects.
+export function stepCombat(current: Combat, input: Input) {
+  const next = structuredClone(current)
+  apply(next, structuredClone(input))
+  if (!next.offer && !finished(next)) advance(next)
+  return next
+}
+export function replayCombat(spec: Setup, inputs: Input[]) {
+  return inputs.reduce(stepCombat, combat(spec))
+}
+
+// Preserve the final event state for inspection. Return a separate scene
+// snapshot with temporary effects, resettable uses and removal locks cleared.
+export function afterCombat(c: Combat) {
+  if (!finished(c)) throw Error('Unfinished combat')
+  const field = structuredClone(c.state.field)
+  for (const u of field) {
+    u.ap = 0
+    finishScene(u)
+  }
+  if (c.stage === 'survived') {
+    const u = field.find((a) => a.id === 'player')!
+    const gained = unit({ ...u, conditions: [] }, 0, [c.offer!])
+    u.catalog.push(...gained.catalog)
+    u.conditions.push(...gained.conditions)
+    refresh(u)
+  }
+  return field
+}

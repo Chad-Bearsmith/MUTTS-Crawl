@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fromCombat, session, stepSession as step } from '../src/rules/session.ts'
+import { generateBuild } from '../src/rules/build.ts'
+import { setup } from '../src/rules/combat.ts'
+import { simulate } from '../src/rules/simulation.ts'
+import { active } from '../src/rules/conditions.ts'
+import { generateSkill } from '../src/rules/construction.ts'
+
+test('Skill Advancement · only mark a Skill once, pay before rolling, then upgrade at most once', () => {
+  let s = fromCombat(simulate(setup(0)).combat, 1)
+  const attack = { name: 'Starfall' },
+    passive = { name: 'Halo' }
+  assert.deepEqual(s.marks, [attack])
+  assert.throws(() => step(s, { type: 'endSession', train: [passive, attack] }), /Already marked/)
+  assert.equal(s.wealth, 100)
+  s = step(s, { type: 'endSession', train: [passive] })
+  assert.equal(s.wealth, 90)
+  assert.throws(() => step(s, { type: 'improve', skill: { name: 'Health' } }))
+  s = step(s, { type: 'improve', skill: attack })
+  assert.equal(s.pending?.die, 63)
+  assert.equal(s.pending?.gain, 4)
+  assert.throws(() => step(s, { type: 'upgrade', remove: 0 }))
+  assert.throws(() => step(s, { type: 'improve', skill: attack }))
+  const index = s.build.skills[0].bindings.findIndex((b) => b.id.startsWith('damage.'))
+  const add = {
+    id: s.build.skills[0].bindings[index].id === 'damage.fire' ? 'damage.cold' : 'damage.fire',
+  }
+  s = step(s, { type: 'upgrade', remove: index, add })
+  assert.equal(s.build.skills[0].points, 104)
+  assert.equal(s.build.skills[0].total, 54)
+  assert.ok(s.build.skills[0].bindings.some((b) => b.id === add.id))
+  assert.throws(() => step(s, { type: 'improve', skill: attack }))
+  s = step(s, { type: 'improve', skill: passive })
+  s = step(s, { type: 'upgrade' })
+  assert.equal(s.phase, 'play')
+  assert.equal(s.marks.length, 0)
+  const halo = s.build.skills.find((p) => p.name === 'Halo')!
+  assert.equal(halo.magnitude! * 5 + halo.remainder! + halo.cost, halo.points)
+  assert.equal(s.field[0].conditions.find((t) => t.origin === 'Halo')?.static, halo.magnitude)
+})
+test('Independent Improvement uses the purchased Skill, marks the body on Health and never grants more Flaw BP', () => {
+  const c = simulate(setup(14)).combat
+  c.state.field[1].marks.push('Health')
+  let s = fromCombat(c, 2)
+  assert.deepEqual(s.marks, [{ name: 'Tin Chorus', independent: 'Bell Wisp' }, { name: 'Bell Wisp' }])
+  const flaws = structuredClone(s.build.independent[0].flaws)
+  s = step(s, { type: 'endSession', train: [] })
+  for (const skill of s.marks) {
+    s = step(s, { type: 'improve', skill })
+    s = step(s, { type: 'upgrade' })
+  }
+  assert.deepEqual(s.build.independent[0].flaws, flaws)
+  assert.ok(s.build.independent[0].skills[0].points > 100)
+  assert.ok(s.field[1].body!.points > 100)
+  assert.equal(s.field[1].threshold, s.field[1].body!.total! * 3)
+})
+test('Extended Training spends activities and Wealth each time. Learning charges only on completion', () => {
+  let s = session(generateBuild(0), 1, 120)
+  const skill = { name: 'Starfall' }
+  for (let i = 0; i < 2; i++) {
+    s = step(s, { type: 'extendedTraining', skill })
+    assert.throws(() => step(s, { type: 'extendedTraining', skill }))
+    s = step(s, { type: 'upgrade' })
+  }
+  assert.equal(s.intervals, 1)
+  assert.equal(s.activities, 1)
+  assert.equal(s.wealth, 100)
+  const p = generateSkill(0, {
+    points: 100,
+    name: 'Hearth',
+    required: ['function.action', 'effect.recover', 'range.self'],
+  })
+  assert.throws(() => step(s, { type: 'learn', skill: { ...p, points: 125 } }), /highest/)
+  s = step(s, { type: 'learn', skill: p })
+  for (let n = 0; n < 19; n++) s = step(s, { type: 'study', name: p.name })
+  assert.equal(s.wealth, 100)
+  assert.equal(s.build.skills.length, 6)
+  assert.throws(() => step({ ...s, wealth: 99 }, { type: 'study', name: p.name }), /Wealth/)
+  s = step(s, { type: 'study', name: p.name })
+  assert.equal(s.wealth, 0)
+  assert.equal(s.build.skills.length, 7)
+  assert.equal(s.lessons.length, 0)
+  assert.ok(s.field[0].catalog.some((i) => i.purchase.name === p.name))
+})
+test('Scenes & Downtime R29 · missed Rest applies cumulative Static Fatigue, Reset skips it, Rest clears every participant', () => {
+  for (const seed of [14, 172]) {
+    let s = session(generateBuild(seed), 17)
+    for (let i = 0; i < 6; i++) s = step(s, { type: 'idle' })
+    const fatigue = () =>
+      s.field.map((u) => active(u.conditions).find((t) => t.label === 'Fatigue')?.magnitude ?? 0)
+    assert.deepEqual(fatigue(), [20, seed === 14 ? 20 : 0])
+    const rng = s.rng
+    s = step(s, { type: 'rest', difficulty: 0 })
+    assert.equal(s.rng, rng)
+    assert.deepEqual(fatigue(), [0, 0])
+    for (const u of s.field) {
+      u.damage = u.threshold
+      u.defeated = true
+    }
+    s = step(s, { type: 'rest', difficulty: 500 })
+    assert.ok(s.field.every((u) => !u.defeated && u.damage === 0))
+    assert.notEqual(s.rng, rng)
+  }
+})
+test('Crawl Defeat · surviving preserves the offered Flaw and Damage until separate recovery', () => {
+  const c = simulate(setup(1, 'Basic Elite')).combat
+  const s = fromCombat(c, 17)
+  assert.equal(s.build.skills.filter((p) => p.fn === 'Flaw').length, 1)
+  assert.equal(s.field[0].catalog.filter((i) => i.purchase.fn === 'Flaw').length, 1)
+  assert.ok(s.field[0].defeated)
+  const recovered = step(s, { type: 'rest', difficulty: 500 })
+  assert.equal(recovered.field[0].defeated, false)
+  assert.equal(recovered.field[0].damage, 0)
+})

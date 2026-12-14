@@ -15,9 +15,17 @@ export function universalTotal(u: Unit, name: Universal, initiative = false) {
   const mods = rollEffects(u.conditions, ['Universal', name], false, initiative)
   return { total: Math.max(0, p.total + mods.delta), mods }
 }
-function roll(u: Unit, name: Universal, die: number, initiative = false) {
+export function rollUniversal(
+  u: Unit,
+  name: Universal,
+  die: number,
+  initiative = false,
+  difficulty = 0
+) {
   if (!Number.isInteger(die) || die <= 0 || die > 100 || u.removed) throw Error('Invalid Universal roll')
-  const { total, mods } = universalTotal(u, name, initiative)
+  const { total: base, mods } = universalTotal(u, name, initiative)
+  const total = base + difficulty
+  if (!Number.isSafeInteger(total)) throw Error('Invalid Difficulty')
   const up = u.mode === 1 || mods.fortune.length > 0,
     down = u.mode === -1 || mods.misfortune.length > 0
   const mode = up === down ? 'ordinary' : up ? 'advantage' : 'disadvantage'
@@ -25,7 +33,9 @@ function roll(u: Unit, name: Universal, die: number, initiative = false) {
   u.mode = 0
   for (const c of mode === 'ordinary' ? [] : up ? mods.fortune : mods.misfortune)
     reduce(u.conditions, c.kind, nameOf(c), 1, 'self')
-  if (result.critical && !u.marks.includes(name)) u.marks.push(name)
+  const skill = u.body ?? u.catalog.find((i) => i.purchase.name === name)?.purchase
+  if (result.critical && !skill?.labels.includes('No Improvement') && !u.marks.includes(name))
+    u.marks.push(name)
   return { ...result, total }
 }
 export function initiative(field: Unit[], seed: number) {
@@ -34,7 +44,7 @@ export function initiative(field: Unit[], seed: number) {
     .filter((u) => !u.body && !u.removed)
     .map((u) => {
       const die = r.draw(100) + 1
-      const result = roll(u, 'Stamina', die, true)
+      const result = rollUniversal(u, 'Stamina', die, true)
       return { id: u.id, die, score: initiativeScore(result), total: result.total }
     })
     .sort((a, b) => b.score - a.score || b.total - a.total)
@@ -63,15 +73,17 @@ export function startTurn(
   turn: number,
   emit?: Parameters<typeof beginTurn>[2]
 ) {
-  for (const u of field) if (!u.removed) advance(u.conditions, 'controllerTurnOrDefeat', owner.id)
   const members = field.filter((u) => !u.removed && (u === owner || u.owner === owner.id))
+  for (const u of field)
+    if (!u.removed)
+      for (const controller of members) advance(u.conditions, 'controllerTurnOrDefeat', controller.id)
   const recover = members.filter((u) => u.defeated)
   for (const u of members) beginTurn(u, turn, emit)
   return recover
 }
 export function startUniversal(u: Unit, name: Universal, die: number) {
   if ((name === 'Health') !== u.defeated) throw Error('Wrong Universal')
-  const frame = universalFrame(u.id, name, roll(u, name, die))
+  const frame = universalFrame(u.id, name, rollUniversal(u, name, die))
   refresh(u, [{ type: 'use', labels: frame.event.tags }])
   return frame
 }
@@ -114,24 +126,46 @@ export function endTurn(field: Unit[], owner: Unit) {
       advance(u.conditions, 'endTurn')
       refresh(u)
     }
-  owner.ap = Math.min(owner.ap, Math.ceil(universalTotal(owner, 'Stamina').total / 10))
+  if (!owner.removed)
+    owner.ap = Math.min(owner.ap, Math.ceil(universalTotal(owner, 'Stamina').total / 10))
 }
-export function moveAdjacent(field: Unit[], u: Unit, to: number, payer = u) {
+export function spendPoint(u: Unit, payer: Unit) {
+  if (
+    u.removed ||
+    u.defeated ||
+    payer.ap < 1 ||
+    payer.removed ||
+    payer.defeated ||
+    (payer !== u && (payer.id !== u.owner || u.body?.labels.includes('Self-Directed')))
+  )
+    throw Error('Invalid AP payer')
+  payer.ap--
+}
+export function payMovement(u: Unit, to: number, payer = u) {
   if (
     !Number.isInteger(to) ||
     to < 1 ||
     to > 5 ||
     Math.abs(to - u.zone) !== 1 ||
-    u.removed ||
-    u.defeated ||
-    payer.ap < 1 ||
-    payer.defeated ||
-    (payer !== u && (payer.id !== u.owner || u.body?.labels.includes('Self-Directed'))) ||
     u.body?.labels.some((l) => l === 'Stationary' || l === 'Anchored')
   )
     throw Error('Invalid movement')
-  payer.ap--
-  u.zone += move(u.conditions, to - u.zone)
+  spendPoint(u, payer)
+}
+export function completeMovement(field: Unit[], u: Unit, to: number) {
+  if (
+    u.removed ||
+    Math.abs(to - u.zone) !== 1 ||
+    u.body?.labels.some((l) => l === 'Stationary' || l === 'Anchored')
+  )
+    return false
+  const traveled = move(u.conditions, to - u.zone)
+  u.zone += traveled
   for (const child of field)
     if (child.owner === u.id && child.body?.labels.includes('Anchored')) child.zone = u.zone
+  return traveled !== 0
+}
+export function moveAdjacent(field: Unit[], u: Unit, to: number, payer = u) {
+  payMovement(u, to, payer)
+  return completeMovement(field, u, to)
 }

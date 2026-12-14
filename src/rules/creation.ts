@@ -53,6 +53,8 @@ const basic = {
     flaws: 450,
   },
 } as const
+export function budget<T extends keyof typeof basic>(name: T): (typeof basic)[T]
+export function budget(name: string): (typeof basic)[keyof typeof basic]
 export function budget(name: string) {
   if (!Object.hasOwn(basic, name)) throw Error('No published budget for ' + name)
   return basic[name as keyof typeof basic]

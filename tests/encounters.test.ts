@@ -1,0 +1,275 @@
+import { generateSkill } from '../src/rules/construction.ts'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { enemyPackages, generateEnemy } from '../src/rules/build.ts'
+import { budget, validateUniversal } from '../src/rules/creation.ts'
+import {
+  combat,
+  setup,
+  stepCombat,
+  replayCombat,
+  deploymentZones,
+  previewUse,
+  type Combat,
+  type Input,
+} from '../src/rules/combat.ts'
+import { decide, simulate } from '../src/rules/simulation.ts'
+import { windowFor } from '../src/rules/encounter.ts'
+function play(c: Combat, n: number) {
+  for (let i = 0; i < n; i++) c = stepCombat(c, decide(c))
+  return c
+}
+function start(seed: number, surprise: string[] = []) {
+  return combat({ ...setup(seed), surprise })
+}
+test('SRD 33 Enemy Rules · Basic budgets reserve dedicated Expertise, no redistribution', () => {
+  for (const tier of enemyPackages)
+    for (let seed = 0; seed < 50; seed++) {
+      const b = generateEnemy(seed, tier),
+        pool = budget(tier)
+      assert.deepEqual(generateEnemy(seed, tier), b)
+      validateUniversal(tier, b.universal[0].points, b.universal[1].points)
+      assert.equal(
+        b.skills.reduce((n, p) => n + p.points, 0),
+        pool.skills
+      )
+      assert.ok(
+        b.skills.every(
+          (p) => p.points <= pool.limit && p.points >= 100 && !p.labels.includes('Expertise')
+        )
+      )
+    }
+})
+test('SRD Combat Rules · initiative gates placement, all five zones blocked permits any, default skips Surprise', () => {
+  let c = start(3)
+  assert.throws(() => stepCombat(c, { type: 'end' }))
+  c = stepCombat(c, { type: 'deploy', zone: 3 })
+  assert.throws(() => stepCombat(c, { type: 'deploy', zone: 3 }))
+  assert.deepEqual(deploymentZones(c), [1, 2, 4, 5])
+  const t = play(c, 3)
+  assert.equal(t.state.time.round, 3)
+  assert.equal(t.state.time.active, t.order[0].id)
+  assert.ok(windowFor(t.state).stamina)
+  assert.throws(() => stepCombat(t, { type: 'end' }), /Pending/)
+  const spec = setup(3)
+  spec.enemies = Array.from({ length: 5 }, (_, i) => ({ ...spec.enemies[0], id: 'foe' + i }))
+  c = combat(spec)
+  c.state.time.active = 'player'
+  c.state.field.filter((u) => !u.allied).forEach((u, i) => (u.zone = i + 1))
+  assert.deepEqual(deploymentZones(c), [1, 2, 3, 4, 5])
+})
+test('Designer timing · Autonomous starts at zero, first grant on owner Surprise or normal turn', () => {
+  for (const surprise of [['player'], ['enemy'], []]) {
+    let c = play(start(14, surprise), 3)
+    const child = () => c.state.field.find((u) => u.owner === 'player')!
+    assert.equal(child().ap, 0)
+    assert.equal(child().grantTurn, undefined)
+    c = play(c, 1)
+    assert.equal(c.state.time.round, surprise.length ? 2 : 3)
+    if (surprise.length) assert.equal(c.state.time.active, surprise[0])
+    while (c.state.time.active !== 'player') {
+      assert.equal(child().ap, 0)
+      c = play(c, 1)
+      if (!c.state.stack.length && !windowFor(c.state).stamina) c = stepCombat(c, { type: 'end' })
+    }
+    assert.equal(child().grantTurn, 1)
+    assert.equal(child().ap, 1)
+    c = play(c, 3)
+    const a: Input = {
+      type: 'use',
+      id: child().id,
+      name: 'Tin Chorus',
+      choice: { targets: ['enemy'], ownAP: 1 },
+    }
+    assert.throws(() => previewUse(c, { ...a, choice: { targets: ['enemy'], ownAP: 0 } }))
+    const ap = c.state.field[0].ap
+    c = stepCombat(c, a)
+    if (c.critical) c = play(c, 1)
+    assert.equal(child().ap, 0)
+    assert.equal(c.state.field[0].ap, ap)
+  }
+})
+test('SRD Deployment · once at round end for self, no AP, Reactions or late deployment', () => {
+  let c = play(start(1), 2)
+  const a: Input = { type: 'use', id: 'player', name: 'Cloud Step', choice: { targets: ['player'] } }
+  assert.equal(previewUse(c, a).ap, 0)
+  assert.throws(() => stepCombat(c, { ...a, name: 'Starfall', choice: { targets: ['enemy'] } }))
+  c = stepCombat(c, a)
+  if (c.critical) c = play(c, 1)
+  assert.equal(c.state.field[0].ap, 0)
+  assert.throws(() =>
+    stepCombat(c, { type: 'use', id: 'enemy', name: 'Shell', choice: { targets: ['enemy'] } })
+  )
+  c = play(c, 2)
+  assert.throws(() => stepCombat(c, a))
+  c = play(c, 2)
+  assert.equal(c.state.time.round, 3)
+  assert.throws(() => stepCombat(c, { type: 'deploy', zone: 2 }))
+})
+test('Skill Costs · preview spends nothing, Critical locks a roll and pending decision replays from inputs', () => {
+  const spec = { ...setup(56), surprise: ['player'] }
+  const c = play(combat(spec), 7)
+  const rng = c.state.rng,
+    ap = c.state.field[0].ap
+  const a: Input = { type: 'use', id: 'player', name: 'Starfall', choice: { targets: ['enemy'] } }
+  assert.equal(previewUse(c, a).ap, 1)
+  assert.equal(c.state.rng, rng)
+  const pending = stepCombat(c, a)
+  assert.deepEqual(pending.critical?.roll, { used: 44, degrees: 6, critical: true })
+  assert.throws(() => stepCombat(pending, { type: 'end' }), /Critical/)
+  assert.throws(() => stepCombat(pending, { type: 'critical', effect: 'own' }))
+  const free = stepCombat(pending, { type: 'critical', effect: 'free' })
+  const double = stepCombat(pending, { type: 'critical', effect: 'double' })
+  assert.equal(free.state.rng, double.state.rng)
+  assert.notEqual(double.state.rng, rng)
+  assert.equal(free.state.field[0].ap, ap)
+  assert.equal(double.state.field[0].ap, ap - 1)
+  assert.equal(double.state.stack[0].event.initial, 12)
+  assert.equal(free.state.stack[0].event.initial, 6)
+  assert.equal(pending.state.rng, rng)
+})
+test('SRD Enemy Defeat · remove and lock immediately, no Improvement, one defeat choice with separate recovery', () => {
+  const spec = setup(1, 'Basic Elite')
+  const { commands } = simulate(spec)
+  const c = replayCombat(spec, JSON.parse(JSON.stringify(commands.slice(0, -1))))
+  assert.equal(c.stage, 'defeat')
+  const offer = c.offer!
+  assert.equal(offer.fn, 'Flaw')
+  assert.equal(offer.points, 55)
+  const death = stepCombat(c, { type: 'death' })
+  assert.deepEqual(stepCombat(death, { type: 'cancel' }), c)
+  assert.equal(stepCombat(death, { type: 'confirm' }).stage, 'dead')
+  const alive = stepCombat(c, { type: 'accept' })
+  assert.ok(alive.state.field[0].defeated)
+  assert.deepEqual(alive.player.skills.at(-1), offer)
+  assert.throws(() => stepCombat(alive, { type: 'accept' }))
+  assert.equal(c.player.skills.length, 6)
+  const { combat: w } = simulate(setup(0))
+  assert.equal(w.stage, 'won')
+  const e = w.state.field.find((t) => !t.allied)!
+  assert.ok(e.removed && e.recoveryLocked && e.defeated)
+  assert.equal(e.damage, e.threshold)
+  assert.equal(e.ap, 0)
+  assert.deepEqual(e.marks, [])
+})
+test('Combat Rules, Trigger Events · deterministic complete duels including Independent and nested windows', () => {
+  const seen = new Set<string>()
+  for (const seed of [...Array.from({ length: 20 }, (_, i) => i), 66, 172, 222]) {
+    for (const tier of enemyPackages) {
+      const spec = setup(seed, tier)
+      const { combat: c, commands } = simulate(spec)
+      seen.add(c.stage)
+      assert.deepEqual(replayCombat(spec, JSON.parse(JSON.stringify(commands))), c)
+      assert.ok(commands.length < 2000)
+      assert.equal(c.state.stack.length, 0)
+    }
+  }
+  assert.deepEqual(seen, new Set(['won', 'survived']))
+})
+
+test('Banes, R24 · Control, Compel and Disable before and after spending AP', () => {
+  let c = play(start(1, ['player']), 7)
+  const actor = () => c.state.field[0]
+  actor().conditions.push(
+    { kind: 'Bane', label: 'Disable X', x: 'Starfall', magnitude: 2 },
+    { kind: 'Bane', label: 'Controlled by X', x: 'enemy', magnitude: 2 },
+    { kind: 'Bane', label: 'Compel X', x: 'Restore Starfall', magnitude: 2 },
+    { kind: 'Bane', label: 'Compel X', x: 'Restore Cloud Step', magnitude: 1 }
+  )
+  const ap = actor().ap
+  const a: Input = { type: 'reduceDisable', id: 'player', skill: 'Starfall' }
+  const b: Input = {
+    type: 'use',
+    id: 'player',
+    name: 'Starfall',
+    choice: { targets: ['enemy'], controller: 'enemy' },
+  }
+  assert.throws(() => stepCombat(c, { type: 'end' }), /Compulsion/)
+  assert.throws(() => stepCombat(c, a), /Controller/)
+  assert.throws(
+    () => stepCombat(c, { ...a, controller: 'enemy', comply: 'Restore Cloud Step' }),
+    /Compulsion/
+  )
+  assert.equal(actor().ap, ap)
+  c = stepCombat(c, { ...a, controller: 'enemy', forced: true, comply: 'Restore Starfall' })
+  assert.deepEqual(
+    actor()
+      .conditions.filter((d) => d.kind === 'Bane')
+      .map((d) => d.magnitude),
+    [1, 1, 1, 0]
+  )
+  assert.throws(() => previewUse(c, b), /Disabled/)
+  c = stepCombat(c, { ...a, controller: 'enemy', forced: true })
+  assert.equal(actor().ap, ap - 2)
+  assert.throws(() => stepCombat(c, a), /Disable/)
+  assert.equal(previewUse(c, { ...b, choice: { targets: ['enemy'] } }).ap, 1)
+})
+test('Summon · explicit placement, withdrawal suspends conditions and releases control', () => {
+  let c = start(222, ['player'])
+  if (c.state.time.active !== 'player') c = play(c, 1)
+  assert.throws(() => stepCombat(c, { type: 'deploy', zone: 1 }), /Choose Independent/)
+  const id = 'player/Bell Wisp'
+  const child = () => c.state.field.find((u) => u.id === id)!
+  const zone = deploymentZones(c)[0]
+  c = stepCombat(c, { type: 'deploy', zone, independents: { [id]: null } })
+  while (c.stage !== 'turn') c = play(c, 1)
+  assert.ok(child().removed)
+  c = play(c, 3)
+  const use: Input = { type: 'use', id, name: 'Tin Chorus', choice: { targets: ['enemy'] } }
+  assert.throws(() => previewUse(c, use))
+  c = stepCombat(c, { type: 'summon', id, zone })
+  assert.equal(previewUse(c, use).ap, 1)
+  child().conditions.push({ kind: 'Bane', label: 'Disable X', x: 'Tin Chorus', magnitude: 2 })
+  c.state.field[0].conditions.push({ kind: 'Bane', label: 'Controlled by X', x: id, magnitude: 1 })
+  c = stepCombat(c, { type: 'summon', id, zone: null, controller: id })
+  assert.equal(c.state.field[0].conditions.at(-1)?.magnitude, 0)
+  c = stepCombat(c, { type: 'end' })
+  assert.equal(child().conditions.at(-1)?.magnitude, 2)
+})
+
+test('Designer ruling · [On Move] before an unrolled AP move, [If Failure] after Immobile prevents it', () => {
+  const spec = { ...setup(1), surprise: ['player'] }
+  const reaction = (name: string, restriction?: string) =>
+    generateSkill(4, {
+      name,
+      points: 100,
+      required: [
+        'function.reaction',
+        'trigger.on-move',
+        'effect.recover',
+        'range.self-only',
+        ...(restriction ? [restriction] : []),
+      ],
+    })
+  spec.player.skills.push(
+    reaction('Before'),
+    reaction('Miss', 'restriction.if-failure'),
+    reaction('Hit', 'restriction.if-success'),
+    reaction('Initial', 'restriction.if-initial-failure')
+  )
+  const origin = play(combat(spec), 7)
+  const pc = origin.state.field[0]
+  const move: Input = { type: 'move', id: pc.id, zone: pc.zone + 1 }
+  const check = (c: Combat, name: string) =>
+    previewUse(c, { type: 'use', id: pc.id, name, choice: { targets: [pc.id] } })
+  for (const blocked of [true, false]) {
+    const base = structuredClone(origin)
+    if (blocked) base.state.field[0].conditions.push({ kind: 'Bane', label: 'Immobile', magnitude: 2 })
+    let c = stepCombat(base, move)
+    assert.equal(c.state.field[0].zone, pc.zone)
+    assert.equal(c.state.field[0].ap, pc.ap - 1)
+    assert.equal(c.state.rng, base.state.rng)
+    assert.equal(c.state.stack[0].event.initial, undefined)
+    assert.equal(check(c, 'Before').ap, 1)
+    for (const name of ['Initial', 'Hit', 'Miss']) assert.throws(() => check(c, name))
+    c = stepCombat(c, { type: 'pass' })
+    assert.equal(c.state.field[0].zone, blocked ? pc.zone : pc.zone + 1)
+    if (blocked) assert.equal(c.state.field[0].conditions.at(-1)?.magnitude, 1)
+    assert.equal(check(c, blocked ? 'Miss' : 'Hit').ap, 1)
+    assert.throws(() => check(c, blocked ? 'Hit' : 'Miss'))
+    assert.throws(() => check(c, 'Initial'))
+    c = stepCombat(c, { type: 'pass' })
+    assert.equal(c.state.stack.length, 0)
+    assert.equal(c.state.field[0].ap, pc.ap - 1)
+  }
+})

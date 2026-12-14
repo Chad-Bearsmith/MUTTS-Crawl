@@ -9,11 +9,19 @@ import {
   release,
   releaseBaneOrBoon,
   useSkill,
+  prepare,
   grant,
   type Unit,
 } from './runtime.ts'
-import { finishUniversal, startUniversal, startTurn, endTurn } from './rounds.ts'
-import { pulseFrame, type TargetChoice } from './resolution.ts'
+import {
+  payMovement,
+  completeMovement,
+  finishUniversal,
+  startUniversal,
+  startTurn,
+  endTurn,
+} from './rounds.ts'
+import { movementFrame, pulseFrame, type TargetChoice } from './resolution.ts'
 import { due } from './timing.ts'
 import { occupy, type Environment } from './effects.ts'
 import type { Pulse } from './conditions.ts'
@@ -160,10 +168,15 @@ function availableUniversals(s: Encounter) {
     owner.catalog.some((i) => i.purchase.fn === 'Universal' && i.purchase.name === 'Stamina')
   return { health, stamina }
 }
+// A lower-level checkpoint may count rounds relative to an ongoing turn.
+// Only the full combat driver starts at turn zero.
+function deployment(s: Encounter) {
+  return s.time.round === 1 && s.time.turn === 0
+}
 export function windowFor(s: Encounter) {
   const current = s.stack.at(-1)
   const pending = s.jobs.filter((j) => j.depth === s.stack.length)
-  const required = current ? automatic(targets(s), current, s.time) : []
+  const required = current && !deployment(s) ? automatic(targets(s), current, s.time) : []
   const phase = current ? (current.event.resolved ? 'after' : 'before') : 'idle'
   return { phase, required, pending, ...availableUniversals(s) }
 }
@@ -172,14 +185,17 @@ function idle(s: Encounter) {
   const { health, stamina } = availableUniversals(s)
   if (health.length || stamina) throw Error('Pending Universal')
 }
-export function declare(s: Encounter, id: string, name: string, choice: Omit<Command, keyof Time>) {
+export type Declaration = Omit<Command, keyof Time>
+function inputs(s: Encounter, id: string, name: string, choice: Declaration) {
+  if (deployment(s) ? !choice.deployment || s.stack.length : choice.deployment)
+    throw Error('Outside Deployment window')
   const { required, pending } = windowFor(s)
   if (required.length && !required.some((r) => r.actor === id && r.name === name))
     throw Error('Automatic Reaction pending')
   if (!required.length && pending.length) throw Error('Scheduled event pending')
   if (!s.stack.length) {
     idle(s)
-    if (s.ended) throw Error('Turn ended')
+    if (s.ended && !choice.deployment) throw Error('Turn ended')
   }
   const when = choice.delayUntil
   if (when && 'number' in when) {
@@ -202,15 +218,16 @@ export function declare(s: Encounter, id: string, name: string, choice: Omit<Com
         throw Error('Invalid turn delay')
     }
   }
+  return [targets(s), find(s, id), name, { ...choice, ...s.time, turn: turnOf(s, id) }] as const
+}
+// Same gates as declare, with no dice drawn and no event claimed.
+export function preview(s: Encounter, id: string, name: string, choice: Declaration) {
+  const { total, mode, cost } = prepare(...inputs(s, id, name, choice), s.stack.at(-1))
+  return { total, mode, ap: cost.required }
+}
+export function declare(s: Encounter, id: string, name: string, choice: Declaration) {
   const next = { rng: s.rng }
-  const result = useSkill(
-    targets(s),
-    find(s, id),
-    name,
-    { ...choice, ...s.time, turn: turnOf(s, id) },
-    random(next, 100) + 1,
-    s.stack.at(-1)
-  )
+  const result = useSkill(...inputs(s, id, name, choice), random(next, 100) + 1, s.stack.at(-1))
   s.rng = next.rng
   if (result.frame) push(s, result.frame)
   if (result.scheduled) s.skills.push(result.scheduled)
@@ -231,8 +248,15 @@ export function universal(s: Encounter, id: string, name: 'Health' | 'Stamina') 
 function afterEffects(s: Encounter) {
   for (const u of s.field) {
     if (!u.defeated || u.removed) s.recovery.delete(u.id)
-    if (u.owner === s.time.active && !s.ended) grant(u, s.time.turn)
+    if (u.owner === s.time.active && !s.ended && !deployment(s)) grant(u, s.time.turn)
   }
+}
+export function beginMovement(s: Encounter, id: string, to: number, payer = id) {
+  idle(s)
+  const actor = find(s, id)
+  if (s.ended || (actor.owner ?? id) !== s.time.active) throw Error('Not your turn')
+  payMovement(actor, to, find(s, payer))
+  push(s, movementFrame(id, to))
 }
 export function pass(s: Encounter, choices: Parameters<typeof finish>[2] = {}) {
   const frame = s.stack.at(-1)
@@ -242,6 +266,17 @@ export function pass(s: Encounter, choices: Parameters<typeof finish>[2] = {}) {
   if (pending.length) throw Error('Scheduled event pending')
   if (frame.event.resolved) {
     s.stack.pop()
+    return
+  }
+  if (frame.movement !== undefined) {
+    const id = frame.event.targets[0]
+    const u = find(s, id)
+    const success = completeMovement(s.field, u, frame.movement)
+    // Designer ruling: fully prevented movement satisfies [If Failure].
+    frame.event.resolved = { [id]: [success] }
+    refresh(u)
+    syncEnvironment(s)
+    afterEffects(s)
     return
   }
   if (frame.event.kind === 'Other' && frame.event.tags.includes('Universal')) {
@@ -270,11 +305,15 @@ export function resolveNext(s: Encounter, job: Job, choice?: TargetChoice) {
   if (!s.jobs.includes(job) || job.depth !== s.stack.length) throw Error('Event is not due')
   if (job.kind === 'pulse') {
     if (choice) throw Error('Targets already locked')
-    push(s, pulseFrame(job.target, job.pulse))
+    if (find(s, job.target).removed) outcome = 'noEffect'
+    else push(s, pulseFrame(job.target, job.pulse))
   } else if ('condition' in job.item.rolled) {
     if (choice) throw Error('Targets already locked')
     const u = find(s, job.item.targets![0])
-    releaseBaneOrBoon(s.conditions, job.item as Conditions[number], job.at, u, collect(s))
+    if (u.removed) {
+      s.conditions.splice(s.conditions.indexOf(job.item as Conditions[number]), 1)
+      outcome = 'noEffect'
+    } else releaseBaneOrBoon(s.conditions, job.item as Conditions[number], job.at, u, collect(s))
     afterEffects(s)
   } else {
     const frame = release(s.skills, job.item as Scheduled[number], job.at, targets(s), choice)
@@ -312,7 +351,7 @@ export function closeTurn(s: Encounter) {
   idle(s)
   if (s.ended) throw Error('Turn ended')
   const owner = find(s, s.time.active)
-  if (!owner.removed) endTurn(s.field, owner)
+  endTurn(s.field, owner)
   s.ended = true
   signalTurn(s, 'turnEnd')
 }

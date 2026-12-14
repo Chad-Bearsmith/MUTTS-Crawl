@@ -18,7 +18,13 @@ The first command rolls a six-purchase Flexible Basic PC. The second lists all I
 
 [Construction tests](../tests/construction.test.ts) generate and reprice candidates for **216 of 221** definitions. The five reference-only IDs cover the Expertise Function, Broad, Limited, Specific and No Stunt. Candidate generation tests structure, cost and variable domains. It does not certify every combination, determine whether a drawback matters in an encounter or admit arbitrary purchases into live play. The default starter uses a smaller pool. The command line does not change a saved duel.
 
-[Runtime tests](../tests/runtime.test.ts) exercise the 47 condition definitions, a sample of 300 starting builds and selected interactions. Use [encounter.ts](../src/rules/encounter.ts) for seeded dice, mandatory Reaction checks and both windows of the event stack. For lower-level simulations, create units from purchases with [runtime.ts](../src/rules/runtime.ts), supply a legal turn and a seeded die, then call `useSkill`. Check `automatic` at each window before optional Reactions. Resolve nested declarations with `finish` in reverse order and preserve the frame for the post-resolution window. Retain scheduled entries until due. [Rounds](../src/rules/rounds.ts) handles Initiative, Surprise participants, turn operations and Universal outcomes. Callers still supply timing, ordering and decisions.
+## Headless encounters and sessions
+
+Run `npm run simulate -- 0 500` for seeds 0–499 against each Basic Enemy package. Omit the second number to reproduce a single seed. The [simulation](../src/rules/simulation.ts) chooses attacks and Defend through the same declaration checks as a player. It accepts the offered consequence for test purposes. The command limit reports a failure without assigning a winner. This policy tests combat flow and does not evaluate build strength.
+
+- [Combat](../src/rules/combat.ts) starts at Initiative. Use `setup` with a seed and Basic Enemy type, or supply purchases, multiple Enemies, Environmental Zones and the IDs granted Surprise turns. `stepCombat` processes one input. `previewUse` checks a declaration without drawing dice. Save the inputs to reproduce even a pending choice with `replayCombat`. These headless commands are separate from Bellwater saves.
+- [Encounter tests](../tests/encounters.test.ts) check Deployment, Surprise, Critical decisions, AP, movement, Control, Summon, Defeat and replay. [Autonomous N] first grants AP on the owner’s first Surprise or normal turn. An adjacent 1 AP move opens [On Move] when declared. If Immobile prevents all movement it resolves as a failure. [Runtime tests](../tests/runtime.test.ts) separately cover the 47 condition definitions and selected interactions.
+- [Session tests](../tests/session.test.ts) take Improvement marks and lasting consequences into [session.ts](../src/rules/session.ts). Run `endSession` with any Training purchases, choose a marked Skill with `improve`, then commit `upgrade` with zero or one addition and zero or one removal. `rest`, `idle` and `study` each consume one Downtime Activity. Supply Difficulty and permission for Extended Training from the play context. No automatic session cadence is assumed.
 
 ## Delays and Trigger Events
 
@@ -46,9 +52,9 @@ The first command rolls a six-purchase Flexible Basic PC. The second lists all I
 
 ## Remaining implementation and decision checks
 
-1. Integrate the scheduler with complete combat setup and turn progression. Exercise forced choices, nested [Automatic] and [Innate] loops, suspended Summons, mixed removal Skills, and recovery during a turn. Verify save replay and AI before expanding playable generation.
+1. Extend the simulation policy beyond direct Damage and Defend. Exercise nested [Automatic] and [Innate] loops, delayed effects on suspended Summons, mixed removal Skills and recovery during a turn. Confirm replay of these interactions.
 2. Verify interactions across deployment, activation, environmental sources, threshold changes, recurring effects, control, [Revive], [Shared], [Inherited] and removal. A test that installs a condition does not demonstrate all of its timing rules.
-3. Test the remaining SRD procedures in their play contexts, including full character and Enemy creation, scene and session transitions, objectives, obstacles, advancement, rewards and lasting consequences.
+3. Test the remaining SRD procedures in their play contexts, including play across several scenes, objectives, obstacles, recovery outside combat, rewards, changes to Independent Skills and long-term consequences.
 4. Identify cases needing judgment, including narrative consequences, free-form compulsions, relevance, Difficulty, meaningful Restriction credits and group choices. Preserve the published text and collect examples for review. Do not silently substitute random outcomes or drop a rule.
 
 A mechanic is ready for generation when its binding, cost, prerequisites, decisions, execution, reset timing, feedback, replay and tests all work together. Record evidence for any proposed exclusion before revisiting presentation and build design.

@@ -1,6 +1,6 @@
 {
   "name": "mutts-crawl",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,8 @@
     "portable": "npm run build && node scripts/portable.mjs",
     "preview": "vite preview",
     "test:browser": "node scripts/portable.mjs && playwright test",
-    "generate": "node scripts/generate.mjs"
+    "generate": "node scripts/generate.mjs",
+    "simulate": "node scripts/simulate.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0",

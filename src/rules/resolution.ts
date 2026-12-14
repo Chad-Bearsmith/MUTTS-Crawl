@@ -187,6 +187,7 @@ export function chooseTargets(use: Use, who: Recipient, field: Recipient[], choi
 }
 type Adjustment = { opposition: number[]; support: number[] }
 type Pending = Frame & {
+  movement?: number
   detached?: boolean
   waitingFor?: string
   use: Use
@@ -417,5 +418,31 @@ export function pulseFrame(target: string, pulse: Pulse): Pending {
     },
     use: { source: '', tags, penalty: 0, parts: [{ id: target, effects: [{ effect }] }] },
     adjustments: new Map([[target, { opposition: [], support: [] }]]),
+  }
+}
+
+// SRD [On Move], [On Other]. A paid adjacent movement is an unrolled
+// event. It has neither initial degrees nor a Skill's Improvement mark.
+export function movementFrame(id: string, to: number): Pending {
+  return {
+    skill: JSON.stringify([id, null, 'movement']),
+    movement: to,
+    used: [],
+    innateEdges: [],
+    critical: false,
+    event: {
+      kind: 'Other',
+      source: id,
+      targets: [id],
+      tags: [],
+      effects: [{ kind: 'Move', label: 'Move' }],
+    },
+    use: {
+      source: id,
+      tags: [],
+      penalty: 0,
+      parts: [{ id, effects: [{ effect: { kind: 'Move', destination: to } }] }],
+    },
+    adjustments: new Map([[id, { opposition: [], support: [] }]]),
   }
 }

@@ -2,10 +2,10 @@
 // arbitrary ordered purchases. The default recipe uses the Crawl PC budget.
 import { generateSkill, stream, type Purchase, type Request } from './construction.ts'
 import { lookup, tags, type Binding } from './library.ts'
-import { remaining, validateUniversal } from './creation.ts'
+import { budget, remaining, validateUniversal } from './creation.ts'
 import { aliases, concrete, type Context } from './bindings.ts'
 
-function extend(ctx: Context, p: Purchase): Context {
+export function extend(ctx: Context, p: Purchase): Context {
   const next = { ...ctx }
   function append(key: keyof Context, value: string) {
     next[key] = [...new Set([...(next[key] ?? []), value])]
@@ -203,4 +203,81 @@ export function generateBuild(seed: number) {
   if (left.skills || skills.length !== 6 || skills.some((p) => p.points !== 100))
     throw Error('Invalid PC budget')
   return { seed, universal, skills, independent }
+}
+
+// SRD 33 Enemy Rules. Appearance and the number of creatures depicted in
+// a mob are deliberately absent. The dedicated Expertise pool stays unspent.
+export const enemyPackages = ['Basic Foe', 'Basic Elite', 'Basic Boss'] as const
+export type EnemyPackage = (typeof enemyPackages)[number]
+export type Build = ReturnType<typeof generateBuild>
+export function generateEnemy(seed: number, tier: EnemyPackage = 'Basic Foe'): Build {
+  if (!enemyPackages.includes(tier)) throw Error('Unknown Enemy package')
+  const r = stream(seed),
+    b = budget(tier)
+  const health = b.minimum + r.draw(b.maximum - b.minimum + 1)
+  const stamina = b.universal - health
+  validateUniversal(tier, health, stamina)
+  const universal = generateLoadout(r.draw(2 ** 32), [
+    { name: 'Health', points: health, required: ['function.universal'] },
+    { name: 'Stamina', points: stamina, required: ['function.universal'] },
+  ])
+  const element = r.pick(damage)
+  const second = r.pick(damage.filter((id) => id !== element))
+  const options: Request[] = [
+    { name: 'Flash', required: damageAction(element) },
+    {
+      name: 'Shell',
+      required: [
+        'function.reaction',
+        'trigger.on-attack',
+        'opposition.defend',
+        'range.self-only',
+        'restriction.reactive',
+        r.pick(['unique.lucky', 'unique.unerring', { id: 'unique.n-free', n: 1 }]),
+      ],
+    },
+    {
+      name: 'Undertow',
+      required: [
+        'function.action',
+        'effect.attack',
+        second,
+        'range.same-zone',
+        'range.distance-1',
+        r.pick(['bane.blind', 'bane.recurring-x', { id: 'bane.amplify-x', x: lookup(element).label }]),
+        'restriction.cooldown-1',
+      ],
+    },
+    {
+      name: 'Crest',
+      required: [
+        'function.passive',
+        r.pick([
+          'boon.fortune',
+          'boon.boost-initiative',
+          { id: 'boon.boost-x-damage-bane-boon', x: lookup(element).label },
+        ]),
+      ],
+    },
+    {
+      name: 'Reform',
+      required: [
+        'function.action',
+        'effect.recover',
+        'range.self',
+        'restriction.if-wounded',
+        'restriction.cooldown-2',
+      ],
+    },
+  ]
+  const skills = generateLoadout(
+    r.draw(2 ** 32),
+    options.slice(0, b.skills / b.limit).map((p) => ({ ...p, points: b.limit }))
+  )
+  const left = remaining(
+    tier,
+    skills.map((p) => ({ pool: 'skills', bp: p.points, labels: p.labels }))
+  )
+  if (left.skills || left.expertise !== b.expertise) throw Error('Invalid Enemy budget')
+  return { seed, skills, universal, independent: [] }
 }
