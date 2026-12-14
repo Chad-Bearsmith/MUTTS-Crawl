@@ -2,7 +2,7 @@ import { ai, controller, restoreDuel as start, restoreCommand as step, type Stat
 
 import { roster, type IndependentId } from './independent.ts'
 import { choices, generatorVersion } from './generation.ts'
-const version = { format: 1, rules: '1.1.33', setting: 'bellwater', revision: 6 }
+const version = { format: 1, rules: '1.1.33', setting: 'bellwater', revision: 7 }
 export function serialize(s: State) {
   return JSON.stringify({
     ...version,
@@ -52,7 +52,7 @@ export function readSave(json: string) {
   const data = JSON.parse(json)
   const rev = data?.revision
   if (
-    ![1, 2, 3, 4, 5, 6].includes(rev) ||
+    ![1, 2, 3, 4, 5, 6, 7].includes(rev) ||
     data.format !== version.format ||
     data.rules !== version.rules ||
     data.setting !== version.setting
@@ -71,7 +71,8 @@ export function readSave(json: string) {
       !(
         data.generator === 'bellwater-1' ||
         (rev >= 5 && data.generator === 'bellwater-2') ||
-        (rev === 6 && data.generator === generatorVersion)
+        (rev >= 6 && data.generator === 'bellwater-3') ||
+        (rev === 7 && data.generator === generatorVersion)
       ) ||
       !choices.includes(data.choice))
   )

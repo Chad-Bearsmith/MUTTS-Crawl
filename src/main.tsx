@@ -42,7 +42,14 @@ import {
   pools,
   orders,
 } from './engine.ts'
-import { FlawInfo, SkillInfo, IndependentInfo, TagLine, UniversalInfo } from './SkillInfo.tsx'
+import {
+  IndependentFlaws,
+  FlawInfo,
+  SkillInfo,
+  IndependentInfo,
+  TagLine,
+  UniversalInfo,
+} from './SkillInfo.tsx'
 import {
   rolledSkills,
   choices,
@@ -453,7 +460,11 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
         <Pixel id="rowan" size={34} />
         Rowan · {rowan.theme}
         <small>
-          {price(rowan) + Object.values(allies).reduce((v, c) => v + c.bp + (c.flaw ? 0 : price(c)), 0)}{' '}
+          {price(rowan) +
+            Object.values(allies).reduce(
+              (v, c) => v + c.bp + (c.flaw || c.flaws ? 0 : price(c)),
+              0
+            )}{' '}
           BP
         </small>
       </h3>
@@ -470,10 +481,13 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
             <h3>
               <Pixel id={id} size={32} />
               Independent Skill{' '}
-              <small>{c.flaw ? c.bp + ' BP' : c.bp + price(c) + ' BP including its Skills'}</small>
+              <small>
+                {c.flaw || c.flaws ? c.bp + ' BP' : c.bp + price(c) + ' BP including its Skills'}
+              </small>
             </h3>
             <IndependentInfo name={independents[id].name} body={c} />
             {c.flaw && <FlawInfo flaw={c.flaw} independent />}
+            {c.flaws && <IndependentFlaws flaws={c.flaws} current={s?.party[id]?.unit.conditions} />}
             <SkillRows kit={c} />
             {s && <p>Marked for Improvement · {s.party[id]!.unit.marks.join(', ') || 'None'}</p>}
           </section>

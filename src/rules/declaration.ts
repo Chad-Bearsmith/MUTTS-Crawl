@@ -1,4 +1,5 @@
 // SRD 33, Skill Costs, Targeting, Reactions, Range, Unique and Restriction Tags.
+import { labelOf } from './bindings.ts'
 import { active, nameOf, reduce, type Condition } from './conditions.ts'
 import { inRange, reactionTarget, triggers, type Event } from './events.ts'
 import { checkStructure, lookup, quote, type Binding } from './library.ts'
@@ -146,7 +147,7 @@ export function usageBlock(
     if (round < ready) return 'Available in Round ' + ready
   }
 }
-export function declaration(bindings: Binding[], omit: Binding[] = []) {
+export function declaration(bindings: Binding[], omit: Binding[] = [], uncredited: string[] = []) {
   let penalty = 0
   const has = (id: string) => bindings.some((t) => t.id === id)
   if (new Set(omit).size !== omit.length) throw Error('Repeated omission')
@@ -156,7 +157,7 @@ export function declaration(bindings: Binding[], omit: Binding[] = []) {
       throw Error('Invalid omission')
     if (t.category === 'Restriction') {
       if (!has('unique.ignore')) throw Error('Requires Ignore')
-      penalty += Math.abs(quote(b))
+      if (!uncredited.includes(labelOf(b))) penalty += Math.abs(quote(b))
     } else if (!has('unique.versatile')) throw Error('Requires Versatile')
   }
   const applied = bindings.filter((b) => !omit.includes(b))

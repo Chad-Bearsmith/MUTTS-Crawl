@@ -1,12 +1,30 @@
 # Milestone 4 rules coverage
 
-The designer excluded Skill Stunting from Crawl. The archived SRD still describes it. All other published mechanics remain in scope. Keep the UI and build review on hold until completion, playtesting and the designer’s suitability review.
+Crawl omits Skill Stunting. The generator also leaves out [Expertise] and indirect Expertise bindings because a GM would need to determine relevance and interpret the outcome. Keep the published reference, historical saves and isolated tabletop calculations intact. Do not redistribute dedicated Expertise BP. Defer presentation and build tuning.
+
+## Headless generation
+
+Use Node 24 after `npm ci`. Run each command from the repository root.
+
+```sh
+npm run generate -- 30
+npm run generate -- list
+npm run generate -- 7 function.reaction trigger.on-attack opposition.defend range.self-only
+npm run generate -- 42 --request '{"required":["function.reaction",{"id":"trigger.on-x","x":{"id":"restriction.use-n-x","x":"Boost"}},"effect.support","range.any"]}'
+npm run generate -- 7 --loadout '[{"name":"Seed","required":["function.action","range.self",{"id":"boon.z-boon","z":"Glow"}]},{"name":"Burst","required":["function.action","damage.fire",{"id":"restriction.use-n-x","n":2,"x":"Glow"}]}]'
+```
+
+The first command rolls a six-purchase Flexible Basic PC. The second lists all IDs. A single request generates a candidate and fills missing variables. The last example builds an ordered set, carrying names and Boon sources forward. Use `purpose` to distinguish Skill, Flaw and Reward, `points` for a hard budget and `context` for encounter-specific names, conditions and possible compulsions. Use `uncredited` for the bound labels of Restrictions worth no BP. A custom Z has no intrinsic effect.
+
+[Construction tests](../tests/construction.test.ts) generate and reprice candidates for **216 of 221** definitions. The five reference-only IDs cover the Expertise Function, Broad, Limited, Specific and No Stunt. Candidate generation tests structure, cost and variable domains. It does not certify every combination, determine whether a drawback matters in an encounter or admit arbitrary purchases into live play. The default starter uses a smaller pool. The command line does not change a saved duel.
+
+[Runtime tests](../tests/runtime.test.ts) exercise the 47 condition definitions, a sample of 300 starting builds and selected interactions. Use [encounter.ts](../src/rules/encounter.ts) for seeded dice, mandatory Reaction checks and both windows of the event stack. For lower-level simulations, create units from purchases with [runtime.ts](../src/rules/runtime.ts), supply a legal turn and a seeded die, then call `useSkill`. Check `automatic` at each window before optional Reactions. Resolve nested declarations with `finish` in reverse order and preserve the frame for the post-resolution window. Retain scheduled entries until due. [Rounds](../src/rules/rounds.ts) handles Initiative, Surprise participants, turn operations and Universal outcomes. Callers still supply timing, ordering and decisions.
 
 ## What is available
 
 | Layer | Current scope | Verification |
 | --- | --- | --- |
-| Offline reference | All 22 chapters, 221 Tag definitions and 47 condition definitions in [SRD 33](../SOURCES.md). The Tag count includes variants with separate IDs for different uses. Chapter-only entries such as the Environmental Tag [Interactable] stay in their chapters. | Open the field guide and search by category or text. Run `node scripts/coverage.mjs > coverage.csv` for the ID inventory. The binding column shows local catalog names only. |
+| Offline reference | All 22 chapters, 221 Tag definitions and 47 condition definitions in [SRD 33](../SOURCES.md). The Tag count includes variants with separate IDs for different uses. Chapter-only entries such as the Environmental Tag [Interactable] stay in their chapters. | Open the field guide and search by category or text. Run `node scripts/coverage.mjs > coverage.csv` for the ID inventory. The generation policy and Bellwater bindings are separate columns. |
 | Pricing and structure | Fixed, inherent, integer and nested costs, Trigger cap, additional Damage, selected prerequisites and incompatibilities. | [Rules tests](../tests/rules.test.ts) quote one example per definition and check binding and timing cases. A price alone never admits a combination into generation. |
 | Headless rules | Tests cover condition application, Static and cumulative Magnitudes, movement, targeting, multiple recipients, triggered events, Interpose, once-per-event checks, AP costs, Charge tracking, delayed declarations, Flaws, Environmental Zones, Expertise, Improvement, Training, Learning, Rest, Downtime and transfers. | These are individual operations. Some take decisions, relevance, eligible entities, timing or event order as inputs. They still need integration and interaction tests. |
 | Playable duel | Bellwater uses [Skill](../src/skills.ts) and [Independent Skill](../src/independent.ts) builders with a narrower list of combinations. [Generation](../src/generation.ts) independently revalidates purchases. | [Combat tests](../tests/milestone4.test.ts), [seeded generation](../tests/generation.test.ts) and [browser tests](../tests/play.spec.ts) exercise costs, legal orders, offline replay and decisions. |
@@ -19,9 +37,9 @@ The designer excluded Skill Stunting from Crawl. The archived SRD still describe
 
 ## Remaining implementation and decision checks
 
-1. Connect general declarations to the duel. Cover multiple targets and selections, mixed Effects, choice of Damage, effect ordering, AP splits, [Automatic], [Innate], activation, delay and arbitrary Reaction chains. Verify per-event ledgers, termination, saves and AI.
-2. Connect the remaining conditions to turn, deployment, control and recovery decisions. Include environmental sources, recurring effects, stacking, [Reset], [Revive], [Shared], [Inherited] and removal. Exercise each in context before the generator uses it.
-3. Test the remaining SRD procedures in their play contexts, including full character and Enemy creation, Surprise turns, scene and session transitions, objectives, obstacles, advancement, rewards and lasting consequences.
+1. Complete autonomous event scheduling. Exercise delayed target selection, concurrent triggers, forced choices, [Automatic] and [Innate] loops, reaction windows on environmental effects and pulses, and recovery during a turn. Verify save replay and AI before expanding playable generation.
+2. Verify interactions across deployment, activation, environmental sources, threshold changes, recurring effects, control, [Revive], [Shared], [Inherited] and removal. A test that installs a condition does not demonstrate all of its timing rules.
+3. Test the remaining SRD procedures in their play contexts, including full character and Enemy creation, scene and session transitions, objectives, obstacles, advancement, rewards and lasting consequences.
 4. Identify cases needing judgment, including narrative consequences, free-form compulsions, relevance, Difficulty, meaningful Restriction credits and group choices. Preserve the published text and collect examples for review. Do not silently substitute random outcomes or drop a rule. The deployment grant question remains in the [plan](PLAN.md#designer-decisions-and-open-proposals).
 
 A mechanic is ready for generation when its binding, cost, prerequisites, decisions, execution, reset timing, feedback, replay and tests all work together. Record evidence for any proposed exclusion before revisiting presentation and build design.

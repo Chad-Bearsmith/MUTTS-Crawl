@@ -122,7 +122,10 @@ export function checkStructure(bindings: Binding[], reward = false) {
   if (
     (fn === 'Independent' && count('Independent') !== bindings.length - 1) ||
     (fn === 'Universal' && bindings.length !== 1) ||
-    (fn === 'Expertise' && (count('Expertise') !== 1 || bindings.length !== 2)) ||
+    (fn === 'Expertise' && (count('Expertise') !== 1 || (!reward && bindings.length !== 2))) ||
+    (['Activated', 'Permanent', 'Stackable', 'No Reset'].some(has) && fn !== 'Passive') ||
+    (has('Deployment') && fn !== 'Action') ||
+    ((has('If Defeated') || has('If Not Defeated')) && fn !== 'Passive' && !has('Automatic')) ||
     (fn === 'Action' && (!count('Effect') || !count('Range'))) ||
     (fn === 'Reaction' &&
       (!count('Trigger') || !count('Range') || (!count('Effect') && !count('Opposition')))) ||

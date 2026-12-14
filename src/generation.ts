@@ -1,3 +1,5 @@
+import { generateFlaws, validateFlaws } from './independentFlaws.ts'
+import type { Flaw } from './rules/flaws.ts'
 import { budget, validateUniversal } from './rules/creation.ts'
 import {
   build,
@@ -18,8 +20,8 @@ import { elements, forms, motifs } from './bellwater.ts'
 import { tags } from './catalog.ts'
 import { random } from './random.ts'
 
-export const generatorVersion = 'bellwater-3'
-export type Generator = 'bellwater-1' | 'bellwater-2' | typeof generatorVersion
+export const generatorVersion = 'bellwater-4'
+export type Generator = 'bellwater-1' | 'bellwater-2' | 'bellwater-3' | typeof generatorVersion
 export const choices = [0, 1, 2] as const
 export type Choice = (typeof choices)[number]
 export type Loadout = {
@@ -32,7 +34,8 @@ export type Loadout = {
   passive?: Passive
 }
 type Combatant = Loadout & { health: number; stamina: number; defend: Skill }
-type Ally = Loadout & ReturnType<typeof independentBody> & { flaw?: ReturnType<typeof independentFlaw> }
+type Ally = Loadout &
+  ReturnType<typeof independentBody> & { flaw?: ReturnType<typeof independentFlaw>; flaws?: Flaw[] }
 export type Builds = {
   generator: Generator
   choice: Choice
@@ -245,7 +248,7 @@ export function price(kit: Loadout) {
   return rolledSkills(kit).reduce((sum, k) => sum + k.bp, kit.passive?.bp ?? 0)
 }
 export function validateBuilds(g: Builds) {
-  const current = g.generator === generatorVersion
+  const current = g.generator === generatorVersion || g.generator === 'bellwater-3'
   function check(kit: Loadout, minimum: number) {
     if (kit.attacks.length < minimum || !kit.attacks.some((k) => k.range.includes(0)))
       throw Error('No close attack')
@@ -314,18 +317,29 @@ export function validateBuilds(g: Builds) {
         throw Error('Invalid Independent funding')
       const k = kit.attacks[0],
         f = kit.flaw
-      const expected = independentFlaw(k.name)
-      if (
-        !f ||
-        f.points !== expected.points ||
-        f.magnitude !== expected.magnitude ||
-        f.bane !== expected.bane ||
-        f.description !== expected.description ||
-        k.total - f.magnitude < 20 ||
-        k.range.length !== 5 ||
-        k.list.some((t) => restrictions.includes(t) || t === 'Unerring')
-      )
-        throw Error('Invalid Independent Flaw or unusable Skill')
+      if (g.generator === generatorVersion) {
+        if (
+          f ||
+          !kit.flaws ||
+          k.range.length !== 5 ||
+          k.list.some((t) => restrictions.includes(t) || t === 'Unerring')
+        )
+          throw Error('Invalid Independent Flaw or Skill')
+        validateFlaws({ health: kit.health, attack: k, foe: g.frog.attacks }, kit.flaws)
+      } else {
+        const expected = independentFlaw(k.name)
+        if (
+          !f ||
+          f.points !== expected.points ||
+          f.magnitude !== expected.magnitude ||
+          f.bane !== expected.bane ||
+          f.description !== expected.description ||
+          k.total - f.magnitude < 20 ||
+          k.range.length !== 5 ||
+          k.list.some((t) => restrictions.includes(t) || t === 'Unerring')
+        )
+          throw Error('Invalid Independent Flaw or unusable Skill')
+      }
       spent += kit.bp
     } else spent += kit.bp + price(kit)
   }
@@ -339,8 +353,8 @@ export function generate(seed: number, choice: Choice, generator: Generator = ge
     throw Error('Invalid draft')
   // Independent streams keep the opponent identical across previews and leave combat dice untouched.
   const r = stream(seed, Math.imul(choice + 1, 0x9e3779b9))
-  if (generator === generatorVersion) {
-    const result = startingBuilds(seed, choice, r)
+  if (generator === generatorVersion || generator === 'bellwater-3') {
+    const result = startingBuilds(seed, choice, r, generator)
     validateBuilds(result)
     return result
   }
@@ -374,7 +388,7 @@ const control: Tag[] = [
   'Hinder Defend',
   'Misfortune Defend',
 ]
-function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
+function startingBuilds(seed: number, choice: Choice, r: Stream, generator: Generator): Builds {
   function core(r: Stream) {
     const theme = r.pick(motifs),
       words = r.shuffle(forms),
@@ -426,6 +440,7 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
     ])
   const allies: Builds['allies'] = {}
   const ids = r.shuffle(roster)
+  const flawStream = stream(seed, 0xf908d1d0 ^ choice)
   const remaining = r.shuffle(control.filter((t) => t !== effect && tags[t].cost <= 10))
   const passiveTag = r.pick<Tag>([
     'Boost Attack',
@@ -452,7 +467,12 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
         remaining.pop()!,
         'Any',
       ])
-      allies[id] = { ...body(r), theme: rowan.theme, attacks: [k], flaw: independentFlaw(k.name) }
+      const stats = body(r)
+      const funding =
+        generator === 'bellwater-3'
+          ? { flaw: independentFlaw(k.name) }
+          : { flaws: generateFlaws(flawStream, { health: stats.health, attack: k, foe: frog.attacks }) }
+      allies[id] = { ...stats, theme: rowan.theme, attacks: [k], ...funding }
     } else if (i === 0) {
       const scoped: Tag[] = ['Boost Health', 'Boost Stamina', 'Fortune Attack']
       if (!rowan.defend.lucky) scoped.push('Fortune Defend')
@@ -480,7 +500,7 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
       else rowan.utility = [k]
     }
   }
-  return { generator: generatorVersion, choice, rowan, frog, allies }
+  return { generator, choice, rowan, frog, allies }
 }
 
 // These checks enforce Crawl's starting content policy, separate from MUTTS legality.

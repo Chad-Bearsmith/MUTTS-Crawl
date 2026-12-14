@@ -1,5 +1,6 @@
 // SRD 33, Targeting, Order of Operations & Resolutions, Skill Tags.
 // Decision inputs are explicit so simulations and the UI can share the same declarations.
+import { aliases, concrete } from './bindings.ts'
 import { active, apply, nameOf, type Kind, type Condition } from './conditions.ts'
 import { declaration, eligible, lockTargets, type Recipient } from './declaration.ts'
 import { lookup, type Binding } from './library.ts'
@@ -65,10 +66,12 @@ export function declareUse(
   who: Recipient,
   field: Recipient[],
   choice: Choice,
-  event?: Event
+  event?: Event,
+  uncredited: string[] = []
 ): Use {
-  const { applied, penalty } = declaration(bindings, choice.omit)
-  const tags = applied.map((b) => lookup(b.id).label)
+  const { applied: raw, penalty } = declaration(bindings, choice.omit, uncredited)
+  const applied = raw.map(concrete)
+  const tags = [...new Set(raw.flatMap((b) => [lookup(b.id).label, ...aliases(b)]))]
   if (!tags.includes(event ? 'Reaction' : 'Action')) throw Error('Wrong declaration window')
   const candidates = eligible(applied, who, field, event)
   const ids = lockTargets(applied, who, candidates, choice.targets, choice.zones, choice.includeSelf)
@@ -111,6 +114,7 @@ export function declareUse(
 }
 type Adjustment = { opposition: number[]; support: number[] }
 type Pending = Frame & {
+  detached?: boolean
   waitingFor?: string
   use: Use
   critical: boolean
@@ -120,11 +124,12 @@ export function rolledUse(
   use: Use,
   skill: string,
   roll: { degrees: number; critical: boolean },
-  parent?: Pending
+  parent?: Pending,
+  detached = false
 ): Pending {
   if (parent?.waitingFor) throw Error('Resolve the pending Reaction first')
   const { tags, parts, source } = use
-  if (!!parent !== tags.includes('Reaction')) throw Error('Missing or unexpected trigger')
+  if ((!!parent || detached) !== tags.includes('Reaction')) throw Error('Missing or unexpected trigger')
   const effects = parts.flatMap((p) =>
     p.effects.map(({ effect: e }) => ({
       kind: e.kind,
@@ -132,7 +137,7 @@ export function rolledUse(
     }))
   )
   const event: Event = {
-    kind: parent ? 'Reaction' : 'Action',
+    kind: parent || detached ? 'Reaction' : 'Action',
     source,
     tags,
     targets: parts.map((p) => p.id),
@@ -175,6 +180,7 @@ export function rolledUse(
   if (parent) parent.waitingFor = skill
   return {
     ...frame,
+    detached,
     use,
     critical: roll.critical,
     adjustments: new Map(parts.map((p) => [p.id, { opposition: [], support: [] }])),
@@ -200,7 +206,11 @@ export function resolveUse(
 ) {
   if (frame.waitingFor) throw Error('Resolve the pending Reaction first')
   if (frame.event.resolved) throw Error('Already resolved')
-  if (frame.event.kind === 'Reaction' && (!parent || parent.waitingFor !== frame.skill))
+  if (
+    !frame.detached &&
+    frame.event.kind === 'Reaction' &&
+    (!parent || parent.waitingFor !== frame.skill)
+  )
     throw Error('Missing parent event')
   const { source, tags, parts } = frame.use
   const delayed: Delayed<Deferred>[] = []
@@ -263,10 +273,34 @@ export function resolveUse(
     return { target, next, results }
   })
   for (const change of modifiers) parent!.adjustments.get(change.id)![change.kind].push(change.value)
-  for (const { target, next } of staged) Object.assign(target, next)
+  for (const { target, next } of staged) {
+    target.zone = next.zone
+    target.damage = next.damage
+    target.defeated = next.defeated
+    target.conditions = next.conditions
+  }
   if (parent) delete parent.waitingFor
   frame.event.resolved = Object.fromEntries(
     staged.map(({ next, results }) => [next.id, results.map((r) => r.success)])
   )
   return { delayed, results: staged.map(({ next, results }) => ({ id: next.id, results })) }
+}
+
+// SRD 33, Trigger Events and [On Health]/[On Stamina]. Universals can
+// receive Support or Opposition. Their outcomes are specific to the roll.
+export function universalFrame(
+  id: string,
+  name: 'Health' | 'Stamina',
+  roll: { degrees: number; critical: boolean }
+): Pending {
+  const tags = ['Universal', name]
+  return {
+    skill: JSON.stringify([id, name]),
+    used: [],
+    innateEdges: [],
+    critical: roll.critical,
+    event: { kind: 'Other', tags, effects: [], source: id, targets: [id], initial: roll.degrees },
+    use: { source: id, tags, penalty: 0, parts: [{ id, effects: [] }] },
+    adjustments: new Map([[id, { opposition: [], support: [] }]]),
+  }
 }

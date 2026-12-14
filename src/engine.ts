@@ -13,6 +13,7 @@ import {
   rollEffects,
   type Condition,
 } from './rules/conditions.ts'
+import { flawNotices, flawActive, boundLabel, type Notice } from './rules/flaws.ts'
 import { payers } from './rules/timing.ts'
 import { conditionFromTag, outcome, type Effect } from './rules/effects.ts'
 import { usageBlock, blockedByDamage } from './rules/declaration.ts'
@@ -299,6 +300,20 @@ export function restoreDuel(
     }
   for (const id of [0, 1, ...partyIds(s)] as const) {
     const ally = typeof id === 'string' ? s.builds?.allies[id] : undefined
+    if (ally?.flaws) {
+      const actor = getActor(s, id)
+      for (const [flawIndex, f] of ally.flaws.entries()) {
+        const { condition } = conditionFromTag(f.bane, String(id))
+        actor.conditions.push({
+          ...condition,
+          flawIndex,
+          static: f.magnitude,
+          magnitude: f.magnitude,
+          permanent: f.tags.some((t) => t.id === 'flaw.permanent'),
+          inactive: !flawActive(f.tags, recipient(s, id), false),
+        })
+      }
+    }
     if (ally?.flaw) {
       const magnitude = ally.flaw.magnitude
       apply(getActor(s, id).conditions, {
@@ -392,6 +407,10 @@ function recover(s: State, id: IndependentId) {
     log(s, id, c.unit.defeated ? 'Still Defeated.' : `Recovered · ${healed} Damage removed.`)
     grant(s, id)
   } else log(s, id, 'Still Defeated.')
+  notifyFlaws(s, id, [
+    { type: 'use', labels: ['Health'] },
+    { type: 'resolve', labels: ['Health'], success: r.degrees >= 0 },
+  ])
 }
 export function summons(s: State): { id: IndependentId; cmd: Command }[] {
   if (s.turn !== 0 || (s.phase !== 'deploy' && s.phase !== 'turn')) return []
@@ -588,6 +607,54 @@ export function legal(s: State): Command[] {
   }
 }
 
+function recipient(s: State, id: Unit) {
+  const a = getActor(s, id)
+  return {
+    id: String(id),
+    conditions: a.conditions,
+    damage: a.damage,
+    threshold: threshold(a),
+    defeated: defeated(a),
+    zone: a.zone,
+    allied: id !== 1,
+  }
+}
+// The generated Independent owns its Flaws directly. Growth affects subsequent
+// events, never the Final Degrees that caused the increase.
+function notifyFlaws(s: State, id: Unit, events: Notice[] = [], silent = false) {
+  if (typeof id !== 'string') return
+  const flaws = s.builds?.allies[id]?.flaws
+  if (!flaws || (!silent && !present(s, id))) return
+  const changes = flawNotices(flaws, recipient(s, id), events)
+  if (silent) return
+  for (const { flaw, before, after, applied } of changes) {
+    const name = boundLabel(flaw.bane)
+    const status = applied ? 'active' : before === after ? 'inactive' : '+' + (after - before)
+    log(s, id, flaw.name + ' · ' + name + ' ' + after + ' · ' + status)
+    if (applied && flaw.bane.id === 'bane.recurring-x' && after > 0)
+      recurring(s, id, String(flaw.bane.x), after)
+  }
+}
+function recurring(s: State, id: IndependentId, label: string, initial: number) {
+  const a = getActor(s, id)
+  const { final, success } = outcome(
+    a.conditions,
+    { initial, critical: false, opposition: [], support: [], own: false, tags: [] },
+    { kind: 'Damage', label }
+  )
+  if (success) {
+    a.damage = Math.min(threshold(a), a.damage + final)
+    updateThreshold(a)
+  }
+  log(
+    s,
+    id,
+    'Recurring ' + label + ' · ' + (success ? final + ' Damage' : 'no effect'),
+    success ? 'hit' : 'miss',
+    success ? final : 0
+  )
+  notifyFlaws(s, id, [{ type: 'receive', kind: 'Damage', labels: [label], success }])
+}
 function pulse(s: State, id: Unit, degrees: number) {
   const a = getActor(s, id)
   const amount = Math.min(
@@ -607,7 +674,10 @@ function beginTurn(s: State) {
       const unit = getActor(s, id)
       unit.ap = 0
       if (!present(s, id)) continue
-      if (defeated(unit)) waiting.push(id)
+      const alreadyDefeated = defeated(unit)
+      for (const p of startPulses(unit.conditions))
+        if (p.effect === 'Damage') recurring(s, id, p.x!, p.degrees)
+      if (alreadyDefeated) waiting.push(id)
       else grant(s, id)
     }
     if (waiting.length > 1) {
@@ -650,6 +720,7 @@ function close(s: State) {
       const actor = getActor(s, id)
       actor.conditions = resetScene(actor.conditions)
       actor.uses = {}
+      notifyFlaws(s, id, [], true)
       updateThreshold(actor)
     }
 }
@@ -675,10 +746,12 @@ function result(s: State, p: Pending, effect: Effect) {
   )
 }
 function applyEffects(s: State, p: Pending, kind: Condition['kind']) {
+  const notices: Notice[] = []
   const k = usedSkill(s, p.attack)
   const all = getActor(s, p.target).conditions
   for (const t of k.list.filter((t) => (kind === 'Boon' ? boons : banes).includes(t))) {
     const { success, final } = result(s, p, { kind, condition: effect(t, 0, kind) })
+    notices.push({ type: 'receive', kind, labels: [t], success })
     if (!success || final <= 0) {
       log(s, p.target, t + ' · no effect')
       continue
@@ -687,6 +760,7 @@ function applyEffects(s: State, p: Pending, kind: Condition['kind']) {
       if (p0.effect === 'Recover') pulse(s, p.target, p0.degrees)
     log(s, p.target, t + ' · Magnitude ' + active(all).find((c) => nameOf(c) === t)?.magnitude)
   }
+  return notices
 }
 function resolve(s: State) {
   const p = s.pending!,
@@ -694,7 +768,7 @@ function resolve(s: State) {
     b = getActor(s, p.target)
   const k = usedSkill(s, a)
   const { final, success } = result(s, p, { kind: 'Damage', label: k.damage })
-  applyEffects(s, p, 'Bane')
+  const incoming = applyEffects(s, p, 'Bane')
   updateThreshold(b)
   if (!success) log(s, p.target, `No hit · ${final} Final Degrees`, 'miss')
   else {
@@ -708,6 +782,15 @@ function resolve(s: State) {
     )
     updateThreshold(b)
   }
+  incoming.push({ type: 'receive', kind: 'Damage', labels: [k.damage], success })
+  const resolved: Notice = {
+    type: 'resolve',
+    labels: [k.name, ...k.list],
+    success: incoming.some((n) => n.success),
+  }
+  if (p.target === a.side) incoming.push(resolved)
+  else notifyFlaws(s, a.side, [resolved])
+  notifyFlaws(s, p.target, incoming)
   if (defeated(b) && typeof p.target === 'string') log(s, p.target, 'Defeated · Health roll next turn.')
   // A passed window can reopen once after resolution. Defend cannot rewind it.
   if (!p.defense && canDefend(s, p)) s.phase = 'late'
@@ -929,6 +1012,7 @@ function execute(s: State, order: Order, selected?: string) {
     if (selected) s.pending.selected = selected
     if (skill.list.includes('Attack')) entry.attack = { damage: skill.damage, target }
   }
+  notifyFlaws(s, side, [{ type: 'use', labels: [skill.name, ...skill.list] }])
   if (r.critical && r.degrees >= 0) s.phase = 'critical'
   else pay(s, r)
 }
@@ -937,7 +1021,13 @@ export function step(prev: State, cmd: Command): State {
 }
 // Old saves are command histories. Only their pre-v3 builds can replay a Stunt.
 export function restoreCommand(prev: State, cmd: Command) {
-  return transition(prev, cmd, prev.builds?.generator !== generatorVersion && cmd.startsWith('stunt:'))
+  return transition(
+    prev,
+    cmd,
+    prev.builds?.generator !== generatorVersion &&
+      prev.builds?.generator !== 'bellwater-3' &&
+      cmd.startsWith('stunt:')
+  )
 }
 function transition(prev: State, cmd: Command, historical: boolean) {
   const order = enumerate(prev, historical).find((o) => o.cmd === cmd)

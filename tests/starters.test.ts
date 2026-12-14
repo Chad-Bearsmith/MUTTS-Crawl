@@ -57,12 +57,14 @@ test('Crawl starts · six distinct 100 BP purchases, no personal Flaws, legal co
       if (ids.length > 1) multiple++
       for (const id of ids) {
         const a = allies[id]!
-        assert.equal(a.flaw!.points, 100)
+        assert.equal(
+          a.flaws!.reduce((sum, f) => sum + f.points, 0),
+          100
+        )
         assert.equal(price(a), 100)
         assert.equal(a.defend, undefined)
         const k = a.attacks[0]
-        assert.equal(adjustedTotal(s, id, k, 1), k.total - a.flaw!.magnitude)
-        assert.ok(adjustedTotal(s, id, k, 1) >= 20)
+        assert.ok(adjustedTotal(s, id, k, 1) >= 30)
       }
       const end = until(s, (s) => ['won', 'survived'].includes(s.phase))
       assert.ok(!end.commands.some((c) => c.startsWith('stunt:')))
@@ -82,7 +84,7 @@ test('Crawl rejects duplicate attacks, a missing prerequisite, missing Independe
   b.frog.attacks[1] = build('Hit', 100, ['Action', 'Attack', 'Cold', '2', '3'])
   assert.throws(() => validateBuilds(b), /Bane source/)
   const c = generate(30, 0)
-  delete c.allies.cog!.flaw
+  delete c.allies.cog!.flaws
   assert.throws(() => validateBuilds(c), /Flaw/)
   const s = until(start(15), (s) => s.phase === 'turn')
   const cmd = 'stunt:0:0:1:0:Any'

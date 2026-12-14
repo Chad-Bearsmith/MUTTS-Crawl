@@ -5,13 +5,11 @@ const button = (p: Page, name: string) => p.getByRole('button', { name, exact: t
 async function fixture(p: Page, s = start(7)) {
   await button(p, 'Restart and saves').click()
   p.once('dialog', (d) => d.accept())
-  await p
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'previous.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(serialize(s)),
-    })
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'previous.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(serialize(s)),
+  })
   await expect(button(p, 'Deploy')).toBeVisible()
 }
 async function example(p: Page, seed = 7) {
@@ -430,7 +428,7 @@ test('previewing another seed preserves the duel until committed, then deploy a 
   await screen(p, 'summons-small')
   await button(p, 'Command Cog').click()
   await expect(p.locator('.cast')).toHaveCount(1)
-  await expect(p.locator('.skill-order')).toContainText('Roll at')
+  await expect(p.locator('.controls .conditions')).toContainText('Amplify Slashing 9')
 })
 
 test('the stage stays put and all eight Skills, movement and End turn fit on a short laptop', async ({
@@ -571,13 +569,11 @@ test('choose a Bane before rolling, then use a free Reaction without spending th
   async function load(state: typeof s) {
     await button(p, 'Restart and saves').click()
     p.once('dialog', (d) => d.accept())
-    await p
-      .locator('input[type=file]')
-      .setInputFiles({
-        name: 'duel.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(serialize(state)),
-      })
+    await p.locator('input[type=file]').setInputFiles({
+      name: 'duel.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(serialize(state)),
+    })
   }
   await load(s)
   await button(p, 'Use Dream Ring · 1 AP').click()

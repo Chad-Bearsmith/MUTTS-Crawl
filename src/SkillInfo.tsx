@@ -1,3 +1,6 @@
+import { boundLabel, type Flaw } from './rules/flaws.ts'
+import { lookup, quote, conditions } from './rules/library.ts'
+import type { Condition } from './rules/conditions.ts'
 import { useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { definition, describe, describeIndependent } from './descriptions.ts'
@@ -145,5 +148,46 @@ export function FlawInfo({
         Static Magnitude {f.magnitude} · {f.points} Flaw Points. {f.description} {funding}
       </p>
     </div>
+  )
+}
+
+export function IndependentFlaws({ flaws, current }: { flaws: Flaw[]; current?: Condition[] }) {
+  return (
+    <>
+      {flaws.map((f, i) => {
+        const c = current?.find((c) => c.flawIndex === i)
+        const help =
+          conditions.find((d) => d.kind === 'Bane' && d.label === lookup(f.bane.id).label)?.ruleText ??
+          ''
+        return (
+          <div className="skill-info" key={i}>
+            <div className="skill-label">
+              <Tip label={f.name} help={help} />
+            </div>
+            <span className="tag-line">
+              {[{ id: 'flaw.function' }, ...f.tags, f.bane].map((b, j) => (
+                <Tip
+                  key={j}
+                  tag
+                  label={'[' + boundLabel(b) + ']'}
+                  help={
+                    lookup(b.id).ruleText +
+                    ' ' +
+                    quote(b) +
+                    ' Flaw Points. ' +
+                    (b === f.bane ? help : '')
+                  }
+                />
+              ))}
+            </span>
+            <p>
+              Static Magnitude {f.magnitude} · {f.points} Flaw Points
+              {c ? ' · ' + (c.inactive ? 'Inactive' : 'Magnitude ' + c.magnitude) : ''}
+            </p>
+          </div>
+        )
+      })}
+      <p>{flaws.reduce((s, f) => s + f.points, 0)} Flaw Points · Funds a 100 BP Skill</p>
+    </>
   )
 }

@@ -8,6 +8,9 @@ export type Condition = {
   x?: string
   magnitude: number
   static?: number
+  flawIndex?: number
+  origin?: string
+  off?: boolean
   permanent?: boolean
   stackable?: boolean
   inactive?: boolean
@@ -60,7 +63,7 @@ export function reduce(
       nameOf(c) === name &&
       live(all, c) &&
       !c.environment &&
-      (!c.permanent || reason !== 'normal')
+      (!c.permanent || (c.kind === 'Boon' && reason !== 'normal'))
     ) {
       c.magnitude = Math.max(0, c.magnitude - amount)
     }

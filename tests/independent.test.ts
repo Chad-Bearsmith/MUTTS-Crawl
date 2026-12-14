@@ -180,7 +180,7 @@ test('revision 1 imports as solo only, preserving the original seed and choices'
   const old = { ...JSON.parse(serialize(s)), revision: 1 }
   assert.deepEqual(readSave(JSON.stringify(old)), s)
   assert.throws(() => readSave(JSON.stringify({ ...old, commands: ['zone4', 'bring:pip'] })))
-  assert.throws(() => readSave(JSON.stringify({ ...old, revision: 7 })))
+  assert.throws(() => readSave(JSON.stringify({ ...old, revision: 8 })))
 })
 test('300 party duels finish with unique legal orders, bounded AP and exact save replay', () => {
   for (const id of roster)

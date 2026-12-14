@@ -19,7 +19,7 @@ Select **Roll builds** before deployment or in the restart menu. Inspect three b
 
 ## Independent Skills
 
-An [Independent] Skill is a rare purchase in the build. Its 100 Flaw Points fund one 100 BP Skill for that Independent Skill alone. It gets no extra Defend. Try seed **30**, first build, to inspect Cog’s [Hinder Bell Ring] Flaw. Seed **133**, first build, has two Independent Skills.
+An [Independent] Skill is a rare purchase in the build. Its 100 Flaw Points fund one 100 BP Skill for that Independent Skill alone. It gets no extra Defend. Try seed **30**, first build, to inspect Cog’s [1 On Damage] [Amplify Slashing] Flaw. Seed **60** splits the 100 Flaw Points across two Flaws. Seed **133**, first build, has two Independent Skills.
 
 Select a portrait below the bridge to act. When both pools are legal, choose whose AP to spend. [Autonomous N] grants private AP. [Self-Directed] restricts spending to that pool. [Stationary] prevents movement and [Anchored] keeps the Independent in Rowan’s zone. Choose deployment for a [Summon], then summon or withdraw it for free during Rowan’s turn.
 
@@ -61,7 +61,7 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 6, reads revisions 1–5. Old deployment selections migrate to fixed purchases. Generated saves retain their version and draft choice. New drafts use `bellwater-3`. The original fixed examples, both earlier generators and historical Stunts remain replayable. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 7, reads revisions 1–6. Old deployment selections migrate to fixed purchases. Generated saves retain their version and draft choice. New drafts use `bellwater-4`. The original fixed examples, the three earlier generators and historical Stunts remain replayable. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
 
 Work directly on `main`. Push each playtest to `main`. **Duel checks and Pages** runs the checks, builds the game and deploys only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) on a successful push to `main`. Pull requests run checks only. Verify the [workflow](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/workflows/pages.yml) and the live page. A waiting service worker offers a save and update action.
 
