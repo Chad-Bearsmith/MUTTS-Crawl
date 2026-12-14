@@ -1,14 +1,44 @@
 # MUTTS Crawl development plan
 
-The first playable slice is a duel in which spending the last Action Point to close the distance can leave the player unable to Defend. Prove that decision works across five Combat Zones before building a dungeon around it.
+Bellwater currently supports a seeded duel with fixed or generated builds. The next proposed step is to expand what those builds can do. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
-**Kitchen-sink JRPG fantasy comes first.** Give each place a familiar purpose and a strange way of fulfilling it. A town hires lantern frogs as streetlights. A railway runs on bottled thunderstorms. Leave room for quiet discoveries and real danger alongside the absurdity.
+## Proposed milestones
+
+| Milestone | Playable result | Decision point |
+| --- | --- | --- |
+| 1 · Combat sandbox | Playable. Fight across five Combat Zones, react, resolve Defeat and replay a seed offline. | Preserve the approved duel rulings below. |
+| 2 · Independent Skills | Playable. Command multiple Independents and choose a legal AP payer. | Resolve the open deployment ruling before relying on it in new mechanics. |
+| 3 · Procedural builds | First slice playable. [Roll builds](GUIDE.md#roll-builds) composes and validates three parties against one seeded Foe. | Treat draft sizes, purchase patterns and encounter difficulty as provisional. |
+| 4 · Broader MUTTS combat | Play duels with meaningful Restrictions, more Effects, Banes, Boons, Passives and interacting Reactions, added in small batches. | Start with a Restriction whose cost, use limits and reset timing can be verified. Resolve ambiguous rulings before enabling affected combinations. |
+| 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
+| 6 · Progression and evolution | Carry a build through linked fights, choose rewards, improve Skills and acquire Independents through taming. | Agree on acquisition, evolution choices and recovery after Consequence before they affect a later fight. |
+| 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Decide run endings, retreat and what persists after Death. Test reward pacing and recovery over a run. |
+| 8 · Fantasy world | Travel between settlements, wilderness and dungeons. Customize appearance independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
+| 9 · Build and run refinement | Replay complete expeditions with different builds and viable routes. | Review BP allocation, companion tradeoffs, synergy, encounter difficulty, reward frequency and progression pacing together. |
+| 10 · First setting release | Play from a fresh install through a complete run on desktop and mobile, including offline play and updates. | Verify coverage, saves, accessibility, performance, art and audio. Review remaining gaps before release. |
+
+## When to refine
+
+- **Every milestone.** Fix incorrect rules, invalid generation, stalls, broken saves and unclear controls immediately. Add original art and feedback alongside each playable feature. Verify each new mechanic through headless tests and actual play before generation can use it.
+- **As each system becomes playable.** Decide only what its next playable slice requires. Seek designer approval for substantial gameplay choices. Keep reversible defaults provisional. Extend the registry throughout development, including exploration and advancement rules when their systems arrive.
+- **Before adopting tuning decisions.** Check that the mechanics capable of changing the decision are implemented and tested. For party spending, that includes meaningful Restrictions, alternatives to direct Damage, Independent interactions and ways to acquire or evolve Skills. Compare matched opponents across seeds, different encounters and complete runs with human playtests and simulations. Defer a decision if a relevant gap remains. Unrelated Tags can follow their own schedule.
+- **After coverage changes.** Recheck affected decisions and saved seeds. Tune Crawl’s generation and encounter choices within the published rules. Changes to MUTTS itself require designer approval.
+
+### Deferred example · 100 BP and two companions
+
+Aim for at least 100 BP per generated non-passive Skill within the applicable limits. Allow lower spending when meaningful Restrictions compensate for the lost Skill Total. At Basic, two Rowan attacks, three Defends, two Independent bodies and two companion attacks at 100 BP each would cost 900 BP against a 600 BP budget. Keep the tradeoff open for Milestone 9.
+
+In a trial on seeds 0–299, the unchanged two-companion party won 5 of 300 AI duels against newly generated Foes, down from 95 in v0.3.0. The Foes’ Skills changed along with spending. Hold opponents fixed when testing the effect of party allocation.
+
+## First setting · Kitchen-sink JRPG fantasy
+
+Give each place a familiar purpose and a strange way of fulfilling it. A town hires lantern frogs as streetlights. A railway runs on bottled thunderstorms. Leave room for quiet discoveries and real danger alongside the absurdity.
 
 Let evolution surprise the player. One lantern frog might grow into a walking lighthouse, another into a tiny glass moon orbited by moths. Treat these as visual ideas. The same form can support different builds, and every mechanical change must follow approved MUTTS rules.
 
 Keep names, descriptions, encounter themes, art and sound references together in a small fantasy content catalog. Keep Tag execution, BP validation and procedural composition shared. Record the setting ID and content revision in saves and replays. Finish this setting before adding others or a selection screen.
 
-## 1. Reuse a small, verified rules set
+## Rules and upstream reuse
 
 Use the [pinned baseline and update procedure](../AGENTS.md). Companion and Foundry already use TypeScript, Vite and Node tests. Their private workspace packages include sheet editing, manual adjudication and platform dependencies. Keep Crawl in one project.
 
@@ -30,7 +60,7 @@ The three duel examples retain their costs and Skill Totals. Test payment and re
 - **Recovery.** Recovery through zero Damage Value requires a positive Defeat Threshold and no recovery lock. Resuming a turn allows a Stamina roll for AP only if one has not already occurred that turn.
 - **Generation.** Reject contradictory Restrictions and contradictory Flaw activation conditions. For later milestones, review the revised delayed effects, environmental adjustments, Training and Tag rewards before enabling them.
 
-## 2. Build the duel in three steps
+## Combat sandbox reference
 
 1. **Validate the content.** Start with Health, Stamina and three 100 Build Point (BP) examples from the SRD. Register their Function, Effect, Damage, Range, Trigger, Opposition and Restriction Tags. Check required combinations, incompatibilities, costs, budgets and resulting Skill Totals. A supported Tag needs legal targets, timing, resolution and interaction tests. Reject unsupported combinations even when individual Tags are supported.
 2. **Resolve combat headlessly.** Given state, a command and seeded randomness, return the new state, ordered events and any pending choice. Run Initiative, Deployment, Surprise and normal rounds. Enforce movement, Stamina rolls, AP spending and end-of-turn retention. Lock eligible targets at declaration. Resolve D100 rolls, Advantage/Disadvantage, Critical choices, opposition and Final Degrees of Success. Apply Damage Value, Defeat Threshold, recovery and Enemy removal. Track Improvement marks separately from sandbox resets.
@@ -59,15 +89,15 @@ Show AP, Damage Value, turn and valid targets first. Reveal roll arithmetic, Tag
 - Replay identical commands under the same seed and versions to identical events and state. Run at least 100 seeded AI duels. Investigate illegal choices, stalls and repeated states. A simulation timeout reports a failing seed and trace, never an in-game outcome.
 - The production build loads under `/MUTTS-Crawl/` and replays the cached duel offline. Report browser coverage and remaining limits.
 
-## 3. Technical delivery
+## Technical delivery
 
 Use TypeScript and Vite with Phaser for the animated world and React for accessible controls and rules panels. Both consume engine events. Neither owns combat state. Keep mechanical and cosmetic randomness separate. Use Node's test runner for rules and simulations.
 
 Pin Node and dependencies, commit the lockfile and run `npm ci`, type checks, tests, build and Playwright in GitHub Actions. On approved releases deploy only production `dist/` to Pages. Align Vite base, manifest start URL, icons and service worker scope with the repository subpath. Test installation, offline reload and asset paths.
 
-Before persistent runs, add versioned IndexedDB saves with rules version, generator state and pending decisions. Validate imports, allow export, back up before transactional migrations and preserve incompatible saves. Stage new caches separately. Offer activation after a safe save, with recovery tests for interrupted upgrades.
+Extend the existing versioned IndexedDB duel saves to cover full runs, including pending decisions. Validate imports, allow export, back up before transactional migrations and preserve incompatible saves. Stage new caches separately. Offer activation after a safe save, with recovery tests for interrupted upgrades.
 
-## 4. Designer decisions and open proposals
+## Designer decisions and open proposals
 
 The [designer decisions](../AGENTS.md#designer-decisions-for-crawl) settle Initiative ties, GM Critical Failures and late Defend declarations. Explain the timing of Defend before the player passes. Other eligible Reactions can still matter after resolution.
 
@@ -81,11 +111,5 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 **Milestone 2 · Independent Skills.** The [sandbox](GUIDE.md#independent-skills) supports any combination of three named Independents on Rowan’s turn. Each tracks its own Skill purchases, targeting, Damage, recovery and Reactions. The available roster is a sandbox fixture. Validate ordinary shared AP, optional Autonomous AP, Anchored movement, and a Stationary, Self-Directed Summon. Keep the solo duel available for comparison.
 
 **Pending designer review.** Confirm whether the separate Autonomous deployment grant applies in the Deployment Round before Rowan’s first normal turn. The current build applies the grant and prohibits actions and Reactions until deployment ends. For taming, consider offering the Lantern Frog after victory as an Independent in a fresh duel. Do not award a new companion until acquisition rules are settled.
-
-**Milestone 3 · Procedural builds.** [Roll builds](GUIDE.md#roll-builds) generates three Flexible Basic choices against one Basic Foe per seed. Bellwater supplies names, motifs and artwork. The generator allocates BP, composes compatible Tags, validates the completed party and keeps generation draws separate from combat dice. The first slice covers attacks, Defend and Independent Skills on the existing causeway. Companion counts follow the budget and the generator's purchase preferences.
-
-**Milestone 3, second pass · Build refinement.** Before progression and evolution, review how the generator spends BP across the whole party. Aim for 100 BP per non-passive Skill at Basic, allowing smaller purchases when meaningful Restrictions compensate for the lower Skill Total. Review two-companion purchases with the designer. Keeping two Rowan attacks, three Defends, two Independent bodies and two companion attacks at 100 BP each would cost 900 BP against a 600 BP budget.
-
-In a local trial on seeds 0–299, allocating 100 BP where it fit changed the generated Foe while leaving the two-companion party unchanged. That party won 5 of 300 AI duels, down from 95 in v0.3.0. The Foe's Skill selection also changed, so the trial doesn't isolate BP. Compare target reach, available Reactions and AP use across all three drafts and human playtests before adopting changes. Leave unresolved restriction credits out.
 
 **Run proposal.** Connect settlements and wilderness to branching dungeon expeditions with hazards, environmental effects and optional objectives. Try one expedition per session. Offer randomized legal Skill, Tag or Wealth rewards. Let players evolve Skills through Improvement and optional Upgrades at the published times. Review session length and reward frequency through play. Consider carrying discoveries and cosmetics across runs. Decide retreat and persistence before building the run loop.
