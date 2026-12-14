@@ -45,7 +45,7 @@ Use seed 133, first Bellwater draft, to inspect two Independent Skills with two 
 
 ## First setting · Kitchen-sink JRPG fantasy
 
-Use the [procedural generation and naming rules](GENERATION.md) for builds, encounters, rewards and world design. Validate each layer as it becomes playable.
+Use the [procedural generation and naming rules](GENERATION.md) for builds, encounters, rewards and world design. Validate each layer as it becomes playable. Follow the [approved asset plan](ASSETS.md) for milestone batches, the editable player catalog and the 768 creature bases split equally across shared, Enemy-only and Independent Skill-only designs.
 
 Give each place a familiar purpose and a strange way of fulfilling it. A town hires lantern frogs as streetlights. A railway runs on bottled thunderstorms. Leave room for quiet discoveries and real danger alongside the absurdity.
 
