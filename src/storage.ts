@@ -1,8 +1,8 @@
-import { ai, controller, start, step, type State } from './engine.ts'
+import { ai, controller, restoreDuel as start, restoreCommand as step, type State } from './engine.ts'
 
 import { roster, type IndependentId } from './independent.ts'
 import { choices, generatorVersion } from './generation.ts'
-const version = { format: 1, rules: '1.1.33', setting: 'bellwater', revision: 5 }
+const version = { format: 1, rules: '1.1.33', setting: 'bellwater', revision: 6 }
 export function serialize(s: State) {
   return JSON.stringify({
     ...version,
@@ -52,7 +52,7 @@ export function readSave(json: string) {
   const data = JSON.parse(json)
   const rev = data?.revision
   if (
-    ![1, 2, 3, 4, 5].includes(rev) ||
+    ![1, 2, 3, 4, 5, 6].includes(rev) ||
     data.format !== version.format ||
     data.rules !== version.rules ||
     data.setting !== version.setting
@@ -68,7 +68,11 @@ export function readSave(json: string) {
   if (
     generated &&
     (rev < 4 ||
-      !(data.generator === 'bellwater-1' || (rev === 5 && data.generator === generatorVersion)) ||
+      !(
+        data.generator === 'bellwater-1' ||
+        (rev >= 5 && data.generator === 'bellwater-2') ||
+        (rev === 6 && data.generator === generatorVersion)
+      ) ||
       !choices.includes(data.choice))
   )
     throw Error('Unknown generator or draft')

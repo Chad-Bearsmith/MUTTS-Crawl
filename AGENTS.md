@@ -17,8 +17,9 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 
 ## Designer decisions for Crawl
 
-- For the Bellwater playtest only, use 600 Skill BP for zero or one Independent, 900 BP for two and 1,200 BP for three. Preserve existing Skill Totals and 100 separate Universal BP. Do not carry these extra allowances or a fixed number of Independent Skills into procedural builds.
-- As a design preference, aim for at least 100 BP per generated non-passive Skill, within the applicable tier and pool limits. Aim below this only when meaningful, supported Restriction Tags on that Skill compensate for the lower Skill Total. Defer the tradeoff for two Independent Skills to the [build and run review](docs/PLAN.md#when-to-refine). Keep Universal budgets, published validity checks, fixed examples and existing saves intact.
+- Start each PC with six 100 BP Skills, 600 Skill BP total, a separate 100 Universal BP pool and no personal Flaws. Require reliable Damage and a way to survive. Reject functionally redundant attacks, unreachable triggers, missing prerequisites and ineffective purchases. Aim for 100 BP on other generated non-passive Skills unless meaningful Restrictions compensate for lower totals.
+- Make [Independent] Skills rare. A starting one occupies one purchase and takes 100 Flaw Points of its own, funding its own 100 BP Skill within the SRD cap. Never credit this to Rowan. Earlier fixed budgets belong to old saves only.
+- Exclude Skill Stunting from Crawl. Preserve the original reference and replay historical commands only for compatibility.
 - Resolve Initiative ties by Skill Total first. If still tied, use a seeded random draw.
 - Verify affordability before rolling. Determine Critical effects before paying Skill costs immediately afterward (SRD, *Skill Costs*). Apply any specified Critical Failure consequence. Otherwise, use the AP that will remain after the Skill cost to choose exactly one consequence. Lose 1 AP if any will remain, or suffer Disadvantage on the next Skill Roll if none will remain.
 - A `[Defend]` declared after the triggering event resolves has no effect on that event. Preserve the post-resolution window for eligible Reactions. Resolve any other effects of a combined Skill under their own rules.
@@ -37,7 +38,7 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 
 ## Delivery
 
-Work directly on `main` in MUTTS-Crawl. Do not create other branches. Publish approved releases through the GitHub Pages workflow on `main`, using only the production build.
+Work directly on `main` in MUTTS-Crawl. Do not create other branches. Push every playtest to `main` and publish it to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/). Verify the Actions result and the live build. Deploy only production files.
 
 Use the commands in the [sandbox guide](docs/GUIDE.md). Run `npm run check`, `npm test`, `npm run build` and `npm run test:browser` for the playable slice. Keep the save revision in sync with replay behavior. Generated saves replay from seed, draft choice and generator version. Preserve or migrate old drafts when changing generation, including the order of content tables. Keep generation and combat randomness separate.
 

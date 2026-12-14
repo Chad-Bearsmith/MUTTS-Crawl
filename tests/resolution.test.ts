@@ -1,0 +1,180 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { Recipient } from '../src/rules/declaration.ts'
+import { declareUse, rolledUse, resolveUse, releaseCondition } from '../src/rules/resolution.ts'
+import { due } from '../src/rules/timing.ts'
+import { active } from '../src/rules/conditions.ts'
+import { triggers } from '../src/rules/events.ts'
+const bind = (...ids: string[]) => ids.map((id) => ({ id }))
+const actor = (id: string): Recipient => ({
+  id,
+  zone: 1,
+  damage: 0,
+  threshold: 120,
+  defeated: false,
+  allied: false,
+  conditions: [],
+})
+const roll = (degrees: number) => ({ degrees, critical: false })
+test('SRD Targeting, Trigger Events, Opposition · one declared Damage, one event, locked targets and nested support', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map(actor),
+    field = [a, b, c]
+  const attack = [
+    ...bind(
+      'function.action',
+      'effect.attack',
+      'damage.cold',
+      'damage.fire',
+      'bane.blind',
+      'range.same-zone'
+    ),
+    { id: 'unique.n-targets', n: 2 },
+  ]
+  const selected = { targets: ['b', 'c'] }
+  assert.throws(() => declareUse(attack, a, field, selected), /Damage/)
+  const use = declareUse(attack, a, field, { ...selected, damage: 'Fire' })
+  const hit = rolledUse(use, 'a.fire', roll(30))
+  assert.ok(triggers('On Bane', hit.event))
+  assert.ok(triggers('On X', hit.event, 'Fire'))
+  assert.ok(!triggers('On X', hit.event, 'Cold'))
+  const defense = declareUse(
+    bind('function.reaction', 'trigger.on-attack', 'opposition.defend', 'range.self-only'),
+    b,
+    field,
+    { targets: ['b'] },
+    hit.event
+  )
+  const guard = rolledUse(defense, 'b.guard', roll(15), hit)
+  assert.throws(() => resolveUse(hit, field), /pending Reaction/)
+  const help = declareUse(
+    bind('function.reaction', 'trigger.on-defend', 'effect.support', 'range.same-zone'),
+    c,
+    field,
+    { targets: ['b'] },
+    guard.event
+  )
+  const support = rolledUse(help, 'c.support', roll(10), guard)
+  c.zone = 5
+  c.conditions.push({ kind: 'Boon', label: 'Reduce X', x: 'Fire', magnitude: 10 })
+  resolveUse(support, field, {}, guard)
+  resolveUse(guard, field, {}, hit)
+  assert.throws(() => rolledUse(defense, 'b.guard', roll(15), hit), /Repeated/)
+  resolveUse(hit, field)
+  assert.deepEqual([b.damage, c.damage], [5, 20])
+  assert.equal(b.conditions[0].magnitude, 1)
+  assert.equal(c.conditions[1].magnitude, 6)
+  assert.throws(() => resolveUse(hit, field), /Already/)
+})
+test('SRD Multiremoval and order · simultaneous adjustments, reject invalid choices without partial payment', () => {
+  const a = actor('a')
+  a.conditions.push(
+    { kind: 'Bane', label: 'Reduce Recover', magnitude: 10 },
+    { kind: 'Bane', label: 'Blind', magnitude: 5 }
+  )
+  a.damage = 60
+  const use = bind(
+    'function.action',
+    'effect.remove-bane',
+    'effect.recover',
+    'unique.multiremoval',
+    'range.self'
+  )
+  const remove = a.conditions.map(({ kind, label: name }) => ({ kind, name }))
+  assert.throws(() => declareUse(use, a, [a], { targets: ['a'], remove: { a: [remove[0], remove[0]] } }))
+  const cast = rolledUse(
+    declareUse(use, a, [a], { targets: ['a'], remove: { a: remove } }),
+    'a.cleanse',
+    roll(50)
+  )
+  assert.throws(() => resolveUse(cast, [a], { order: { a: [1, 1, 0] } }))
+  assert.equal(a.damage, 60)
+  resolveUse(cast, [a], { order: { a: [2, 1, 0] } })
+  assert.equal(a.damage, 20)
+  assert.equal(active(a.conditions).length, 0)
+})
+test('SRD Delayed N X and Cumulative X · lock magnitude at resolution and apply on the owner turn', () => {
+  const a = actor('a'),
+    b = actor('b')
+  b.conditions.push(
+    { kind: 'Bane', label: 'Blind', magnitude: 7 },
+    { kind: 'Boon', label: 'Reduce Bane', magnitude: 5 }
+  )
+  const use = declareUse(
+    [
+      ...bind('function.action', 'effect.attack', 'range.same-zone'),
+      { id: 'bane.delayed-n-x', n: 2, x: { id: 'bane.cumulative-x', x: { id: 'bane.blind' } } },
+    ],
+    a,
+    [a, b],
+    { targets: ['b'] }
+  )
+  const frame = rolledUse(use, 'a.flash', roll(30))
+  const {
+    delayed: [item],
+  } = resolveUse(frame, [a, b], { turn: 4 })
+  assert.equal(b.conditions[0].magnitude, 7)
+  assert.ok(!due(item, { type: 'turnStart', number: 6, owner: 'b' }))
+  assert.ok(due(item, { type: 'turnStart', number: 6, owner: 'a' }))
+  b.conditions.pop()
+  releaseCondition(item, b)
+  assert.equal(b.conditions[0].magnitude, 12)
+})
+test('SRD Explosive and Move · include every eligible target, validate every destination before committing', () => {
+  const a = actor('a'),
+    b = actor('b'),
+    c = actor('c'),
+    field = [a, b, c]
+  const use = declareUse(
+    [...bind('function.action', 'effect.move', 'range.same-zone'), { id: 'unique.explosive-n', n: 1 }],
+    a,
+    field,
+    { targets: [], zones: [1], includeSelf: false }
+  )
+  const cast = rolledUse(use, 'a.wind', roll(27))
+  assert.throws(() => resolveUse(cast, field, { destinations: { b: 3, c: 4 } }))
+  assert.equal(b.zone, 1)
+  resolveUse(cast, field, { destinations: { b: 3, c: 2 } })
+  assert.deepEqual(
+    field.map((x) => x.zone),
+    [1, 3, 2]
+  )
+})
+
+test('SRD Interpose · targeting the initiator replaces all recipients and carries opposition', () => {
+  const a = actor('a'),
+    b = actor('b'),
+    c = actor('c'),
+    d = actor('d'),
+    field = [a, b, c, d]
+  const use = declareUse(
+    [
+      ...bind('function.action', 'effect.attack', 'damage.fire', 'range.same-zone'),
+      { id: 'unique.n-targets', n: 2 },
+    ],
+    a,
+    field,
+    { targets: ['b', 'c'] }
+  )
+  const hit = rolledUse(use, 'a.fire', roll(38))
+  const defense = declareUse(
+    bind(
+      'function.reaction',
+      'trigger.on-attack',
+      'opposition.defend',
+      'unique.interpose',
+      'range.same-zone'
+    ),
+    d,
+    field,
+    { targets: ['a'], interpose: true },
+    hit.event
+  )
+  const guard = rolledUse(defense, 'd.guard', roll(14), hit)
+  assert.deepEqual(hit.event.targets, ['d'])
+  resolveUse(guard, field, {}, hit)
+  resolveUse(hit, field)
+  assert.deepEqual(
+    field.map((t) => t.damage),
+    [0, 0, 0, 24]
+  )
+})

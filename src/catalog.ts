@@ -18,6 +18,22 @@ const bindings = {
   '2': 'range.distance-2',
   '3': 'range.distance-3',
   '4': 'range.distance-4',
+  '1 Free': 'unique.n-free',
+  Innate: 'unique.innate',
+  Automatic: 'restriction.automatic',
+  'If Initial Success': 'restriction.if-initial-success',
+  'On Damage': 'trigger.on-damage',
+  'Boost Health': 'boon.boost-x-universal-or-category',
+  'Boost Stamina': 'boon.boost-x-universal-or-category',
+  'Fortune Attack': 'boon.fortune-x-universal-or-category',
+  'Fortune Defend': 'boon.fortune-x-universal-or-category',
+  Move: 'effect.move',
+  'Remove Bane': 'effect.remove-bane',
+  Regenerate: 'boon.regenerate',
+  'Boost Initiative': 'boon.boost-initiative',
+  'Hinder Defend': 'bane.hinder-x-universal-or-category',
+  'Misfortune Attack': 'bane.misfortune-x-universal-or-category',
+  'Misfortune Defend': 'bane.misfortune-x-universal-or-category',
   Passive: 'function.passive',
   Bolster: 'effect.bolster',
   'On Defend': 'trigger.on-defend',
@@ -83,8 +99,8 @@ type Key = keyof typeof bindings | (typeof chargeTags)[number]
 const labels = [...(Object.keys(bindings) as (keyof typeof bindings)[]), ...chargeTags]
 export const tags = Object.fromEntries(
   labels.map((key) => {
-    const n = key.endsWith(' Charges') ? parseInt(key) : undefined
-    const id = n ? 'restriction.charges' : bindings[key as keyof typeof bindings]
+    const n = key.endsWith(' Charges') || key === '1 Free' ? parseInt(key) : undefined
+    const id = key.endsWith(' Charges') ? 'restriction.charges' : bindings[key as keyof typeof bindings]
     const def = lookup(id)
     const text = n ? def.ruleText.replace(/\bN\b/g, String(n)) : def.ruleText
     return [key, { id, cost: quote({ id, n, x: key }), text }]

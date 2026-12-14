@@ -123,22 +123,26 @@ export function UniversalInfo({ health, stamina }: { health: number; stamina: nu
   )
 }
 
-export function FlawInfo({ flaw: f }: { flaw: (typeof flaws)[number] }) {
+export function FlawInfo({
+  flaw: f,
+  independent = false,
+}: {
+  independent?: boolean
+  flaw: (typeof flaws)[number]
+}) {
+  const funding = independent ? 'Funds a 100 BP Skill for this Independent Skill only.' : 'No bonus BP.'
   const tag = definition(f.bane === 'Hinder Initiative' ? 'Hinder Initiative' : 'Hinder X')
   return (
     <div className="skill-info">
       <div className="skill-label">
-        <Tip
-          label={f.name}
-          help={f.description + ' This Flaw grants no extra BP and does not remove Defeated.'}
-        />
+        <Tip label={f.name} help={f.description + ' ' + funding} />
       </div>
       <span className="tag-line">
         <Tip tag label="[Flaw]" help={definition('Flaw').text} />
         <Tip tag label={'[' + f.bane + ']'} help={f.description + ' ' + tag.cost + ' Flaw Points.'} />
       </span>
       <p>
-        Static Magnitude {f.magnitude} · {f.points} Flaw Points. {f.description} No bonus BP.
+        Static Magnitude {f.magnitude} · {f.points} Flaw Points. {f.description} {funding}
       </p>
     </div>
   )

@@ -13,7 +13,7 @@ import {
   step,
   threshold,
   type Command,
-} from '../src/engine.ts'
+} from './previous.ts'
 import { sandboxBudget, roster, type IndependentId } from '../src/independent.ts'
 import { readSave, serialize } from '../src/storage.ts'
 

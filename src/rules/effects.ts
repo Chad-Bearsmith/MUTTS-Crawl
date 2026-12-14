@@ -43,8 +43,13 @@ export function outcome(target: Condition[], r: Resolution, e: Effect) {
     r.tags
   )
 }
-export function resolveEffect(target: Recipient, e: Effect, r: Resolution) {
-  const { success, final } = outcome(target.conditions, r, e)
+export function resolveEffect(
+  target: Recipient,
+  e: Effect,
+  r: Resolution,
+  snapshot: Condition[] = target.conditions
+) {
+  const { success, final } = outcome(snapshot, r, e)
   if (!success) return { success, final }
   switch (e.kind) {
     case 'Damage':
@@ -98,7 +103,11 @@ export function conditionFromTag(
   if (t.label === 'Delayed N X' || t.label === 'Cumulative X') {
     if (!b.x || typeof b.x === 'string') throw Error('Unbound Tag')
     const nested = conditionFromTag(b.x, source, compulsion)
-    return { ...nested, delay: b.n ?? 0, cumulative: t.label === 'Cumulative X' }
+    return {
+      ...nested,
+      delay: b.n ?? nested.delay,
+      cumulative: nested.cumulative || t.label === 'Cumulative X',
+    }
   }
   const label =
     t.label === 'Control'

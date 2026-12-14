@@ -1,6 +1,6 @@
 import { random } from './random.ts'
 import { resolveRoll, initiativeScore, staminaActionPoints } from './dice.ts'
-import { generate, type Builds, type Choice, type Generator } from './generation.ts'
+import { generatorVersion, generate, type Builds, type Choice, type Generator } from './generation.ts'
 import {
   active,
   adjustment,
@@ -8,15 +8,18 @@ import {
   move,
   nameOf,
   reduce,
+  startPulses,
   resetScene,
   rollEffects,
   type Condition,
 } from './rules/conditions.ts'
 import { payers } from './rules/timing.ts'
-import { outcome, type Effect } from './rules/effects.ts'
+import { conditionFromTag, outcome, type Effect } from './rules/effects.ts'
 import { usageBlock, blockedByDamage } from './rules/declaration.ts'
 import { degrees, inRange, reactionTarget, triggers, type Event } from './rules/events.ts'
 import {
+  binding,
+  type Tag,
   canStunt,
   stunts,
   stunted,
@@ -42,6 +45,8 @@ type Attack = 'strike' | 'fire'
 type SkillId = Attack | 'defend' | 'oppose' | number
 type Critical = 'double' | 'free' | 'flair' | 'narrative'
 type Phase =
+  | 'move'
+  | 'remove'
   | 'recover'
   | 'loss'
   | 'deploy'
@@ -56,6 +61,7 @@ type Phase =
   | 'survived'
   | 'won'
 export type Command =
+  | `remove:${string}`
   | `stunt:${string}`
   | 'zone1'
   | 'zone2'
@@ -81,6 +87,7 @@ export type Command =
   | 'selfStrike'
   | 'selfFire'
   | Critical
+  | 'free-defend'
   | 'defend'
   | 'pass'
   | 'death'
@@ -104,6 +111,7 @@ function actor(health: number, stamina: number) {
     uses: {} as Record<number, { round: number; count: number }>,
     mode: 0,
     initiative: 0,
+    freeDefenseUsed: false,
     marks: [] as string[],
   }
 }
@@ -128,8 +136,16 @@ export function updateThreshold(a: Actor) {
     a.ap = 0
   } else if (a.damage === 0) a.defeated = false
 }
-type Roll = ReturnType<typeof resolveRoll> & { side: Unit; payer: Unit; skill: SkillId; stunt?: Stunt }
+type Roll = ReturnType<typeof resolveRoll> & {
+  side: Unit
+  payer: Unit
+  skill: SkillId
+  freeDefense?: boolean
+  stunt?: Stunt
+}
 type Pending = {
+  distance?: number
+  selected?: string
   attack: Roll
   target: Unit
   defense?: Roll
@@ -158,6 +174,7 @@ export type State = {
   turn: Side
   round: number
   events: Entry[]
+  removing?: Order
   pending?: Pending
   offer?: number
   flaw?: number
@@ -206,10 +223,18 @@ export function rollMode(mode: number, lucky: boolean) {
   if (lucky) return mode === -1 ? 'ordinary' : 'advantage'
   return mode === 1 ? 'advantage' : mode === -1 ? 'disadvantage' : 'ordinary'
 }
-function roll(s: State, i: Unit, name: string, base: number, skill?: Skill, target: Unit = i) {
+function roll(
+  s: State,
+  i: Unit,
+  name: string,
+  base: number,
+  skill?: Skill,
+  target: Unit = i,
+  selected?: string
+) {
   const a = getActor(s, i),
     raw = 1 + random(s, 100)
-  const mods = modifiers(s, i, skill, target, name)
+  const mods = modifiers(s, i, skill, target, name, selected)
   const total = skill ? base + mods.delta : Math.max(0, base + mods.delta)
   const lucky = !!skill?.lucky
   const up = lucky || mods.fortune.length > 0 || a.mode === 1
@@ -234,7 +259,10 @@ export function firstSide(a: Actor, b: Actor, draw: () => number): Side {
   const order = a.initiative - b.initiative || universal(a, 'Stamina') - universal(b, 'Stamina')
   return order === 0 ? (draw() === 0 ? 0 : 1) : order > 0 ? 0 : 1
 }
-export function start(
+export function start(seed: number, choice: Choice = 0) {
+  return restoreDuel(seed, choice)
+}
+export function restoreDuel(
   seed: number,
   choice?: Choice,
   fixed: readonly IndependentId[] = [],
@@ -270,6 +298,17 @@ export function start(
       grantedRound: 0,
     }
   for (const id of [0, 1, ...partyIds(s)] as const) {
+    const ally = typeof id === 'string' ? s.builds?.allies[id] : undefined
+    if (ally?.flaw) {
+      const magnitude = ally.flaw.magnitude
+      apply(getActor(s, id).conditions, {
+        kind: 'Bane',
+        label: 'Hinder X',
+        x: ally.attacks[0].name,
+        static: magnitude,
+        magnitude,
+      })
+    }
     const p = generatedKit(s, id)?.passive
     if (p)
       apply(getActor(s, id).conditions, {
@@ -293,6 +332,8 @@ function currentRoll(p: Pending) {
   return p.opposition ?? p.defense ?? p.attack
 }
 export function decidingUnit(s: State): Unit {
+  if (s.phase === 'move') return s.pending!.target
+  if (s.phase === 'remove') return s.removing!.source
   if (s.phase === 'counter' || s.phase === 'counterLate') return 0
   if (s.phase === 'critical' || s.phase === 'loss') return currentRoll(s.pending!).side
   if (s.phase === 'react' || s.phase === 'late') return s.pending!.target
@@ -364,16 +405,23 @@ export function summons(s: State): { id: IndependentId; cmd: Command }[] {
 }
 
 // SRD Skill Costs and Restriction Tags. Uses belong to the acting Skill, never its payer.
-export function actionsOf(kit: { attacks: Skill[]; bolster?: Skill }) {
-  return kit.bolster ? [...kit.attacks, kit.bolster] : kit.attacks
+export function actionsOf(kit: { attacks: Skill[]; bolster?: Skill; utility?: Skill[] }) {
+  return [...kit.attacks, ...(kit.bolster ? [kit.bolster] : []), ...(kit.utility ?? [])]
 }
-function modifiers(s: State, id: Unit, k: Skill | undefined, target: Unit, name: string) {
+function modifiers(
+  s: State,
+  id: Unit,
+  k: Skill | undefined,
+  target: Unit,
+  name: string,
+  selected?: string
+) {
   return rollEffects(
     getActor(s, id).conditions,
     [name, ...(k?.list ?? (typeof id === 'string' ? ['Health', 'Independent'] : ['Universal']))],
     target !== id,
     s.round === 1 && name === 'Stamina',
-    k?.list.includes('Remove Hinder Attack') ? 'Hinder Attack' : undefined
+    k?.list.includes('Remove Hinder Attack') ? 'Hinder Attack' : selected
   )
 }
 export function adjustedTotal(s: State, id: Unit, k: Skill, target: Unit = id) {
@@ -383,6 +431,8 @@ export function restriction(s: State, source: Unit, index: number, target: Unit)
   const a = getActor(s, source),
     usage = a.uses[index]
   const k = skillOf(s, source, index)
+  if (k.list.includes('Remove Bane') && !active(a.conditions).some((c) => c.kind === 'Bane'))
+    return 'No Bane'
   for (const tag of k.list) {
     const affected = tag.startsWith('If Target ') ? getActor(s, target) : a
     if (blockedByDamage(tag, affected.damage, threshold(affected), defeated(affected)))
@@ -408,7 +458,10 @@ type Order = {
   action: SkillId | 'left' | 'right'
   target: Unit
 }
-export function orders(s: State, includeStunts = false): Order[] {
+export function orders(s: State) {
+  return enumerate(s)
+}
+function enumerate(s: State, includeStunts = false): Order[] {
   const out: Order[] = []
   const multiple = partyIds(s).length > 1
   const targets: Unit[] = [0, 1, ...onField(s)]
@@ -458,6 +511,8 @@ export function orders(s: State, includeStunts = false): Order[] {
   }
   function from(source: Unit) {
     const actor = getActor(s, source)
+    if ((s.phase === 'react' || s.phase === 'late') && freeDefense(s, source))
+      out.push({ cmd: 'free-defend', source, payer: source, target: source, action: 'defend' })
     const payers: Unit[] =
       typeof source === 'string'
         ? pools(s, source).map((p) => (p === 'own' ? source : 0))
@@ -495,6 +550,14 @@ export function orders(s: State, includeStunts = false): Order[] {
 }
 export function legal(s: State): Command[] {
   switch (s.phase) {
+    case 'remove':
+      return active(getActor(s, s.removing!.source).conditions)
+        .filter((c) => c.kind === 'Bane')
+        .map((c) => ('remove:' + nameOf(c)) as Command)
+    case 'move':
+      return zones
+        .filter((z) => Math.abs(getActor(s, s.pending!.target).zone - z) <= s.pending!.distance!)
+        .map(zoneCmd)
     case 'deploy': {
       const list: Command[] = zones.filter((z) => z !== s.actors[other(s.turn)].zone).map(zoneCmd)
       if (s.turn === 0) {
@@ -516,7 +579,7 @@ export function legal(s: State): Command[] {
     case 'defeat':
       return ['accept', 'death']
     case 'turn': {
-      const list: Command[] = ['end', ...orders(s, true).map((o) => o.cmd)]
+      const list: Command[] = ['end', ...orders(s).map((o) => o.cmd)]
       list.push(...summons(s).map((x) => x.cmd))
       return list
     }
@@ -525,7 +588,19 @@ export function legal(s: State): Command[] {
   }
 }
 
+function pulse(s: State, id: Unit, degrees: number) {
+  const a = getActor(s, id)
+  const amount = Math.min(
+    a.damage,
+    Math.max(0, degrees + adjustment(a.conditions, 'Recover', 'Recover', true, false))
+  )
+  a.damage -= amount
+  if (amount) log(s, id, 'Regenerate · Damage Value reduced by ' + amount)
+}
 function beginTurn(s: State) {
+  s.actors[s.turn].freeDefenseUsed = false
+  for (const p of startPulses(s.actors[s.turn].conditions))
+    if (p.effect === 'Recover') pulse(s, s.turn, p.degrees)
   if (s.turn === 0) {
     const waiting: IndependentId[] = []
     for (const id of partyIds(s)) {
@@ -578,10 +653,10 @@ function close(s: State) {
       updateThreshold(actor)
     }
 }
-function effect(t: string, magnitude: number, kind: Condition['kind']): Condition {
-  const prefix = t.split(' ')[0]
-  const bound = ['Hinder', 'Boost'].includes(prefix) && t.includes(' ')
-  return { kind, magnitude, label: bound ? prefix + ' X' : t, x: bound ? t.split(' ')[1] : undefined }
+function effect(t: Tag, magnitude: number, kind: Condition['kind']): Condition {
+  const { condition } = conditionFromTag(binding(t), '')
+  if (condition.kind !== kind) throw Error('Invalid condition source')
+  return { ...condition, magnitude }
 }
 function result(s: State, p: Pending, effect: Effect) {
   const r = p.attack,
@@ -608,7 +683,8 @@ function applyEffects(s: State, p: Pending, kind: Condition['kind']) {
       log(s, p.target, t + ' · no effect')
       continue
     }
-    apply(all, effect(t, Math.ceil(final / 5), kind))
+    for (const p0 of apply(all, effect(t, Math.ceil(final / 5), kind)))
+      if (p0.effect === 'Recover') pulse(s, p.target, p0.degrees)
     log(s, p.target, t + ' · Magnitude ' + active(all).find((c) => nameOf(c) === t)?.magnitude)
   }
 }
@@ -637,6 +713,11 @@ function resolve(s: State) {
   if (!p.defense && canDefend(s, p)) s.phase = 'late'
   else close(s)
 }
+function freeDefense(s: State, id: Unit) {
+  if (typeof id !== 'number' || defeated(s.actors[id])) return false
+  const tags = skillOf(s, id, 'defend').list
+  return tags.includes('Innate') || (tags.includes('1 Free') && !s.actors[id].freeDefenseUsed)
+}
 function canDefend(s: State, p: Pending) {
   const k = usedSkill(s, p.attack)
   const e: Event = {
@@ -647,16 +728,24 @@ function canDefend(s: State, p: Pending) {
     effects: [{ kind: 'Damage', label: k.damage }],
     initial: p.attack.degrees,
   }
+  if (s.builds && !generatedKit(s, p.target)?.defend) return false
   const guard = skillOf(s, p.target, 'defend')
   return (
-    triggers('On Attack', e) &&
+    triggers(guard.list.includes('On Damage') ? 'On Damage' : 'On Attack', e) &&
     reactionTarget(e, guard.list, String(p.target), String(p.target)) &&
-    (typeof p.target === 'string' ? pools(s, p.target).length > 0 : s.actors[p.target].ap > 0)
+    (typeof p.target === 'string'
+      ? pools(s, p.target).length > 0
+      : s.actors[p.target].ap > 0 || freeDefense(s, p.target))
   )
 }
 function pay(s: State, r: Roll, choice?: Critical) {
   const a = getActor(s, r.side)
-  const cost = choice === 'free' ? 0 : 1
+  const cost = choice === 'free' || r.freeDefense ? 0 : 1
+  if (r.freeDefense) {
+    const innate = usedSkill(s, r).list.includes('Innate')
+    if (!innate) a.freeDefenseUsed = true
+    log(s, r.side, innate ? 'Defend · [Innate]' : 'Defend · [1 Free]')
+  }
   if (choice) {
     if (choice === 'double') r.degrees *= 2
     if (choice === 'flair') a.mode = 1
@@ -730,27 +819,45 @@ function afterPayment(s: State, r: Roll) {
     const k = usedSkill(s, r),
       a = getActor(s, p.target)
     if (k.list.includes('Bolster')) applyEffects(s, p, 'Boon')
-    else if (k.list.includes('Recover')) {
+    else if (k.list.includes('Move')) {
+      const { success, final } = result(s, p, { kind: 'Move', destination: a.zone })
+      if (success && final > 0) {
+        s.phase = 'move'
+        p.distance = Math.ceil(final / 25)
+        return
+      }
+      log(s, p.target, 'Move · no movement')
+    } else if (k.list.includes('Recover')) {
       const { final, success } = result(s, p, { kind: 'Recover' })
       const amount = success ? Math.min(a.damage, final) : 0
       a.damage -= amount
       log(s, p.target, 'Recover · Damage Value reduced by ' + amount)
     } else {
+      const selected = p.selected ?? 'Hinder Attack'
       const { final, success } = result(s, p, {
         kind: 'Remove',
-        selected: { kind: 'Bane', name: 'Hinder Attack' },
+        selected: { kind: 'Bane', name: selected },
       })
-      if (success) reduce(a.conditions, 'Bane', 'Hinder Attack', Math.ceil(final / 5))
+      if (success) reduce(a.conditions, 'Bane', selected, Math.ceil(final / 5))
       log(
         s,
         p.target,
-        'Remove Hinder Attack · Magnitude ' +
-          (active(a.conditions).find((c) => nameOf(c) === 'Hinder Attack')?.magnitude ?? 0)
+        'Remove ' +
+          selected +
+          ' · Magnitude ' +
+          (active(a.conditions).find((c) => nameOf(c) === selected)?.magnitude ?? 0)
       )
     }
     close(s)
-  } else if (canDefend(s, p)) s.phase = 'react'
-  else resolve(s)
+  } else if (canDefend(s, p)) {
+    s.phase = 'react'
+    // Only a single self-only guard per target is admitted by this builder.
+    if (skillOf(s, p.target, 'defend').list.includes('Automatic')) {
+      const order = orders(s).find((o) => o.cmd === 'free-defend')
+      if (!order) throw Error('Automatic Defend needs Innate')
+      execute(s, order)
+    }
+  } else resolve(s)
 }
 function resolveDefense(s: State, p: Pending) {
   const r = p.defense!
@@ -776,7 +883,7 @@ function finishDefense(s: State, p: Pending) {
   if (p.late) close(s)
   else resolve(s)
 }
-function execute(s: State, order: Order) {
+function execute(s: State, order: Order, selected?: string) {
   const { source: side, action: id, target, payer } = order
   if (id === 'left' || id === 'right') {
     const a = getActor(s, side)
@@ -797,9 +904,20 @@ function execute(s: State, order: Order) {
   }
   const base = skillOf(s, side, id)
   const skill = order.stunt ? stunted(base, order.stunt) : base
+  if (skill.list.includes('Remove Bane') && !selected) {
+    s.phase = 'remove'
+    s.removing = order
+    return
+  }
   if (order.stunt)
     log(s, side, 'Skill Stunting · [' + order.stunt + '] · −' + (base.total - skill.total))
-  const r: Roll = { ...roll(s, side, skill.name, skill.total, skill, target), side, payer, skill: id }
+  const r: Roll = {
+    ...roll(s, side, skill.name, skill.total, skill, target, selected),
+    side,
+    payer,
+    skill: id,
+  }
+  if (order.cmd === 'free-defend') r.freeDefense = true
   if (order.stunt) r.stunt = order.stunt
   const entry = s.events.at(-1)!
   if (id === 'oppose') s.pending!.opposition = r
@@ -808,13 +926,23 @@ function execute(s: State, order: Order) {
     s.pending!.late = s.phase === 'late'
   } else {
     s.pending = { attack: r, target }
+    if (selected) s.pending.selected = selected
     if (skill.list.includes('Attack')) entry.attack = { damage: skill.damage, target }
   }
   if (r.critical && r.degrees >= 0) s.phase = 'critical'
   else pay(s, r)
 }
 export function step(prev: State, cmd: Command): State {
-  if (!legal(prev).includes(cmd)) throw Error(`Illegal ${cmd} in ${prev.phase}`)
+  return transition(prev, cmd, false)
+}
+// Old saves are command histories. Only their pre-v3 builds can replay a Stunt.
+export function restoreCommand(prev: State, cmd: Command) {
+  return transition(prev, cmd, prev.builds?.generator !== generatorVersion && cmd.startsWith('stunt:'))
+}
+function transition(prev: State, cmd: Command, historical: boolean) {
+  const order = enumerate(prev, historical).find((o) => o.cmd === cmd)
+  if (!(historical && order?.stunt) && !legal(prev).includes(cmd))
+    throw Error(`Illegal ${cmd} in ${prev.phase}`)
   const s: State = {
     ...prev,
     actors: structuredClone(prev.actors),
@@ -825,7 +953,7 @@ export function step(prev: State, cmd: Command): State {
   }
   const i = controller(s),
     a = s.actors[i]
-  const order = orders(s, cmd.startsWith('stunt:')).find((o) => o.cmd === cmd)
+
   if (order) {
     execute(s, order)
     return s
@@ -842,6 +970,25 @@ export function step(prev: State, cmd: Command): State {
     return s
   }
   switch (s.phase) {
+    case 'remove': {
+      const order = s.removing!
+      delete s.removing
+      s.phase = 'turn'
+      execute(s, order, cmd.slice(7))
+      break
+    }
+    case 'move': {
+      const id = s.pending!.target,
+        actor = getActor(s, id)
+      const requested = Number(cmd.at(-1)) - actor.zone
+      const actual = move(actor.conditions, requested)
+      actor.zone += actual
+      if (id === 0)
+        for (const unit of onField(s)) if (bodyOf(s, unit).anchored) getActor(s, unit).zone = actor.zone
+      log(s, id, 'Move · Zone ' + actor.zone + (actual !== requested ? ' · Immobile' : ''), 'move')
+      close(s)
+      break
+    }
     case 'recover': {
       const id = cmd.slice(8) as IndependentId
       recover(s, id)
@@ -911,6 +1058,10 @@ export function ai(s: State): Command {
     a = s.actors[i],
     b = s.actors[other(i)]
   switch (s.phase) {
+    case 'remove':
+      return opts[0]
+    case 'move':
+      return opts.sort((x, y) => Math.abs(+x.at(-1)! - b.zone) - Math.abs(+y.at(-1)! - b.zone))[0]
     case 'deploy':
       return opts.includes('zone4') ? 'zone4' : 'zone5'
     case 'loss':
@@ -1021,6 +1172,6 @@ export function ai(s: State): Command {
       throw Error('Duel finished')
   }
 }
-export function replay(seed: number, commands: Command[], choice?: Choice, fixed?: IndependentId[]) {
-  return commands.reduce(step, start(seed, choice, fixed))
+export function replay(seed: number, commands: Command[], choice?: Choice) {
+  return commands.reduce(step, start(seed, choice))
 }

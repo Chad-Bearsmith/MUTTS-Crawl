@@ -1,6 +1,7 @@
 import { budget, validateUniversal } from './rules/creation.ts'
 import {
   build,
+  independentFlaw,
   banes,
   boons,
   defense,
@@ -17,20 +18,21 @@ import { elements, forms, motifs } from './bellwater.ts'
 import { tags } from './catalog.ts'
 import { random } from './random.ts'
 
-export const generatorVersion = 'bellwater-2'
-export type Generator = 'bellwater-1' | typeof generatorVersion
+export const generatorVersion = 'bellwater-3'
+export type Generator = 'bellwater-1' | 'bellwater-2' | typeof generatorVersion
 export const choices = [0, 1, 2] as const
 export type Choice = (typeof choices)[number]
 export type Loadout = {
   theme: string
   attacks: Skill[]
-  defend: Skill
+  defend?: Skill
+  utility?: Skill[]
   bolster?: Skill
   oppose?: Skill
   passive?: Passive
 }
-type Combatant = Loadout & { health: number; stamina: number }
-type Ally = Loadout & ReturnType<typeof independentBody>
+type Combatant = Loadout & { health: number; stamina: number; defend: Skill }
+type Ally = Loadout & ReturnType<typeof independentBody> & { flaw?: ReturnType<typeof independentFlaw> }
 export type Builds = {
   generator: Generator
   choice: Choice
@@ -77,7 +79,7 @@ function allocate(r: Stream, budget: number, minima: number[]) {
 
 // Compose exact sets of distances, including gaps. Ensure a usable close attack
 // and a different ranged option for each primary fighter. Never fill in gaps.
-function loadout(r: Stream, attackBP: number[], guardBP: number): Loadout {
+function loadout(r: Stream, attackBP: number[], guardBP: number): Loadout & { defend: Skill } {
   const theme = r.pick(motifs)
   const words = r.shuffle(forms)
   const used = new Set<string>()
@@ -174,14 +176,35 @@ function expand(r: Stream, kit: Loadout, role: 'rowan' | 'frog' | 'independent')
   })
 }
 // Use another deterministic stream to vary effects independently of BP allocation.
+// Preserve the version 2 draw order if new bindings are added.
+const legacyBoons: Tag[] = [
+  'Boost Attack',
+  'Boost Defend',
+  'Boost',
+  'Fortune',
+  'Hidden',
+  'Reduce Bane',
+  'Amplify Boon',
+  'Amplify Recover',
+]
+const legacyBanes: Tag[] = [
+  'Hinder Attack',
+  'Hinder',
+  'Blind',
+  'Immobile',
+  'Misfortune',
+  'Amplify Bane',
+  'Reduce Boon',
+  'Reduce Recover',
+]
 function vary(r: Stream, kit: Loadout) {
   if (kit.passive && r.draw(2)) {
     const p = kit.passive
-    kit.passive = passive(p.name, p.bp, r.pick(boons.filter((t) => p.bp >= 15 + tags[t].cost)))
+    kit.passive = passive(p.name, p.bp, r.pick(legacyBoons.filter((t) => p.bp >= 15 + tags[t].cost)))
   }
   if (kit.bolster && r.draw(2)) {
     const k = kit.bolster
-    const effect = r.pick([...boons, 'Recover', 'Remove Hinder Attack'] as Tag[])
+    const effect = r.pick([...legacyBoons, 'Recover', 'Remove Hinder Attack'] as Tag[])
     kit.bolster = build(
       k.name,
       k.bp,
@@ -193,7 +216,7 @@ function vary(r: Stream, kit: Loadout) {
     const base = k.list.filter((t) => !restrictions.includes(t) && !banes.includes(t))
     const { total } = build(k.name, k.bp, base)
     const choices: Tag[] = [
-      ...banes,
+      ...legacyBanes,
       'Unerring',
       'Undefendable',
       'Unreducable',
@@ -213,7 +236,8 @@ export function rolledSkills(kit: Loadout) {
   return [
     ...kit.attacks,
     ...(kit.bolster ? [kit.bolster] : []),
-    kit.defend,
+    ...(kit.utility ?? []),
+    ...(kit.defend ? [kit.defend] : []),
     ...(kit.oppose ? [kit.oppose] : []),
   ]
 }
@@ -221,6 +245,7 @@ export function price(kit: Loadout) {
   return rolledSkills(kit).reduce((sum, k) => sum + k.bp, kit.passive?.bp ?? 0)
 }
 export function validateBuilds(g: Builds) {
+  const current = g.generator === generatorVersion
   function check(kit: Loadout, minimum: number) {
     if (kit.attacks.length < minimum || !kit.attacks.some((k) => k.range.includes(0)))
       throw Error('No close attack')
@@ -234,14 +259,15 @@ export function validateBuilds(g: Builds) {
         throw Error('Invalid Passive')
     }
     const skills = rolledSkills(kit)
-    if (new Set(skills.map((k) => k.name)).size !== skills.length) throw Error('Duplicate Skill name')
+    const all = kit.passive ? [...skills, kit.passive] : skills
+    if (new Set(all.map((k) => k.name)).size !== all.length) throw Error('Duplicate Skill name')
     for (const k of skills) {
       if (!Number.isInteger(k.bp) || k.bp < 10 || k.bp > 100) throw Error('Invalid Basic purchase')
       const verified = build(k.name, k.bp, k.list)
       if (
         verified.reaction !== (k === kit.defend || k === kit.oppose) ||
         verified.list.includes('Oppose') !== (k === kit.oppose) ||
-        verified.list.includes('Self') !== (k === kit.bolster) ||
+        verified.list.includes('Self') !== (k === kit.bolster || !!kit.utility?.includes(k)) ||
         k.total !== verified.total ||
         k.lucky !== verified.lucky ||
         k.reaction !== verified.reaction ||
@@ -275,8 +301,35 @@ export function validateBuilds(g: Builds) {
     )
       throw Error('Invalid Independent')
     check(kit, 1)
-    spent += kit.bp + price(kit)
+    if (current) {
+      if (
+        kit.bp !== 100 ||
+        price(kit) !== 100 ||
+        kit.attacks.length !== 1 ||
+        kit.defend ||
+        kit.passive ||
+        kit.bolster ||
+        kit.utility?.length
+      )
+        throw Error('Invalid Independent funding')
+      const k = kit.attacks[0],
+        f = kit.flaw
+      const expected = independentFlaw(k.name)
+      if (
+        !f ||
+        f.points !== expected.points ||
+        f.magnitude !== expected.magnitude ||
+        f.bane !== expected.bane ||
+        f.description !== expected.description ||
+        k.total - f.magnitude < 20 ||
+        k.range.length !== 5 ||
+        k.list.some((t) => restrictions.includes(t) || t === 'Unerring')
+      )
+        throw Error('Invalid Independent Flaw or unusable Skill')
+      spent += kit.bp
+    } else spent += kit.bp + price(kit)
   }
+  if (current) validateStart(g)
   if (spent !== budget('Flexible Basic').skills || price(g.frog) !== budget('Basic Foe').skills)
     throw Error('Invalid combat BP')
 }
@@ -286,13 +339,18 @@ export function generate(seed: number, choice: Choice, generator: Generator = ge
     throw Error('Invalid draft')
   // Independent streams keep the opponent identical across previews and leave combat dice untouched.
   const r = stream(seed, Math.imul(choice + 1, 0x9e3779b9))
+  if (generator === generatorVersion) {
+    const result = startingBuilds(seed, choice, r)
+    validateBuilds(result)
+    return result
+  }
   const room = budget('Flexible Basic').skills - 2 * attackFloor - defendFloor
   const affordable = Math.floor(room / (bodyBP + attackFloor + defendFloor))
   // Rotate through affordable party sizes so each draft offers a solo option.
   const ids = r.shuffle(roster).slice(0, (choice + 1) % (affordable + 1))
   const { hero: rowan, allies } = fighter(r, budget('Flexible Basic').skills, ids)
   const { hero: frog } = fighter(stream(seed, 0x433ea725), budget('Basic Foe').skills, [])
-  if (generator === generatorVersion) {
+  if (generator === 'bellwater-2') {
     const add = stream(seed, 0x85ebca6b ^ choice)
     expand(add, rowan, 'rowan')
     for (const kit of Object.values(allies)) expand(add, kit, 'independent')
@@ -303,4 +361,198 @@ export function generate(seed: number, choice: Choice, generator: Generator = ge
   const result = { generator, choice, rowan, frog, allies }
   validateBuilds(result)
   return result
+}
+
+// The PC pays once for each [Independent]. Its Flaw funds only its own Skill.
+// Roll separately for the three flexible purchases, without a roster selection.
+const independentOdds = 32
+const control: Tag[] = [
+  'Hinder Attack',
+  'Blind',
+  'Immobile',
+  'Misfortune Attack',
+  'Hinder Defend',
+  'Misfortune Defend',
+]
+function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
+  function core(r: Stream) {
+    const theme = r.pick(motifs),
+      words = r.shuffle(forms),
+      elementsInUse = r.shuffle(theme.damage)
+    const health = 35 + 5 * r.draw(6)
+    const name = (i: number) => elements[elementsInUse[i % elementsInUse.length]].root + ' ' + words[i]
+    const primary: Tag[] = r.draw(2) ? ['0', '1'] : ['0', '1', '2']
+    const effect = r.pick(control)
+    const distances: Tag[] = r.draw(2) ? ['2', '3', '4'] : ['1', '2', '3']
+    const limit = r.pick<Tag>([
+      'Cooldown 1',
+      'Cooldown 2',
+      '5 Charges',
+      '6 Charges',
+      'If Target Wounded',
+    ])
+    const attacks = [
+      build(name(0), 100, ['Action', 'Attack', elementsInUse[0], ...primary]),
+      build(name(1), 100, ['Action', 'Attack', elementsInUse[1], effect, limit, ...distances]),
+    ]
+    const guard = r.draw(2) ? defense : [...defense, 'Lucky' as const]
+    const kit: Combatant = {
+      theme: theme.name,
+      health,
+      stamina: 100 - health,
+      attacks,
+      defend: build('Defend', 100, guard),
+    }
+    return { kit, name, effect, elementsInUse }
+  }
+  const { kit: rowan, name, effect, elementsInUse } = core(r)
+  const { kit: frog } = core(stream(seed, 0xc2b2ae35))
+  // Keep the enemy and optional defensive choices on independent random streams.
+  const extras = stream(seed, 0x5127970a ^ choice)
+  const guard = extras.draw(10)
+  if (guard < 3)
+    rowan.defend = build('Defend', 100, [
+      'Reaction',
+      'On Damage',
+      'Defend',
+      'Reactive',
+      'Self Only',
+      'If Initial Success',
+      ...(guard === 0
+        ? ['1 Free' as const]
+        : guard === 1
+          ? ['Innate' as const]
+          : ['Innate' as const, 'Automatic' as const]),
+    ])
+  const allies: Builds['allies'] = {}
+  const ids = r.shuffle(roster)
+  const remaining = r.shuffle(control.filter((t) => t !== effect && tags[t].cost <= 10))
+  const passiveTag = r.pick<Tag>([
+    'Boost Attack',
+    'Boost Defend',
+    'Boost',
+    'Hidden',
+    'Fortune',
+    'Reduce Bane',
+    'Regenerate',
+    'Boost Initiative',
+  ])
+  const utilityPool: Tag[] = ['Move', 'Remove Bane', 'Boost Attack', 'Boost Defend', 'Fortune', 'Hidden']
+  if (passiveTag !== 'Regenerate') utilityPool.push('Recover')
+  const available = r.shuffle(
+    utilityPool.filter((t) => t !== passiveTag && !(passiveTag === 'Boost' && t.startsWith('Boost')))
+  )
+  for (let i = 0; i < 3; i++) {
+    if (r.draw(independentOdds) === 0) {
+      const id = ids.pop()!
+      const k = build(name(i + 2), 100, [
+        'Action',
+        'Attack',
+        elementsInUse[(i + 2) % elementsInUse.length],
+        remaining.pop()!,
+        'Any',
+      ])
+      allies[id] = { ...body(r), theme: rowan.theme, attacks: [k], flaw: independentFlaw(k.name) }
+    } else if (i === 0) {
+      const scoped: Tag[] = ['Boost Health', 'Boost Stamina', 'Fortune Attack']
+      if (!rowan.defend.lucky) scoped.push('Fortune Defend')
+      const benefit = extras.draw(4) === 0 ? extras.pick(scoped) : passiveTag
+      if (benefit.startsWith('Fortune '))
+        available.splice(0, available.length, ...available.filter((t) => t !== 'Fortune'))
+      rowan.passive = passive(name(2), 100, benefit)
+    } else if (i === 1 && r.draw(2)) {
+      rowan.oppose = build(name(3), 100, [
+        'Reaction',
+        'On Defend',
+        'Oppose',
+        '1',
+        '2',
+        ...(r.draw(2) ? ['3' as const] : []),
+      ])
+    } else {
+      const t = available.pop()!
+      const k = build(
+        name(i + 2),
+        100,
+        boons.includes(t) ? ['Action', 'Bolster', t, 'Self'] : ['Action', t, 'Self']
+      )
+      if (!rowan.bolster) rowan.bolster = k
+      else rowan.utility = [k]
+    }
+  }
+  return { generator: generatorVersion, choice, rowan, frog, allies }
+}
+
+// These checks enforce Crawl's starting content policy, separate from MUTTS legality.
+function validateStart(g: Builds) {
+  const pc = g.rowan,
+    others = Object.values(g.allies)
+  const all = [...rolledSkills(pc), ...(pc.passive ? [pc.passive] : []), ...others]
+  if (
+    all.length !== 6 ||
+    all.some((k) => k.bp !== 100) ||
+    !pc.defend ||
+    pc.defend.total < (pc.defend.list.includes('Innate') ? 40 : 60)
+  )
+    throw Error('Invalid starting purchases or defense')
+  const attacks = pc.attacks
+  if (
+    attacks.length !== 2 ||
+    !attacks.some(
+      (k) =>
+        k.total >= 60 &&
+        k.range.includes(0) &&
+        k.range.includes(1) &&
+        !k.list.some((t) => restrictions.includes(t))
+    )
+  )
+    throw Error('No reliable Damage')
+  const effects = new Set<string>()
+  for (const k of [...attacks, ...others.flatMap((c) => c.attacks)]) {
+    const t = k.list.find((t) => banes.includes(t)) ?? 'Damage'
+    if (
+      effects.has(t) ||
+      k.total < 30 ||
+      k.list.some((t) => ['Weak', 'Minimal', 'Unlucky'].includes(t)) ||
+      (t !== 'Damage' && !control.includes(t))
+    )
+      throw Error('Redundant or ineffective attack')
+    effects.add(t)
+  }
+  if (!attacks.some((k) => k.range.some((d) => d >= 3))) throw Error('No distinct ranged choice')
+  if (
+    pc.oppose &&
+    (!g.frog.defend || !attacks.some((k) => k.range.some((d) => pc.oppose!.range.includes(d))))
+  )
+    throw Error('Unreachable trigger')
+  const benefits = new Set<Tag>()
+  for (const skill of [
+    ...(pc.passive ? [pc.passive] : []),
+    ...(pc.bolster ? [pc.bolster] : []),
+    ...(pc.utility ?? []),
+  ]) {
+    const effect = skill.list.find(
+      (t) => boons.includes(t) || ['Recover', 'Move', 'Remove Bane'].includes(t)
+    )
+    if (
+      !effect ||
+      benefits.has(effect) ||
+      (effect === 'Fortune Defend' && pc.defend.lucky) ||
+      (effect === 'Fortune' && (benefits.has('Fortune Attack') || benefits.has('Fortune Defend'))) ||
+      (effect.startsWith('Boost ') && benefits.has('Boost'))
+    )
+      throw Error('Redundant or unsupported utility')
+    benefits.add(effect)
+  }
+  if (
+    (benefits.has('Regenerate') && benefits.has('Recover')) ||
+    (benefits.has('Amplify Recover') && !benefits.has('Recover')) ||
+    (benefits.has('Amplify Boon') && !pc.bolster?.list.includes('Bolster'))
+  )
+    throw Error('Redundant or missing Boon dependency')
+  if (
+    (benefits.has('Remove Bane') || benefits.has('Reduce Bane')) &&
+    !g.frog.attacks.some((k) => k.list.some((t) => banes.includes(t)))
+  )
+    throw Error('No Bane source')
 }

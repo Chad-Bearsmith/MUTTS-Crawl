@@ -19,7 +19,7 @@ export function definition(label: string) {
   const text =
     t === 'Remove Hinder Attack'
       ? tag.text.replace('(X specified Bane or Boon Tag)', 'Hinder Attack')
-      : t === 'Boost Defend' || t === 'Boost Attack' || t === 'Hinder Attack'
+      : /^(Boost|Hinder|Misfortune|Fortune) (Attack|Defend|Health|Stamina)$/.test(t)
         ? 'Apply ' +
           t +
           ' with a Magnitude of Final Degrees of Success divided by 5 on a rolled Skill, or the Static Magnitude on a Passive.'
@@ -29,7 +29,17 @@ export function definition(label: string) {
 function conditionRule(t: Tag) {
   if (!banes.includes(t) && !boons.includes(t)) return ''
   const [first, x] = t.split(' ')
-  if ((first === 'Hinder' || first === 'Boost') && x)
+  if (first === 'Fortune' && x)
+    return 'Advantage on [' + x + '] rolls. Each time it grants Advantage, reduce its Magnitude by 1.'
+  if (first === 'Misfortune' && x)
+    return (
+      'Disadvantage on [' + x + '] rolls. Each time it causes Disadvantage, reduce its Magnitude by 1.'
+    )
+  if (t === 'Boost Health')
+    return 'Increase Health by this Magnitude. The Defeat Threshold increases by three times that amount.'
+  if (t === 'Boost Stamina')
+    return 'Increase Stamina by this Magnitude for Initiative, AP rolls and the AP threshold.'
+  if ((first === 'Hinder' || first === 'Boost') && x && x !== 'Initiative')
     return (
       'Apply a Skill Total ' +
       (first === 'Boost' ? 'Modifier' : 'Penalty') +
@@ -68,9 +78,24 @@ export function describe(k: Skill | Passive) {
     )
   else if (k.reaction)
     parts.push(
-      'React for 1 AP when an Attack, Damage or a Bane targets you and you did not initiate it. Subtract your successful Final Degrees from the incoming Degrees of Success. After resolution this has no effect.'
+      (k.list.includes('Automatic') ? 'React automatically' : 'React') +
+        (k.list.includes('Innate')
+          ? ' for free'
+          : k.list.includes('1 Free')
+            ? ' for 1 AP or once for free until your next turn'
+            : ' for 1 AP') +
+        (k.list.includes('On Damage') ? ' when Damage' : ' when an Attack, Damage or a Bane') +
+        ' targets you and you did not initiate it. Subtract your successful Final Degrees from the incoming Degrees of Success. After resolution this has no effect.'
     )
   else if (k.list.includes('Bolster')) parts.push('Spend 1 AP on your turn to bolster yourself.')
+  else if (k.list.includes('Move'))
+    parts.push(
+      'Spend 1 AP to move up to your Final Degrees of Success divided by 25 Combat Zones, rounded up. Ignore intervening zones.'
+    )
+  else if (k.list.includes('Remove Bane'))
+    parts.push(
+      'Spend 1 AP to reduce one Bane on yourself by your Final Degrees of Success divided by 5, rounded up. Ignore its penalties for this attempt.'
+    )
   else if (k.list.includes('Recover'))
     parts.push('Spend 1 AP on your turn to reduce your Damage Value by your Final Degrees of Success.')
   else if (k.list.includes('Remove Hinder Attack'))

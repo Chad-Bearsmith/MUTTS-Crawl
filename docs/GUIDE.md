@@ -1,39 +1,31 @@
 # Bellwater Causeway sandbox guide
 
-Choose a starting zone, then select **Deploy**. Strike in the same Combat Zone or cast Fire Bolt up to two zones away. Moving one zone costs 1 AP. Ending a turn with AP left lets you Defend during the frog's turn. The book opens the field guide. The arrow menu restarts the duel, changes the seed and imports or exports a save.
+Choose a starting zone, then select **Deploy**. Check the bracketed distances on each attack. Moving one zone costs 1 AP. Ending a turn with AP left lets you Defend during the frog's turn. The book opens the field guide. The arrow menu restarts the duel, changes the seed and imports or exports a save.
 
 The sandbox starts at seed 7. Initiative determines deployment order. No one has a Surprise turn in this encounter, so ordinary combat starts in Round 3. A surviving character keeps the chosen Flaw on the final build screen. Each new duel starts fresh.
 
 ## Inspect and use Skills
 
-Hover, focus or tap a Skill name for its combined effects. Inspect any bracketed Tag for its rule and cost. Select **Use** to spend AP. **Stunt** previews a temporary Tag for one attack with a separate Skill Total Penalty of 10 plus its cost. When a target is outside the printed distances, try [Any]. The book includes the full searchable SRD, including rules beyond this encounter.
+Hover, focus or tap a Skill name for its combined effects. Inspect any bracketed Tag for its rule and cost. Select **Use** to declare a Skill. For [Remove Bane], choose a Bane before rolling. For [Move], choose the destination after your roll resolves. The book includes the full searchable SRD, including rules beyond this encounter.
 
 ## Roll builds
 
-Select **Roll builds** before deployment or in the restart menu. Inspect three builds for the same seed. Each faces the same generated Lantern Frog. Tap a Skill for its Tags, BP and Skill Total. Expand the frog’s sheet to scout its Skills. **Reroll** changes the seed. **Use build** replaces the current save and starts deployment. Closing the preview leaves the duel alone. **Start duel** returns to the fixed sandbox.
+Select **Roll builds** before deployment or in the restart menu. Inspect three builds for the same seed. Each faces the same generated Lantern Frog. Tap a Skill for its Tags, BP and Skill Total. Expand the frog’s sheet to scout its Skills. **Reroll** changes the seed. **Use build** replaces the current save and starts deployment. Closing the preview leaves the duel alone. **Start duel** uses the first generated build for the entered seed.
 
-- Rowan spends 600 Skill BP across all Skills, including each Independent Skill and its own purchases. The first draft has one Independent Skill, the second has two and the third has none. These choices reflect the current generator’s spending preferences. The larger fixed sandbox allowances never apply.
+- Rowan starts with six 100 BP Skills, including a reliable attack, a second attack with a Bane and longer reach, and [Defend]. The remaining purchases vary. Rowan starts without Flaws.
 - The Basic Foe spends 300 Skill BP. Its 100 dedicated Expertise BP stay separate and unused in this duel. Each side spends a separate 100 Universal BP on Health and Stamina.
 - Check the Tags each time. An Independent Skill with familiar artwork can have different movement rules, AP and Skills. Choose whether to deploy each Summon. Range numbers are exact distances. A Skill with 0 and 4 can hit in the same zone or four zones away. [Lucky] grants Advantage and cancels Disadvantage.
-- Try seed **7**, first build, from Zone II. Dream Gale reaches the frog in Zone IV and carries [Hinder Attack] and [3 Charges]. Dusk Jolt needs distance 0 or 4. Try seed **18**, second build, for two Summons.
+- Try seed **7**, first build, Zone I. Use Dusk Song against the frog in Zone IV. The frog can Defend and Rowan can Oppose. Seed **15** offers [Move]. Seed **5** offers a choice between paid and free Defend when eligible. [Automatic] resolves without a prompt for declaring the Reaction.
 
 ## Independent Skills
 
-Independent Skills belong to the build. Under **Restart and saves**, select **Start 1,200 BP example** for Rowan with Pip, Cog and Glim. Only Glim has [Summon] in this example. Choose whether Glim starts deployed. **Start duel** uses Rowan’s original three Skills.
+An [Independent] Skill is a rare purchase in the build. Its 100 Flaw Points fund one 100 BP Skill for that Independent Skill alone. It gets no extra Defend. Try seed **30**, first build, to inspect Cog’s [Hinder Bell Ring] Flaw. Seed **133**, first build, has two Independent Skills.
 
-Select a portrait to act. **End turn** ends the shared turn. Open **Target** to choose an enemy, self or ally. Tap an occupied zone’s Roman numeral to inspect its occupants. Inspection pauses enemy actions without changing the target or spending AP.
+Select a portrait below the bridge to act. When both pools are legal, choose whose AP to spend. [Autonomous N] grants private AP. [Self-Directed] restricts spending to that pool. [Stationary] prevents movement and [Anchored] keeps the Independent in Rowan’s zone. Choose deployment for a [Summon], then summon or withdraw it for free during Rowan’s turn.
 
-Rowan’s three Skills cost 300 BP. Each fixed Independent Skill and its two Skills cost another 300 BP. The fixed sandbox allows 600 Skill BP with zero or one Independent Skill, 900 with two and 1,200 with three. The separate 100 Universal BP and Skill Totals stay unchanged.
+The heart shows remaining Damage before Defeat. Independent Skills track Damage, rolls and Improvement separately. A Defeated Independent Skill loses only its own AP and rolls Health at the beginning of Rowan’s turn while present. Choose the order of Health rolls when several are Defeated. A Critical Failure removes that Independent Skill for the duel. A Critical Success can reduce its Damage.
 
-| Independent Skill | How to play |
-| --- | --- |
-| Pip, a Bellcat | Spend Rowan’s AP to move Pip into the frog’s zone and use Bell Bash. Keep 1 AP for Defend. Pip has Health 50. |
-| Cog, a clockwork owl | Cog is Anchored to Rowan. Pick whose AP pays for Kiln Spark or Defend when both have AP. Cog has Health 10 and Autonomous 1. |
-| Glim, a summoned light | Choose whether to deploy together. Summon or withdraw for free during Rowan’s turn. Glim is Stationary, has Health 10 and spends only its own Autonomous 1 AP. Moving Rowan leaves Glim behind. |
-
-The heart shows remaining Damage before Defeat. Independent Skills track Damage, rolls and Improvement separately. A Defeated Independent Skill loses only its own AP and rolls Health at the beginning of Rowan’s turn while present. Choose the order of Health rolls when several are Defeated. A Critical Failure removes that Independent Skill for the duel. Pip can recover on a Critical Success. With Health 10, Cog and Glim cannot roll a successful double in these builds.
-
-The sandbox applies the separate Autonomous deployment grant during deployment. No actions or Reactions are available in the Deployment Round. Unspent private AP expires at the start of Rowan’s next turn. Redeploying Glim in the same turn does not refresh AP. The field guide shows Tag text, Skill Totals and BP.
+The sandbox applies the separate Autonomous deployment grant during deployment. No actions or Reactions are available in the Deployment Round. Unspent private AP expires at the start of Rowan’s next turn. Redeploying a Summon in the same turn does not refresh AP. The field guide shows Tag text, Skill Totals and BP.
 
 | Keyboard | Action |
 | --- | --- |
@@ -69,13 +61,13 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 5, reads revisions 1–4. Old deployment selections migrate to fixed purchases. Generated saves retain their version and draft choice. New drafts use `bellwater-2`. Version `bellwater-1` remains available for replay. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Save format 1, content revision 6, reads revisions 1–5. Old deployment selections migrate to fixed purchases. Generated saves retain their version and draft choice. New drafts use `bellwater-3`. The original fixed examples, both earlier generators and historical Stunts remain replayable. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
 
-Work directly on `main`. GitHub Actions checks pushes and pull requests. To publish an approved release, select **GitHub Actions** as the [Pages source](https://github.com/Chad-Bearsmith/MUTTS-Crawl/settings/pages) and run **Duel checks and Pages** manually on `main`. The workflow tests the game and uploads only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/). A waiting service worker offers a save and update action.
+Work directly on `main`. Push each playtest to `main`. **Duel checks and Pages** runs the checks, builds the game and deploys only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) on a successful push to `main`. Pull requests run checks only. Verify the [workflow](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/workflows/pages.yml) and the live page. A waiting service worker offers a save and update action.
 
 ## Scope
 
-This is a single encounter. Generated Skills can impose Banes, grant Boons, Recover, remove Hinder Attack, grant Passive benefits and react to Defend. [Oppose] before resolution can reduce the defender’s opposition. A late declaration cannot change an already resolved effect. See [rules coverage](RULES.md) for the current boundaries. Taming, rewards, Skill evolution and linked encounters remain future work.
+This is a single encounter. Generated Skills can impose Banes, grant Boons, Recover, remove a selected Bane, move, grant Passive benefits and react to Defend. [Oppose] before resolution can reduce the defender’s opposition. A late declaration cannot change an already resolved effect. See [rules coverage](RULES.md) for the current boundaries. Taming, rewards, Skill evolution and linked encounters remain future work.
 
 - [Development plan](PLAN.md)
 - [Contributor instructions and pinned rules](../AGENTS.md)

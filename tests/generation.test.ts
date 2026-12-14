@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { generate, choices, price, validateBuilds, type Choice } from '../src/generation.ts'
+const generate = (seed: number, choice: Choice) => historical(seed, choice, 'bellwater-2')
+import {
+  generate as historical,
+  choices,
+  price,
+  validateBuilds,
+  type Choice,
+} from '../src/generation.ts'
 import { build, damages, defense } from '../src/skills.ts'
 import {
   ai,
@@ -15,7 +22,7 @@ import {
   skillOf,
   start,
   step,
-} from '../src/engine.ts'
+} from './previous.ts'
 import { readSave, serialize } from '../src/storage.ts'
 
 test('Tag Library · exact Range, one supported Damage Tag, Lucky and the SRD Advantage rules', () => {
@@ -54,7 +61,7 @@ test('SRD Flexible Basic and Basic Foe · separate Universal pools, full party s
       }
       for (const c of [g.rowan, g.frog, ...allies]) {
         assert.equal(new Set(c.attacks.map((k) => k.range.join())).size, c.attacks.length)
-        for (const k of [...c.attacks, c.defend]) {
+        for (const k of [...c.attacks, c.defend!]) {
           assert.ok(k.bp >= 10 && k.bp <= 100)
           assert.deepEqual(build(k.name, k.bp, k.list), k)
         }

@@ -12,7 +12,7 @@ import {
   threshold,
   retention,
   updateThreshold,
-} from '../src/engine.ts'
+} from './previous.ts'
 import { readSave, serialize } from '../src/storage.ts'
 import { build, type Tag } from '../src/skills.ts'
 import { describe, definition } from '../src/descriptions.ts'
@@ -178,11 +178,18 @@ test('Revision 4 preserves generated drafts and migrates a fixed deployment into
   assert.deepEqual(readSave(serialize(fixed)), fixed)
   assert.ok(!legal(start(175)).some((c) => /^(bring|toggle)/.test(c)))
 })
-test('SRD Skill Stunting · add [Any] for one roll, preserve purchased Skill, price separately, replay', () => {
+test('Historical Stunts can be replayed but cannot be declared', () => {
   const s = replay(175, ['zone1', 'zone4'], 2)
   assert.ok(!legal(s).includes('use:0:0:1:0'))
   assert.ok(!legal(s).includes('stunt:0:0:1:0:Lucky'))
-  const t = step(s, 'stunt:0:0:1:0:Any')
+  assert.throws(() => step(s, 'stunt:0:0:1:0:Any'))
+  const t = readSave(
+    JSON.stringify({
+      ...JSON.parse(serialize(s)),
+      revision: 5,
+      commands: [...s.commands, 'stunt:0:0:1:0:Any'],
+    })
+  )
   assert.ok(t.events.some((e) => e.text.includes('Dusk Arc · -5 − 11')))
   assert.equal(t.actors[0].ap, s.actors[0].ap - 2)
   assert.equal(t.builds!.rowan.attacks[0].total, 30)

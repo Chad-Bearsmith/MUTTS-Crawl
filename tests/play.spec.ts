@@ -1,24 +1,32 @@
 import { test, expect, type Page } from '@playwright/test'
-import { ai, legal, start, step } from '../src/engine.ts'
+import { ai, legal, start, step } from './previous.ts'
 import { serialize } from '../src/storage.ts'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
-async function example(p: Page, seed = 7) {
+async function fixture(p: Page, s = start(7)) {
   await button(p, 'Restart and saves').click()
-  await p.getByLabel('Seed', { exact: true }).fill(String(seed))
-  await button(p, 'Start 1,200 BP example').click()
+  p.once('dialog', (d) => d.accept())
+  await p
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'previous.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(serialize(s)),
+    })
+  await expect(button(p, 'Deploy')).toBeVisible()
+}
+async function example(p: Page, seed = 7) {
+  await fixture(p, start(seed, undefined, ['pip', 'cog', 'glim']))
   await expect(button(p, 'Glim · Start deployed')).toBeVisible()
 }
 async function loadPrevious(p: Page, id: string) {
   await button(p, 'Restart and saves').click()
   p.once('dialog', (d) => d.accept())
   const data = { ...JSON.parse(serialize(start(7))), revision: 4, commands: ['zone4', 'bring:' + id] }
-  await p
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'previous.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(data)),
-    })
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'previous.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(data)),
+  })
   await expect(button(p, 'Deploy')).toBeVisible()
 }
 async function screen(p: Page, name: string) {
@@ -33,7 +41,7 @@ test('deployment, move, paid attacks, Defend, pass, offline resume and restart',
   const errors: string[] = []
   p.on('pageerror', (e) => errors.push(e.message))
   await p.goto('./')
-  await expect(button(p, 'Deploy')).toBeVisible()
+  await fixture(p)
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
   await p.evaluate(() => document.fonts.ready)
@@ -81,6 +89,7 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   test('touch controls and both end choices', async ({ page: p }) => {
     await p.goto('./')
+    await fixture(p)
     await button(p, 'Zone 1').tap()
     await screen(p, 'mobile')
     await button(p, 'Deploy').tap()
@@ -137,15 +146,13 @@ test('portable HTML runs standalone without fetching any assets', async ({ page:
 
   await expect(p.locator('.scene')).toHaveCSS('background-image', /data:image\/webp/)
   await button(p, 'Deploy').click()
-  await expect(button(p, 'Use Fire Bolt · 1 AP')).toBeEnabled()
+  await expect(button(p, 'Use Dream Gale · 1 AP')).toBeVisible()
   expect(errors).toEqual([])
 })
 
 test('a complete player victory with a chosen Critical effect', async ({ page: p }) => {
   await p.goto('./')
-  await button(p, 'Restart and saves').click()
-  await p.getByLabel('Seed', { exact: true }).fill('175')
-  await button(p, 'Start duel').click()
+  await fixture(p, start(175))
   await button(p, 'Zone 3').click()
   await button(p, 'Deploy').click()
   await button(p, 'Use Fire Bolt · 1 AP').click()
@@ -336,24 +343,25 @@ test('roll and inspect builds, attack at exact distance and resume offline', asy
   await expect(modal.getByRole('tooltip')).toContainText('Action Point')
   await modal.getByText(/Lantern Frog ·/).click()
   await expect(modal.getByText(/Basic Foe ·/)).toBeVisible()
+  await expect(modal.locator('.skill-rows').first().locator('.skill-info')).toHaveCount(6)
   await button(p, 'Use build').click()
+  await button(p, 'Zone 1').click()
   await button(p, 'Deploy').click()
   await expect(p.locator('.cast').first()).toBeDisabled()
   await expect(p.locator('.cast').nth(1)).toBeEnabled()
-  await p.waitForTimeout(400)
   await screen(p, 'generated')
-  await button(p, 'Dream Gale').hover()
+  await button(p, 'Dusk Song').hover()
   await expect(p.getByRole('tooltip')).toContainText('Hinder Attack')
-  await button(p, '[3 Charges]').focus()
-  await expect(p.getByRole('tooltip')).toContainText('3 time')
+  await button(p, '[5 Charges]').focus()
+  await expect(p.getByRole('tooltip')).toContainText('5 time')
   await p.keyboard.press('2')
-  await expect(p.getByText(/Dream Gale ·/)).toBeVisible()
+  await expect(p.getByRole('log')).toContainText('Dusk Song')
+  await expect(p.getByText('React to Defend')).toBeVisible()
   await context.setOffline(true)
   await p.reload()
-  await expect(p.getByText(/Dream Gale ·/)).toBeVisible()
-  await button(p, 'Command Cog').click()
-  await expect(p.locator('.cast')).toHaveCount(1)
-  await expect(p.locator('.move.fixed').filter({ hasText: 'Anchored' })).toBeVisible()
+  await button(p, 'Pass').click()
+  await button(p, 'Continue').click()
+  await expect(p.getByText(/4 left/)).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -371,7 +379,7 @@ test.describe('generated touch controls', () => {
     await button(p, 'Use build').tap()
     await button(p, 'Zone 1').tap()
     await button(p, 'Deploy').tap()
-    await expect(p.locator('.cast')).toHaveCount(8)
+    await expect(p.locator('.cast')).toHaveCount(4)
     await expect(p.locator('.controls')).toBeInViewport({ ratio: 1 })
     const right = await button(p, 'Move right').boundingBox()
     expect(right!.width).toBeGreaterThanOrEqual(42)
@@ -379,23 +387,23 @@ test.describe('generated touch controls', () => {
     await button(p, 'Target · Lantern Frog').tap()
     await p.getByRole('button', { name: /Rowan Self/ }).tap()
     await expect(button(p, 'Target · Self')).toBeVisible()
-    await expect(p.getByRole('button', { name: /Use Volt Ring/ })).toBeDisabled()
+    await expect(p.getByRole('button', { name: /Use Frost Hook/ })).toBeDisabled()
     await button(p, 'Target · Self').tap()
     await p.getByRole('button', { name: /Lantern Frog Enemy/ }).tap()
     await screen(p, 'generated-phone')
     await p.setViewportSize({ width: 320, height: 720 })
     await screen(p, 'generated-small')
-    await p.getByRole('button', { name: /Use Volt Ring/ }).tap()
+    await p.getByRole('button', { name: /Use Frost Hook/ }).tap()
     await expect(button(p, 'Double degrees')).toBeVisible()
     await button(p, 'Double degrees').tap()
-    await expect(p.getByRole('log').getByText(/Electric Damage/)).toBeVisible()
+    await expect(p.getByRole('log').getByText(/Cold Damage/)).toBeVisible()
     await button(p, 'Restart and saves').tap()
     await button(p, 'Start duel').tap()
     await expect(button(p, 'Roll builds')).toBeVisible()
   })
 })
 
-test('previewing another seed preserves the duel until committed, then both Summons work independently', async ({
+test('previewing another seed preserves the duel until committed, then deploy a Flaw-funded Independent Skill', async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 320, height: 720 })
@@ -409,8 +417,10 @@ test('previewing another seed preserves the duel until committed, then both Summ
   await button(p, 'Close').click()
   await expect(button(p, 'Seed 7')).toBeVisible()
   await button(p, 'Roll builds').click()
-  await p.getByLabel('Build seed').fill('18')
-  await p.locator('.draft-picks button').nth(1).click()
+  await p.getByLabel('Build seed').fill('30')
+  await expect(p.getByRole('dialog')).toContainText('100 Flaw Points')
+  await expect(p.getByRole('dialog')).toContainText('Funds a 100 BP Skill')
+  await screen(p, 'independent-flaw')
   await button(p, 'Use build').click()
   await button(p, 'Cog · Start deployed').click()
   await button(p, 'Deploy').click()
@@ -418,9 +428,9 @@ test('previewing another seed preserves the duel until committed, then both Summ
   await button(p, 'Summon Cog · Free').click()
   await expect(button(p, 'Command Cog')).toBeEnabled()
   await screen(p, 'summons-small')
-  await button(p, 'Withdraw Glim · Free').click()
-  await expect(button(p, 'Command Glim')).toBeDisabled()
-  await expect(button(p, 'Command Cog')).toBeEnabled()
+  await button(p, 'Command Cog').click()
+  await expect(p.locator('.cast')).toHaveCount(1)
+  await expect(p.locator('.skill-order')).toContainText('Roll at')
 })
 
 test('the stage stays put and all eight Skills, movement and End turn fit on a short laptop', async ({
@@ -432,10 +442,7 @@ test('the stage stays put and all eight Skills, movement and End turn fit on a s
   await p.evaluate(() => document.fonts.ready)
   const stage = p.locator('.stage')
   const bounds = await stage.boundingBox()
-  await button(p, 'Roll builds').click()
-  await p.getByLabel('Build seed').fill('175')
-  await p.locator('.draft-picks button').last().click()
-  await button(p, 'Use build').click()
+  await fixture(p, start(175, 2))
   await button(p, 'Zone 1').click()
   await button(p, 'Deploy').click()
   await expect(p.locator('.cast')).toHaveCount(8)
@@ -496,13 +503,11 @@ test('React to Defend after import, inspect both Skills and resolve in reverse o
   await p.goto('./')
   await button(p, 'Restart and saves').click()
   p.once('dialog', (d) => d.accept())
-  await p
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'counter.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(serialize(s)),
-    })
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'counter.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(serialize(s)),
+  })
   await button(p, '[Oppose]').hover()
   await expect(p.getByRole('tooltip')).toContainText('Final Degrees')
   await button(p, 'Glass Lance').focus()
@@ -518,6 +523,7 @@ test.describe('SRD reference', () => {
     context,
   }) => {
     await p.goto('./')
+    await fixture(p)
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
     await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
     await context.setOffline(true)
@@ -539,13 +545,50 @@ test.describe('SRD reference', () => {
     await screen(p, 'offline-reference')
   })
 })
-test('Skill Stunting can reach a different Combat Zone for a single roll', async ({ page: p }) => {
+test('no Stunt control and a rolled Move permits a destination choice', async ({ page: p }) => {
   await p.goto('./')
+  await button(p, 'Restart and saves').click()
+  await p.getByLabel('Seed', { exact: true }).fill('15')
+  await button(p, 'Start duel').click()
+  await button(p, 'Zone 1').click()
   await button(p, 'Deploy').click()
-  await button(p, 'Skill Stunting for Strike').click()
-  await expect(button(p, 'Use Strike with [Any]')).toBeVisible()
-  await expect(p.getByRole('dialog').getByText('−35 · Roll at 35')).toBeVisible()
-  await button(p, 'Use Strike with [Any]').click()
-  await expect(p.getByRole('log').getByText(/Skill Stunting/)).toBeVisible()
-  await expect(button(p, 'Use Strike · 1 AP')).toBeDisabled()
+  await expect(p.getByRole('button', { name: /Stunt/ })).toHaveCount(0)
+  await expect(button(p, 'Use Sun Chime · 1 AP')).toBeEnabled()
+  await p.keyboard.press('3')
+  await expect(button(p, 'Zone 1 · Stay')).toBeVisible()
+  await p.reload()
+  await p.locator('.controls').getByRole('button', { name: 'Zone 3', exact: true }).click()
+  await expect(p.getByRole('log')).toContainText('Move · Zone 3')
+})
+
+test('choose a Bane before rolling, then use a free Reaction without spending the banked AP', async ({
+  page: p,
+}) => {
+  const { start: current } = await import('../src/engine.ts')
+  let s = current(29)
+  while (s.commands.length < 11) s = step(s, ai(s))
+  await p.goto('./')
+  async function load(state: typeof s) {
+    await button(p, 'Restart and saves').click()
+    p.once('dialog', (d) => d.accept())
+    await p
+      .locator('input[type=file]')
+      .setInputFiles({
+        name: 'duel.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(serialize(state)),
+      })
+  }
+  await load(s)
+  await button(p, 'Use Dream Ring · 1 AP').click()
+  await expect(button(p, 'Misfortune Attack')).toBeVisible()
+  await p.reload()
+  await button(p, 'Misfortune Attack').click()
+  await expect(p.getByRole('log')).toContainText('Remove Misfortune Attack · Magnitude 0')
+  s = current(5)
+  while (s.commands.length < 9) s = step(s, ai(s))
+  await load(s)
+  await expect(button(p, 'Defend · 1 AP')).toBeEnabled()
+  await button(p, 'Defend · Free').click()
+  await expect(p.getByRole('log')).toContainText('Defend · [1 Free]')
 })

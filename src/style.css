@@ -2062,11 +2062,3 @@ button.cast:disabled {
 .reference details summary {
   font-size: 16px;
 }
-.skill-label .stunt {
-  order: 4;
-  margin-left: auto;
-  min-height: 26px;
-  padding: 2px 5px;
-  font: 16px var(--face);
-  color: #ffde9a;
-}

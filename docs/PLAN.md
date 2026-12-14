@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater currently supports a seeded duel with fixed or generated builds. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) is in progress. Review the UI and builds again after rules implementation, tests and the designer’s suitability review. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater currently supports a seeded duel with generated builds and older saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) is in progress. Review the UI and builds again after rules implementation, tests and the designer’s suitability review. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Proposed milestones
 
@@ -25,11 +25,9 @@ Bellwater currently supports a seeded duel with fixed or generated builds. [Mile
 - **Before adopting tuning decisions.** Check that the mechanics capable of changing the decision are implemented and tested. For party spending, that includes meaningful Restrictions, alternatives to direct Damage, Independent interactions and ways to acquire or evolve Skills. Compare matched opponents across seeds, different encounters and complete runs with human playtests and simulations. Defer a decision if a relevant gap remains. Keep the full inventory in scope.
 - **After coverage changes.** Recheck affected decisions and saved seeds. Tune Crawl’s generation and encounter choices within the published rules. Changes to MUTTS itself require designer approval.
 
-### Deferred example · 100 BP and two Independent Skills
+### Starting builds
 
-Aim for at least 100 BP per generated non-passive Skill within the applicable limits. Allow lower spending when meaningful Restrictions compensate for the lost Skill Total. At Basic, two Rowan attacks, three Defends, two Independent bodies and two attacks purchased for Independent Skills at 100 BP each would cost 900 BP against a 600 BP budget. Keep the tradeoff open for Milestone 9.
-
-In a trial on seeds 0–299, the build with two Independent Skills won 5 of 300 AI duels against newly generated Foes, down from 95 in v0.3.0. The Foes’ Skills changed along with spending. Hold opponents fixed when testing the effect of party allocation.
+Spend 600 Skill BP on six 100 BP Skills, with reliable Damage, survivability, distinct choices and satisfied dependencies. Start without personal Flaws. Independent Skills are rare. Each costs one purchase and uses its own 100 Flaw Points to fund a 100 BP Skill. Preserve older budgets for replay. The provisional generator rolls 1 in 32 independently for each of the three remaining purchases after the two attacks and Defend. These odds are provisional for testing.
 
 ## First setting · Kitchen-sink JRPG fantasy
 
@@ -94,7 +92,7 @@ Show AP, Damage Value, turn and valid targets first. Reveal roll arithmetic, Tag
 
 Use TypeScript and Vite with Phaser for the animated world and React for accessible controls and rules panels. Both consume engine events. Neither owns combat state. Keep mechanical and cosmetic randomness separate. Use Node's test runner for rules and simulations.
 
-Pin Node and dependencies, commit the lockfile and run `npm ci`, type checks, tests, build and Playwright in GitHub Actions. On approved releases deploy only production `dist/` to Pages. Align Vite base, manifest start URL, icons and service worker scope with the repository subpath. Test installation, offline reload and asset paths.
+Pin Node and dependencies, commit the lockfile and run `npm ci`, type checks, tests, build and Playwright in GitHub Actions. On every verified playtest push to main deploy only production `dist/` to Pages. Align Vite base, manifest start URL, icons and service worker scope with the repository subpath. Test installation, offline reload and asset paths.
 
 Extend the existing versioned IndexedDB duel saves to cover full runs, including pending decisions. Validate imports, allow export, back up before transactional migrations and preserve incompatible saves. Stage new caches separately. Offer activation after a safe save, with recovery tests for interrupted upgrades.
 
@@ -109,7 +107,7 @@ The [designer decisions](../AGENTS.md#designer-decisions-for-crawl) settle Initi
 
 Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Flaw's Tags and Static Magnitude under normal creation rules. A Flaw gained during play grants **no additional BP**. Gaining a Flaw does not clear Defeated. The designer chose to end the sandbox duel and show the surviving build. No automatic rematch or recovery occurs. Future runs still need a recovery policy and a fallback when no supported Flaw fits.
 
-**Milestone 2 · Independent Skills.** Builds can contain multiple Independent Skills. Each tracks its own Skill purchases, targeting, Damage, recovery and Reactions. Test shared AP, optional [Autonomous N], [Anchored] movement and a [Stationary], [Self-Directed] [Summon] with the [fixed example](GUIDE.md#independent-skills).
+**Milestone 2 · Independent Skills.** Builds can contain multiple Independent Skills. Each tracks its own Skill purchases, targeting, Damage, recovery and Reactions. Test shared AP, optional [Autonomous N], [Anchored] movement and a [Stationary], [Self-Directed] [Summon] with the [playtest seeds](GUIDE.md#independent-skills).
 
 **Pending designer review.** Confirm whether the separate Autonomous deployment grant applies in the Deployment Round before Rowan’s first normal turn. The current build applies the grant and prohibits actions and Reactions until deployment ends. Defer taming and acquisition decisions to progression design.
 

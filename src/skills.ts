@@ -27,6 +27,9 @@ export const banes: Tag[] = [
   'Amplify Bane',
   'Reduce Boon',
   'Reduce Recover',
+  'Hinder Defend',
+  'Misfortune Attack',
+  'Misfortune Defend',
 ]
 export const boons: Tag[] = [
   'Boost Attack',
@@ -37,6 +40,12 @@ export const boons: Tag[] = [
   'Reduce Bane',
   'Amplify Boon',
   'Amplify Recover',
+  'Regenerate',
+  'Boost Initiative',
+  'Boost Health',
+  'Boost Stamina',
+  'Fortune Attack',
+  'Fortune Defend',
 ]
 export const unique: Tag[] = [
   'Lucky',
@@ -61,10 +70,11 @@ export const restrictions: Tag[] = [
   'Minimal',
   'Unlucky',
 ]
-function binding(t: Tag) {
+export function binding(t: Tag) {
   const id = tags[t].id
   if (id === 'restriction.charges') return { id, n: parseInt(t) }
-  if (t === 'Hinder Attack' || t === 'Boost Attack' || t === 'Boost Defend')
+  if (t === '1 Free') return { id, n: 1 }
+  if (/^(Boost|Hinder|Misfortune|Fortune) (Attack|Defend|Stamina|Health)$/.test(t))
     return { id, x: t.split(' ')[1] }
   if (t === 'Remove Hinder Attack') return { id, x: 'Hinder Attack' }
   return { id }
@@ -96,15 +106,19 @@ export function build(name: string, bp: number, list: readonly Tag[]) {
   if (defend)
     ordered = [
       'Reaction',
-      'On Attack',
+      has('On Damage') ? 'On Damage' : 'On Attack',
       'Defend',
+      ...(['1 Free', 'Innate', 'If Initial Success', 'Automatic'] as Tag[]).filter(has),
       ...(lucky ? ['Lucky' as const] : []),
       'Reactive',
       'Self Only',
     ]
   else if (oppose && distances.length && !has('0'))
     ordered = ['Reaction', 'On Defend', 'Oppose', ...distances]
-  else if (has('Bolster') && boon.length === 1) ordered = ['Action', 'Bolster', ...boon, 'Self']
+  else if (has('Bolster') && !has('Boost Initiative') && boon.length === 1)
+    ordered = ['Action', 'Bolster', ...boon, 'Self']
+  else if (has('Move') || has('Remove Bane'))
+    ordered = ['Action', has('Move') ? 'Move' : 'Remove Bane', 'Self']
   else if (has('Recover') || has('Remove Hinder Attack'))
     ordered = ['Action', has('Recover') ? 'Recover' : 'Remove Hinder Attack', 'Self']
   else if (
@@ -125,6 +139,8 @@ export function build(name: string, bp: number, list: readonly Tag[]) {
       ...(has('Any') ? ['Any' as const] : distances),
     ]
   } else throw Error('Unsupported combination')
+  if (has('Automatic') && !has('Innate')) throw Error('Unsupported automatic payment')
+  if (has('Innate') && has('1 Free')) throw Error('Redundant free use')
   if (cost < 0 || total < 1 || ordered.length !== list.length || !ordered.every(has))
     throw Error('Unsupported combination or insufficient BP')
   return { name, total, bp, list: ordered, range, damage: damage[0], reaction: defend || oppose, lucky }
@@ -166,8 +182,7 @@ export function duelFlaws(attacks?: Skill[]) {
 export const flaws = duelFlaws()
 export const names = ['Rowan', 'Lantern Frog'] as const
 
-// SRD Skill Stunting. These are the temporary bindings with execution support
-// in Bellwater. The purchased Skill and its BP never change.
+// Replay-only bindings for saves made before Crawl excluded Skill Stunting.
 export const stunts = [
   'Any',
   'Lucky',
@@ -212,4 +227,16 @@ function order(t: Tag) {
     'restriction',
     'range',
   ].indexOf(tags[t].id.split('.')[0])
+}
+
+export function independentFlaw(target: string) {
+  const points = 100
+  const magnitude = flawMagnitude(points, { id: 'flaw-bane.hinder-x', x: target }, [])
+  return {
+    name: 'Frayed Nerve',
+    points,
+    magnitude,
+    bane: 'Hinder ' + target,
+    description: '−' + magnitude + ' to ' + target + ' rolls.',
+  }
 }

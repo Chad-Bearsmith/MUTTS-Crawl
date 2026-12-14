@@ -14,7 +14,7 @@ import {
   threshold,
   type Command,
   type State,
-} from '../src/engine.ts'
+} from './previous.ts'
 import { skills, build, flaws } from '../src/skills.ts'
 import { serialize, readSave } from '../src/storage.ts'
 

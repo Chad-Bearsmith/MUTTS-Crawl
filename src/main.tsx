@@ -53,14 +53,8 @@ import {
   type Loadout,
 } from './generation.ts'
 import { elements, glyphs } from './bellwater.ts'
-import { skills, names, stunted, type Skill } from './skills.ts'
-import {
-  independents,
-  roster,
-  independentTags,
-  sandboxBudget,
-  type IndependentId,
-} from './independent.ts'
+import { skills, names, type Skill } from './skills.ts'
+import { independents, independentTags, sandboxBudget, type IndependentId } from './independent.ts'
 import { loadRun, saveRun, serialize, readSave } from './storage.ts'
 import { unlock, chime } from './sound.ts'
 
@@ -458,7 +452,10 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
       <h3>
         <Pixel id="rowan" size={34} />
         Rowan · {rowan.theme}
-        <small>{price(rowan)} BP</small>
+        <small>
+          {price(rowan) + Object.values(allies).reduce((v, c) => v + c.bp + (c.flaw ? 0 : price(c)), 0)}{' '}
+          BP
+        </small>
       </h3>
       <div>
         <UniversalInfo {...rowan} />
@@ -472,9 +469,11 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
           <section key={id}>
             <h3>
               <Pixel id={id} size={32} />
-              Independent Skill <small>{c.bp + price(c)} BP including its Skills</small>
+              Independent Skill{' '}
+              <small>{c.flaw ? c.bp + ' BP' : c.bp + price(c) + ' BP including its Skills'}</small>
             </h3>
             <IndependentInfo name={independents[id].name} body={c} />
+            {c.flaw && <FlawInfo flaw={c.flaw} independent />}
             <SkillRows kit={c} />
             {s && <p>Marked for Improvement · {s.party[id]!.unit.marks.join(', ') || 'None'}</p>}
           </section>
@@ -609,8 +608,7 @@ function Rules({ s }: { s: State }) {
     <>
       <p>
         Defeat the Lantern Frog on the flooded bridge. Inspect a Skill name or Tag for its effects. Use
-        declares the Skill. Stunt temporarily adds a Tag to an attack. Deploy, then spend Action Points
-        (AP) on your turn. Hold some back to Defend.
+        declares the Skill. Deploy, then spend Action Points (AP) on your turn. Hold some back to Defend.
       </p>
       <details open>
         <summary>Combat Zones & turns</summary>
@@ -634,9 +632,9 @@ function Rules({ s }: { s: State }) {
           AP if available, otherwise Disadvantage on your next roll.
         </p>
         <p>
-          Degrees = Skill Total minus roll. Defend costs 1 AP and subtracts successful opposition before
-          an Attack resolves. You can pass. Late Defend spends AP and cannot change the result. No
-          Reaction can be used twice on one event.
+          Degrees = Skill Total minus roll. Defend normally costs 1 AP and subtracts successful
+          opposition before an Attack resolves. You can pass unless [Automatic] applies. Late Defend
+          cannot change the result. No Reaction can be used twice on one event.
         </p>
         <p>
           Negative Final Degrees fail. Zero succeeds for zero Damage unless the roll was a Critical
@@ -647,11 +645,12 @@ function Rules({ s }: { s: State }) {
       <details>
         <summary>Independent Skills</summary>
         <p>
-          Independent Skills and their own Skills are purchased as part of the build. They deploy with
-          Rowan unless a Tag such as [Summon] gives a choice. Select a portrait below the bridge to act
-          on Rowan’s turn. End turn ends the shared turn. Only the target can use its Defend. Choose
-          whose AP to spend before rolling when both pools are available. Independent Skills cannot spend
-          each other’s AP. If several are Defeated, choose the order of their Health rolls.
+          Each new Independent Skill costs 100 BP. Its own 100 Flaw Points fund its first Skill. They
+          deploy with Rowan unless a Tag such as [Summon] gives a choice. Select a portrait below the
+          bridge to act on Rowan’s turn. End turn ends the shared turn. Only targets with [Defend] can
+          use it here. Choose whose AP to spend before rolling when both pools are available. Independent
+          Skills cannot spend each other’s AP. If several are Defeated, choose the order of their Health
+          rolls.
         </p>
         <p>
           Each Independent Skill has its own Combat Zone, Skills and Damage Value. Its Skill Total is its
@@ -683,7 +682,7 @@ function Rules({ s }: { s: State }) {
       <details>
         <summary>Keyboard</summary>
         <p>
-          Use 1–5 to select a zone and Enter to deploy. A and D move. For generated attacks, count from 1
+          Use 1–5 to select a zone and Enter to deploy. A and D move. For generated Actions, count from 1
           across each row, starting at the top left. In fixed duels S uses Strike or Bell Bash, F casts
           the selected fighter’s fire Skill. E ends the turn. R uses the offered Reaction, P passes. Tab
           and Enter also work on every button. Escape closes dialogs.
@@ -734,7 +733,6 @@ function Controls({
   select: (z: number) => void
 }) {
   const [aim, target] = useState<Unit>(1)
-  const [stuntIndex, setStunt] = useState<number | null>(null)
   const [picking, pick] = useState(false)
   const targetButton = useRef<HTMLButtonElement>(null)
   function closePicker() {
@@ -761,18 +759,25 @@ function Controls({
     fire = command('fire', selected),
     left = command('left'),
     right = command('right'),
-    defend = command('defend')
+    defend = command('defend'),
+    paidDefense = available.find((o) => o.action === 'defend' && o.cmd !== 'free-defend')?.cmd
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog') || cpu)
         return
+      if (s.phase === 'move' && /^[1-5]$/.test(e.key)) {
+        const cmd = opts.find((c) => c === 'zone' + e.key)
+        if (cmd) send(cmd)
+        return
+      }
       if (deploy && /^[1-5]$/.test(e.key) && +e.key !== b.zone) {
         select(+e.key)
         return
       }
       if (e.key === 'Enter' && (e.target as HTMLElement).closest('button,summary,a')) return
       if (generated && s.phase === 'turn' && /^[1-9]$/.test(e.key)) {
-        const id = command(Number(e.key) - 1, selected)
+        const index = Number(e.key) - 1
+        const id = command(index, actionsOf(generated)[index]?.list.includes('Self') ? source : selected)
         if (id) send(id)
         return
       }
@@ -813,6 +818,26 @@ function Controls({
         </div>
       </>
     )
+  if (s.phase === 'move' || s.phase === 'remove') {
+    const moving = s.phase === 'move'
+    return (
+      <>
+        {title(moving ? 'Choose your zone' : 'Choose a Bane', moving ? '[Move]' : '[Remove Bane]')}
+        <Conditions s={s} id={decidingUnit(s)} />
+        <div className="actions">
+          {opts.map((cmd) => (
+            <button key={cmd} onClick={() => send(cmd)}>
+              {moving
+                ? 'Zone ' +
+                  cmd.at(-1) +
+                  (Number(cmd.at(-1)) === getActor(s, decidingUnit(s)).zone ? ' · Stay' : '')
+                : cmd.slice(7)}
+            </button>
+          ))}
+        </div>
+      </>
+    )
+  }
   if (deploy)
     return (
       <>
@@ -939,7 +964,7 @@ function Controls({
         <SkillInfo skill={usedSkill(s, r)} extra={unitName(s, r.side)} />
         <p>
           {late
-            ? 'The attack has resolved. A late Defend costs 1 AP and has no effect.'
+            ? 'The attack has resolved. A late Defend has no effect.'
             : `${r.degrees < 0 ? 'Miss' : 'Incoming'} · ${r.degrees} degrees${r.critical ? ' (Critical)' : ''}. ${r.degrees <= 0 ? 'No Damage expected. Pass to keep AP.' : 'Defend to oppose or pass to keep AP.'}`}
         </p>
         <SkillInfo
@@ -947,10 +972,17 @@ function Controls({
           extra={'Roll at ' + adjustedTotal(s, source, skillOf(s, source, 'defend'))}
         />
         <div className="pair">
-          <button className={late ? '' : 'gold'} onClick={() => send(defend!)}>
-            <Pixel id="shield" />
-            {late ? 'Late Defend' : 'Defend'} · 1 AP
-          </button>
+          {allowed('free-defend') && (
+            <button className={late ? '' : 'gold'} onClick={() => send('free-defend')}>
+              {late ? 'Late Defend' : 'Defend'} · Free
+            </button>
+          )}
+          {paidDefense && (
+            <button className={late ? '' : 'gold'} onClick={() => send(paidDefense)}>
+              <Pixel id="shield" />
+              {late ? 'Late Defend' : 'Defend'} · 1 AP
+            </button>
+          )}
           <button className={late ? 'gold' : ''} onClick={() => send('pass')}>
             {late ? 'Continue' : 'Pass'}
           </button>
@@ -1044,52 +1076,6 @@ function Controls({
           </p>
         </Modal>
       )}
-      {stuntIndex !== null && (
-        <Modal title="Skill Stunting" close={() => setStunt(null)}>
-          <p>
-            {unitName(s, source)} → {unitName(s, selected)} · 1 AP from {unitName(s, payer)}. Apply a
-            temporary Tag to this roll. The Skill Total Penalty is 10 plus the Tag cost.
-          </p>
-          <div className="skill-rows">
-            {orders(s, true)
-              .filter(
-                (o) =>
-                  o.stunt &&
-                  o.source === source &&
-                  o.payer === payer &&
-                  o.target === selected &&
-                  o.action ===
-                    (generated ? stuntIndex : (kit?.attackId ?? (stuntIndex === 0 ? 'strike' : 'fire')))
-              )
-              .map((o) => {
-                const base = actions[stuntIndex]
-                const k = stunted(base, o.stunt!)
-                return (
-                  <div className="skill-order" key={o.cmd}>
-                    <SkillInfo
-                      skill={k}
-                      extra={
-                        '−' +
-                        (base.total - k.total) +
-                        ' · Roll at ' +
-                        adjustedTotal(s, source, k, selected)
-                      }
-                    />
-                    <button
-                      aria-label={'Use ' + base.name + ' with [' + o.stunt + ']'}
-                      onClick={() => {
-                        setStunt(null)
-                        send(o.cmd)
-                      }}
-                    >
-                      Use
-                    </button>
-                  </div>
-                )
-              })}
-          </div>
-        </Modal>
-      )}
       <Conditions s={s} id={source} />
       <div className="skill-orders" aria-label="Action Skills">
         {actions.map((k, i) => {
@@ -1119,16 +1105,6 @@ function Controls({
             <div key={k.name} className="skill-order">
               <SkillInfo skill={k} extra={meta}>
                 <Sigil skill={k} />
-                {k.list.includes('Attack') && (
-                  <button
-                    className="stunt"
-                    aria-label={'Skill Stunting for ' + k.name}
-                    disabled={!points || !!blocked}
-                    onClick={() => setStunt(i)}
-                  >
-                    Stunt
-                  </button>
-                )}
               </SkillInfo>
               <button
                 className={generated ? 'cast' : 'execute'}
@@ -1422,9 +1398,8 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               ) : (
                 <>
                   <p>
-                    Start duel uses the three example Skills. The 1,200 BP example also includes Pip, Cog
-                    and Glim as Independent Skills. Roll builds creates new Skills. Starting replaces
-                    your save.
+                    Start duel uses the first build for this seed. Roll builds lets you inspect three
+                    builds before replacing your save.
                   </p>
                   <label>
                     Seed{' '}
@@ -1447,13 +1422,6 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                       Start duel
                     </button>
                   </div>
-                  <button
-                    className="new-build"
-                    disabled={!valid}
-                    onClick={() => reset(start(Number(seed), undefined, roster))}
-                  >
-                    Start 1,200 BP example
-                  </button>
                   <button className="new-build" onClick={() => open('draft')}>
                     <Pixel id="dice" />
                     Roll builds

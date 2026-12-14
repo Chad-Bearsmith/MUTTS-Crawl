@@ -1,6 +1,6 @@
 # Milestone 4 rules coverage
 
-The target is the **entire published MUTTS system**. Nothing has been removed for setting, narrative, GM or player-count reasons. Keep the UI and build review on hold until completion, playtesting and the designer’s suitability review.
+The designer excluded Skill Stunting from Crawl. The archived SRD still describes it. All other published mechanics remain in scope. Keep the UI and build review on hold until completion, playtesting and the designer’s suitability review.
 
 ## What is available
 
@@ -13,14 +13,13 @@ The target is the **entire published MUTTS system**. Nothing has been removed fo
 
 ## Playtest cases
 
-- Use **Roll builds**, seed **7**, first draft, Zone II. Inspect Dream Gale, [Hinder Attack] and [3 Charges]. A failed roll spends a use. Check Cog’s AP payer and [Anchored].
-- Use seed **23**, third draft. Inspect the Static Boon and the [Bolster] Action. Seed **34**, third draft, reaches a nested [On Defend] decision after 21 simulated commands. Using Glass Lance before resolution and passing produce different results. A late declaration spends AP without changing the completed Defend.
-- In a fixed duel use **Stunt** on Strike outside its normal zone. [Any] applies a 35-point penalty for one roll. Bellwater currently offers one added Tag on supported attacks.
-- In the 1,200 BP example, Pip, Cog and Glim are already purchased. Only Glim has [Summon]. Older selections migrate to the saved build.
+- With **Roll builds**, try the [guide’s seeds](GUIDE.md#roll-builds). Check positions, pending Reactions, the current AP payer and the Flaw on each Independent Skill. [Starting build tests](../tests/starters.test.ts) validate and replay all three drafts on seeds 0–299.
+- The duel resolves rolled [Move], [Remove Bane], [Recover], [Bolster], [Defend] and [Oppose] in supported combinations. Exercise [On Damage], [If Initial Success], [1 Free], [Innate], [Automatic], [Regenerate], [Boost Initiative], [Boost Health], [Boost Stamina], and Attack or Defend variants of Hinder, Misfortune and Fortune.
+- [Headless resolution](../src/rules/resolution.ts) locks targets, a Damage choice and removal selections, then resolves one roll per use with per-target adjustments. [Interaction tests](../tests/resolution.test.ts) cover multiple targets, nested Support, [Multiremoval], [Explosive N], movement, and delayed cumulative conditions. Callers supply rolls, timing, legal choices and ordering. These general interactions are still separate from Bellwater’s supported combinations.
 
 ## Remaining implementation and decision checks
 
-1. Connect general declarations to the duel. Cover multiple targets and selections, mixed Effects, choice of Damage, effect ordering, AP splits, [Automatic], [Innate], activation, delay, all legal Skill Stunts and arbitrary Reaction chains. Verify per-event ledgers, termination, saves and AI.
+1. Connect general declarations to the duel. Cover multiple targets and selections, mixed Effects, choice of Damage, effect ordering, AP splits, [Automatic], [Innate], activation, delay and arbitrary Reaction chains. Verify per-event ledgers, termination, saves and AI.
 2. Connect the remaining conditions to turn, deployment, control and recovery decisions. Include environmental sources, recurring effects, stacking, [Reset], [Revive], [Shared], [Inherited] and removal. Exercise each in context before the generator uses it.
 3. Test the remaining SRD procedures in their play contexts, including full character and Enemy creation, Surprise turns, scene and session transitions, objectives, obstacles, advancement, rewards and lasting consequences.
 4. Identify cases needing judgment, including narrative consequences, free-form compulsions, relevance, Difficulty, meaningful Restriction credits and group choices. Preserve the published text and collect examples for review. Do not silently substitute random outcomes or drop a rule. The deployment grant question remains in the [plan](PLAN.md#designer-decisions-and-open-proposals).
