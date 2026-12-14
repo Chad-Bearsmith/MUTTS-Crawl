@@ -49,28 +49,41 @@ function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) 
   }))
   const automatic = tags.includes('Automatic')
   const chosen = choice.remove?.[target.id] ?? []
-  const keys = new Set<string>()
-  const effects: Part[] = []
-  for (const b of removes) {
-    const label = lookup(b.id).label
-    const fixed = label === 'Remove X'
-    const selected = (automatic || fixed ? pool : chosen).filter((c) => matches(label, b, c))
-    if (
-      !automatic &&
-      !fixed &&
-      (!selected.length || (!tags.includes('Multiremoval') && selected.length > 1))
-    )
-      throw Error('Invalid removal count')
-    for (const c of selected) {
-      const key = JSON.stringify([c.kind, c.name])
-      if (!pool.some((a) => a.kind === c.kind && a.name === c.name) || keys.has(key))
-        throw Error('Invalid or repeated removal')
-      keys.add(key)
-      effects.push({ effect: { kind: 'Remove', selected: c } })
+  const key = (c: Selection) => JSON.stringify([c.kind, c.name])
+  const available = new Set(pool.map(key))
+  const keys = new Set(chosen.map(key))
+  if (chosen.length !== keys.size || chosen.some((c) => !available.has(key(c))))
+    throw Error('Invalid or repeated removal')
+  const flexible = removes.filter((b) => b.id !== 'effect.remove-specific')
+  const fixed = pool.filter((c) =>
+    removes.some((b) => b.id === 'effect.remove-specific' && b.x === c.name)
+  )
+  const fixedKeys = new Set(fixed.map(key))
+  // Each selection occurs once, even if multiple Automatic removal Tags
+  // match it. For a manual declaration assign narrow Tags before [Remove].
+  const covers = (b: Binding, c: Selection) => matches(lookup(b.id).label, b, c)
+  const rest = chosen.filter((c) => !fixedKeys.has(key(c)))
+  if (!automatic) {
+    const unassigned = rest.slice()
+    const ordered = flexible
+      .slice()
+      .sort((a, b) => Number(a.id === 'effect.remove') - Number(b.id === 'effect.remove'))
+    for (const b of ordered) {
+      const index = unassigned.findIndex((c) => covers(b, c))
+      if (index === -1) throw Error('Invalid removal count')
+      unassigned.splice(index, 1)
     }
+    if (
+      unassigned.length &&
+      (!tags.includes('Multiremoval') || unassigned.some((c) => !flexible.some((b) => covers(b, c))))
+    )
+      throw Error('Unexpected selection')
   }
-  if (chosen.some((c) => !keys.has(JSON.stringify([c.kind, c.name]))))
-    throw Error('Unexpected selection')
+  const selected = automatic
+    ? pool.filter((c) => removes.some((b) => covers(b, c)))
+    : [...fixed, ...rest]
+  if (chosen.some((c) => !selected.some((t) => key(c) === key(t)))) throw Error('Unexpected selection')
+  const effects: Part[] = selected.map((c) => ({ effect: { kind: 'Remove', selected: c } }))
   return effects
 }
 // Lock the actual targets and Damage before rolling. Moving later cannot invalidate them.

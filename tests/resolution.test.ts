@@ -178,3 +178,20 @@ test('SRD Interpose · targeting the initiator replaces all recipients and carri
     [0, 0, 0, 24]
   )
 })
+test('SRD Targeting · mixed Remove declarations allocate a distinct selection per Tag regardless of order', () => {
+  const a = actor('a')
+  a.conditions.push(
+    { kind: 'Bane', label: 'Hinder', magnitude: 2 },
+    { kind: 'Boon', label: 'Hidden', magnitude: 3 }
+  )
+  const tags = bind('function.action', 'range.self', 'effect.remove', 'effect.remove-bane')
+  const picked = a.conditions.map(({ kind, label: name }) => ({ kind, name }))
+  for (const choices of [picked, picked.toReversed()]) {
+    const use = declareUse(tags, a, [a], { targets: ['a'], remove: { a: choices } })
+    assert.equal(use.parts[0].effects.length, 2)
+  }
+  assert.throws(() => declareUse(tags, a, [a], { targets: ['a'], remove: { a: [picked[0]] } }))
+  assert.throws(() =>
+    declareUse(tags, a, [a], { targets: ['a'], remove: { a: [picked[0], picked[0]] } })
+  )
+})

@@ -1,6 +1,7 @@
 // SRD 33 Combat Rules, Enemy Rules, Independent Skills and Trigger Events.
 // A deployment, use, decision, or pass is an input. Round boundaries and
 // former Initiative slots are consequences of those inputs, never commands.
+import { handover, reconcileRewards } from './rewards.ts'
 import { generateBuild, generateEnemy, type Build, type EnemyPackage } from './build.ts'
 import { generateSkill, stream, type Purchase } from './construction.ts'
 import { activate, deploy, unit, refresh, finishScene, CriticalChoice, type Unit } from './runtime.ts'
@@ -60,6 +61,14 @@ export type Input =
       independents?: Record<string, number | null>
       activated?: Record<string, Activation>
     }
+  | (Permission & {
+      type: 'transfer'
+      from: string
+      to: string
+      name: string
+      payer: string
+      recipientController?: string
+    })
   | (Permission & { type: 'summon'; id: string; zone: number | null; activated?: Activation })
   | (Permission & { type: 'activate'; id: string; name: string; boons: string[]; enable: boolean })
   | (Permission & { type: 'move'; id: string; zone: number; payer?: string })
@@ -110,13 +119,34 @@ export function members(id: string, b: Build, allied: boolean) {
     throw Error('Incomplete Independent')
   return [owner, ...children]
 }
-export function combat(spec: Setup): Combat {
+export function combat(spec: Setup, prior?: Unit[]): Combat {
   const { seed, player, enemies, surprise, environments } = structuredClone(spec)
   if (!enemies.length) throw Error('Missing Enemy')
   const field = [
     ...members('player', player, true),
     ...enemies.flatMap((e) => members(e.id, e.build, false)),
   ]
+  if (prior) {
+    const allies = field.filter((u) => u.allied)
+    if (allies.length !== prior.length) throw Error('Invalid party')
+    for (const u of allies) {
+      const before = prior.find((t) => t.id === u.id && t.allied)
+      if (!before || before.recoveryLocked) throw Error('Invalid party member')
+      // Rebuild from the purchases. Only scene-persistent state crosses.
+      u.damage = before.damage
+      u.defeated = before.defeated
+      u.mode = before.mode
+      for (const i of u.catalog) {
+        const old = before.catalog.find((t) => t.purchase.name === i.purchase.name)
+        if (!old) throw Error('Missing purchased Skill')
+        i.uses.permanent = old.uses.permanent
+      }
+      u.conditions = structuredClone(
+        before.conditions.filter((c) => c.static !== undefined && !c.environment)
+      )
+      refresh(u)
+    }
+  }
   const r = stream((seed ^ 0xb462e2c1) >>> 0)
   const order = initiative(field, r.draw(2 ** 32))
   const state = encounter(
@@ -397,6 +427,18 @@ function apply(c: Combat, a: Input) {
     c.stage = 'turnEnd'
     return
   }
+  if (a.type === 'transfer') {
+    const from = find(c, a.from),
+      to = find(c, a.to),
+      payer = find(c, a.payer)
+    if ((from.owner ?? from.id) !== s.time.active || from.defeated) throw Error('Cannot transfer')
+    const give = authorize(from, a, payer)
+    const receive = payer === to ? authorize(to, { controller: a.recipientController }) : undefined
+    handover(from, to, a.name, payer)
+    give()
+    receive?.()
+    return
+  }
   if (a.type === 'release') {
     const item = s.skills[a.index]
     if (!item) throw Error('Unknown delayed Skill')
@@ -443,10 +485,11 @@ export function stepCombat(current: Combat, input: Input) {
   const next = structuredClone(current)
   apply(next, structuredClone(input))
   if (!next.offer && !finished(next)) advance(next)
+  reconcileRewards(next.player, next.state.field)
   return next
 }
-export function replayCombat(spec: Setup, inputs: Input[]) {
-  return inputs.reduce(stepCombat, combat(spec))
+export function replayCombat(spec: Setup, inputs: Input[], prior?: Unit[]) {
+  return inputs.reduce(stepCombat, combat(spec, prior))
 }
 
 // Preserve the final event state for inspection. Return a separate scene

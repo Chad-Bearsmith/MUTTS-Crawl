@@ -153,7 +153,7 @@ export function rollEffects(
   labels: string[],
   other: boolean,
   initiative = false,
-  remove?: string
+  remove?: string | string[]
 ) {
   let boost = 0,
     hinder = 0,
@@ -161,6 +161,7 @@ export function rollEffects(
     disabled = false
   const fortune: Condition[] = [],
     misfortune: Condition[] = []
+  const ignored = Array.isArray(remove) ? remove : [remove]
   const unerring = labels.includes('Unerring')
   for (const c of active(all)) {
     const m = c.magnitude
@@ -169,7 +170,7 @@ export function rollEffects(
     if (c.label === 'Boost' || (c.label === 'Boost X' && hit)) boost = Math.max(boost, m)
     if (c.label === 'Boost Initiative' && initiative) extra += m
     if (c.label === 'Fortune' || (c.label === 'Fortune X' && hit)) fortune.push(c)
-    if (unerring || nameOf(c) === remove) continue
+    if (unerring || ignored.includes(nameOf(c))) continue
     if (c.label === 'Hinder' || (c.label === 'Hinder X' && hit) || (c.label === 'Blind' && other))
       hinder = Math.max(hinder, m)
     if (c.label === 'Fatigue' || (c.label === 'Hinder Initiative' && initiative)) extra -= m

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { generateBuild } from '../src/rules/build.ts'
 import { initiative } from '../src/rules/rounds.ts'
 import { generateSkill, stream, type Purchase } from '../src/rules/construction.ts'
-import type { Binding } from '../src/rules/library.ts'
+import { tags, type Binding } from '../src/rules/library.ts'
 import { unit, useSkill, release, finish } from '../src/rules/runtime.ts'
 import {
   declare,
@@ -407,4 +407,111 @@ test('Crawl delayed targeting ruling · discard an unavailable locked target onc
   assert.equal(b.damage, 0)
   assert.equal(c.damage, roll.degrees)
   assert.equal(s.skills.length, 0)
+})
+
+test('SRD Trigger Events · all published Trigger Tags fire on actual generated events, once per event', () => {
+  for (const t of tags.filter((t) => t.category === 'Trigger')) {
+    const trigger: Binding =
+      t.label === 'On X'
+        ? { id: t.id, x: 'Fire' }
+        : t.label === 'On Remove X'
+          ? { id: t.id, x: 'Blind' }
+          : { id: t.id }
+    const response = buy('Response', 'function.reaction', trigger, 'effect.recover', 'range.any')
+    const nested = ['On Reaction', 'On Defend', 'On Oppose', 'On Support'].includes(t.label)
+    const specifics: Record<string, Binding | string> = {
+      'On Bane': 'bane.blind',
+      'On Boon': 'boon.hidden',
+      'On Move': 'effect.move',
+      'On Recover': 'effect.recover',
+      'On Oppose': 'effect.recover',
+      'On Remove': 'effect.remove',
+      'On Remove Bane': 'effect.remove-bane',
+      'On Remove Boon': 'effect.remove-boon',
+      'On Remove X': { id: 'effect.remove-specific', x: 'Blind' },
+    }
+    const root = buy('Root', 'function.action', 'range.any', specifics[t.label] ?? 'damage.fire')
+    const counter = buy(
+      'Counter',
+      'function.reaction',
+      'range.any',
+      'trigger.on-action',
+      t.label === 'On Oppose'
+        ? 'opposition.oppose'
+        : t.label === 'On Defend'
+          ? 'opposition.defend'
+          : 'effect.support'
+    )
+    const a = fighter('A', root),
+      b = fighter('B', counter, response)
+    const s = encounter([a, b], time, 7)
+    if (['On Stamina', 'On Health', 'On Other'].includes(t.label)) {
+      if (t.label === 'On Health') {
+        a.defeated = true
+        s.recovery.add('A')
+      } else s.stamina = false
+      universal(s, 'A', t.label === 'On Health' ? 'Health' : 'Stamina')
+    } else {
+      const boon = t.label === 'On Remove Boon'
+      const selection = {
+        kind: boon ? ('Boon' as const) : ('Bane' as const),
+        name: boon ? 'Hidden' : 'Blind',
+      }
+      const removing = t.label.startsWith('On Remove')
+      if (removing) b.conditions.push({ kind: selection.kind, label: selection.name, magnitude: 4 })
+      declare(s, 'A', 'Root', {
+        targets: ['B'],
+        critical: 'double',
+        remove: removing && t.label !== 'On Remove X' ? { B: [selection] } : undefined,
+      })
+      if (nested) declare(s, 'B', 'Counter', { targets: ['B'], critical: 'double' })
+    }
+    const choice = { targets: [s.stack.at(-1)!.event.targets[0]], critical: 'double' as const }
+    const ap = b.ap
+    declare(s, 'B', 'Response', choice)
+    assert.equal(b.ap, ap - 1, t.label)
+    settle(s)
+    assert.throws(() => declare(s, 'B', 'Response', choice), /Repeated Reaction/, t.label)
+    pass(s)
+    assert.throws(() => declare(s, 'B', 'Response', choice), /Repeated Reaction/, t.label)
+    pass(s)
+    if (nested) settle(s)
+    assert.equal(s.stack.length, 0, t.label)
+  }
+})
+test('Trigger Events and R11 · mandatory Innate loop terminates, next non-Innate event grants a fresh ledger', () => {
+  const loop = (name: string) =>
+    buy(
+      name,
+      'function.reaction',
+      'range.any',
+      'trigger.on-reaction',
+      'effect.recover',
+      'unique.innate',
+      'restriction.automatic'
+    )
+  const a = fighter('A', loop('Echo'), buy('Spark', ...action))
+  const b = fighter(
+    'B',
+    loop('Chime'),
+    buy('Guard', 'function.reaction', 'range.self-only', 'trigger.on-attack', 'opposition.defend')
+  )
+  const s = encounter([a, b], time, 5)
+  for (let n = 0; n < 2; n++) {
+    declare(s, 'A', 'Spark', { targets: ['B'], critical: 'double' })
+    declare(s, 'B', 'Guard', { targets: ['B'], critical: 'double' })
+    const trace: string[] = []
+    for (let i = 0; i < 100 && s.stack.length; i++) {
+      const next = windowFor(s).required[0]
+      if (!next) {
+        pass(s)
+        continue
+      }
+      assert.throws(() => pass(s), /Automatic/)
+      trace.push(next.name)
+      declare(s, next.actor, next.name, { ...next.commands[0], critical: 'double' })
+    }
+    assert.equal(s.stack.length, 0)
+    assert.deepEqual(trace, ['Echo', 'Chime', 'Echo', 'Chime', 'Echo', 'Chime'])
+  }
 })

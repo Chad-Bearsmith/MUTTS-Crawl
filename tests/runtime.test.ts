@@ -367,3 +367,32 @@ test('R11–12 · seed replay, Automatic on initial event and on resolved succes
   }
   assert.deepEqual(run(start()), run(start()))
 })
+
+test('SRD Remove X and Multiremoval · ignore the penalties and Disadvantage of every selected Bane', () => {
+  for (const fixed of [false, true]) {
+    const p = buy(
+      'Cleanse',
+      'function.action',
+      'range.self',
+      ...(fixed
+        ? [
+            { id: 'effect.remove-specific', x: 'Hinder' },
+            { id: 'effect.remove-specific', x: 'Misfortune' },
+          ]
+        : ['effect.remove-bane', 'unique.multiremoval'])
+    )
+    const u = fighter('A', p)
+    u.conditions.push(
+      { kind: 'Bane', label: 'Hinder', magnitude: 20 },
+      { kind: 'Bane', label: 'Misfortune', magnitude: 10 }
+    )
+    const remove = fixed
+      ? undefined
+      : { A: u.conditions.map(({ label: name, kind }) => ({ name, kind })) }
+    const result = useSkill([u], u, p.name, { ...time, targets: ['A'], remove }, 17)
+    assert.equal(result.total, p.total)
+    assert.equal(result.mode, 'ordinary')
+    assert.equal(result.roll.used, 17)
+    assert.equal(result.frame!.use.parts[0].effects.length, 2)
+  }
+})

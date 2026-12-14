@@ -417,8 +417,14 @@ test('Delay, X Activation and N Free · preserve one roll, explicit activation a
 
 test('SRD Character Creation and Enemy Rules, R01 · keep dedicated pools separate and XXX unpriced', () => {
   assert.equal(budget('Flexible Basic').skills, 600)
-  assert.throws(() => budget('Heroic Boss'))
-  assert.throws(() => budget('Well-Rounded Legendary'))
+  for (const power of ['Heroic', 'Legendary']) {
+    for (const kind of ['Flexible', 'Well-Rounded'])
+      assert.throws(() => budget(kind + ' ' + power), /No published budget/)
+  }
+  for (const power of ['Heroic', 'Legendary', 'Mythic']) {
+    for (const kind of ['Foe', 'Elite', 'Boss'])
+      assert.throws(() => budget(power + ' ' + kind), /No published budget/)
+  }
   validateUniversal('Basic Elite', 100, 25)
   validateUniversal('Basic Boss', 30, 120)
   assert.throws(() => validateUniversal('Basic Foe', 10, 90))

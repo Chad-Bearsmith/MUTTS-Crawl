@@ -96,6 +96,12 @@ export function unit(
     owner: parent?.id,
     body: parent?.body,
   }
+  // Evaluate percentage gates against the actual starting Health, before
+  // asking a conditional Passive or Flaw whether it is active.
+  const health =
+    actor.body ??
+    catalog.find((i) => i.purchase.fn === 'Universal' && i.purchase.name === 'Health')?.purchase
+  if (health?.total) actor.threshold = health.total * 3
   for (const { purchase: p } of catalog) {
     if (p.fn !== 'Passive' && p.fn !== 'Flaw') continue
     for (const b of p.bindings) {
@@ -110,6 +116,7 @@ export function unit(
         stackable: cumulative || p.labels.includes('Stackable'),
         noReset: p.labels.includes('No Reset'),
         off: p.labels.includes('Activated'),
+        inactive: true,
       })
     }
   }
@@ -118,7 +125,7 @@ export function unit(
 }
 function instance(u: Unit, name: string) {
   const found = u.catalog.find((i) => i.purchase.name === name)
-  if (!found) throw Error('Unknown Skill ' + name)
+  if (!found) throw Error('Unknown or lost Skill ' + name)
   return found
 }
 function enabled(list: Binding[], u: Unit) {
@@ -128,40 +135,82 @@ function enabled(list: Binding[], u: Unit) {
       (b.id !== 'restriction.if-x' || active(u.conditions).some((c) => nameOf(c) === b.x))
   )
 }
+// [N Uses] and [No Reset] permanently remove the Skill as soon as it
+// is exhausted. An already rolled frame keeps its own resolution data.
+function expire(u: Unit) {
+  const lost = new Set<string>()
+  for (const { purchase: p, uses } of u.catalog) {
+    if (p.purpose !== 'Reward') continue
+    const limit = p.bindings.find((b) => b.id === 'reward.uses')?.n
+    if (
+      (limit && uses.permanent >= limit) ||
+      (p.labels.includes('No Reset') &&
+        !u.conditions.some((c) => c.origin === p.name && c.magnitude > 0))
+    )
+      lost.add(p.name)
+  }
+  if (!lost.size) return
+  for (const { purchase: p } of u.catalog)
+    if (p.bindings.some((b) => b.id === 'reward-unique.attached-to-x' && lost.has(String(b.x))))
+      lost.add(p.name)
+  u.catalog = u.catalog.filter((i) => !lost.has(i.purchase.name))
+  u.conditions = u.conditions.filter((c) => !c.origin || !lost.has(c.origin))
+  u.marks = u.marks.filter((n) => !lost.has(n))
+}
 export function refresh(u: Unit, events: Notice[] = []) {
+  expire(u)
   const staticEffects = u.conditions.filter((c) => c.origin)
   for (const c of staticEffects) {
     const { purchase: p } = instance(u, c.origin!)
     if (p.fn === 'Flaw' && !c.inactive)
       for (const e of events) c.magnitude += increase(p.bindings.map(concrete), e)
   }
-  const states = staticEffects.map((c) => {
-    const { purchase: p, inherited } = instance(u, c.origin!)
-    const list = p.bindings.map(concrete)
-    return (
-      c.off ||
-      (p.fn === 'Flaw'
-        ? !flawActive(list, u, inherited)
-        : !enabled(list, u) ||
-          active(u.conditions).some((d) => d.label === 'Disable X' && d.x === p.name))
-    )
-  })
-  staticEffects.forEach((c, i) => {
-    c.inactive = !!states[i]
-  })
-  for (const c of staticEffects)
-    if (c.label === 'Erase X' && !c.inactive && c.magnitude > 0) {
-      reduce(u.conditions, 'Boon', c.x!, c.magnitude)
-      c.magnitude = 0
+  // R03. A threshold change can enable a second effect. Settle the
+  // dependencies without delivering growth notices more than once. Reject
+  // oscillating conditions instead of silently choosing a final state.
+  const snapshot = () =>
+    JSON.stringify([
+      u.threshold,
+      u.damage,
+      u.defeated,
+      ...staticEffects.map((c) => [c.inactive, c.magnitude]),
+    ])
+  const seen = new Set<string>()
+  let previous = snapshot()
+  for (;;) {
+    if (seen.has(previous)) throw Error('Cyclic condition dependency')
+    seen.add(previous)
+    const states = staticEffects.map((c) => {
+      const { purchase: p, inherited } = instance(u, c.origin!)
+      const list = p.bindings.map(concrete)
+      return (
+        c.off ||
+        (p.fn === 'Flaw'
+          ? !flawActive(list, u, inherited)
+          : !enabled(list, u) ||
+            active(u.conditions).some((d) => d.label === 'Disable X' && d.x === p.name))
+      )
+    })
+    staticEffects.forEach((c, i) => {
+      c.inactive = !!states[i]
+    })
+    for (const c of staticEffects)
+      if (c.label === 'Erase X' && !c.inactive && c.magnitude > 0) {
+        reduce(u.conditions, 'Boon', c.x!, c.magnitude)
+        c.magnitude = 0
+      }
+    const health =
+      u.body ??
+      u.catalog.find((i) => i.purchase.fn === 'Universal' && i.purchase.name === 'Health')?.purchase
+    if (health?.total) {
+      u.threshold =
+        Math.max(0, health.total + rollEffects(u.conditions, ['Health', 'Universal'], false).delta) * 3
+      u.damage = Math.min(u.damage, u.threshold)
+      if (u.damage === u.threshold) u.defeated = true
     }
-  const health =
-    u.body ??
-    u.catalog.find((i) => i.purchase.fn === 'Universal' && i.purchase.name === 'Health')?.purchase
-  if (health?.total) {
-    u.threshold =
-      Math.max(0, health.total + rollEffects(u.conditions, ['Health', 'Universal'], false).delta) * 3
-    u.damage = Math.min(u.damage, u.threshold)
-    if (u.damage === u.threshold) u.defeated = true
+    const next = snapshot()
+    if (previous === next) break
+    previous = next
   }
   if (u.defeated) u.ap = 0
 }
@@ -232,10 +281,8 @@ export function deploy(
   u.removed = false
   u.zone = zone
   restoration(labels, u, 'deployment')
-  if (!initial) {
-    grant(u, turn)
-    refresh(owner, [{ type: 'summon', labels: [body.name] }])
-  }
+  if (!initial) grant(u, turn)
+  if (body.labels.includes('Summon')) refresh(owner, [{ type: 'summon', labels: [body.name] }])
   for (const c of u.conditions)
     if (c.origin && instance(u, c.origin).purchase.labels.includes('Activated')) c.off = true
   refresh(u)
@@ -268,19 +315,7 @@ export function finishScene(u: Unit) {
     delete uses.deployment
   }
   if (u.body) restoration(u.body.labels, u, 'sceneEnd')
-  const lost = new Set(
-    u.catalog
-      .filter(
-        ({ purchase: p }) =>
-          p.labels.includes('No Reset') &&
-          !u.conditions.some((c) => c.origin === p.name && c.magnitude > 0)
-      )
-      .map((i) => i.purchase.name)
-  )
-  u.catalog = u.catalog.filter((i) => !lost.has(i.purchase.name))
-  u.conditions = u.conditions.filter(
-    (c) => c.static !== undefined && !c.environment && (!c.origin || !lost.has(c.origin))
-  )
+  u.conditions = u.conditions.filter((c) => c.static !== undefined && !c.environment)
   for (const c of u.conditions) if (!c.noReset) c.magnitude = c.static!
   if (u.recoveryLocked) {
     delete u.recoveryLocked
@@ -383,7 +418,11 @@ export function prepare(field: Unit[], u: Unit, name: string, cmd: Command, pare
   const ownerControllers = owner ? priorities(owner.conditions, 'Controlled by X') : []
   if (split.parent && ownerControllers.length && !ownerControllers.includes(cmd.controller ?? ''))
     throw Error('Owner permission required')
-  const removed = cmd.remove?.[u.id]?.find((c) => c.kind === 'Bane')?.name
+  const removed = use.parts
+    .find((t) => t.id === u.id)
+    ?.effects.flatMap(({ effect: e }) =>
+      e.kind === 'Remove' && e.selected.kind === 'Bane' ? [e.selected.name] : []
+    )
   const mods = rollEffects(
     u.conditions,
     [name, ...use.tags],

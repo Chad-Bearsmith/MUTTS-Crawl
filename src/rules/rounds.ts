@@ -26,13 +26,7 @@ export function rollUniversal(
   const { total: base, mods } = universalTotal(u, name, initiative)
   const total = base + difficulty
   if (!Number.isSafeInteger(total)) throw Error('Invalid Difficulty')
-  const up = u.mode === 1 || mods.fortune.length > 0,
-    down = u.mode === -1 || mods.misfortune.length > 0
-  const mode = up === down ? 'ordinary' : up ? 'advantage' : 'disadvantage'
-  const result = resolveRoll(die, total, mode)
-  u.mode = 0
-  for (const c of mode === 'ordinary' ? [] : up ? mods.fortune : mods.misfortune)
-    reduce(u.conditions, c.kind, nameOf(c), 1, 'self')
+  const result = rollWithConditions(u, total, die, mods)
   const skill = u.body ?? u.catalog.find((i) => i.purchase.name === name)?.purchase
   if (result.critical && !skill?.labels.includes('No Improvement') && !u.marks.includes(name))
     u.marks.push(name)
@@ -168,4 +162,38 @@ export function completeMovement(field: Unit[], u: Unit, to: number) {
 export function moveAdjacent(field: Unit[], u: Unit, to: number, payer = u) {
   payMovement(u, to, payer)
   return completeMovement(field, u, to)
+}
+
+// Basics & Dice Rules · Untrained is not a Skill and has no Tags or mark.
+// Applicable unscoped effects still apply, as on a Universal roll.
+function rollWithConditions(
+  u: Unit,
+  total: number,
+  die: number,
+  mods: ReturnType<typeof rollEffects>,
+  penalty = false
+) {
+  const up = u.mode === 1 || mods.fortune.length > 0,
+    down = penalty || u.mode === -1 || mods.misfortune.length > 0
+  const mode = up === down ? 'ordinary' : up ? 'advantage' : 'disadvantage'
+  const result = resolveRoll(die, total, mode)
+  u.mode = 0
+  for (const c of mode === 'ordinary' ? [] : up ? mods.fortune : mods.misfortune)
+    reduce(u.conditions, c.kind, nameOf(c), 1, 'self')
+
+  return result
+}
+export function untrained(u: Unit, difficulty: number, die: number, penalty = false) {
+  if (
+    !Number.isInteger(die) ||
+    die < 1 ||
+    die > 100 ||
+    !Number.isSafeInteger(difficulty) ||
+    u.defeated ||
+    u.removed
+  )
+    throw Error('Invalid Untrained roll')
+  const mods = rollEffects(u.conditions, [], false)
+  const total = 25 + mods.delta + difficulty
+  return { ...rollWithConditions(u, total, die, mods, penalty), total }
 }

@@ -1,9 +1,11 @@
 // SRD 33 Skill Advancement, Damage & Defeat and Scenes & Downtime.
 // The caller defines session boundaries, Difficulty and extended downtime.
 // A session does not imply a dungeon, an encounter count or a reward rate.
+import { handover, reconcileRewards } from './rewards.ts'
 import { random } from '../random.ts'
 import {
   clearFatigue,
+  downtime,
   improvementGain,
   intervalWithoutRest,
   learning,
@@ -12,18 +14,29 @@ import {
 } from './advancement.ts'
 import { extend, type Build } from './build.ts'
 import { type Context, labelOf } from './bindings.ts'
-import { members, afterCombat, type Combat } from './combat.ts'
+import { members, afterCombat, type Combat, type Setup, type Input, replayCombat } from './combat.ts'
 import { active } from './conditions.ts'
 import { compile, type Purchase } from './construction.ts'
 import { budget } from './creation.ts'
-import type { Binding } from './library.ts'
-import { rollUniversal } from './rounds.ts'
+import { quote, type Binding } from './library.ts'
+import { rollUniversal, untrained } from './rounds.ts'
 import { finishScene, refresh, type Unit } from './runtime.ts'
 
 export type Reference = { name: string; independent?: string }
 type Improvement = { skill: Reference; die: number; gain: number }
 type Lesson = { skill: Purchase; spent: number; activities: number; wealth: number }
+type Objective = { name: string; required: number; progress: number; disadvantage: boolean }
+type Trial = {
+  objective?: string
+  roll: ReturnType<typeof untrained>
+  gain: number
+  complication?: string
+}
 export type Session = {
+  objectives: Objective[]
+  extended?: { remaining: number; disadvantage: boolean }
+  trial?: Trial
+  consequenceDue?: boolean
   build: Build
   field: Unit[]
   rng: number
@@ -76,6 +89,7 @@ export function session(
     rested: false,
     intervals: 0,
     lessons: [],
+    objectives: [],
     marks: [],
     phase: 'play',
   }
@@ -86,6 +100,20 @@ export function fromCombat(c: Combat, seed: number, wealth?: number) {
   s.field = afterCombat(c).filter((u) => u.allied)
   collect(s)
   return s
+}
+// Replay an explicitly chosen encounter. Taking a consequence never starts
+// another battle. Keep accumulated marks, lesson progress and Interval time.
+export function fight(s: Session, spec: Omit<Setup, 'player'>, inputs: Input[]) {
+  if (s.phase !== 'play' || s.consequenceDue || s.field[0].defeated) throw Error('Not ready for combat')
+  const c = replayCombat({ ...spec, player: s.build }, inputs, s.field)
+  if (c.stage === 'dead') return { combat: c }
+  if (c.stage !== 'won' && c.stage !== 'survived') return { combat: c }
+  const next = structuredClone(s)
+  next.build = structuredClone(c.player)
+  next.field = afterCombat(c).filter((u) => u.allied)
+  reconcileRewards(next.build, next.field)
+  collect(next)
+  return { combat: c, session: next }
 }
 function pool(b: Build, ref: Reference) {
   return ref.independent
@@ -138,9 +166,11 @@ function scene(s: Session) {
     finishScene(u)
     outside(u, before)
   }
+  reconcileRewards(s.build, s.field)
   collect(s)
 }
 function activity(s: Session, resting = false) {
+  if (s.extended && --s.extended.remaining === 0) delete s.extended
   scene(s)
   s.rested ||= resting
   if (++s.activities === 3) {
@@ -161,6 +191,16 @@ function improveNext(s: Session, ref: Reference) {
   s.pending = { skill: ref, die, gain: improvementGain(p.points - p.cost, die) }
 }
 export type SessionCommand =
+  | { type: 'beginExtended'; intervals: number }
+  | { type: 'objective'; name: string; required: number }
+  | { type: 'pursue'; name: string; requirementsMet: boolean; difficulty: number }
+  | { type: 'endeavor'; difficulty: number }
+  | { type: 'complication'; narrative?: string }
+  | { type: 'reducedLearning'; name: string; costReduction: number; timeReduction: number }
+  | { type: 'transfer'; from: string; to: string; name: string }
+  | { type: 'awardSkill'; skill: Purchase; context?: Context }
+  | { type: 'awardWealth'; amount: number }
+  | { type: 'awardTag'; skill: Reference; tag: Binding; context?: Context }
   | { type: 'rest'; difficulty: number }
   | { type: 'activeScene' | 'idle' }
   | { type: 'learn'; skill: Purchase; context?: Context }
@@ -170,6 +210,17 @@ export type SessionCommand =
   | { type: 'upgrade'; remove?: number; add?: Binding; context?: Context; uncredited?: string[] }
   | { type: 'extendedTraining'; skill: Reference }
 function act(s: Session, a: SessionCommand) {
+  if (s.consequenceDue) {
+    if (a.type !== 'complication') throw Error('Choose Critical Failure consequence')
+    const trial = s.trial!
+    if (a.narrative !== undefined) {
+      if (!a.narrative.trim()) throw Error('Missing narrative consequence')
+      trial.complication = a.narrative
+    } else if (trial.objective) s.objectives.find((o) => o.name === trial.objective)!.disadvantage = true
+    else if (s.extended) s.extended.disadvantage = true
+    delete s.consequenceDue
+    return
+  }
   if (s.pending) {
     if (a.type !== 'upgrade') throw Error('Resolve Improvement first')
     const { skill, gain } = s.pending
@@ -203,6 +254,94 @@ function act(s: Session, a: SessionCommand) {
     return improveNext(s, a.skill)
   }
   switch (a.type) {
+    case 'beginExtended': {
+      if (s.extended || !Number.isSafeInteger(a.intervals * 3) || a.intervals <= 0)
+        throw Error('Invalid Extended Downtime')
+      s.extended = { remaining: 3 * a.intervals, disadvantage: false }
+      return
+    }
+    case 'objective': {
+      if (
+        !a.name.trim() ||
+        s.objectives.some((o) => o.name === a.name) ||
+        !Number.isSafeInteger(a.required) ||
+        a.required <= 0
+      )
+        throw Error('Invalid Objective')
+      s.objectives.push({ name: a.name, required: a.required, progress: 0, disadvantage: false })
+      return
+    }
+    case 'pursue':
+    case 'endeavor': {
+      const target = a.type === 'pursue' ? s.objectives.find((o) => o.name === a.name) : undefined
+      if (a.type === 'pursue' && (!a.requirementsMet || !target || target.progress >= target.required))
+        throw Error('Unavailable Objective')
+      if (!target && (!s.extended || s.extended.remaining < 10))
+        throw Error('Requires 10 Extended Downtime Activities')
+      const source = target ?? s.extended!
+      const roll = untrained(s.field[0], a.difficulty, random(s, 100) + 1, source.disadvantage)
+      source.disadvantage = false
+      const { gain, activities, choice } = downtime(roll, target ? 'Objective' : 'Endeavor')
+      if (target) target.progress += gain
+      else s.wealth += gain
+      s.trial = { objective: target?.name, roll, gain }
+      if (choice.length) s.consequenceDue = true
+      for (let i = 0; i < activities; i++) activity(s)
+      return
+    }
+    case 'reducedLearning': {
+      const lesson = s.lessons.find((l) => l.skill.name === a.name)
+      if (
+        !lesson ||
+        ![a.costReduction, a.timeReduction].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+        a.costReduction > lesson.wealth ||
+        a.timeReduction > lesson.activities - lesson.spent
+      )
+        throw Error('Invalid Learning reduction')
+      lesson.activities -= a.timeReduction
+      lesson.wealth -= a.costReduction
+      if (lesson.spent === lesson.activities) finishLesson(s, lesson)
+      return
+    }
+    case 'awardWealth':
+      if (!Number.isSafeInteger(a.amount) || a.amount <= 0 || !Number.isSafeInteger(s.wealth + a.amount))
+        throw Error('Invalid Wealth')
+      s.wealth += a.amount
+      return
+    case 'transfer': {
+      const from = s.field.find((u) => u.id === a.from),
+        to = s.field.find((u) => u.id === a.to)
+      if (!from || !to) throw Error('Unknown entity')
+      handover(from, to, a.name)
+      reconcileRewards(s.build, s.field)
+      return
+    }
+    case 'awardSkill': {
+      const p = a.skill
+      if (p.purpose !== 'Reward' || ['Universal', 'Flaw', 'Independent'].includes(p.fn))
+        throw Error('Expected a Skill Reward')
+      const granted = compile(p.name, p.points, p.bindings, {
+        purpose: 'Reward',
+        context: context(s.build, a.context),
+        uncredited: p.uncredited,
+      })
+      if (s.build.skills.some((q) => q.name === granted.name)) throw Error('Duplicate Reward')
+      s.build.skills.push(granted)
+      sync(s)
+      return
+    }
+    case 'awardTag': {
+      const p = purchase(s, a.skill)
+      const updated = compile(p.name, p.points + Math.abs(quote(a.tag)), [...p.bindings, a.tag], {
+        purpose: p.purpose,
+        context: context(s.build, a.context),
+        independent: !!a.skill.independent,
+        uncredited: p.uncredited,
+      })
+      Object.assign(p, updated)
+      sync(s)
+      return
+    }
     case 'activeScene':
       return scene(s)
     case 'idle':
@@ -241,6 +380,8 @@ function act(s: Session, a: SessionCommand) {
       const cost = training(p.points)
       if (cost > s.wealth) throw Error('Insufficient Wealth')
       s.wealth -= cost
+      if (!s.extended || s.extended.remaining < Math.ceil(cost / 5))
+        throw Error('Insufficient Extended Downtime')
       for (let i = 0; i < Math.ceil(cost / 5); i++) activity(s)
       s.phase = 'extended'
       return improveNext(s, a.skill)
@@ -267,13 +408,7 @@ function act(s: Session, a: SessionCommand) {
     case 'study': {
       const l = s.lessons.find((l) => l.skill.name === a.name)
       if (!l) throw Error('Unknown lesson')
-      if (++l.spent === l.activities) {
-        if (s.wealth < l.wealth) throw Error('Insufficient Wealth')
-        s.wealth -= l.wealth
-        s.build.skills.push(l.skill)
-        s.lessons.splice(s.lessons.indexOf(l), 1)
-        sync(s)
-      }
+      if (++l.spent === l.activities) finishLesson(s, l)
       return activity(s)
     }
     default:
@@ -284,4 +419,12 @@ export function stepSession(before: Session, input: SessionCommand) {
   const next = structuredClone(before)
   act(next, structuredClone(input))
   return next
+}
+
+function finishLesson(s: Session, l: Lesson) {
+  if (s.wealth < l.wealth) throw Error('Insufficient Wealth')
+  s.wealth -= l.wealth
+  s.build.skills.push(l.skill)
+  s.lessons.splice(s.lessons.indexOf(l), 1)
+  sync(s)
 }

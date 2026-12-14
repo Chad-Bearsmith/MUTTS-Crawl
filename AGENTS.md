@@ -17,6 +17,7 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 
 ## Designer decisions for Crawl
 
+- Use only published Basic budgets. Keep Heroic and Legendary PC packages and Heroic, Legendary and Mythic Enemy tiers unavailable until the SRD publishes their budgets. Review the new values before adopting a revised pin.
 - Start each PC with six 100 BP Skills, 600 Skill BP total, a separate 100 Universal BP pool and no personal Flaws. Require reliable Damage and a way to survive. Reject functionally redundant attacks, unreachable triggers, missing prerequisites and ineffective purchases. Aim for 100 BP on other generated non-passive Skills unless meaningful Restrictions compensate for lower totals.
 - Make [Independent] Skills rare. A starting one occupies one purchase and takes 100 Flaw Points of its own, funding its own 100 BP Skill within the SRD cap. Never credit this to Rowan.
 - Keep [Expertise], its three scope Tags, and indirect Expertise bindings out of Crawl generation. They require GM adjudication. Preserve them in the upstream reference. Exclude Skill Stunting and omit [No Stunt] from generated Rewards. Keep the original reference intact.

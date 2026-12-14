@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fromCombat, session, stepSession as step } from '../src/rules/session.ts'
+import { fight, fromCombat, session, stepSession as step } from '../src/rules/session.ts'
 import { generateBuild } from '../src/rules/build.ts'
 import { setup } from '../src/rules/combat.ts'
 import { simulate } from '../src/rules/simulation.ts'
@@ -57,6 +57,7 @@ test('Independent Improvement uses the purchased Skill, marks the body on Health
 })
 test('Extended Training spends activities and Wealth each time. Learning charges only on completion', () => {
   let s = session(generateBuild(0), 1, 120)
+  s = step(s, { type: 'beginExtended', intervals: 4 })
   const skill = { name: 'Starfall' }
   for (let i = 0; i < 2; i++) {
     s = step(s, { type: 'extendedTraining', skill })
@@ -112,4 +113,75 @@ test('Crawl Defeat · surviving preserves the offered Flaw and Damage until sepa
   const recovered = step(s, { type: 'rest', difficulty: 500 })
   assert.equal(recovered.field[0].defeated, false)
   assert.equal(recovered.field[0].damage, 0)
+})
+
+test('Objectives & Obstacles · requirements, one activity per attempt, scoped Critical consequence and no Improvement', () => {
+  let s = session(generateBuild(0), 43)
+  s = step(s, { type: 'objective', name: 'Rebuild', required: 10 })
+  const pursue = { type: 'pursue' as const, name: 'Rebuild', difficulty: 0, requirementsMet: true }
+  assert.throws(() => step(s, { ...pursue, requirementsMet: false }))
+  s = step(s, pursue)
+  assert.equal(s.trial?.roll.used, 100)
+  assert.equal(s.trial?.roll.total, 25)
+  assert.equal(s.activities, 1)
+  assert.throws(() => step(s, pursue), /consequence/)
+  const narrated = step(s, { type: 'complication', narrative: 'The bell cracks' })
+  assert.equal(narrated.trial?.complication, 'The bell cracks')
+  assert.equal(step(narrated, pursue).trial?.roll.used, 28)
+  s = step(s, { type: 'complication' })
+  s = step(s, pursue)
+  assert.equal(s.trial?.roll.used, 82)
+  assert.equal(s.objectives[0].disadvantage, false)
+  s = step(s, { ...pursue, difficulty: 40 })
+  assert.equal(s.objectives[0].progress, 12)
+  assert.equal(s.intervals, 1)
+  assert.throws(() => step(s, pursue))
+  assert.deepEqual(s.marks, [])
+})
+test('Wealth & Rewards · an Endeavor spends 10 Extended Downtime Activities, Critical Success doubles gain', () => {
+  let s = session(generateBuild(0), 29)
+  const work = { type: 'endeavor' as const, difficulty: 5 }
+  assert.throws(() => step(s, work))
+  s = step(s, { type: 'beginExtended', intervals: 4 })
+  s = step(s, work)
+  assert.equal(s.extended?.remaining, 2)
+  assert.equal(s.wealth, 116)
+  assert.equal(s.intervals, 3)
+  assert.deepEqual(s.marks, [])
+  assert.throws(() => step(s, work))
+})
+test('Reduced Learning can finish the lesson now and charges only its adjusted cost', () => {
+  let s = session(generateBuild(0), 7)
+  const skill = generateSkill(7, {
+    name: 'River',
+    points: 100,
+    required: ['function.action', 'effect.recover', 'range.any'],
+  })
+  s = step(s, { type: 'learn', skill })
+  s = step(s, { type: 'reducedLearning', name: skill.name, timeReduction: 20, costReduction: 50 })
+  assert.equal(s.wealth, 50)
+  assert.equal(s.activities, 0)
+  assert.equal(s.build.skills.at(-1)?.name, 'River')
+})
+test('Scene transitions · replay into another encounter retains Damage, marks, Wealth and lesson progress', () => {
+  let s = session(generateBuild(0), 43, 78)
+  const skill = generateSkill(7, {
+    name: 'River',
+    points: 100,
+    required: ['function.action', 'effect.recover', 'range.any'],
+  })
+  s = step(step(s, { type: 'learn', skill }), { type: 'study', name: 'River' })
+  const spec = setup(0)
+  const { commands } = simulate(spec)
+  assert.equal(fight(s, spec, commands.slice(0, 8)).session, undefined)
+  const next = fight(s, spec, commands).session!
+  assert.equal(next.field[0].damage, 36)
+  assert.equal(next.wealth, 78)
+  assert.equal(next.lessons[0].spent, 1)
+  assert.deepEqual(next.marks, [{ name: 'Starfall' }])
+  const future = fight(next, setup(777), [])
+  assert.equal(future.combat.state.field[0].damage, 36)
+  assert.equal(future.combat.state.field[0].ap, 0)
+  assert.equal(future.combat.stage, 'deploy')
+  assert.equal(next.build.seed, 0)
 })
