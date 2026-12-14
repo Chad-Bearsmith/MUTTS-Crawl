@@ -5,7 +5,7 @@ import type { Unit } from '../src/engine.ts'
 import { roster } from '../src/independent.ts'
 
 test('all visible combatants have separate space inside their Combat Zone', () => {
-  // Five zones for each duelist, plus a withdrawn state for each companion.
+  // Five zones for each duelist, plus a withdrawn state for each Independent Skill.
   const ids: Unit[] = [0, 1, ...roster]
   const pos = {} as Positions
   function place(index: number) {

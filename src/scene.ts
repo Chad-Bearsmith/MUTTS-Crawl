@@ -4,7 +4,7 @@ import { formation, feet, type Positions } from './formation.ts'
 import type { Damage } from './skills.ts'
 import { sprite } from './art.ts'
 import { roster } from './independent.ts'
-import { present, summons, getActor, threshold, type Unit, type State } from './engine.ts'
+import { present, summons, getActor, defeated, type Unit, type State } from './engine.ts'
 import type { MutableRefObject } from 'react'
 
 export type Frame = { state: State; preview: number; source: Unit }
@@ -249,12 +249,21 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         const scale = Math.min(slot.width / unit.width, slot.height / unit.height)
         unit.setScale(scale, scale * (1 - bob * 0.012))
         unit.setPosition(x, slot.y - (typeof i === 'string' ? bob * 2 : 0) - leap)
-        unit.setAlpha(actor.damage >= threshold(actor) ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
+        unit.setAlpha(defeated(actor) ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
         unit.setAngle(this.offset[i])
         shadow.setPosition(x, feet).setDisplaySize(slot.width * 0.8, typeof i === 'number' ? 6 : 3)
       }
 
-      const indicate = ['deploy', 'turn', 'react', 'late', 'critical', 'loss'].includes(s.phase)
+      const indicate = [
+        'deploy',
+        'turn',
+        'react',
+        'late',
+        'counter',
+        'counterLate',
+        'critical',
+        'loss',
+      ].includes(s.phase)
       const active = this.units[source]
       this.marker.setVisible(indicate && active.visible)
       if (indicate && active.visible) {

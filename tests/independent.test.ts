@@ -14,18 +14,18 @@ import {
   threshold,
   type State,
 } from '../src/engine.ts'
-import { companions, independent, roster } from '../src/independent.ts'
+import { independents, independent, roster } from '../src/independent.ts'
 import { readSave, serialize } from '../src/storage.ts'
 
 // SRD 33, Independent Skills and Flexible Basic Package. Each child is a separate purchase.
 test('Independent Total is Health and child Tags and BP are separate', () => {
   const kit = { attack: 'fire', name: 'Flare' } as const
   assert.deepEqual(
-    roster.map((id) => companions[id].health),
+    roster.map((id) => independents[id].health),
     [50, 10, 10]
   )
   for (const id of roster) {
-    const k = companions[id]
+    const k = independents[id]
     assert.equal(k.spent, 300)
     assert.equal(k.defend.total, 80)
     assert.equal(k.attack.total, k.attackId === 'strike' ? 70 : 60)
@@ -42,7 +42,7 @@ test('Independent Total is Health and child Tags and BP are separate', () => {
 
 // SRD, Using an Independent Skill and Action Points & Independent Skills.
 test('Pip shares the turn, rolls no Stamina and uses its own position and Rowan’s AP', () => {
-  const s = replay(7, ['zone4', 'bring:pip', 'zone2', 'allyFire', 'end'])
+  const s = replay(7, ['zone4', 'zone2', 'allyFire', 'end'], undefined, ['pip'])
   assert.equal(s.rng, replay(7, ['zone4', 'zone2', 'fire', 'end']).rng)
   assert.equal(s.party.pip!.unit.zone, 2)
   assert.deepEqual(pools(s, 'pip'), ['shared'])
@@ -65,7 +65,7 @@ test('Pip shares the turn, rolls no Stamina and uses its own position and Rowan�
 })
 // Tag Library [Anchored], [Autonomous N], Deployment Round and Reactions.
 test('Cog can be attacked before Rowan acts and cannot move independently', () => {
-  const s = replay(7, ['zone4', 'bring:cog', 'zone2'])
+  const s = replay(7, ['zone4', 'zone2'], undefined, ['cog'])
   assert.equal(s.actors[0].ap, 0)
   assert.equal(s.party.cog!.unit.ap, 1)
   assert.equal(ai(s), 'allyFire')
@@ -88,7 +88,7 @@ test('Cog can be attacked before Rowan acts and cannot move independently', () =
   assert.equal(step(next, 'right').party.cog!.unit.zone, 3)
 })
 test('shared AP never transfers roll effects, Improvement or Damage to the payer', () => {
-  const s = replay(175, ['bring:cog', 'zone3', 'zone4'])
+  const s = replay(175, ['zone3', 'zone4'], undefined, ['cog'])
   const attack = step(s, 'shared:fire')
   assert.equal(attack.phase, 'critical')
   assert.equal(decidingUnit(attack), 'cog')
@@ -107,7 +107,7 @@ test('shared AP never transfers roll effects, Improvement or Damage to the payer
 })
 // SRD Skill Costs and designer ruling for unspecified Critical Failure.
 test('Critical Failure charges the cost before choosing a legal pool to lose AP', () => {
-  const s = replay(200, ['bring:cog', 'zone3', 'zone4'])
+  const s = replay(200, ['zone3', 'zone4'], undefined, ['cog'])
   const choose = step(s, 'shared:fire')
   assert.equal(choose.phase, 'loss')
   assert.equal(choose.actors[0].ap, 2)
@@ -119,14 +119,14 @@ test('Critical Failure charges the cost before choosing a legal pool to lose AP'
   assert.equal(shared.actors[0].ap, 1)
   assert.equal(shared.party.cog!.unit.ap, 1)
   assert.equal(step(s, 'own:fire').actors[0].ap, 2)
-  const directed = replay(200, ['bring:glim', 'zone3', 'zone4', 'own:fire'])
+  const directed = replay(200, ['zone3', 'zone4', 'own:fire'], undefined, ['glim'])
   assert.equal(directed.party.glim!.unit.mode, -1)
   assert.equal(directed.actors[0].ap, 3)
   assert.equal(directed.actors[0].mode, 0)
 })
 // Tag Library [Summon], [Stationary], [Self-Directed] and [Autonomous N].
 test('withdrawal suspends targeting and effects and cannot farm Autonomous AP', () => {
-  const s = replay(175, ['bring:glim', 'withdraw', 'zone3', 'zone4'])
+  const s = replay(175, ['withdraw', 'zone3', 'zone4'], undefined, ['glim'])
   assert.equal(present(s, 'glim'), false)
   assert.equal(s.party.glim!.unit.ap, 0)
   assert.ok(!orders(s).some((o) => o.source === 'glim' || o.target === 'glim'))
@@ -153,9 +153,9 @@ test('withdrawal suspends targeting and effects and cannot farm Autonomous AP', 
   assert.equal(offstage.party.glim!.unit.ap, 0)
   assert.equal(step(offstage, 'summon').party.glim!.unit.ap, 1)
 })
-// SRD Damage & Defeat, Recovering from Defeated. Start with the companion at threshold.
-test('companion Defeat leaves Rowan’s AP intact and rolls Health at turn start', () => {
-  const s = replay(175, ['bring:cog', 'zone3', 'zone4'])
+// SRD Damage & Defeat, Recovering from Defeated. Start with the Independent Skill at threshold.
+test('Independent Skill Defeat leaves Rowan’s AP intact and rolls Health at turn start', () => {
+  const s = replay(175, ['zone3', 'zone4'], undefined, ['cog'])
   const defense = step(step(s, 'allyFire'), 'double')
   assert.deepEqual(legal(defense), ['own:defend', 'shared:defend', 'pass'])
   const lost = step(defense, 'pass')
@@ -164,7 +164,7 @@ test('companion Defeat leaves Rowan’s AP intact and rolls Health at turn start
   assert.equal(lost.phase, 'turn')
   assert.equal(lost.offer, undefined)
   for (const seed of [103, 52]) {
-    const pip = replay(seed, ['bring:pip', 'zone3', 'zone4'])
+    const pip = replay(seed, ['zone3', 'zone4'], undefined, ['pip'])
     pip.party.pip!.unit.damage = 150
     assert.deepEqual(pools(pip, 'pip'), [])
     const next = step(step(pip, 'end'), 'end')
@@ -180,21 +180,21 @@ test('revision 1 imports as solo only, preserving the original seed and choices'
   const old = { ...JSON.parse(serialize(s)), revision: 1 }
   assert.deepEqual(readSave(JSON.stringify(old)), s)
   assert.throws(() => readSave(JSON.stringify({ ...old, commands: ['zone4', 'bring:pip'] })))
-  assert.throws(() => readSave(JSON.stringify({ ...old, revision: 5 })))
+  assert.throws(() => readSave(JSON.stringify({ ...old, revision: 6 })))
 })
 test('300 party duels finish with unique legal orders, bounded AP and exact save replay', () => {
   for (const id of roster)
     for (let seed = 0; seed < 100; seed++) {
-      let s: State = start(seed)
+      let s: State = start(seed, undefined, [id])
       if (s.turn === 1) s = step(s, ai(s))
-      s = step(s, `bring:${id}`)
+
       const msg = id + ' seed ' + seed
       while (legal(s).length) {
         assert.ok(s.commands.length < 350, msg)
         assert.equal(legal(s).length, new Set(legal(s)).size, msg)
         s = step(s, ai(s))
         const u = s.party[id]!.unit
-        assert.ok(u.ap >= 0 && u.ap <= companions[id].autonomous, msg)
+        assert.ok(u.ap >= 0 && u.ap <= independents[id].autonomous, msg)
         assert.ok(u.damage >= 0 && u.damage <= threshold(u), msg)
         assert.ok(
           s.actors.every((a) => a.ap >= 0),

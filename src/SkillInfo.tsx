@@ -1,0 +1,145 @@
+import { useId, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { definition, describe, describeIndependent } from './descriptions.ts'
+import type { Skill, Passive, flaws } from './skills.ts'
+
+// Native popovers stay above the battlefield and inside a modal's top layer.
+// Reading a Skill or a Tag never dispatches a combat command.
+function Tip({ label, help, tag = false }: { label: string; help: string; tag?: boolean }) {
+  const id = useId()
+  const box = useRef<HTMLSpanElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  function hide() {
+    box.current?.hidePopover()
+  }
+  function show() {
+    const el = box.current!
+    const r = trigger.current!.getBoundingClientRect()
+    document.querySelectorAll<HTMLElement>('.tip:popover-open').forEach((other) => {
+      if (other !== el) other.hidePopover()
+    })
+    el.showPopover()
+    el.style.left =
+      Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - el.offsetWidth / 2)) +
+      'px'
+    const top = r.top > el.offsetHeight + 8 ? r.top - el.offsetHeight - 5 : r.bottom + 5
+    el.style.top = Math.max(6, Math.min(innerHeight - el.offsetHeight - 6, top)) + 'px'
+  }
+  return (
+    <>
+      <button
+        type="button"
+        ref={trigger}
+        aria-describedby={id}
+        className={tag ? 'tag' : 'skill-name'}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') show()
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') hide()
+        }}
+        onFocus={show}
+        onClick={show}
+        onBlur={hide}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && box.current?.matches(':popover-open')) {
+            e.preventDefault()
+            e.stopPropagation()
+            hide()
+          }
+        }}
+      >
+        {label}
+      </button>
+      <span popover="manual" ref={box} role="tooltip" className="tip" id={id}>
+        <strong>{label}</strong>
+        {help}
+      </span>
+    </>
+  )
+}
+export function TagLine({ list }: { list: readonly string[] }) {
+  return (
+    <span className="tag-line">
+      {list.map((t) => {
+        const rule = definition(t)
+        return <Tip key={t} tag label={'[' + t + ']'} help={rule.text + ' (' + rule.cost + ' BP)'} />
+      })}
+    </span>
+  )
+}
+export function SkillInfo({
+  skill: k,
+  extra,
+  children,
+}: {
+  skill: Skill | Passive
+  extra?: string
+  children?: ReactNode
+}) {
+  return (
+    <div className="skill-info">
+      <div className="skill-label">
+        {children}
+        <Tip label={k.name} help={describe(k) + ' ' + k.bp + ' BP.'} />
+        <span>{'magnitude' in k ? 'Magnitude ' + k.magnitude : k.total}</span>
+        {extra && <small>{extra}</small>}
+      </div>
+      <TagLine list={k.list} />
+    </div>
+  )
+}
+export function IndependentInfo({
+  name,
+  body,
+}: {
+  name: string
+  body: { health: number; list: string[]; bp: number }
+}) {
+  return (
+    <div className="skill-info">
+      <div className="skill-label">
+        <Tip label={name} help={describeIndependent(body.list, body.health)} />
+        <span>{body.health}</span>
+        <small>{body.bp} BP</small>
+      </div>
+      <TagLine list={body.list} />
+    </div>
+  )
+}
+export function UniversalInfo({ health, stamina }: { health: number; stamina: number }) {
+  return (
+    <div className="universals">
+      <Tip
+        label={'Health ' + health}
+        help="This Universal Skill sets your Defeat Threshold at three times its Skill Total. Roll Health to attempt recovery from Defeat."
+      />
+      <Tip
+        label={'Stamina ' + stamina}
+        help="Roll this Universal Skill for Initiative and Action Points. Its Skill Total divided by 10, rounded up, sets the Action Point Threshold."
+      />
+      <TagLine list={['Universal']} />
+    </div>
+  )
+}
+
+export function FlawInfo({ flaw: f }: { flaw: (typeof flaws)[number] }) {
+  const tag = definition(f.bane === 'Hinder Initiative' ? 'Hinder Initiative' : 'Hinder X')
+  return (
+    <div className="skill-info">
+      <div className="skill-label">
+        <Tip
+          label={f.name}
+          help={f.description + ' This Flaw grants no extra BP and does not remove Defeated.'}
+        />
+      </div>
+      <span className="tag-line">
+        <Tip tag label="[Flaw]" help={definition('Flaw').text} />
+        <Tip tag label={'[' + f.bane + ']'} help={f.description + ' ' + tag.cost + ' Flaw Points.'} />
+      </span>
+      <p>
+        Static Magnitude {f.magnitude} · {f.points} Flaw Points. {f.description} No bonus BP.
+      </p>
+    </div>
+  )
+}

@@ -14,25 +14,25 @@ import {
   threshold,
   type Command,
 } from '../src/engine.ts'
-import { sandboxBudget, roster, type CompanionId } from '../src/independent.ts'
+import { sandboxBudget, roster, type IndependentId } from '../src/independent.ts'
 import { readSave, serialize } from '../src/storage.ts'
 
 function team(seed = 175) {
-  return replay(seed, ['toggle:pip', 'toggle:cog', 'toggle:glim', 'zone3', 'zone4'])
+  return replay(seed, ['zone3', 'zone4'], undefined, roster)
 }
 // Designer sandbox allowance, SRD Skill Rules → Building Skills for an Independent Skill.
-test('choose any subset before deployment, paying for each Skill only once', () => {
+test('purchased Independent Skills cannot be added or discarded during deployment', () => {
   assert.deepEqual(sandboxBudget([]), { spent: 300, limit: 600 })
   assert.deepEqual(sandboxBudget(['pip', 'cog']), { spent: 900, limit: 900 })
   assert.deepEqual(sandboxBudget(roster), { spent: 1200, limit: 1200 })
   assert.throws(() => sandboxBudget(['pip', 'pip']))
-  const s = replay(175, ['toggle:glim', 'withdraw', 'toggle:pip', 'toggle:cog', 'toggle:cog'])
+  const s = start(175, undefined, ['glim', 'pip'])
   assert.deepEqual(partyIds(s), ['glim', 'pip'])
-  assert.deepEqual(onField(s), ['pip'])
-  assert.deepEqual(partyIds(step(s, 'bring:solo')), [])
+  assert.deepEqual(onField(step(s, 'withdraw:glim')), ['pip'])
+  assert.ok(!legal(s).some((c) => /bring|toggle/.test(c)))
   const t = team()
   assert.equal(t.rng, replay(175, ['zone3', 'zone4']).rng)
-  assert.throws(() => step(t, 'toggle:cog'))
+  assert.throws(() => step(t, 'toggle:cog' as Command))
   assert.deepEqual(t.actors[0], replay(175, ['zone3', 'zone4']).actors[0])
 })
 // SRD Using an Independent Skill, Anchored, Stationary, Self-Directed and Summon.
@@ -80,7 +80,7 @@ test('an Independent can target a sibling, but only the target can Defend', () =
   assert.equal(self.phase, 'turn')
   assert.equal(self.party.cog!.unit.ap, 1)
 })
-test('Critical Failure can never take a different companion’s private AP', () => {
+test('Critical Failure can never take a different Independent Skill’s private AP', () => {
   const s = step(team(200), 'act:cog:0:1:fire')
   assert.equal(s.phase, 'loss')
   assert.deepEqual(readSave(serialize(s)), s)
@@ -96,9 +96,9 @@ test('Critical Failure can never take a different companion’s private AP', () 
 })
 // SRD Order of Operations & Resolutions and Recovering from Defeated.
 test('simultaneous recovery rolls pause, replay in the chosen order, then grant Stamina once', () => {
-  let s = start(11)
+  let s = start(11, undefined, ['cog', 'glim', 'pip'])
   if (s.turn === 1) s = step(s, ai(s))
-  for (const cmd of ['toggle:cog', 'toggle:glim', 'toggle:pip'] as const) s = step(s, cmd)
+
   while (s.phase !== 'recover' && s.commands.length < 100) s = step(s, ai(s))
   assert.deepEqual(legal(s), ['recover:cog', 'recover:pip'])
   assert.deepEqual(readSave(serialize(s)), s)
@@ -114,21 +114,25 @@ test('simultaneous recovery rolls pause, replay in the chosen order, then grant 
     assert.deepEqual(readSave(serialize(next)), next)
   }
 })
-test('revision 2 imports single companions without turning former replacements into additions', () => {
-  const s = replay(7, ['zone4', 'bring:glim', 'bring:cog', 'zone2', 'allyFire'])
-  const data = JSON.parse(serialize(s))
+test('revision 2 imports single Independent Skills without turning former replacements into additions', () => {
+  const s = replay(7, ['zone4', 'zone2', 'allyFire'], undefined, ['cog'])
+  const data = {
+    ...JSON.parse(serialize(s)),
+    fixed: undefined,
+    commands: ['zone4', 'bring:glim', 'bring:cog', 'zone2', 'allyFire'],
+  }
   assert.deepEqual(readSave(JSON.stringify({ ...data, revision: 2 })), s)
   assert.throws(() =>
     readSave(JSON.stringify({ ...data, revision: 2, commands: ['zone4', 'toggle:pip'] }))
   )
 })
-test('400 seeded duels cover all multi-companion combinations and replay exactly', () => {
-  const groups: CompanionId[][] = [['pip', 'cog'], ['pip', 'glim'], ['cog', 'glim'], roster]
+test('400 seeded duels cover all combinations of Independent Skills and replay exactly', () => {
+  const groups: IndependentId[][] = [['pip', 'cog'], ['pip', 'glim'], ['cog', 'glim'], roster]
   for (const group of groups)
     for (let seed = 0; seed < 100; seed++) {
-      let s = start(seed)
+      let s = start(seed, undefined, group)
       if (s.turn === 1) s = step(s, ai(s))
-      for (const id of group) s = step(s, `toggle:${id}` as Command)
+
       const trace = group.join('+') + ' seed ' + seed
       while (legal(s).length) {
         assert.ok(s.commands.length < 400, trace)

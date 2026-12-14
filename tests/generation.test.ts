@@ -95,8 +95,8 @@ test('SRD Skill Totals and Independent Skills · reject invalid builds, even on 
 
 test('SRD Range, Action and Independent Skills · generated legal orders use the rolled Skill and payer', () => {
   const initial = start(7, 0)
-  assert.throws(() => step(initial, 'toggle:pip'))
-  assert.throws(() => step(initial, 'bring:solo'))
+  assert.throws(() => step(initial, 'toggle:pip' as never))
+  assert.throws(() => step(initial, 'bring:solo' as never))
   const s = replay(7, ['zone2', 'zone4'], 0)
   const rng = s.rng
   assert.deepEqual(skillOf(s, 0, 0).range, [0, 4])

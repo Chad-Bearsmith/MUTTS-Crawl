@@ -1,5 +1,7 @@
+import { active, nameOf } from './rules/conditions.ts'
+import { Reference } from './Reference.tsx'
 import { useMemo, useState, useEffect, useRef } from 'react'
-import type { ReactNode, ButtonHTMLAttributes } from 'react'
+import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/jersey-10/latin-400.css'
 import '@fontsource/nunito-sans/latin-700.css'
@@ -8,11 +10,15 @@ import { mount, type Frame } from './scene.ts'
 import { sprite, artReady, type Icon } from './art.ts'
 import {
   start,
+  actionsOf,
+  adjustedTotal,
+  restriction,
   step,
   controller,
   legal,
   ai,
   threshold,
+  defeated,
   retention,
   zones,
   zoneCmd,
@@ -24,6 +30,7 @@ import {
   getActor,
   unitName,
   skillOf,
+  usedSkill,
   bodyOf,
   generatedKit,
   flawsFor,
@@ -35,11 +42,25 @@ import {
   pools,
   orders,
 } from './engine.ts'
-import { choices, generate, price, type Builds, type Choice, type Loadout } from './generation.ts'
+import { FlawInfo, SkillInfo, IndependentInfo, TagLine, UniversalInfo } from './SkillInfo.tsx'
+import {
+  rolledSkills,
+  choices,
+  generate,
+  price,
+  type Builds,
+  type Choice,
+  type Loadout,
+} from './generation.ts'
 import { elements, glyphs } from './bellwater.ts'
-import { skills, names, type Skill } from './skills.ts'
-import { companions, roster, independentTags, sandboxBudget, type CompanionId } from './independent.ts'
-import { tags } from './catalog.ts'
+import { skills, names, stunted, type Skill } from './skills.ts'
+import {
+  independents,
+  roster,
+  independentTags,
+  sandboxBudget,
+  type IndependentId,
+} from './independent.ts'
 import { loadRun, saveRun, serialize, readSave } from './storage.ts'
 import { unlock, chime } from './sound.ts'
 
@@ -98,7 +119,7 @@ function Hud({ s, i }: { s: State; i: Side }) {
             aria-valuemin={0}
             aria-valuemax={max}
           >
-            <div style={{ width: 100 - (a.damage / max) * 100 + '%' }} />
+            <div style={{ width: (max ? 100 - (a.damage / max) * 100 : 0) + '%' }} />
           </div>
           <b>
             {max - a.damage}
@@ -118,6 +139,13 @@ function Hud({ s, i }: { s: State; i: Side }) {
     </div>
   )
 }
+function Conditions({ s, id }: { s: State; id: Unit }) {
+  const a = getActor(s, id)
+  const values = active(a.conditions).map(
+    (c) => nameOf(c) + ' ' + c.magnitude + (c.static ? ' (Static)' : '')
+  )
+  return values.length ? <p className="conditions">{values.join(' · ')}</p> : null
+}
 function ZoneDetails({ s, zone }: { s: State; zone: number }) {
   const units: Unit[] = [0, ...onField(s), 1]
   return (
@@ -131,12 +159,16 @@ function ZoneDetails({ s, zone }: { s: State; zone: number }) {
             <div key={id}>
               <Pixel id={id === 0 ? 'rowan' : id === 1 ? 'frog' : id} size={62} />
               <div>
-                <strong>{unitName(s, id)}</strong> ·{' '}
-                {id === 1 ? 'Enemy' : id === 0 ? 'Player' : 'Independent'}
+                {typeof id !== 'string' && <strong>{unitName(s, id)} · </strong>}
+                {id === 1 ? 'Enemy' : id === 0 ? 'Player' : 'Independent Skill'}
                 <p>
-                  {a.damage >= threshold(a) ? 'Defeated' : shared ? 'Shares AP' : a.ap + ' AP'} ·{' '}
+                  {defeated(a) ? 'Defeated' : shared ? 'Shares AP' : a.ap + ' AP'} ·{' '}
                   {threshold(a) - a.damage}/{threshold(a)} remaining
                 </p>
+                <Conditions s={s} id={id} />
+                {typeof id === 'string' && (
+                  <IndependentInfo body={bodyOf(s, id)} name={unitName(s, id)} />
+                )}
               </div>
             </div>
           )
@@ -176,7 +208,7 @@ function Stage({
             ? 'Defeat'
             : controller(s)
               ? 'Enemy turn'
-              : s.phase === 'react' || s.phase === 'late'
+              : ['react', 'late', 'counter', 'counterLate'].includes(s.phase)
                 ? 'Reaction'
                 : s.phase === 'critical' || s.phase === 'loss'
                   ? 'Critical!'
@@ -273,14 +305,14 @@ function Party({
 }) {
   const ids = partyIds(s)
   const summonList = summons(s)
-  if (s.builds && s.phase === 'deploy' && s.turn === 0)
+  if (s.phase === 'deploy' && s.turn === 0)
     return (
       <section className="generated-intro">
         <button className="inspect" onClick={() => open('sheet')}>
           <Pixel id="scroll" size={24} />
           <span>
-            {s.builds.rowan.theme}
-            <small>View Skills · 600 BP</small>
+            {s.builds?.rowan.theme ?? 'Rowan'}
+            <small>View Skills · {s.builds ? 600 : sandboxBudget(ids).spent} BP</small>
           </span>
           {ids.map((id) => (
             <Pixel id={id} size={30} key={id} />
@@ -297,83 +329,6 @@ function Party({
         ))}
       </section>
     )
-  const { spent, limit } = s.builds ? { spent: 600, limit: 600 } : sandboxBudget(ids)
-  if (s.phase === 'deploy' && s.turn === 0)
-    return (
-      <section className="roster" aria-label="Choose companions">
-        <div className="roster-title">
-          <span>Choose companions</span>
-          <button className="roll-builds" onClick={() => open('draft')}>
-            <Pixel id="dice" size={23} />
-            Roll builds
-          </button>
-          <small>
-            {spent} / {limit} BP
-          </small>
-        </div>
-        <div className="lineup">
-          <button aria-pressed={!ids.length} onClick={() => send('bring:solo')}>
-            <Pixel id="rowan" size={36} />
-            <span>
-              Solo<small>Rowan</small>
-            </span>
-          </button>
-          {roster.map((id) => {
-            const k = companions[id]
-            return (
-              <button
-                key={id}
-                aria-pressed={!!s.party[id]}
-                aria-description={k.description}
-                onClick={() => send(`toggle:${id}`)}
-              >
-                <Pixel id={k.art} size={40} />
-                <span>
-                  {k.name}
-                  <small>{k.kind}</small>
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        {ids.length > 0 && (
-          <div className="profile">
-            <span>
-              {ids.length === 1 ? (
-                <>
-                  <b>
-                    {companions[ids[0]].attack.name} · Health {companions[ids[0]].health}
-                  </b>
-                  {companions[ids[0]].description}
-                </>
-              ) : (
-                <>
-                  <b>{ids.length} companions</b>
-                  {ids
-                    .map(
-                      (id) =>
-                        companions[id].name +
-                        ' · ' +
-                        (companions[id].directed
-                          ? 'own AP'
-                          : companions[id].autonomous
-                            ? 'either pool'
-                            : 'Rowan’s AP')
-                    )
-                    .join('  /  ')}
-                </>
-              )}
-            </span>
-            {summonList.map(({ cmd, id }) => (
-              <button key={id} aria-pressed={s.party[id]!.deployed} onClick={() => send(cmd)}>
-                {ids.length > 1 ? unitName(s, id) + ' · ' : ''}
-                {s.party[id]!.deployed ? 'Start deployed' : 'Start withdrawn'}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-    )
   if (!ids.length) return null
   const choosing = s.phase === 'turn' && s.turn === 0
   const payment =
@@ -381,7 +336,10 @@ function Party({
     pools(s, source).length === 2 &&
     (choosing || s.phase === 'react' || s.phase === 'late')
   return (
-    <section className={'party' + (ids.length > 1 ? ' group' : '')} aria-label="Party">
+    <section
+      className={'party' + (ids.length > 1 ? ' group' : '')}
+      aria-label="Rowan and Independent Skills"
+    >
       <div className="switch">
         <button
           aria-label="Command Rowan"
@@ -396,10 +354,10 @@ function Party({
         </button>
         {ids.map((id) => {
           const c = s.party[id]!,
-            kit = companions[id],
+            kit = independents[id],
             u = c.unit,
             max = threshold(u),
-            out = u.damage >= max
+            out = defeated(u)
           const mode = u.mode > 0 ? ' · ADV' : u.mode < 0 ? ' · DIS' : ''
           const status = c.removed ? 'Removed' : !c.deployed ? 'Withdrawn' : out ? 'Defeated' : null
           const zoneLabel = status ?? 'Zone ' + romans[u.zone] + mode
@@ -451,15 +409,13 @@ function Party({
         ) : (
           !summonList.length && (
             <span className="hint">
-              {typeof source === 'string'
-                ? 'Spend ' + unitName(s, payer) + '’s AP'
-                : ids.length === 1
-                  ? s.builds
-                    ? bodyOf(s, ids[0])
-                        .list.map((t) => '[' + t + ']')
-                        .join(' ')
-                    : companions[ids[0]].description
-                  : 'End turn ends the turn for everyone.'}
+              {typeof source === 'string' ? (
+                'Spend ' + unitName(s, payer) + '’s AP'
+              ) : ids.length === 1 ? (
+                <TagLine list={bodyOf(s, ids[0]).list} />
+              ) : (
+                'End turn ends the turn for everyone.'
+              )}
             </span>
           )
         )}
@@ -473,6 +429,7 @@ function Party({
   )
 }
 function Sigil({ skill: k }: { skill: Skill }) {
+  if (k.list.includes('Self')) return <Pixel id="mark" size={23} />
   if (k.reaction) return <Pixel id="shield" size={24} />
   const ink = elements[k.damage]
   return (
@@ -485,29 +442,12 @@ function Sigil({ skill: k }: { skill: Skill }) {
 function SkillRows({ kit }: { kit: Loadout }) {
   return (
     <div className="skill-rows">
-      {[...kit.attacks, kit.defend].map((k) => (
-        <details key={k.name}>
-          <summary>
-            <Sigil skill={k} />
-            <span>
-              {k.name}
-              {k.lucky ? ' ★' : ''}
-              <small>
-                {k.reaction ? 'Reaction · Self' : k.damage + ' · Range ' + k.range.join(', ')}
-              </small>
-            </span>
-            <span className="stat">
-              {k.total}
-              <small>{k.bp} BP</small>
-            </span>
-          </summary>
-          <p>
-            {k.list.map((t) => '[' + t + ']').join(' ')}
-            <br />
-            {k.bp} BP − {k.bp - k.total} Tag cost = {k.total} Skill Total
-          </p>
-        </details>
+      {rolledSkills(kit).map((k) => (
+        <SkillInfo key={k.name} skill={k} extra={k.bp + ' BP'}>
+          <Sigil skill={k} />
+        </SkillInfo>
       ))}
+      {kit.passive && <SkillInfo skill={kit.passive} extra={kit.passive.bp + ' BP'} />}
     </div>
   )
 }
@@ -521,23 +461,20 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
         <small>{price(rowan)} BP</small>
       </h3>
       <div>
-        Health {rowan.health} · Stamina {rowan.stamina}
+        <UniversalInfo {...rowan} />
       </div>
       <SkillRows kit={rowan} />
       {s && <p>Marked for Improvement · {s.actors[0].marks.join(', ') || 'None'}</p>}
-      {s?.flaw !== undefined && <p>{flawText(s, s.flaw)}</p>}
-      {(Object.keys(allies) as CompanionId[]).map((id) => {
+      {s?.flaw !== undefined && <FlawInfo flaw={flawsFor(s)[s.flaw]} />}
+      {(Object.keys(allies) as IndependentId[]).map((id) => {
         const c = allies[id]!
         return (
           <section key={id}>
             <h3>
               <Pixel id={id} size={32} />
-              {companions[id].name} · Health {c.health}
-              <small>{c.bp + price(c)} BP</small>
+              Independent Skill <small>{c.bp + price(c)} BP including its Skills</small>
             </h3>
-            <div className="tagline">
-              {c.bp} BP · {c.list.map((t) => '[' + t + ']').join(' ')}
-            </div>
+            <IndependentInfo name={independents[id].name} body={c} />
             <SkillRows kit={c} />
             {s && <p>Marked for Improvement · {s.party[id]!.unit.marks.join(', ') || 'None'}</p>}
           </section>
@@ -547,7 +484,7 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
       <details className="opponent">
         <summary>Lantern Frog · {frog.theme}</summary>
         <div>
-          Health {frog.health} · Stamina {frog.stamina}
+          <UniversalInfo {...frog} />
         </div>
         <SkillRows kit={frog} />
         <p>
@@ -595,12 +532,12 @@ function Draft({
       {g ? (
         <>
           <p>
-            Choose Rowan’s build. The frog stays the same for this seed. Tap any Skill to inspect its
-            Tags. ★ Lucky grants Advantage.
+            Choose Rowan’s build. The frog stays the same for this seed. Tap a Skill name for a summary
+            or a Tag for its rule.
           </p>
           <div className="draft-picks">
             {options.map((o) => {
-              const ids = Object.keys(o.allies) as CompanionId[]
+              const ids = Object.keys(o.allies) as IndependentId[]
               return (
                 <button
                   key={o.choice}
@@ -616,7 +553,9 @@ function Draft({
                   {o.rowan.theme}
                   <small>
                     {o.rowan.attacks.length} attacks ·{' '}
-                    {ids.length ? ids.length + ' ' + (ids.length === 1 ? 'ally' : 'allies') : 'solo'}
+                    {ids.length
+                      ? ids.length + ' Independent Skill' + (ids.length === 1 ? '' : 's')
+                      : 'Rowan'}
                   </small>
                 </button>
               )
@@ -643,36 +582,18 @@ function Build({ s }: { s: State }) {
     { spent, limit } = sandboxBudget(ids)
   return (
     <div className="build">
-      <h3>
-        Rowan · Health {a.health} · Stamina {a.stamina}
-      </h3>
-      {Object.values(skills).map((k) => (
-        <div key={k.name}>
-          <b>
-            {k.name} {k.total}
-          </b>{' '}
-          · {k.bp} BP <div className="tagline">{k.list.map((t) => '[' + t + ']').join(' ')}</div>
-        </div>
-      ))}
-      {s.flaw !== undefined && <p>{flawText(s, s.flaw)}</p>}
+      <h3>Rowan</h3>
+      <UniversalInfo {...a} />
+      <SkillRows kit={{ theme: '', attacks: [skills.strike, skills.fire], defend: skills.defend }} />
+      {s.flaw !== undefined && <FlawInfo flaw={flawsFor(s)[s.flaw]} />}
       <p>Marked for Improvement · {a.marks.join(', ') || 'None'}</p>
       {ids.map((id) => {
         const c = s.party[id]!,
-          kit = companions[id]
+          kit = independents[id]
         return (
           <section key={id}>
-            <h3>
-              {kit.name} · Health {kit.health} · {kit.bp} BP
-            </h3>
-            <div className="tagline">{kit.list.map((t) => '[' + t + ']').join(' ')}</div>
-            {[kit.attack, kit.defend].map((k) => (
-              <div key={k.name}>
-                <b>
-                  {k.name} {k.total}
-                </b>{' '}
-                · {k.bp} BP <div className="tagline">{k.list.map((t) => '[' + t + ']').join(' ')}</div>
-              </div>
-            ))}
+            <IndependentInfo name={kit.name} body={kit} />
+            <SkillRows kit={{ theme: '', attacks: [kit.attack], defend: kit.defend }} />
             <p>Marked for Improvement · {c.unit.marks.join(', ') || 'None'}</p>
           </section>
         )
@@ -687,15 +608,16 @@ function Rules({ s }: { s: State }) {
   return (
     <>
       <p>
-        Defeat the Lantern Frog on the flooded bridge. Use the sandbox companions or roll a generated
-        build. Deploy, then spend Action Points (AP) on your turn. Hold some back to Defend.
+        Defeat the Lantern Frog on the flooded bridge. Inspect a Skill name or Tag for its effects. Use
+        declares the Skill. Stunt temporarily adds a Tag to an attack. Deploy, then spend Action Points
+        (AP) on your turn. Hold some back to Defend.
       </p>
       <details open>
         <summary>Combat Zones & turns</summary>
         <p>
-          Each step costs 1 AP. Each Range Tag is an exact distance. Range 0 includes your own zone. A
-          Skill with 0 and 2 cannot hit at 1. Target the frog by default, or change targets with the
-          Target button. Initiative uses Stamina. Deployment and an empty Surprise Round precede Round 3.
+          Each step costs 1 AP. Each Range Tag is an exact distance. [0] includes your own zone. A Skill
+          with 0 and 2 cannot hit at 1. Target the frog by default, or change targets with the Target
+          button. Initiative uses Stamina. Deployment and an empty Surprise Round precede Round 3.
         </p>
         <p>
           Roll Stamina each turn. Gain 2 AP on failure, or 2 plus Final Degrees of Success divided by 25
@@ -707,7 +629,7 @@ function Rules({ s }: { s: State }) {
         <summary>Rolls, Damage & Reactions</summary>
         <p>
           Roll D100 at or below the Skill Total. Advantage uses the lower of the roll and its digit
-          reversal. Disadvantage uses the higher. ★ Lucky grants Advantage. Advantage and Disadvantage
+          reversal. Disadvantage uses the higher. [Lucky] grants Advantage. Advantage and Disadvantage
           cancel. Doubles, including 100, are Critical. Unless specified, Critical Failure costs 1 extra
           AP if available, otherwise Disadvantage on your next roll.
         </p>
@@ -725,22 +647,22 @@ function Rules({ s }: { s: State }) {
       <details>
         <summary>Independent Skills</summary>
         <p>
-          In the fixed sandbox, tap a companion to add or remove it. Generated parties pay for their
-          Independents from the same 600 Skill BP as Rowan. The sandbox allows 900 Skill BP for two
-          companions and 1,200 for three. Select a portrait below the bridge to act on Rowan’s turn. End
-          turn ends the shared turn. Only the target can use its Defend. Choose whose AP to spend before
-          rolling when both pools are available. Companions cannot spend each other’s AP. If several are
-          Defeated, choose the order of their Health rolls.
+          Independent Skills and their own Skills are purchased as part of the build. They deploy with
+          Rowan unless a Tag such as [Summon] gives a choice. Select a portrait below the bridge to act
+          on Rowan’s turn. End turn ends the shared turn. Only the target can use its Defend. Choose
+          whose AP to spend before rolling when both pools are available. Independent Skills cannot spend
+          each other’s AP. If several are Defeated, choose the order of their Health rolls.
         </p>
         <p>
-          Each companion has its own Combat Zone, Skills and Damage Value. Its Skill Total is its Health.
-          It has no Stamina roll or AP threshold. Private AP expires when Rowan’s next turn starts.
+          Each Independent Skill has its own Combat Zone, Skills and Damage Value. Its Skill Total is its
+          Health. It has no Stamina roll or AP threshold. Private AP expires when Rowan’s next turn
+          starts.
         </p>
         <p>
-          A Defeated companion loses its own AP. On Rowan’s next turn it rolls Health. A Critical Success
-          reduces Damage by Final Degrees. In fixed builds, Cog and Glim have Health 10, so neither can
-          roll a Critical Success at their current totals. A Critical Failure removes it for the duel.
-          Withdrawing a Summon suspends its effects and cannot refresh AP within a turn.
+          A Defeated Independent Skill loses its own AP. On Rowan’s next turn it rolls Health. A Critical
+          Success reduces Damage by Final Degrees. In fixed builds, Cog and Glim have Health 10, so
+          neither can roll a Critical Success at their current totals. A Critical Failure removes it for
+          the duel. Withdrawing a Summon suspends its effects and cannot refresh AP within a turn.
         </p>
         {Object.entries(independentTags).map(([t, r]) => (
           <p key={t}>
@@ -757,21 +679,17 @@ function Rules({ s }: { s: State }) {
           </p>
         )}
         <Build s={s} />
-        {Object.entries(tags).map(([t, r]) => (
-          <p key={t}>
-            <b>[{t}]</b> {r.text}
-          </p>
-        ))}
       </details>
       <details>
         <summary>Keyboard</summary>
         <p>
           Use 1–5 to select a zone and Enter to deploy. A and D move. For generated attacks, count from 1
           across each row, starting at the top left. In fixed duels S uses Strike or Bell Bash, F casts
-          the selected fighter’s fire Skill. E ends the turn. R defends, P passes. Tab and Enter also
-          work on every button. Escape closes dialogs.
+          the selected fighter’s fire Skill. E ends the turn. R uses the offered Reaction, P passes. Tab
+          and Enter also work on every button. Escape closes dialogs.
         </p>
       </details>
+      <Reference />
       <p className="credit">
         MUTTS SRD 33 by Chad Bearsmith ·{' '}
         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> · Adapted for
@@ -779,10 +697,6 @@ function Rules({ s }: { s: State }) {
       </p>
     </>
   )
-}
-function flawText(s: State, n: number) {
-  const f = flawsFor(s)[n]
-  return `${f.name} [Flaw] · [${f.bane}] · Static Magnitude ${f.magnitude} · ${f.points} Flaw Points. ${f.description} No bonus BP.`
 }
 type DialogName = number | 'draft' | 'sheet' | 'book' | 'restart' | 'log' | 'death'
 function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
@@ -819,9 +733,8 @@ function Controls({
   open: (d: DialogName) => void
   select: (z: number) => void
 }) {
-  const [peek, show] = useState<Skill | null>(null)
-  useEffect(() => show(null), [s])
   const [aim, target] = useState<Unit>(1)
+  const [stuntIndex, setStunt] = useState<number | null>(null)
   const [picking, pick] = useState(false)
   const targetButton = useRef<HTMLButtonElement>(null)
   function closePicker() {
@@ -834,7 +747,7 @@ function Controls({
   const available = orders(s).filter((o) => o.source === source && o.payer === payer)
   const command = (action: number | 'strike' | 'fire' | 'left' | 'right' | 'defend', to = source) =>
     available.find((o) => o.action === action && o.target === to)?.cmd
-  const kit = typeof source === 'string' ? companions[source] : null
+  const kit = typeof source === 'string' ? independents[source] : null
   const generated = generatedKit(s, source)
   const body = typeof source === 'string' ? bodyOf(s, source) : null
   const points = getActor(s, payer).ap
@@ -869,7 +782,7 @@ function Controls({
           d: right,
           s: attack,
           f: fire,
-          r: defend,
+          r: allowed('oppose') ? 'oppose' : defend,
           p: 'pass',
           e: 'end',
           enter: deploy ? 'zone' + zone : undefined,
@@ -938,7 +851,7 @@ function Controls({
     return (
       <>
         {title('Health rolls', 'Choose who rolls first')}
-        <p>Each Defeated companion rolls its own Health. The last roll is automatic.</p>
+        <p>Each Defeated Independent Skill rolls its own Health. The last roll is automatic.</p>
         <div className="choices">
           {s.recovering!.map((id) => (
             <button key={id} onClick={() => send(`recover:${id}`)}>
@@ -963,10 +876,11 @@ function Controls({
       </>
     )
   if (s.phase === 'critical') {
-    const r = s.pending!.defense ?? s.pending!.attack
+    const r = s.pending!.opposition ?? s.pending!.defense ?? s.pending!.attack
     return (
       <>
         {title('Critical Success!', 'Choose one')}
+        <SkillInfo skill={usedSkill(s, r)} />
         <p>
           {skillOf(s, r.side, r.skill).name} · {r.degrees} degrees · {unitName(s, r.payer)}{' '}
           {getActor(s, r.payer).ap} AP before cost
@@ -988,29 +902,54 @@ function Controls({
       </>
     )
   }
+  if (s.phase === 'counter' || s.phase === 'counterLate') {
+    const late = s.phase === 'counterLate'
+    const defense = s.pending!.defense!
+    const k = s.builds!.rowan.oppose!
+    return (
+      <>
+        {title('React to Defend', 'Rowan · ' + a.ap + ' AP')}
+        <SkillInfo skill={skillOf(s, defense.side, 'defend')} extra={unitName(s, defense.side)} />
+        <p>
+          {late
+            ? 'Defend has resolved. Oppose cannot change it.'
+            : defense.degrees + ' degrees. Oppose this Defend before it resolves or pass.'}
+        </p>
+        <SkillInfo skill={k} extra="Rowan" />
+        <div className="pair">
+          <button onClick={() => send('oppose')}>Oppose · 1 AP</button>
+          <button onClick={() => send('pass')}>{late ? 'Continue' : 'Pass'}</button>
+        </div>
+      </>
+    )
+  }
   if (s.phase === 'react' || s.phase === 'late') {
     const r = s.pending!.attack,
       late = s.phase === 'late'
     return (
       <>
         {title(
-          late ? 'After resolution' : 'React to ' + skillOf(s, r.side, r.skill).name,
+          late ? 'After resolution' : 'Reaction',
           unitName(s, source) +
             ' · ' +
             (source === payer ? '' : unitName(s, payer) + ' ') +
             points +
             ' AP'
         )}
+        <SkillInfo skill={usedSkill(s, r)} extra={unitName(s, r.side)} />
         <p>
           {late
             ? 'The attack has resolved. A late Defend costs 1 AP and has no effect.'
             : `${r.degrees < 0 ? 'Miss' : 'Incoming'} · ${r.degrees} degrees${r.critical ? ' (Critical)' : ''}. ${r.degrees <= 0 ? 'No Damage expected. Pass to keep AP.' : 'Defend to oppose or pass to keep AP.'}`}
         </p>
+        <SkillInfo
+          skill={skillOf(s, source, 'defend')}
+          extra={'Roll at ' + adjustedTotal(s, source, skillOf(s, source, 'defend'))}
+        />
         <div className="pair">
           <button className={late ? '' : 'gold'} onClick={() => send(defend!)}>
             <Pixel id="shield" />
-            {late ? 'Late Defend' : 'Defend'}
-            {generated ? ' ' + generated.defend.total + (generated.defend.lucky ? ' ★' : '') : ''} · 1 AP
+            {late ? 'Late Defend' : 'Defend'} · 1 AP
           </button>
           <button className={late ? 'gold' : ''} onClick={() => send('pass')}>
             {late ? 'Continue' : 'Pass'}
@@ -1023,7 +962,7 @@ function Controls({
     return (
       <>
         {title('Death or Consequence', 'Defeated')}
-        <p>{flawText(s, s.offer!)}</p>
+        <FlawInfo flaw={flawsFor(s)[s.offer!]} />
         <div className="pair">
           <button onClick={() => open('death')}>Death</button>
           <button className="gold" onClick={() => send('accept')}>
@@ -1053,58 +992,16 @@ function Controls({
         </button>
       </>
     )
-  function preview(skill: Skill): ButtonHTMLAttributes<HTMLButtonElement> {
-    return {
-      onPointerEnter: (e) => {
-        if (e.pointerType === 'mouse') show(skill)
-      },
-      onPointerLeave: () => show(null),
-      onFocus: (e) => {
-        if (e.currentTarget.matches(':focus-visible')) show(skill)
-      },
-      onBlur: () => show(null),
-    }
-  }
-  function card(cmd: Command | undefined, icon: Icon, label: string, meta: string, skill?: Skill) {
-    return (
-      <button
-        className="action"
-        {...(skill && preview(skill))}
-        disabled={!allowed(cmd)}
-        onClick={() => send(cmd!)}
-      >
-        <Pixel id={icon} size={32} />
-        {label}
-        <small>{meta}</small>
-      </button>
-    )
-  }
+  const actor = getActor(s, source)
+  const actions = generated ? actionsOf(generated) : kit ? [kit.attack] : [skills.strike, skills.fire]
   return (
     <>
-      {peek && (
-        <aside className="skill-preview" aria-live="off">
-          <strong>
-            <Sigil skill={peek} />
-            {peek.name}
-          </strong>
-          <div>1 AP · Total {peek.total}</div>
-          <div>Range {peek.range.join(', ')}</div>
-          <p>
-            {peek.damage} · Distance {distanceTo(selected)}
-          </p>
-        </aside>
-      )}
       <div className="title command-title">
         <div className="portrait">
           <Pixel id={typeof source === 'string' ? source : 'portrait'} size={170} />
         </div>
         {unitName(s, source)}
-        {generated && (
-          <div className="range-caption">
-            Distance {distanceTo(selected)} · 1 AP each
-            {generated.attacks.some((k) => k.lucky) && <span>★ Lucky</span>}
-          </div>
-        )}
+        <div className="range-caption">Distance {distanceTo(selected)} · 1 AP</div>
         <button
           ref={targetButton}
           className={'target' + (selected === 1 ? '' : ' friendly')}
@@ -1134,7 +1031,7 @@ function Controls({
                     {unitName(s, id)}
                     <small>
                       {id === source ? 'Self' : id === 1 ? 'Enemy' : 'Ally'} · Zone {romans[u.zone]}
-                      {u.damage >= threshold(u) ? ' · Defeated' : ''}
+                      {defeated(u) ? ' · Defeated' : ''}
                     </small>
                   </span>
                   <span>Distance {distanceTo(id)}</span>
@@ -1147,63 +1044,106 @@ function Controls({
           </p>
         </Modal>
       )}
-      {generated && (
-        <>
-          <div className="rolled-actions">
-            {generated.attacks.map((k, i) => {
-              const cmd = command(i, selected)
-              return (
-                <button
-                  className="cast"
-                  {...preview(k)}
-                  key={k.name}
-                  aria-keyshortcuts={String(i + 1)}
-                  title={k.list.map((t) => '[' + t + ']').join(' ')}
-                  disabled={!cmd}
-                  onClick={() => send(cmd!)}
-                >
-                  <Sigil skill={k} />
-                  <span>
-                    {k.name}
-                    {k.lucky ? ' ★' : ''}
-                    <small>{!points ? 'No AP' : k.damage + ' · ' + k.range.join(', ')}</small>
-                  </span>
-                  <b>{k.total}</b>
-                </button>
+      {stuntIndex !== null && (
+        <Modal title="Skill Stunting" close={() => setStunt(null)}>
+          <p>
+            {unitName(s, source)} → {unitName(s, selected)} · 1 AP from {unitName(s, payer)}. Apply a
+            temporary Tag to this roll. The Skill Total Penalty is 10 plus the Tag cost.
+          </p>
+          <div className="skill-rows">
+            {orders(s, true)
+              .filter(
+                (o) =>
+                  o.stunt &&
+                  o.source === source &&
+                  o.payer === payer &&
+                  o.target === selected &&
+                  o.action ===
+                    (generated ? stuntIndex : (kit?.attackId ?? (stuntIndex === 0 ? 'strike' : 'fire')))
               )
-            })}
+              .map((o) => {
+                const base = actions[stuntIndex]
+                const k = stunted(base, o.stunt!)
+                return (
+                  <div className="skill-order" key={o.cmd}>
+                    <SkillInfo
+                      skill={k}
+                      extra={
+                        '−' +
+                        (base.total - k.total) +
+                        ' · Roll at ' +
+                        adjustedTotal(s, source, k, selected)
+                      }
+                    />
+                    <button
+                      aria-label={'Use ' + base.name + ' with [' + o.stunt + ']'}
+                      onClick={() => {
+                        setStunt(null)
+                        send(o.cmd)
+                      }}
+                    >
+                      Use
+                    </button>
+                  </div>
+                )
+              })}
           </div>
-        </>
+        </Modal>
       )}
-      <div
-        className={generated ? 'actions quick' : kit ? 'actions companion-actions' : 'actions classic'}
-      >
-        {!generated &&
-          (!kit || kit.attackId === 'strike') &&
-          card(
-            attack,
-            'sword',
-            kit?.attack.name ?? 'Strike',
-            !points
-              ? 'No AP'
-              : !allowed(attack)
-                ? 'Same zone'
-                : `${skillOf(s, source, 'strike').total} · 1 AP`,
-            skillOf(s, source, 'strike')
-          )}
-        {!generated &&
-          (!kit || kit.attackId === 'fire') &&
-          card(
-            fire,
-            'fire',
-            kit?.attack.name ?? 'Fire Bolt',
-            !points
-              ? 'No AP'
-              : !allowed(fire)
-                ? 'Too far'
-                : `${skillOf(s, source, 'fire').total} · 1 AP`,
-            skillOf(s, source, 'fire')
-          )}
+      <Conditions s={s} id={source} />
+      <div className="skill-orders" aria-label="Action Skills">
+        {actions.map((k, i) => {
+          const self = k.list.includes('Self')
+          const to = self ? source : selected
+          const cmd = generated
+            ? command(i, to)
+            : k === skills.strike || kit?.attackId === 'strike'
+              ? attack
+              : fire
+          const blocked = generated ? restriction(s, source, i, to) : undefined
+          const why = !points
+            ? 'No AP'
+            : (blocked ??
+              (!cmd ? (k.range.length === 1 && k.range[0] === 0 ? 'Same zone' : 'Out of range') : ''))
+          const value = adjustedTotal(s, source, k, to)
+          const charges = k.list.find((t) => t.endsWith(' Charges'))
+          const left = charges ? parseInt(charges) - (actor.uses[i]?.count ?? 0) : null
+          const meta = [
+            left !== null ? left + ' left' : '',
+            value !== k.total ? 'Roll at ' + value : '',
+            why,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+          return (
+            <div key={k.name} className="skill-order">
+              <SkillInfo skill={k} extra={meta}>
+                <Sigil skill={k} />
+                {k.list.includes('Attack') && (
+                  <button
+                    className="stunt"
+                    aria-label={'Skill Stunting for ' + k.name}
+                    disabled={!points || !!blocked}
+                    onClick={() => setStunt(i)}
+                  >
+                    Stunt
+                  </button>
+                )}
+              </SkillInfo>
+              <button
+                className={generated ? 'cast' : 'execute'}
+                disabled={!cmd}
+                aria-label={'Use ' + k.name + ' · 1 AP'}
+                aria-keyshortcuts={generated ? String(i + 1) : undefined}
+                onClick={() => send(cmd!)}
+              >
+                {self ? 'Use on self' : 'Use'}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      <div className="actions quick">
         {kit && body && (body.anchored || body.stationary) ? (
           <div className="move fixed">
             <Pixel id={kit.art} size={36} />
@@ -1226,7 +1166,10 @@ function Controls({
             </span>
           </div>
         )}
-        {card('end', 'flag', 'End turn', 'Keep ' + Math.min(retention(a), a.ap) + ' AP')}
+        <button className="action" onClick={() => send('end')}>
+          <Pixel id="flag" />
+          End turn<small>Keep {Math.min(retention(a), a.ap)} AP</small>
+        </button>
       </div>
     </>
   )
@@ -1248,7 +1191,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     !cpu &&
     typeof focus === 'string' &&
     present(s, focus) &&
-    getActor(s, focus).damage < threshold(getActor(s, focus))
+    !defeated(getActor(s, focus))
       ? focus
       : decidingUnit(s)
   const available = pools(s, source)
@@ -1276,27 +1219,21 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
           ? [523, 784, 1046]
           : cmd.startsWith('withdraw')
             ? [1046, 784, 523]
-            : cmd === 'toggle:pip'
-              ? [659, 988, 784]
-              : cmd === 'toggle:cog'
-                ? [392, 523]
-                : cmd === 'toggle:glim'
-                  ? [784, 1046]
-                  : next.phase === 'won'
-                    ? [392, 493, 587, 784]
-                    : next.phase === 'defeat'
-                      ? [293, 220, 146]
-                      : events.some((e) => e.kind === 'hit')
-                        ? [160, 90]
-                        : cmd.endsWith('defend')
-                          ? [659, 988]
-                          : cast && s.builds
-                            ? [330, 440 + Object.keys(elements).indexOf(cast.damage) * 44]
-                            : cmd.toLowerCase().endsWith('fire')
-                              ? [293, 587]
-                              : cmd === 'end'
-                                ? [330, 247]
-                                : [440, 554]
+            : next.phase === 'won'
+              ? [392, 493, 587, 784]
+              : next.phase === 'defeat'
+                ? [293, 220, 146]
+                : events.some((e) => e.kind === 'hit')
+                  ? [160, 90]
+                  : cmd.endsWith('defend')
+                    ? [659, 988]
+                    : cast && s.builds
+                      ? [330, 440 + Object.keys(elements).indexOf(cast.damage) * 44]
+                      : cmd.toLowerCase().endsWith('fire')
+                        ? [293, 587]
+                        : cmd === 'end'
+                          ? [330, 247]
+                          : [440, 554]
       )
     set(next)
   }
@@ -1409,12 +1346,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
       </div>
       <footer>
         <span>
-          <i className="diamond" />{' '}
-          {s.builds ? (
-            <button onClick={() => open('sheet')}>{s.builds.rowan.theme} · Skills</button>
-          ) : (
-            'Combat sandbox'
-          )}
+          <i className="diamond" /> <button onClick={() => open('sheet')}>Duel Skills</button>
         </span>
         <button onClick={() => open('restart')}>Seed {s.seed}</button>
       </footer>
@@ -1490,8 +1422,9 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               ) : (
                 <>
                   <p>
-                    Start duel opens the fixed sandbox. For generated Skills, choose Roll builds and pick
-                    a build. Either choice replaces your save once you start.
+                    Start duel uses the three example Skills. The 1,200 BP example also includes Pip, Cog
+                    and Glim as Independent Skills. Roll builds creates new Skills. Starting replaces
+                    your save.
                   </p>
                   <label>
                     Seed{' '}
@@ -1514,6 +1447,13 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                       Start duel
                     </button>
                   </div>
+                  <button
+                    className="new-build"
+                    disabled={!valid}
+                    onClick={() => reset(start(Number(seed), undefined, roster))}
+                  >
+                    Start 1,200 BP example
+                  </button>
                   <button className="new-build" onClick={() => open('draft')}>
                     <Pixel id="dice" />
                     Roll builds

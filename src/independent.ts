@@ -87,7 +87,7 @@ export function independent(bp: number, autonomous: number, modifiers: Modifier[
   }
 }
 
-export const companions = {
+export const independents = {
   pip: {
     name: 'Pip',
     kind: 'Bellcat',
@@ -113,16 +113,15 @@ export const companions = {
     }),
   },
 } as const
-export type CompanionId = keyof typeof companions
-export const roster = Object.keys(companions) as CompanionId[]
-export type Lineup = CompanionId | 'solo'
+export type IndependentId = keyof typeof independents
+export const roster = Object.keys(independents) as IndependentId[]
 
 // Designer-approved sandbox allowance. The 100 Universal BP stay separate.
-export function sandboxBudget(ids: readonly CompanionId[]) {
+export function sandboxBudget(ids: readonly IndependentId[]) {
   const limit = Math.max(600, 300 + 300 * ids.length)
   const rowan = Object.values(skills).reduce((total, k) => total + k.bp, 0)
-  if (new Set(ids).size !== ids.length) throw Error('Duplicate sandbox companion')
-  const spent = ids.reduce((sum, id) => sum + companions[id].spent, rowan)
+  if (new Set(ids).size !== ids.length) throw Error('Duplicate Independent Skill')
+  const spent = ids.reduce((sum, id) => sum + independents[id].spent, rowan)
   if (spent > limit) throw Error('Over the sandbox budget')
   return { limit, spent }
 }

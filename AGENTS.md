@@ -17,8 +17,8 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 
 ## Designer decisions for Crawl
 
-- For the Bellwater playtest only, use 600 Skill BP for zero or one Independent, 900 BP for two and 1,200 BP for three. Preserve existing Skill Totals and 100 separate Universal BP. Do not carry these extra allowances or a fixed companion count into procedural builds.
-- As a design preference, aim for at least 100 BP per generated non-passive Skill, within the applicable tier and pool limits. Aim below this only when meaningful, supported Restriction Tags on that Skill compensate for the lower Skill Total. Defer the two-companion tradeoff to the [build and run review](docs/PLAN.md#when-to-refine). Keep Universal budgets, published validity checks, fixed examples and existing saves intact.
+- For the Bellwater playtest only, use 600 Skill BP for zero or one Independent, 900 BP for two and 1,200 BP for three. Preserve existing Skill Totals and 100 separate Universal BP. Do not carry these extra allowances or a fixed number of Independent Skills into procedural builds.
+- As a design preference, aim for at least 100 BP per generated non-passive Skill, within the applicable tier and pool limits. Aim below this only when meaningful, supported Restriction Tags on that Skill compensate for the lower Skill Total. Defer the tradeoff for two Independent Skills to the [build and run review](docs/PLAN.md#when-to-refine). Keep Universal budgets, published validity checks, fixed examples and existing saves intact.
 - Resolve Initiative ties by Skill Total first. If still tied, use a seeded random draw.
 - Verify affordability before rolling. Determine Critical effects before paying Skill costs immediately afterward (SRD, *Skill Costs*). Apply any specified Critical Failure consequence. Otherwise, use the AP that will remain after the Skill cost to choose exactly one consequence. Lose 1 AP if any will remain, or suffer Disadvantage on the next Skill Roll if none will remain.
 - A `[Defend]` declared after the triggering event resolves has no effect on that event. Preserve the post-resolution window for eligible Reactions. Resolve any other effects of a combined Skill under their own rules.
@@ -28,9 +28,12 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 ## Design constraints
 
 - Preserve MUTTS terminology and descriptive design. Everything is a Skill. No classes, character levels, fixed Skill trees or mandatory equipment slots. Appearance grants no mechanics.
-- Use the same rules for players, Enemies, bosses and Independent Skills, including explicit exceptions. Taming, summons, companions and constructs use Independent Skills. `[Autonomous N]` is optional. Combat uses abstract Combat Zones.
+- Use the same rules for players, Enemies, bosses and Independent Skills, including explicit exceptions. Use the term Independent Skill consistently. Taming, summoning and constructs use Independent Skills. They are purchased parts of the build. Never add a separate roster picker. Only offer deployment choices authorized by Tags such as [Summon]. `[Autonomous N]` is optional. Combat uses abstract Combat Zones.
 - Keep resolution headless and seeded. Players and AI use the same legal actions. Pause for player choices, including optional Reactions. Generate only combinations the supported mechanics registry can validate, price and resolve completely.
-- Never invent, simplify, reinterpret or rebalance MUTTS. Document conflicts and unresolved decisions, exclude affected content and continue independent work. Obtain approval for rules changes, significant gameplay decisions, major architectural deviations or changed requirements. Make routine engineering, interface and art choices independently.
+- Never invent, simplify, reinterpret or rebalance MUTTS. Document conflicts and unresolved decisions, keep affected combinations out of procedural generation and continue independent work. Obtain approval for rules changes, significant gameplay decisions, major architectural deviations or changed requirements. Make routine engineering, interface and art choices independently.
+
+- Keep the entire pinned MUTTS inventory in scope for Milestone 4, including GM, narrative and multiplayer rules. Keep executable cases, isolated calculations and reference text distinguishable. Test before proposing exclusions. Obtain designer approval for any exclusions, substitutions or unresolved rulings. Defer UI and build refinement until that review. See [coverage](docs/RULES.md).
+- Print each Skill's ordered bracketed Tags. Give its name a tooltip summarizing all applied Tags and each Tag an individual rules tooltip. Support keyboard, mouse and touch inspection without declaring the Skill. Keep costs and temporary penalties visible.
 
 ## Delivery
 

@@ -881,9 +881,6 @@ a {
   .pair > * {
     min-height: 46px;
   }
-  .actions:not(.quick):not(.companion-actions) {
-    gap: 6px;
-  }
   .action,
   .move {
     padding: 3px;
@@ -970,70 +967,47 @@ a {
     font-size: 12px;
   }
 }
-
-/* Party selection and command bar */
-.roster,
 .party {
   margin-top: 14px;
 }
-.lineup,
 .switch {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
-.lineup button,
 .switch button {
   min-height: 58px;
   text-align: left;
   gap: 14px;
   padding: 6px;
 }
-.lineup span,
 .switch span {
   display: grid;
   gap: 2px;
 }
-.lineup small,
 .party small,
 .payment,
-.hint,
-.profile {
+.hint {
   font:
     13px 'Nunito Sans',
     sans-serif;
   color: #c4c4dc;
 }
-.lineup [aria-pressed='true'],
-.party [aria-pressed='true'],
-.profile [aria-pressed='true'] {
+.party [aria-pressed='true'] {
   background: linear-gradient(#21414d, #1b3243);
   border-color: #73e5d7;
   color: #92f7e2;
 }
-.profile,
 .party,
 .payment {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.profile {
-  margin-top: 10px;
-  justify-content: center;
-}
-.profile b {
-  color: var(--gold);
-  margin-right: 8px;
-}
-.profile button,
 .payment button,
 .recall {
   font-size: 20px;
   padding: 4px 13px;
-}
-.profile button {
-  flex-shrink: 0;
 }
 .switch {
   grid-template-columns: 1fr 1.7fr;
@@ -1084,9 +1058,6 @@ a {
   color: #cfabff;
   margin-right: 8px;
 }
-.companion-actions {
-  grid-template-columns: repeat(3, 1fr);
-}
 .fixed {
   background: #171933;
   border-style: dashed;
@@ -1095,11 +1066,9 @@ a {
 }
 @media (max-width: 900px) {
   .party,
-  .lineup,
   .switch {
     gap: 6px;
   }
-  .lineup button,
   .switch button {
     gap: 6px;
     font-size: 21px;
@@ -1107,29 +1076,13 @@ a {
   .payment button {
     padding: 3px 7px;
   }
-  .lineup small,
   .party small,
   .payment,
-  .hint,
-  .profile {
+  .hint {
     font-size: 12px;
   }
 }
 @media (max-width: 730px) {
-  .lineup button {
-    flex-direction: column;
-    gap: 3px;
-    text-align: center;
-    justify-content: flex-end;
-    font-size: 21px;
-    padding: 4px 0;
-  }
-  .lineup button img {
-    width: 31px;
-  }
-  .lineup small {
-    font-size: 10px;
-  }
   .party {
     display: grid;
     grid-template-columns: 1fr;
@@ -1147,15 +1100,9 @@ a {
     font-size: 16px;
     gap: 2px;
   }
-  .hint,
-  .profile {
+  .hint {
     line-height: 1.35;
   }
-  .profile button {
-    padding: 2px 6px;
-    font-size: 17px;
-  }
-  .roster,
   .party {
     margin-top: 11px;
   }
@@ -1164,9 +1111,6 @@ a {
   }
 }
 @media (max-width: 380px) {
-  .lineup small {
-    font-size: 9px;
-  }
   .switch {
     grid-template-columns: 1fr 2fr;
   }
@@ -1176,34 +1120,6 @@ a {
   .switch .hearts {
     font-size: 15px;
   }
-  .profile {
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-}
-.roster-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font: 23px/1 var(--face);
-  margin: 0 0 9px;
-}
-.roster-title small {
-  color: var(--gold);
-  font-size: 19px;
-}
-.lineup button {
-  position: relative;
-}
-.lineup button[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 8px;
-  height: 8px;
-  background: #79edda;
-  transform: rotate(45deg);
 }
 .party-tools {
   display: flex;
@@ -1280,25 +1196,6 @@ a {
   .group .switch button:first-child:nth-last-child(3) {
     grid-column: span 2;
   }
-  .profile {
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-  .profile button {
-    width: 100%;
-  }
-  .lineup button[aria-pressed='true']::after {
-    right: 5px;
-    top: 6px;
-    width: 6px;
-    height: 6px;
-  }
-  .roster-title {
-    font-size: 20px;
-  }
-  .roster-title small {
-    font-size: 17px;
-  }
   .group .recall {
     flex: 1;
   }
@@ -1322,9 +1219,6 @@ a {
     width: 24px;
   }
 }
-
-/* Bellwater build draft */
-.roster-title .roll-builds,
 .new-build,
 .seed-row button,
 .generated-intro button,
@@ -1334,10 +1228,6 @@ a {
   border-color: #559c9e;
   font-size: 21px;
   padding: 4px 13px;
-}
-.roster-title .roll-builds {
-  margin: 0 12px 0 auto;
-  min-height: 38px;
 }
 .new-build {
   margin: 14px auto;
@@ -1350,8 +1240,7 @@ a {
 .confirm-draft,
 .draft-picks button > span,
 .range-caption,
-.cast,
-.skill-rows summary {
+.cast {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1420,7 +1309,6 @@ dialog:has(.draft) header {
   border-color: #81f5d6;
 }
 .draft-picks small,
-.cast small,
 .inspect small,
 .skill-rows small,
 .sheet h3 small {
@@ -1442,48 +1330,18 @@ dialog:has(.draft) header {
 .sheet h3 + div {
   margin-bottom: 7px;
 }
-.skill-rows details {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
 .skill-rows {
   background: #14182e;
   border-radius: 3px;
   padding: 3px 10px;
-}
-.skill-rows details + details {
-  border-top: 1px solid #30324c;
-}
-.skill-rows summary {
-  font: 21px/1 var(--face);
-  color: var(--paper);
-  margin: 0;
-  min-height: 47px;
-}
-.skill-rows summary:after {
-  content: '+';
-  color: #8a9abb;
-  font-size: 21px;
-}
-.skill-rows details[open] summary:after {
-  content: '−';
 }
 .skill-rows .stat {
   margin-left: auto;
   text-align: right;
   color: #8ce7d9;
 }
-.skill-rows details p {
-  font-size: 13px;
-  margin: 4px 0 9px;
-  color: #ebe1c9;
-}
 .sheet .opponent summary {
   color: #ffaf9d;
-}
-.sheet .opponent .skill-rows summary {
-  color: var(--paper);
 }
 .confirm-draft {
   position: sticky;
@@ -1503,11 +1361,6 @@ dialog:has(.draft) header {
   height: 28px;
   flex-shrink: 0;
 }
-.rolled-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
 .cast {
   padding: 6px 9px;
   justify-content: flex-start;
@@ -1515,11 +1368,6 @@ dialog:has(.draft) header {
   font-size: 22px;
   min-height: 53px;
   gap: 9px;
-}
-.cast b {
-  font: 24px/1 var(--face);
-  margin-left: auto;
-  color: var(--gold);
 }
 .cast:enabled {
   background: linear-gradient(#254151, #1b3146);
@@ -1530,13 +1378,6 @@ button.cast:disabled {
   background: #191b30;
   border-color: #393b55;
   color: #a9a8c3;
-}
-.cast:disabled small,
-.cast:disabled b {
-  color: #a7a5bf;
-}
-.cast:disabled .sigil {
-  opacity: 0.6;
 }
 .range-caption {
   justify-content: space-between;
@@ -1568,24 +1409,11 @@ button.cast:disabled {
 .quick .fixed img {
   width: 31px;
 }
-.deck:has(.rolled-actions) .log {
-  display: flex;
-  flex-direction: column;
-}
-.deck:has(.rolled-actions) .entries {
-  flex: 1;
-  min-height: 100px;
-  max-height: 250px;
-  flex-basis: 0;
-}
 @media (max-width: 900px) {
   .cast {
     font-size: 19px;
     gap: 4px;
     padding: 5px;
-  }
-  .cast small {
-    font-size: 11px;
   }
   .quick .action,
   .quick .move {
@@ -1606,15 +1434,6 @@ button.cast:disabled {
   }
   .generated-intro .inspect {
     font-size: 22px;
-  }
-  .roster-title .roll-builds {
-    font-size: 18px;
-    gap: 4px;
-    margin-right: 6px;
-    padding: 4px 7px;
-  }
-  .deck:has(.rolled-actions) .entries {
-    max-height: 100px;
   }
   .quick .move > div {
     width: 92px;
@@ -1643,27 +1462,8 @@ button.cast:disabled {
   .sheet h3 {
     font-size: 22px;
   }
-  .cast .sigil {
-    width: 22px;
-    height: 22px;
-  }
-  .cast b {
-    font-size: 19px;
-  }
-  .cast small {
-    font-size: 11px;
-  }
-  .roster-title {
-    font-size: 18px;
-  }
-  .roster-title small {
-    font-size: 15px;
-  }
   .roll-builds img {
     width: 18px;
-  }
-  .rolled-actions {
-    gap: 5px;
   }
   .range-caption {
     font-size: 12px;
@@ -1682,17 +1482,10 @@ button.cast:disabled {
   }
 }
 @media (max-width: 370px) {
-  .roster-title .roll-builds img {
-    display: none;
-  }
   .cast {
     font-size: 17px;
     padding: 4px 3px;
     gap: 3px;
-  }
-  .cast .sigil {
-    width: 18px;
-    height: 18px;
   }
   .draft-picks small {
     font-size: 10px;
@@ -1708,25 +1501,11 @@ button.cast:disabled {
 
 /* Keep long Skill lists and their movement controls in the same viewport. */
 @media (min-width: 731px) {
-  .rolled-actions:has(.cast:nth-child(5)) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .controls:has(.rolled-actions) {
-    gap: 8px;
-  }
-  .controls:has(.rolled-actions) .command-title {
-    font-size: 25px;
-  }
   .range-caption {
     margin-left: auto;
   }
   .range-caption span {
     display: none;
-  }
-  .rolled-actions:has(.cast:nth-child(5)) .cast {
-    font-size: 20px;
-    gap: 5px;
-    padding: 5px;
   }
 }
 @media (min-width: 731px) and (max-width: 1050px) {
@@ -1734,16 +1513,6 @@ button.cast:disabled {
     font-size: 19px;
     gap: 5px;
     padding: 5px;
-  }
-  .cast .sigil {
-    width: 23px;
-    height: 23px;
-  }
-  .cast small {
-    font-size: 11px;
-  }
-  .cast b {
-    font-size: 20px;
   }
   .title button.target {
     font-size: 18px;
@@ -1755,16 +1524,12 @@ button.cast:disabled {
   .controls .command-title {
     gap: 6px;
   }
-  .rolled-actions:has(.cast:nth-child(5)) .cast {
-    font-size: 18px;
-  }
 }
 @media (min-width: 731px) and (max-height: 880px) {
   nav {
     height: 62px;
   }
   .deck,
-  .roster,
   .party,
   .generated-intro {
     margin-top: 10px;
@@ -1792,22 +1557,12 @@ button.cast:disabled {
   .log.panel .title {
     height: 36px;
   }
-  .controls:has(.rolled-actions) {
-    gap: 6px;
-  }
   .cast {
     min-height: 48px;
-  }
-  .roster-title {
-    margin-bottom: 6px;
-  }
-  .profile {
-    margin-top: 7px;
   }
   .group {
     gap: 7px;
   }
-  .lineup button,
   .switch button {
     min-height: 52px;
     padding: 4px;
@@ -1845,9 +1600,6 @@ button.cast:disabled {
   .quick .move:not(.fixed) img {
     display: none;
   }
-  .controls:has(.rolled-actions) {
-    gap: 6px;
-  }
 }
 @media (max-width: 380px) {
   .tools {
@@ -1864,16 +1616,10 @@ button.cast:disabled {
   .targets small {
     font-size: 11px;
   }
-  .roster-title .roll-builds {
-    padding: 4px;
-  }
   .title button.target {
     font-size: 17px;
     padding: 3px 4px;
     gap: 4px;
-  }
-  .profile {
-    font-size: 11px;
   }
   .stepper {
     font-size: 18px;
@@ -1915,17 +1661,8 @@ button.cast:disabled {
   .log.panel {
     padding-block: 7px;
   }
-  .profile {
-    margin-top: 5px;
-  }
-  .roster-title {
-    margin-bottom: 4px;
-  }
   .cast {
     min-height: 46px;
-  }
-  .rolled-actions {
-    gap: 5px;
   }
 }
 
@@ -1951,43 +1688,7 @@ button.cast:disabled {
   gap: 6px;
   align-items: center;
 }
-.classic .action {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
-  column-gap: 12px;
-  row-gap: 2px;
-  text-align: left;
-  min-height: 52px;
-  padding: 4px 8%;
-  font-size: 24px;
-  background: #0f1030;
-  border-color: #9981a2;
-  color: var(--paper);
-}
-.classic .action img {
-  grid-row: span 2;
-}
-.classic .move {
-  min-height: 52px;
-  flex-direction: row;
-  background: #0f1030;
-  position: relative;
-  gap: 0;
-}
-.classic .move > div {
-  height: 100%;
-  position: absolute;
-}
-.classic .move img {
-  display: none;
-}
-.classic .move button {
-  flex: none;
-  width: 30%;
-}
-.actions .action:enabled:is(:hover, :focus-visible),
-.rolled-actions .cast:enabled:is(:hover, :focus-visible) {
+.actions .action:enabled:is(:hover, :focus-visible) {
   background: #25214d;
   border-color: #ffcc64;
   color: #ffdf84;
@@ -1995,8 +1696,7 @@ button.cast:disabled {
 }
 @media (min-width: 731px) {
   .hud .name,
-  .round span,
-  .classic .action {
+  .round span {
     font:
       bold 20px/1.06 Georgia,
       serif;
@@ -2013,26 +1713,6 @@ button.cast:disabled {
   .round small {
     font-size: 12px;
   }
-  .controls:has(.actions:not(.quick)) {
-    padding-left: 27%;
-  }
-  .controls:has(.actions:not(.quick)) .portrait {
-    position: absolute;
-    inset: 10px auto 10px 10px;
-    height: auto;
-    width: 23%;
-    box-shadow: inset 0 0 0 2px #402750;
-    background: linear-gradient(#111432, #332552);
-    overflow: hidden;
-  }
-  .controls:has(.actions:not(.quick)) .portrait img {
-    object-position: center bottom;
-  }
-  .controls:has(.companion-actions) .portrait img {
-    object-position: center;
-    padding: 12%;
-    image-rendering: pixelated;
-  }
   .controls .title button.target:not(.friendly) {
     background: #19193c;
     color: var(--paper);
@@ -2041,18 +1721,8 @@ button.cast:disabled {
 }
 @media (min-width: 731px) and (max-width: 1050px) {
   .hud .name,
-  .round span,
-  .classic .action {
+  .round span {
     font-size: 17px;
-  }
-  .controls:has(.actions:not(.quick)) {
-    padding-left: 23%;
-  }
-  .controls:has(.actions:not(.quick)) .portrait {
-    width: 19%;
-  }
-  .controls:has(.rolled-actions) .portrait {
-    display: none;
   }
   .hud .ap div {
     gap: 5px;
@@ -2069,18 +1739,6 @@ button.cast:disabled {
   .controls .command-title {
     gap: 6px;
   }
-  .controls:has(.rolled-actions) .portrait {
-    width: 32px;
-    height: 32px;
-  }
-  .classic .action {
-    padding: 4px 7%;
-    font-size: 21px;
-    column-gap: 8px;
-  }
-  .classic .move {
-    font-size: 21px;
-  }
   .log.panel {
     padding: 8px 15px 13px;
   }
@@ -2089,16 +1747,6 @@ button.cast:disabled {
   .portrait {
     width: 28px;
     height: 28px;
-  }
-  .classic .action {
-    padding: 4px 6px;
-    column-gap: 5px;
-  }
-  .classic .action img {
-    width: 26px;
-  }
-  .controls:has(.rolled-actions) .portrait {
-    display: none;
   }
 }
 
@@ -2118,68 +1766,6 @@ button.cast:disabled {
   color: var(--gold);
   font: 25px var(--face);
 }
-.skill-preview {
-  position: absolute;
-  z-index: 1;
-  left: 100%;
-  top: 5px;
-  bottom: 5px;
-  width: max(245px, 50%);
-  border-left: 2px solid #d59e4c;
-  padding: 8px 16px;
-  background: #111337;
-  color: var(--paper);
-  font:
-    bold 18px/1.4 Georgia,
-    serif;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  pointer-events: none;
-}
-.skill-preview strong {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: var(--gold);
-  font-size: 22px;
-}
-.skill-preview p {
-  font:
-    15px/1.5 'Nunito Sans',
-    sans-serif;
-}
-@media (min-width: 731px) {
-  .classic .move {
-    font:
-      bold 18px/1.1 Georgia,
-      serif;
-  }
-  .classic .move img {
-    display: block;
-    width: 22px;
-    position: absolute;
-    left: 24%;
-  }
-  .classic .move span {
-    padding-left: 24px;
-  }
-  .classic .move button {
-    width: 22%;
-  }
-  .classic .action:enabled:is(:hover, :focus-visible) {
-    position: relative;
-  }
-  .classic .action:enabled:is(:hover, :focus-visible)::before {
-    content: '';
-    position: absolute;
-    left: -10px;
-    width: 16px;
-    height: 16px;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-    background: linear-gradient(#fff8b5, #ffad35);
-  }
-}
 @media (min-width: 731px) and (max-width: 900px) {
   .hud {
     padding-block: 5px;
@@ -2187,18 +1773,8 @@ button.cast:disabled {
   .hud .life {
     font-size: 17px;
   }
-  .classic .move img {
-    display: none;
-  }
-  .classic .move span {
-    padding-left: 0;
-  }
 }
-@media (max-width: 730px) {
-  .skill-preview {
-    display: none;
-  }
-}
+
 @media (max-width: 480px) {
   .stage {
     padding-bottom: 9px;
@@ -2211,4 +1787,286 @@ button.cast:disabled {
     bottom: 15px;
     left: calc(50% + 13px);
   }
+}
+
+/* Inspecting the name or a printed Tag is separate from spending AP. */
+.skill-orders,
+.skill-rows {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.skill-orders {
+  max-height: max(215px, 32svh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scroll-padding: 6px;
+}
+.skill-order,
+.skill-rows > .skill-info,
+.controls > .skill-info {
+  background: #151634;
+  border: 1px solid #675680;
+  padding: 5px 7px;
+  border-radius: 3px;
+}
+.skill-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.skill-order:has(> button:enabled) {
+  border-color: #5ccfc2;
+  background: linear-gradient(100deg, #182345, #16243b);
+}
+.skill-order > button {
+  font: 21px var(--face);
+  min-width: 54px;
+  min-height: 43px;
+  justify-content: center;
+  padding: 3px 7px;
+  max-width: 70px;
+}
+.skill-order > button:enabled {
+  color: #aaffea;
+  background: #17404e;
+  border-color: #61c7bc;
+}
+.skill-order > button:enabled:is(:hover, :focus-visible) {
+  color: #ffedab;
+  border-color: var(--gold);
+  background: #413053;
+}
+.skill-label,
+.tag-line,
+.universals {
+  display: flex;
+  align-items: center;
+  gap: 3px 6px;
+  flex-wrap: wrap;
+}
+.skill-label > span:not(.tip) {
+  color: var(--gold);
+  font: 22px/1 var(--face);
+}
+.skill-label small,
+.conditions {
+  font:
+    12px 'Nunito Sans',
+    sans-serif;
+  color: #ffcf92;
+}
+.skill-label img,
+.skill-label .sigil {
+  width: 21px;
+  height: auto;
+}
+.skill-info {
+  min-width: 0;
+}
+.skill-info .skill-name,
+.universals .skill-name,
+.tag-line .tag {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: 25px;
+  padding: 0 2px;
+  font: 23px/1 var(--face);
+  text-align: left;
+  color: var(--paper);
+}
+.tag-line {
+  gap: 1px 2px;
+}
+.tag-line .tag {
+  font:
+    13px/1.2 'Nunito Sans',
+    sans-serif;
+  color: #a5f5e8;
+  background: #09142c88;
+  padding: 2px 3px;
+}
+.tag-line .tag:first-of-type {
+  color: #ffe2a5;
+}
+.skill-info button:is(:hover, :focus-visible),
+.universals button:is(:hover, :focus-visible) {
+  color: #ffe398;
+  background: #453157;
+  outline: 1px solid var(--gold);
+  outline-offset: 0;
+}
+.tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(345px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 10px 13px;
+  font:
+    14px/1.45 'Nunito Sans',
+    sans-serif;
+  background: #0d1031;
+  color: var(--paper);
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 14px #07051ccc;
+  text-align: left;
+  white-space: normal;
+  z-index: 10;
+}
+.tip strong {
+  display: block;
+  font: 24px/1.1 var(--face);
+  color: var(--gold);
+  margin-bottom: 5px;
+}
+.sheet .skill-info,
+.build .skill-info {
+  margin: 3px 0;
+}
+.sheet h3 {
+  margin: 10px 0 4px;
+}
+.skill-rows {
+  margin: 6px 0;
+}
+.universals {
+  margin: 6px 0;
+}
+.occupants:has(.skill-info) > div {
+  padding: 5px 0;
+}
+.occupants .tag-line .tag {
+  font-size: 12px;
+}
+.deck:has(.skill-orders) .log {
+  display: flex;
+  flex-direction: column;
+}
+.deck:has(.skill-orders) .entries {
+  flex: 1 0 0;
+  min-height: 95px;
+}
+.controls:has(.skill-orders) {
+  gap: 5px;
+}
+@media (min-width: 731px) {
+  .deck:has(.skill-order:nth-child(4)) {
+    grid-template-columns: 1fr;
+  }
+  .deck:has(.skill-order:nth-child(4)) .log {
+    border: 0;
+    border-top: 1px solid #ab805c;
+  }
+  .skill-orders:has(.skill-order:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: clamp(159px, calc(100svh - 525px), 354px);
+  }
+  .skill-orders:has(.skill-order:nth-child(4)) .skill-order {
+    padding: 3px 6px;
+  }
+  .skill-orders .skill-info .tag-line .tag {
+    font-size: 12px;
+    min-height: 24px;
+  }
+  .controls .range-caption {
+    margin-left: auto;
+  }
+}
+@media (min-width: 901px) {
+  .controls:has(.execute) {
+    padding-left: 24%;
+  }
+  .controls:has(.execute) .portrait {
+    position: absolute;
+    left: 10px;
+    width: 20%;
+    top: 10px;
+    bottom: 10px;
+    height: auto;
+    background: linear-gradient(#101436, #342759);
+  }
+  .controls:has(.execute) .portrait img {
+    object-position: bottom center;
+  }
+  .controls:has(.execute) .range-caption {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .controls .range-caption {
+    font-size: 12px;
+  }
+  .skill-order {
+    padding: 4px 5px;
+  }
+  .skill-label small {
+    font-size: 11px;
+  }
+  .tag-line .tag {
+    font-size: 12px;
+  }
+}
+@media (max-width: 730px) {
+  .deck:has(.skill-orders) .entries {
+    max-height: 105px;
+  }
+  .skill-orders {
+    max-height: min(34svh, 295px);
+  }
+  .command-title .range-caption {
+    flex-basis: 100%;
+    margin: 0;
+    justify-content: center;
+  }
+  .controls .command-title {
+    row-gap: 2px;
+  }
+  .group + .deck .controls .range-caption {
+    display: none;
+  }
+  .group + .deck .controls {
+    padding: 7px 9px;
+  }
+  .group + .deck .skill-order {
+    padding: 2px 4px;
+  }
+  .skill-order > button {
+    min-width: 47px;
+    max-width: 55px;
+  }
+  .skill-label .sigil {
+    width: 18px;
+  }
+  .controls .skill-label .skill-name {
+    font-size: 21px;
+  }
+}
+.reference input,
+.reference select {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  background: #191933;
+  color: inherit;
+  border: 1px solid #887597;
+  font: inherit;
+}
+.reference p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reference details summary {
+  font-size: 16px;
+}
+.skill-label .stunt {
+  order: 4;
+  margin-left: auto;
+  min-height: 26px;
+  padding: 2px 5px;
+  font: 16px var(--face);
+  color: #ffde9a;
 }

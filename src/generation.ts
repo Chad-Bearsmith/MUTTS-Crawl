@@ -1,19 +1,42 @@
-import { build, defense, ranges, type Tag, type Skill } from './skills.ts'
-import { independentBody, roster, type CompanionId, type Modifier } from './independent.ts'
+import { budget, validateUniversal } from './rules/creation.ts'
+import {
+  build,
+  banes,
+  boons,
+  defense,
+  passive,
+  ranges,
+  usageLimits,
+  restrictions,
+  type Passive,
+  type Tag,
+  type Skill,
+} from './skills.ts'
+import { independentBody, roster, type IndependentId, type Modifier } from './independent.ts'
 import { elements, forms, motifs } from './bellwater.ts'
+import { tags } from './catalog.ts'
 import { random } from './random.ts'
 
-export const generatorVersion = 'bellwater-1'
+export const generatorVersion = 'bellwater-2'
+export type Generator = 'bellwater-1' | typeof generatorVersion
 export const choices = [0, 1, 2] as const
 export type Choice = (typeof choices)[number]
-export type Loadout = { theme: string; attacks: Skill[]; defend: Skill }
+export type Loadout = {
+  theme: string
+  attacks: Skill[]
+  defend: Skill
+  bolster?: Skill
+  oppose?: Skill
+  passive?: Passive
+}
 type Combatant = Loadout & { health: number; stamina: number }
 type Ally = Loadout & ReturnType<typeof independentBody>
 export type Builds = {
+  generator: Generator
   choice: Choice
   rowan: Combatant
   frog: Combatant
-  allies: Partial<Record<CompanionId, Ally>>
+  allies: Partial<Record<IndependentId, Ally>>
 }
 
 function stream(seed: number, salt: number) {
@@ -96,7 +119,7 @@ function body(r: Stream) {
   return independentBody(bodyBP, auto, mods)
 }
 
-function fighter(r: Stream, budget: number, ids: CompanionId[]) {
+function fighter(r: Stream, budget: number, ids: IndependentId[]) {
   const room = budget - bodyBP * ids.length
   const guards = 1 + ids.length
   const minAttacks = Math.max(2, Math.ceil(room / 100) - guards - ids.length)
@@ -120,8 +143,82 @@ function fighter(r: Stream, budget: number, ids: CompanionId[]) {
   return { hero, allies }
 }
 
+// A separate stream spends existing purchases so saved version 1 drafts replay exactly.
+function expand(r: Stream, kit: Loadout, role: 'rowan' | 'frog' | 'independent') {
+  if (role === 'rowan' && kit.attacks.length > 2 && r.draw(3) !== 0) {
+    const purchase = kit.attacks.pop()!
+    const distances = r
+      .shuffle(ranges.slice(1))
+      .slice(0, 1 + r.draw(Math.min(3, Math.floor((purchase.bp - 51) / 5))))
+      .sort()
+    kit.oppose = build(purchase.name, purchase.bp, ['Reaction', 'On Defend', 'Oppose', ...distances])
+  }
+  if (kit.attacks.length > 2 && r.draw(2)) {
+    const purchase = kit.attacks.pop()!
+    kit.passive = passive(purchase.name, purchase.bp)
+  }
+  if (kit.attacks.length > 2 && r.draw(2)) {
+    const purchase = kit.attacks.pop()!
+    kit.bolster = build(purchase.name, purchase.bp, ['Action', 'Bolster', 'Boost Attack', 'Self'])
+  }
+  kit.attacks = kit.attacks.map((k, i) => {
+    let next = k
+    if (r.draw(3) === 0 && k.total > (i === 0 ? 30 : 10))
+      next = build(k.name, k.bp, [...k.list, 'Hinder Attack'])
+    // Leave one unrestricted close attack. No credit for redundant limits.
+    if (i > 0 && r.draw(4) !== 0) {
+      const possible = usageLimits.filter((t) => next.total - tags[t].cost <= next.bp)
+      next = build(k.name, k.bp, [...next.list, r.pick(possible)])
+    }
+    return next
+  })
+}
+// Use another deterministic stream to vary effects independently of BP allocation.
+function vary(r: Stream, kit: Loadout) {
+  if (kit.passive && r.draw(2)) {
+    const p = kit.passive
+    kit.passive = passive(p.name, p.bp, r.pick(boons.filter((t) => p.bp >= 15 + tags[t].cost)))
+  }
+  if (kit.bolster && r.draw(2)) {
+    const k = kit.bolster
+    const effect = r.pick([...boons, 'Recover', 'Remove Hinder Attack'] as Tag[])
+    kit.bolster = build(
+      k.name,
+      k.bp,
+      boons.includes(effect) ? ['Action', 'Bolster', effect, 'Self'] : ['Action', effect, 'Self']
+    )
+  }
+  kit.attacks = kit.attacks.map((k, i) => {
+    if (r.draw(3) !== 0 || i === 0) return k
+    const base = k.list.filter((t) => !restrictions.includes(t) && !banes.includes(t))
+    const { total } = build(k.name, k.bp, base)
+    const choices: Tag[] = [
+      ...banes,
+      'Unerring',
+      'Undefendable',
+      'Unreducable',
+      'Weak',
+      'Minimal',
+      'Unlucky',
+      'If Not Wounded',
+      'If Target Not Wounded',
+    ]
+    const allowed = choices.filter(
+      (t) => total > tags[t].cost && total - tags[t].cost <= k.bp && !(k.lucky && t === 'Unlucky')
+    )
+    return allowed.length ? build(k.name, k.bp, [...base, r.pick(allowed)]) : k
+  })
+}
+export function rolledSkills(kit: Loadout) {
+  return [
+    ...kit.attacks,
+    ...(kit.bolster ? [kit.bolster] : []),
+    kit.defend,
+    ...(kit.oppose ? [kit.oppose] : []),
+  ]
+}
 export function price(kit: Loadout) {
-  return kit.attacks.reduce((sum, k) => sum + k.bp, kit.defend.bp)
+  return rolledSkills(kit).reduce((sum, k) => sum + k.bp, kit.passive?.bp ?? 0)
 }
 export function validateBuilds(g: Builds) {
   function check(kit: Loadout, minimum: number) {
@@ -129,13 +226,22 @@ export function validateBuilds(g: Builds) {
       throw Error('No close attack')
     if (minimum > 1 && !kit.attacks.some((k) => k.range.some((d) => d > 0)))
       throw Error('No ranged attack')
-    const skills = [...kit.attacks, kit.defend]
+    if (kit.oppose && kit !== g.rowan) throw Error('Unsupported Oppose source')
+    if (kit.passive) {
+      const k = kit.passive
+      const expected = passive(k.name, k.bp, k.list[1])
+      if (k.bp > 100 || k.list.join() !== expected.list.join() || k.magnitude !== expected.magnitude)
+        throw Error('Invalid Passive')
+    }
+    const skills = rolledSkills(kit)
     if (new Set(skills.map((k) => k.name)).size !== skills.length) throw Error('Duplicate Skill name')
     for (const k of skills) {
       if (!Number.isInteger(k.bp) || k.bp < 10 || k.bp > 100) throw Error('Invalid Basic purchase')
       const verified = build(k.name, k.bp, k.list)
       if (
-        verified.reaction !== (k === kit.defend) ||
+        verified.reaction !== (k === kit.defend || k === kit.oppose) ||
+        verified.list.includes('Oppose') !== (k === kit.oppose) ||
+        verified.list.includes('Self') !== (k === kit.bolster) ||
         k.total !== verified.total ||
         k.lucky !== verified.lucky ||
         k.reaction !== verified.reaction ||
@@ -147,19 +253,16 @@ export function validateBuilds(g: Builds) {
     }
   }
   for (const fighter of [g.rowan, g.frog]) {
-    if (
-      !Number.isInteger(fighter.health) ||
-      !Number.isInteger(fighter.stamina) ||
-      fighter.health + fighter.stamina !== 100 ||
-      fighter.health < 20 ||
-      fighter.stamina < 20
+    validateUniversal(
+      fighter === g.rowan ? 'Flexible Basic' : 'Basic Foe',
+      fighter.health,
+      fighter.stamina
     )
-      throw Error('Invalid Universal BP')
     check(fighter, 2)
   }
   let spent = price(g.rowan)
   for (const [id, kit] of Object.entries(g.allies)) {
-    if (!roster.includes(id as CompanionId)) throw Error('Unknown Independent')
+    if (!roster.includes(id as IndependentId)) throw Error('Unknown Independent')
     const mods = kit.list.slice(kit.autonomous ? 2 : 1) as Modifier[]
     const verified = independentBody(kit.bp, kit.autonomous, mods)
     if (
@@ -174,21 +277,30 @@ export function validateBuilds(g: Builds) {
     check(kit, 1)
     spent += kit.bp + price(kit)
   }
-  if (spent !== 600 || price(g.frog) !== 300) throw Error('Invalid combat BP')
+  if (spent !== budget('Flexible Basic').skills || price(g.frog) !== budget('Basic Foe').skills)
+    throw Error('Invalid combat BP')
 }
 
-export function generate(seed: number, choice: Choice): Builds {
+export function generate(seed: number, choice: Choice, generator: Generator = generatorVersion): Builds {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !choices.includes(choice))
     throw Error('Invalid draft')
   // Independent streams keep the opponent identical across previews and leave combat dice untouched.
   const r = stream(seed, Math.imul(choice + 1, 0x9e3779b9))
-  const room = 600 - 2 * attackFloor - defendFloor
+  const room = budget('Flexible Basic').skills - 2 * attackFloor - defendFloor
   const affordable = Math.floor(room / (bodyBP + attackFloor + defendFloor))
   // Rotate through affordable party sizes so each draft offers a solo option.
   const ids = r.shuffle(roster).slice(0, (choice + 1) % (affordable + 1))
-  const { hero: rowan, allies } = fighter(r, 600, ids)
-  const { hero: frog } = fighter(stream(seed, 0x433ea725), 300, [])
-  const result = { choice, rowan, frog, allies }
+  const { hero: rowan, allies } = fighter(r, budget('Flexible Basic').skills, ids)
+  const { hero: frog } = fighter(stream(seed, 0x433ea725), budget('Basic Foe').skills, [])
+  if (generator === generatorVersion) {
+    const add = stream(seed, 0x85ebca6b ^ choice)
+    expand(add, rowan, 'rowan')
+    for (const kit of Object.values(allies)) expand(add, kit, 'independent')
+    expand(stream(seed, 0xc2b2ae35), frog, 'frog')
+    vary(stream(seed, 0x710eb134 ^ choice), rowan)
+    vary(stream(seed, 0x2ec74d19), frog)
+  } else if (generator !== 'bellwater-1') throw Error('Unknown generator')
+  const result = { generator, choice, rowan, frog, allies }
   validateBuilds(result)
   return result
 }
