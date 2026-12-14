@@ -13,7 +13,7 @@ Bellwater currently supports a seeded duel with generated builds and current sav
 | 4 · MUTTS rules | Implement and test the full pinned SRD, including Tags, Banes and Boons. Keep Bellwater playable during integration. | Test, fix and review what fits Crawl. Get approval before excluding rules or changing them. Then reassess the UI and generated builds. |
 | 4.5 · Battle presentation and build review | [Bellwater production sample](VISUAL-REVIEW.md) with steady stances, formations, cosmetic variants and legible party commands. | Review the visual mock-up with the designer before implementing new designs. Verify a small cast in play before commissioning hundreds of creatures. Compare both starting generators. |
 | 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
-| 6 · Progression and evolution | Carry a build through linked fights, choose rewards, improve Skills and acquire Independents through taming. | Integrate the approved town and fusion rules. Review taming, evolution and how a survivor reaches town. |
+| 6 · Progression and evolution | Carry a build through linked fights, improve Skills and earn random rewards. Rare rewards can grant monsters as [Independent] Skills. | Integrate the approved town and fusion rules. Review evolution and how a survivor reaches town. |
 | 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Decide run endings, retreat and what persists after Death. Test reward pacing and recovery over a run. |
 | 8 · Fantasy world | Travel between settlements, wilderness and dungeons. Customize appearance independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
 | 9 · Build and run refinement | Replay complete expeditions with different builds and viable routes. | Review BP allocation, Independent Skill tradeoffs, synergy, encounter difficulty, reward frequency and progression pacing together. |
@@ -123,7 +123,7 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 
 **Milestone 2 · Independent Skills.** Builds can contain multiple Independent Skills. Each tracks its own Skill purchases, targeting, Damage, recovery and Reactions. Test shared AP, optional [Autonomous N], [Anchored] movement and a [Stationary], [Self-Directed] [Summon] with the [playtest seeds](GUIDE.md#independent-skills).
 
-**Autonomous timing is approved.** Deployment grants no AP. The first grant occurs at the beginning of the owner’s first Surprise or normal turn. Defer taming and acquisition decisions to progression design.
+**Autonomous timing is approved.** Deployment grants no AP. The first grant occurs at the beginning of the owner’s first Surprise or normal turn.
 
 **Town rest is approved.** Towns fully restore the party. Crawl has no Downtime Activities, Extended Downtime, Intervals or Fatigue from a missed Rest. The overworld and access to towns belong to later milestones.
 

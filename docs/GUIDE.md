@@ -71,7 +71,7 @@ Work directly on `main`. Push each playtest to `main`. **Duel checks and Pages**
 
 ## Scope
 
-This is a single encounter. Generated Skills can impose Banes, grant Boons, Recover, remove a selected Bane, move, grant Passive benefits and react to Defend. [Oppose] before resolution can reduce the defender’s opposition. A late declaration cannot change an already resolved effect. See [rules coverage](RULES.md) for the current boundaries. Taming, rewards, Skill evolution and linked encounters remain future work.
+This is a single encounter. Generated Skills can impose Banes, grant Boons, Recover, remove a selected Bane, move, grant Passive benefits and react to Defend. [Oppose] before resolution can reduce the defender’s opposition. A late declaration cannot change an already resolved effect. See [rules coverage](RULES.md) for the current boundaries. Random rewards, Skill evolution and linked encounters remain future work. Rare rewards will include monsters represented by [Independent] Skills.
 
 - [Development plan](PLAN.md)
 - [Contributor instructions and pinned rules](../AGENTS.md)
