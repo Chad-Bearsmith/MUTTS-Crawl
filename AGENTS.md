@@ -18,6 +18,7 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 ## Designer decisions for Crawl
 
 - For the Bellwater playtest only, use 600 Skill BP for zero or one Independent, 900 BP for two and 1,200 BP for three. Preserve existing Skill Totals and 100 separate Universal BP. Do not carry these extra allowances or a fixed companion count into procedural builds.
+- During Milestone 3 refinement, aim for at least 100 BP per generated non-passive Skill, within the applicable tier and pool limits. Aim below this only when meaningful, supported Restriction Tags on that Skill compensate for the lower Skill Total. This is a generation preference. Keep Universal budgets, published validity checks, fixed examples and existing saves intact.
 - Resolve Initiative ties by Skill Total first. If still tied, use a seeded random draw.
 - Verify affordability before rolling. Determine Critical effects before paying Skill costs immediately afterward (SRD, *Skill Costs*). Apply any specified Critical Failure consequence. Otherwise, use the AP that will remain after the Skill cost to choose exactly one consequence. Lose 1 AP if any will remain, or suffer Disadvantage on the next Skill Roll if none will remain.
 - A `[Defend]` declared after the triggering event resolves has no effect on that event. Preserve the post-resolution window for eligible Reactions. Resolve any other effects of a combined Skill under their own rules.
