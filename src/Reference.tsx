@@ -46,19 +46,19 @@ export function Reference() {
   )
   return (
     <details className="reference">
-      <summary>Full MUTTS reference · SRD 33</summary>
+      <summary>Full MUTTS Reference · SRD 33</summary>
       <p>
         Includes tabletop rules beyond the current duel. Select a Skill or Tag in play for its effects.
       </p>
       <input
         type="search"
         placeholder="Find a Tag, condition or rule"
-        aria-label="Find a rule"
+        aria-label="Find a Rule"
         value={term}
         onChange={(e) => search(e.target.value)}
       />
-      <select aria-label="Reference category" value={filter} onChange={(e) => select(e.target.value)}>
-        <option value="">All categories</option>
+      <select aria-label="Reference Category" value={filter} onChange={(e) => select(e.target.value)}>
+        <option value="">All Categories</option>
         {groups.map((g) => (
           <option key={g}>{g}</option>
         ))}

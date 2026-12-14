@@ -79,7 +79,7 @@ Inspect `pending.choices` before including the final Upgrade. Indices start at z
 
 ## Playtest cases
 
-- With **Roll builds**, try the [guide’s seeds](GUIDE.md#roll-builds). Check positions, pending Reactions, the current AP payer and the Flaw on each Independent Skill. [Starting build tests](../tests/starters.test.ts) validate and replay all three drafts on seeds 0–299.
+- With **Roll Builds**, try the [guide’s seeds](GUIDE.md#roll-builds). Check positions, pending Reactions, the current AP payer and the Flaw on each Independent Skill. [Starting build tests](../tests/starters.test.ts) validate and replay all three drafts on seeds 0–299.
 - The duel resolves rolled [Move], [Remove Bane], [Recover], [Bolster], [Defend] and [Oppose] in supported combinations. Exercise [On Damage], [If Initial Success], [1 Free], [Innate], [Automatic], [Regenerate], [Boost Initiative], [Boost Health], [Boost Stamina], and Attack or Defend variants of Hinder, Misfortune and Fortune.
 - [Headless resolution](../src/rules/resolution.ts) locks targets, a Damage choice and removal selections, then resolves one roll per use with per-target adjustments. [Interaction tests](../tests/resolution.test.ts) cover multiple targets, nested Support, [Multiremoval], [Explosive N], movement, and delayed cumulative conditions. Callers supply rolls, timing, legal choices and ordering. These general interactions are still separate from Bellwater’s supported combinations.
 

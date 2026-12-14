@@ -465,13 +465,13 @@ dialog {
   }
 }
 
-footer .diamond[title='Saving duel'] {
+footer .diamond[title='Saving Duel'] {
   background: #ffba48;
 }
-footer .diamond[title='Saved locally'] {
+footer .diamond[title='Saved Locally'] {
   background: #84efd5;
 }
-footer .diamond[title='Autosave unavailable'] {
+footer .diamond[title='Autosave Unavailable'] {
   background: #ff6964;
 }
 @media (min-width: 731px) {

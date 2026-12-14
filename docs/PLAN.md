@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 reviews the interface, artwork and starting builds before procedural encounters. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Proposed milestones
 
@@ -8,7 +8,7 @@ Bellwater currently supports a seeded duel with generated builds and current sav
 | --- | --- | --- |
 | 1 · Combat sandbox | Playable. Fight across five Combat Zones, react, resolve Defeat and replay a seed offline. | Preserve the approved duel rulings below. |
 | 2 · Independent Skills | Playable. Command multiple Independents and choose a legal AP payer. | First grant [Autonomous N] AP at the beginning of the owner’s first Surprise or normal turn. |
-| 3 · Procedural builds | First slice playable. [Roll builds](GUIDE.md#roll-builds) composes and validates three parties against one seeded Foe. | Treat draft sizes, purchase patterns and encounter difficulty as provisional. |
+| 3 · Procedural builds | First slice playable. [Roll Builds](GUIDE.md#roll-builds) composes and validates three parties against one seeded Foe. | Treat draft sizes, purchase patterns and encounter difficulty as provisional. |
 | 3.5 · Visual identity and UI/UX | Classic 2D direction approved. Playtest the new Bellwater scene, command window and crowded zones on desktop and phone. | Review the [presentation findings](VISUAL-REVIEW.md) and test touch comfort and combat feedback before adding more controls. |
 | 4 · MUTTS rules | Implement and test the full pinned SRD, including Tags, Banes and Boons. Keep Bellwater playable during integration. | Test, fix and review what fits Crawl. Get approval before excluding rules or changing them. Then reassess the UI and generated builds. |
 | 4.5 · Battle presentation and build review | [Bellwater production sample](VISUAL-REVIEW.md) with steady stances, formations, cosmetic variants and legible party commands. | Review the visual mock-up with the designer before implementing new designs. Verify a small cast in play before commissioning hundreds of creatures. Compare both starting generators. |
@@ -44,6 +44,8 @@ All sampled starts passed the purchase, Damage and Defend checks. Headless start
 Use seed 133, first Bellwater draft, to inspect two Independent Skills with two attacks, Defend and one other purchase. Keep six equal purchases and each Independent's separate funding intact. At Milestone 5, compare how often the extra body, movement and active healing matter against groups. Review overlapping sustain and the one-versus-three draws before unifying starter selection. Run effectiveness remains untested by these construction checks. Leave odds and final tuning open for Milestone 9.
 
 ## First setting · Kitchen-sink JRPG fantasy
+
+Use the [procedural generation and naming rules](GENERATION.md) for builds, encounters, rewards and world design. Validate each layer as it becomes playable.
 
 Give each place a familiar purpose and a strange way of fulfilling it. A town hires lantern frogs as streetlights. A railway runs on bottled thunderstorms. Leave room for quiet discoveries and real danger alongside the absurdity.
 
@@ -108,7 +110,7 @@ Use TypeScript and Vite with Phaser for the animated world and React for accessi
 
 Pin Node and dependencies, commit the lockfile and run `npm ci`, type checks, tests, build and Playwright in GitHub Actions. On every verified playtest push to main deploy only production `dist/` to Pages. Align Vite base, manifest start URL, icons and service worker scope with the repository subpath. Test installation, offline reload and asset paths.
 
-Extend the existing versioned IndexedDB duel saves to cover full runs, including pending decisions. Validate imports, allow export, reject incompatible imports and start fresh on retired local save revisions. Stage new caches separately. Offer activation after a safe save, with recovery tests for interrupted upgrades.
+Until the engine is finalized, test current saves and retire incompatible revisions without migrations. Revisit backwards compatibility at that point. Extend the existing versioned IndexedDB duel saves to cover full runs, including pending decisions. Validate imports, allow export, reject incompatible imports and start fresh on retired local save revisions. Stage new caches separately. Offer activation after a safe save, with recovery tests for interrupted upgrades.
 
 ## Designer decisions and open proposals
 

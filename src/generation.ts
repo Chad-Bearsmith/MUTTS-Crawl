@@ -14,7 +14,8 @@ import {
   type Skill,
 } from './skills.ts'
 import { independentBody, roster, type IndependentId, type Modifier } from './independent.ts'
-import { elements, forms, motifs } from './bellwater.ts'
+import { skillName } from './naming.ts'
+import { motifs } from './bellwater.ts'
 import { tags } from './catalog.ts'
 import { random } from './random.ts'
 
@@ -205,12 +206,18 @@ const control: Tag[] = [
   'Misfortune Defend',
 ]
 function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
-  function core(r: Stream) {
-    const theme = r.pick(motifs),
-      words = r.shuffle(forms),
-      elementsInUse = r.shuffle(theme.damage)
+  function core(r: Stream, owner: string) {
+    const theme = r.pick(motifs)
+    // Bellwater-5 reserved eleven draws for a form shuffle. Preserve the next
+    // mechanical draw for existing seeds, independent of all future vocabulary.
+    for (let n = 0; n < 11; n++) r.draw(1)
+    const elementsInUse = r.shuffle(theme.damage)
     const health = 35 + 5 * r.draw(6)
-    const name = (i: number) => elements[elementsInUse[i % elementsInUse.length]].root + ' ' + words[i]
+    const used = new Set<string>()
+    const name = (slot: number, list: Tag[]) =>
+      skillName(seed, owner + '/' + slot, list, theme.name, used)
+    const action = (slot: number, list: Tag[]) => build(name(slot, list), 100, list)
+    const benefit = (slot: number, tag: Tag) => passive(name(slot, ['Passive', tag]), 100, tag)
     const primary: Tag[] = r.draw(2) ? ['0', '1'] : ['0', '1', '2']
     const effect = r.pick(control)
     const distances: Tag[] = r.draw(2) ? ['2', '3', '4'] : ['1', '2', '3']
@@ -222,8 +229,8 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
       'If Target Wounded',
     ])
     const attacks = [
-      build(name(0), 100, ['Action', 'Attack', elementsInUse[0], ...primary]),
-      build(name(1), 100, ['Action', 'Attack', elementsInUse[1], effect, limit, ...distances]),
+      action(0, ['Action', 'Attack', elementsInUse[0], ...primary]),
+      action(1, ['Action', 'Attack', elementsInUse[1], effect, limit, ...distances]),
     ]
     const guard = r.draw(2) ? defense : [...defense, 'Lucky' as const]
     const kit: Combatant = {
@@ -233,16 +240,15 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
       attacks,
       defend: build('Defend', 100, guard),
     }
-    return { kit, name, effect, elementsInUse }
+    return { kit, action, benefit, effect, elementsInUse }
   }
-  const { kit: rowan, name, effect, elementsInUse } = core(r)
-  const { kit: base, name: enemyName } = core(stream(seed, 0xc2b2ae35))
+  const { kit: rowan, action, benefit: passiveSkill, effect, elementsInUse } = core(r, 'rowan/' + choice)
+  const { kit: base, benefit: enemyPassive } = core(stream(seed, 0xc2b2ae35), 'frog')
   const first = base.attacks[0]
   const frog: Builds['frog'] = {
     ...base,
-    passive: passive(
-      enemyName(2),
-      100,
+    passive: enemyPassive(
+      2,
       stream(seed, 0xfe72357a).pick(['Boost Attack', 'Boost Defend', 'Boost Health'] as const)
     ),
     flaws: enemyFlaws((seed ^ 0x8d210f93) >>> 0, budget('Basic Foe').flaws, {
@@ -289,7 +295,7 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
   for (let i = 0; i < 3; i++) {
     if (r.draw(independentOdds) === 0) {
       const id = ids.pop()!
-      const k = build(name(i + 2), 100, [
+      const k = action(i + 2, [
         'Action',
         'Attack',
         elementsInUse[(i + 2) % elementsInUse.length],
@@ -305,9 +311,9 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
       const benefit = extras.draw(4) === 0 ? extras.pick(scoped) : passiveTag
       if (benefit.startsWith('Fortune '))
         available.splice(0, available.length, ...available.filter((t) => t !== 'Fortune'))
-      rowan.passive = passive(name(2), 100, benefit)
+      rowan.passive = passiveSkill(2, benefit)
     } else if (i === 1 && r.draw(2)) {
-      rowan.oppose = build(name(3), 100, [
+      rowan.oppose = action(3, [
         'Reaction',
         'On Defend',
         'Oppose',
@@ -317,9 +323,8 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
       ])
     } else {
       const t = available.pop()!
-      const k = build(
-        name(i + 2),
-        100,
+      const k = action(
+        i + 2,
         boons.includes(t) ? ['Action', 'Bolster', t, 'Self'] : ['Action', t, 'Self']
       )
       if (!rowan.bolster) rowan.bolster = k

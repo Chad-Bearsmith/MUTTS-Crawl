@@ -214,12 +214,12 @@ function Stage({
           : ['defeat', 'dead', 'survived'].includes(s.phase)
             ? 'Defeat'
             : controller(s)
-              ? 'Enemy turn'
+              ? 'Enemy Turn'
               : ['react', 'late', 'counter', 'counterLate'].includes(s.phase)
                 ? 'Reaction'
                 : s.phase === 'critical' || s.phase === 'loss'
                   ? 'Critical!'
-                  : 'Your turn'
+                  : 'Your Turn'
   return (
     <section className="stage" aria-label="Bellwater Causeway battlefield">
       <div className="scene" ref={root} aria-hidden="true" />
@@ -277,8 +277,8 @@ function Log({ s, full = false, expand }: { s: State; full?: boolean; expand?: (
       {!full && (
         <div className="title">
           <Pixel id="scroll" size={24} />
-          Battle log
-          <button onClick={expand} aria-label="Expand battle log">
+          Battle Log
+          <button onClick={expand} aria-label="Expand Battle Log">
             <Glyph id="expand" />
           </button>
         </div>
@@ -323,7 +323,7 @@ function Party({
         <button className="inspect" onClick={() => open('sheet')}>
           <Pixel id="scroll" size={24} />
           <span>
-            {s.builds?.rowan.theme ?? 'Rowan'}
+            {s.builds ? 'Build ' + (s.builds.choice + 1) : 'Rowan'}
             <small>View Skills · {s.builds ? 600 : sandboxBudget(ids).spent} BP</small>
           </span>
           {ids.map((id) => (
@@ -332,11 +332,11 @@ function Party({
         </button>
         <button onClick={() => open('draft')}>
           <Pixel id="dice" size={23} />
-          Roll builds
+          Roll Builds
         </button>
         {summonList.map(({ id, cmd }) => (
           <button key={id} aria-pressed={s.party[id]!.deployed} onClick={() => send(cmd)}>
-            {unitName(s, id)} · {s.party[id]!.deployed ? 'Start deployed' : 'Start withdrawn'}
+            {unitName(s, id)} · {s.party[id]!.deployed ? 'Start Deployed' : 'Start Withdrawn'}
           </button>
         ))}
       </section>
@@ -408,7 +408,7 @@ function Party({
       <div className="party-tools">
         {payment ? (
           <div className="payment">
-            Spend from{' '}
+            Spend From{' '}
             {(['own', 'shared'] as const).map((pool) => {
               const id = pool === 'own' ? source : 0
               return (
@@ -426,7 +426,7 @@ function Party({
               ) : ids.length === 1 ? (
                 <TagLine list={bodyOf(s, ids[0]).list} />
               ) : (
-                'End turn ends the turn for everyone.'
+                'End Turn ends the turn for everyone.'
               )}
             </span>
           )
@@ -470,7 +470,7 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
     <div className="sheet">
       <h3>
         <Face id={0} size={34} />
-        Rowan · {rowan.theme}
+        Rowan · Build {g.choice + 1}
         <small>{price(rowan) + Object.values(allies).reduce((v, c) => v + c.bp, 0)} BP</small>
       </h3>
       <div>
@@ -533,7 +533,7 @@ function Draft({
         <label>
           Seed
           <input
-            aria-label="Build seed"
+            aria-label="Build Seed"
             inputMode="numeric"
             value={seed}
             onChange={(e) => setSeed(e.target.value)}
@@ -565,9 +565,9 @@ function Draft({
                       <Face key={id} id={id} size={24} />
                     ))}
                   </span>
-                  {o.rowan.theme}
+                  Build {o.choice + 1}
                   <small>
-                    {o.rowan.attacks.length} attacks ·{' '}
+                    {o.rowan.attacks.length} Attacks ·{' '}
                     {ids.length
                       ? ids.length + ' Independent Skill' + (ids.length === 1 ? '' : 's')
                       : 'Rowan'}
@@ -580,7 +580,7 @@ function Draft({
           <div className="confirm-draft">
             <small>Replaces this duel</small>
             <button className="gold" onClick={() => reset(start(Number(seed), choice))}>
-              Use build <Glyph id="right" />
+              Use Build <Glyph id="right" />
             </button>
           </div>
         </Portraits.Provider>
@@ -627,7 +627,7 @@ function Rules({ s }: { s: State }) {
         declares the Skill. Deploy, then spend Action Points (AP) on your turn. Hold some back to Defend.
       </p>
       <details open>
-        <summary>Combat Zones & turns</summary>
+        <summary>Combat Zones & Turns</summary>
         <p>
           Each step costs 1 AP. Each Range Tag is an exact distance. [0] includes your own zone. A Skill
           with 0 and 2 cannot hit at 1. Target the frog by default, or change targets with the Target
@@ -663,7 +663,7 @@ function Rules({ s }: { s: State }) {
         <p>
           Each new Independent Skill costs 100 BP. Its own 100 Flaw Points fund its first Skill. They
           deploy with Rowan unless a Tag such as [Summon] gives a choice. Select a portrait below the
-          bridge to act on Rowan’s turn. End turn ends the shared turn. Only targets with [Defend] can
+          bridge to act on Rowan’s turn. End Turn ends the shared turn. Only targets with [Defend] can
           use it here. Choose whose AP to spend before rolling when both pools are available. Independent
           Skills cannot spend each other’s AP. If several are Defeated, choose the order of their Health
           rolls.
@@ -827,7 +827,7 @@ function Controls({
   if (cpu)
     return (
       <>
-        {title('Lantern Frog', 'Enemy turn')}
+        {title('Lantern Frog', 'Enemy Turn')}
         <div className="waiting">
           <Face id={1} size={54} />
           {s.events.at(-1)?.text}
@@ -838,7 +838,7 @@ function Controls({
     const moving = s.phase === 'move'
     return (
       <>
-        {title(moving ? 'Choose your zone' : 'Choose a Bane', moving ? '[Move]' : '[Remove Bane]')}
+        {title(moving ? 'Choose Your Zone' : 'Choose a Bane', moving ? '[Move]' : '[Remove Bane]')}
         <Conditions s={s} id={decidingUnit(s)} />
         <div className="actions">
           {opts.map((cmd) => (
@@ -857,7 +857,7 @@ function Controls({
   if (deploy)
     return (
       <>
-        {title('Choose your zone', 'Deployment')}
+        {title('Choose Your Zone', 'Deployment')}
         <p>
           {b.zone ? 'Pick a starting zone.' : 'You deploy before the frog.'} Moving later costs 1 AP per
           zone.
@@ -865,7 +865,7 @@ function Controls({
         <div className="deploy">
           <div className="stepper">
             <button
-              aria-label="Previous zone"
+              aria-label="Previous Zone"
               disabled={!zones.some((z) => z < zone && z !== b.zone)}
               onClick={() => select(zones.filter((z) => z < zone && z !== b.zone).at(-1)!)}
             >
@@ -873,7 +873,7 @@ function Controls({
             </button>
             Zone {romans[zone]}
             <button
-              aria-label="Next zone"
+              aria-label="Next Zone"
               disabled={!zones.some((z) => z > zone && z !== b.zone)}
               onClick={() => select(zones.find((z) => z > zone && z !== b.zone)!)}
             >
@@ -891,7 +891,7 @@ function Controls({
   if (s.phase === 'recover')
     return (
       <>
-        {title('Health rolls', 'Choose who rolls first')}
+        {title('Health Rolls', 'Choose Who Rolls First')}
         <p>Each Defeated Independent Skill rolls its own Health. The last roll is automatic.</p>
         <div className="choices">
           {s.recovering!.map((id) => (
@@ -920,7 +920,7 @@ function Controls({
     const r = s.pending!.opposition ?? s.pending!.defense ?? s.pending!.attack
     return (
       <>
-        {title('Critical Success!', 'Choose one')}
+        {title('Critical Success!', 'Choose One')}
         <SkillInfo skill={usedSkill(s, r)} />
         <p>
           {skillOf(s, r.side, r.skill).name} · {r.degrees} degrees · {unitName(s, r.payer)}{' '}
@@ -929,9 +929,9 @@ function Controls({
         <div className="choices">
           {(
             [
-              ['double', 'Double degrees'],
-              ['free', 'Spend no AP'],
-              ['flair', 'Next roll Advantage'],
+              ['double', 'Double Degrees'],
+              ['free', 'Spend No AP'],
+              ['flair', 'Next Roll Advantage'],
             ] as const
           ).map(([id, label]) => (
             <button key={id} onClick={() => send(id)}>
@@ -969,7 +969,7 @@ function Controls({
     return (
       <>
         {title(
-          late ? 'After resolution' : 'Reaction',
+          late ? 'After Resolution' : 'Reaction',
           unitName(s, source) +
             ' · ' +
             (source === payer ? '' : unitName(s, payer) + ' ') +
@@ -1022,8 +1022,8 @@ function Controls({
     return (
       <>
         {title(
-          s.phase === 'won' ? 'Victory!' : s.phase === 'dead' ? 'Run ended' : 'Rowan survived',
-          'Duel complete'
+          s.phase === 'won' ? 'Victory!' : s.phase === 'dead' ? 'Run Ended' : 'Rowan Survived',
+          'Duel Complete'
         )}
         {s.phase === 'survived' ? (
           <Build s={s} />
@@ -1035,7 +1035,7 @@ function Controls({
           </p>
         )}
         <button className="gold" onClick={() => open('restart')}>
-          New duel
+          New Duel
         </button>
       </>
     )
@@ -1060,7 +1060,7 @@ function Controls({
         </button>
       </div>
       {picking && (
-        <Modal title="Choose target" close={closePicker}>
+        <Modal title="Choose Target" close={closePicker}>
           <div className="targets">
             {targets.map((id) => {
               const u = getActor(s, id)
@@ -1105,7 +1105,7 @@ function Controls({
           const why = !points
             ? 'No AP'
             : (blocked ??
-              (!cmd ? (k.range.length === 1 && k.range[0] === 0 ? 'Same zone' : 'Out of range') : ''))
+              (!cmd ? (k.range.length === 1 && k.range[0] === 0 ? 'Same Zone' : 'Out of Range') : ''))
           const value = adjustedTotal(s, source, k, to)
           const charges = k.list.find((t) => t.endsWith(' Charges'))
           const left = charges ? parseInt(charges) - (actor.uses[i]?.count ?? 0) : null
@@ -1140,16 +1140,16 @@ function Controls({
           <div className="move fixed">
             <Pixel id="anchor" size={27} />
             {body.anchored ? 'Anchored' : 'Stationary'}
-            <small>{body.anchored ? 'With Rowan' : 'Cannot move'}</small>
+            <small>{body.anchored ? 'With Rowan' : 'Cannot Move'}</small>
           </div>
         ) : (
           <div className="move">
             <div>
-              <button aria-label="Move left" disabled={!left} onClick={() => send(left!)}>
+              <button aria-label="Move Left" disabled={!left} onClick={() => send(left!)}>
                 <Glyph id="left" />
               </button>
               <Pixel id="boot" size={28} />
-              <button aria-label="Move right" disabled={!right} onClick={() => send(right!)}>
+              <button aria-label="Move Right" disabled={!right} onClick={() => send(right!)}>
                 <Glyph id="right" />
               </button>
             </div>
@@ -1160,7 +1160,7 @@ function Controls({
         )}
         <button className="action" onClick={() => send('end')}>
           <Pixel id="flag" />
-          End turn<small>Keep {Math.min(retention(a), a.ap)} AP</small>
+          End Turn<small>Keep {Math.min(retention(a), a.ap)} AP</small>
         </button>
       </div>
     </>
@@ -1300,8 +1300,8 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
           </div>
           <div className="tools">
             <button
-              title={audio ? 'Mute sound' : 'Enable sound'}
-              aria-label={audio ? 'Mute sound' : 'Enable sound'}
+              title={audio ? 'Mute Sound' : 'Enable Sound'}
+              aria-label={audio ? 'Mute Sound' : 'Enable Sound'}
               onClick={() => {
                 if (!audio) {
                   unlock()
@@ -1313,12 +1313,12 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               <Pixel id="sound" size={28} />
               {!audio && <i className="muted" />}
             </button>
-            <button title="Field guide" aria-label="Field guide" onClick={() => open('book')}>
+            <button title="Field Guide" aria-label="Field Guide" onClick={() => open('book')}>
               <Pixel id="book" size={30} />
             </button>
             <button
-              title="Restart and saves"
-              aria-label="Restart and saves"
+              title="Restart and Saves"
+              aria-label="Restart and Saves"
               onClick={() => open('restart')}
             >
               <Pixel id="restart" size={26} />
@@ -1356,10 +1356,10 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               className="diamond"
               title={
                 blocked || saved === null
-                  ? 'Autosave unavailable'
+                  ? 'Autosave Unavailable'
                   : saved === s
-                    ? 'Saved locally'
-                    : 'Saving duel'
+                    ? 'Saved Locally'
+                    : 'Saving Duel'
               }
             />{' '}
             <button onClick={() => open('sheet')}>Duel Skills</button>
@@ -1386,7 +1386,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               }
             }}
           >
-            Save & update
+            Save & Update
           </button>
         )}
         {modal && (
@@ -1396,12 +1396,12 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               typeof modal === 'number'
                 ? 'Combat Zone ' + romans[modal]
                 : {
-                    draft: 'Roll builds',
-                    sheet: 'Duel builds',
-                    book: 'Field guide',
-                    log: 'Battle log',
-                    restart: 'Duel setup',
-                    death: 'End this run?',
+                    draft: 'Roll Builds',
+                    sheet: 'Duel Builds',
+                    book: 'Field Guide',
+                    log: 'Battle Log',
+                    restart: 'Duel Setup',
+                    death: 'End This Run?',
                   }[modal]
             }
             close={() => {
@@ -1424,7 +1424,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               <>
                 <p>Rowan will die and the run will end. This choice is final.</p>
                 <div className="pair">
-                  <button onClick={() => open(null)}>Go back</button>
+                  <button onClick={() => open(null)}>Go Back</button>
                   <button
                     className="gold"
                     onClick={() => {
@@ -1432,7 +1432,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                       open(null)
                     }}
                   >
-                    Confirm death
+                    Confirm Death
                   </button>
                 </div>
               </>
@@ -1443,7 +1443,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                 ) : (
                   <>
                     <p>
-                      Start duel uses the first build for this seed. Roll builds lets you inspect three
+                      Start Duel uses the first build for this seed. Roll Builds lets you inspect three
                       builds before replacing your save.
                     </p>
                     <label>
@@ -1459,24 +1459,24 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                       <button
                         onClick={() => input(String(crypto.getRandomValues(new Uint32Array(1))[0]))}
                       >
-                        Random seed
+                        Random Seed
                       </button>
                       <button
                         className="gold"
                         disabled={!valid}
                         onClick={() => reset(start(Number(seed)))}
                       >
-                        Start duel
+                        Start Duel
                       </button>
                     </div>
                     <button className="new-build" onClick={() => open('draft')}>
                       <Pixel id="dice" />
-                      Roll builds
+                      Roll Builds
                     </button>
                     {!valid && <p>Use a whole number from 0 to 4294967295.</p>}
                   </>
                 )}
-                <h3>Local save</h3>
+                <h3>Local Save</h3>
                 <p>Progress saves on this device. Importing a duel replaces the current one.</p>
                 <div className="pair">
                   <button
@@ -1490,11 +1490,11 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                       setTimeout(() => URL.revokeObjectURL(a.href), 2000)
                     }}
                   >
-                    Export duel
+                    Export Duel
                   </button>
                   {!locked && (
                     <label className="file">
-                      Import duel
+                      Import Duel
                       <input
                         type="file"
                         accept=".json"

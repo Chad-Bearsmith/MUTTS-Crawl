@@ -123,8 +123,8 @@ test('SRD Range, Action and Independent Skills · generated legal orders use the
   assert.equal(next.pending?.attack.side, 'cog')
   assert.equal(next.pending?.attack.payer, 'cog')
   assert.equal(next.actors[0].ap, s.actors[0].ap)
-  assert.equal(flawsFor(s)[1].bane, 'Hinder Bell Drift')
-  assert.equal(flawsFor(s)[2].bane, 'Hinder Glass Lance')
+  assert.equal(flawsFor(s)[1].bane, 'Hinder Iron Shroud')
+  assert.equal(flawsFor(s)[2].bane, 'Hinder Crescent Sweep')
 })
 
 test('SRD Critical Success · preserve generated decisions and reject incompatible imports', () => {
