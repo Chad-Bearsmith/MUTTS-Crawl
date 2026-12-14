@@ -1,6 +1,12 @@
 # Bellwater visual review · Milestone 3.5
 
-**Keep the causeway.** Rowan’s copper hat, the frog’s glowing throat and the reflected sunset make this place recognizable even at phone size. The biggest distraction was the bridge changing scale when the command area changed. Keep the world steady and let the controls adapt.
+## Production direction · 0.3.2
+
+Use Option A’s classic side-on JRPG composition. At Bellwater, Rowan’s bright scarf and ivory hair stand out against deep water, the Lantern Frog carries a village belfry and Pip has gold wings. Keep the warm mill windows, purple dusk and falling petals. Reserve cinematic framing for banners.
+
+- **Battlefield.** Keep scenery, actors and text separate. Draw in a 480×192 coordinate space on a 960×384 transparent canvas over the landscape. The five spans have equal width. Show ground actors side by side with companions above. Keep the acting pointer clear of the HUD. Tap a numbered zone after deployment to read its occupants.
+- **Commands.** Use deep blue windows with gold corners, cream lettering, red meters and cyan AP diamonds. Pair a portrait with four fixed commands. On desktop, preview a Skill in the log area on hover or keyboard focus. Preserve the separate Target menu, payer and Reaction choices. Compact the portrait for generated attacks and phones.
+- **Regression checks.** Use seed 175 with all three companions in Zone III, then bring everyone together in IV. Check the middle plaque at 320×680 with reduced motion. With the solo draft from Zone I, check all eight attacks, Move and End turn at 1280×720 and 390×844. The formation test checks all 5,400 combinations of the current duelists and three optional companions. Revisit grouping for multiple enemies at Milestone 5.
 
 ## First pass · 0.3.0 to 0.3.1
 
@@ -10,7 +16,7 @@
 | Seed 175, all three fixed companions | The arrow on Target suggested a menu, yet each tap changed the target. A portrait list now shows self, ally or enemy, Combat Zone and distance. The gold pointer follows the acting fighter. | From Cog, targeting Glim takes two taps instead of four. Test all five occupants in one zone, change AP payer, then check the Reaction belongs to the target. |
 | Phone combat | Closely spaced arrows made movement easy to mis-tap. Reserve room for both controls. Preserve the canvas proportions, animate the moth against the glowing throat and keep the pointer visible with reduced motion. | At 390×844 the generated movement buttons grew from 28×44 to 46×44 CSS pixels. At 320×680 the full party’s primary controls fit, with the log farther down. |
 
-**Presentation conventions.** Use the pixel face for commands and names, the plain face for rules and arithmetic. Keep gold for current focus and commitments, teal for available or selected options and coral for danger. Pair color with a label, position, icon or shape. Keep the choice, AP cost and acting unit together. Leave detailed arithmetic in the log and Skill sheets.
+**Presentation conventions.** Use a bold serif for prominent desktop labels, the pixel face for compact controls and a plain face for rules and arithmetic. Keep gold for current focus and commitments, teal for available or selected options and coral for danger. Pair color with a label, position, icon or shape. Keep the choice, AP cost and acting unit together. Leave detailed arithmetic in the log and Skill sheets.
 
 ## Next playtest
 

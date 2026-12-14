@@ -1,3 +1,23 @@
+import actorsUrl from './assets/actors.webp'
+
+const atlas = new Image()
+atlas.src = actorsUrl
+export const artReady = atlas.decode()
+
+// Left, top, width, height in the 1536 × 1024 atlas. Keep the boots on the baseline.
+const poses = {
+  rowan: [
+    [47, 53, 389, 356],
+    [539, 102, 476, 303],
+    [1131, 85, 310, 322],
+  ],
+  frog: [
+    [42, 547, 428, 410],
+    [536, 541, 454, 415],
+  ],
+  portrait: [[1073, 565, 389, 369]],
+}
+
 // Original indexed sprites. A dot is transparent.
 const ink: Record<string, string> = {
   '#': '#161427',
@@ -30,80 +50,7 @@ const ink: Record<string, string> = {
   B: '#e69041',
 }
 
-const rowan = [
-  '..............#######.................',
-  '...........###ggeefff##...............',
-  '..........#gfeeddddcccf#..............',
-  '.........#feedddddddcccf#.............',
-  '.........#edddccdddddcccf#............',
-  '........#fdcccbbccdddcbbc#............',
-  '.......#fdccbbahhaaaabbccf#...........',
-  '.......#dcbbaahhhhhhaaafgff#..........',
-  '......##baahhaaaabbhhaaffee##.........',
-  '....##eeecaaabbbbbbaaaffeddcf##.......',
-  '..##feddcccbbaaaabbccdddeeeefff##.....',
-  '.#gffeeedddddddeeeeffffgggggggggf#....',
-  '..##bbbccccccaaahhheehhhhhaaaabb#.....',
-  '....###aaaaaahhhheefffhhheehh###......',
-  '.......#aabhheefehhssshehpeah#........',
-  '.......#aahhpepeshsssssphss#a#........',
-  '......#aabbheppsspsssksspssk#.........',
-  '.......##aabhhppsssss#sssss##....##...',
-  '..####...#ahhapppssss#sssss#....#w#...',
-  '.#fedd#####abbhppssssssssss#...#wn#...',
-  '..#cdddeeeecbaaahppppssppp#...#wnm#...',
-  '..#bbcccdddeefgffffeeedd##...#wnm#....',
-  '.#ccbb##ccdeeedddeeedddc#...#wnm#.....',
-  '#ca###.#ccceecdddcccccb##..#wnm#......',
-  '.##...#dcccrrffffgffgr##..#wnm#.......',
-  '.....#dcccruuitttreerut###wnm#........',
-  '....#dccbruggfruutBfrtu#f#nm#.........',
-  '...#dcccbtffBerrttBer#ufgf##..........',
-  '..#dccbb#rppsh#aaaafa##aggg#..........',
-  '.#dcbbba#hsssh#fgffa#hss#f#...........',
-  '.#cbbbaa##hhh#brtttt##hh##............',
-  '#bbbaa#..#kk#rrtttur#..#..............',
-  '.####...#kkkkl#####lk#................',
-  '.......#hhhhaa#..#ahhh#...............',
-  '.......#bBeeha#..#aBBeh#..............',
-  '.......#ahhha#...#ahhhha#.............',
-  '......#aaaahh#...#aaahhhh#............',
-  '......########...#########............',
-]
-const frog = [
-  '.........#####...........######...........',
-  '.......##zxxvx##......###zxxxxv##.........',
-  '......#zxxvvvvxv######zxxvvvuvvvx#........',
-  '.....#xxv####vvvxxxxxxvv######vvvx#.......',
-  '.....#xv#gggf#vvvvvvvvv#gggggf#vvv#.......',
-  '....#xv#gw##ff#vvvxvvv#gw###gfB#uvv#......',
-  '....#vv#gf##eB#vxvvxvv#gf###ffB#uvv#......',
-  '....#vu#ef##BB#vvvvvuv#ef###eeh#tuv#......',
-  '....#vu##eBBh#vuvvvvuvv#feeeBh#utuv#......',
-  '...#xvvu#####vvvvuuvvvuv######tttuvv#.....',
-  '..#xvvvvuuvv#vvv#uuvvvvuuttttuttuvvv#.....',
-  '.#xvvpppuuvvvvvvvuuvvvvvuppppuuttuuuv#....',
-  '.#xvvuuppuvvvvvuuuuuuutuuupputttttuuv#....',
-  '.#vvv##uuuuuuuuuuutttttt###ttttrttuuv#....',
-  '.#uuuxz###############zzxvutttrrtttuu#....',
-  '..#utzggggggggggggggggggxvutrrrtttttt#....',
-  '..#rugggfffffffffffffffggxutrrruuuuttt#...',
-  '...#igfffeeeeeeeeeeeeffggz#ruuvxvvvvtt#...',
-  '..#x#ggfgfffffffffffffggz#rxvvxvvvvvvt#...',
-  '.#xxv#gfgggggggggggggggz#axxxvvuuuvvvtt#..',
-  '.#xvv#ggggggwwwwwwggggg#ff#vuuutttuvvut#..',
-  '#xvuu#ggggwwwwwwwwwwgg#gwgf#uuttrttuuut#..',
-  '#vuu#fggwwwwwwwwwwwwwg#fgBf#ttttrrtuuut#..',
-  '#vut#fggwwwwwwwwwwwwwgg#ef#tttt###ruutt#..',
-  '.#ut#efgggwwwwwwwwwgggf##tuttu#xxv#rtt#...',
-  '..#r#eeffggggggggggfff#xvuttt#vvvvu#rr#...',
-  '..#t#hbeeeeeeeeeeeebh#xvuttt#vvuutt#rr#...',
-  '.#uu#ar#############r#vuttr#uuuttttrr#....',
-  '#vxvu##rrrrrtttttrrr#uuuuur#rrttttrr#.....',
-  '#######aaaaa######xvxvvxvvv#########......',
-  '.................###########..............',
-]
-export const symbols = {
+const symbols = {
   dice: [
     '...#######...',
     '..#wwwwwww#..',
@@ -120,24 +67,23 @@ export const symbols = {
     '...#######...',
   ],
   pip: [
-    '........##..........##..',
-    '.......#nw#........#w#..',
-    '.......#wgw########sw#..',
-    '.......#wswwwwwwwwwpw#..',
-    '.......#wwwnnwwwwnnww#..',
-    '....#.#wwwlqqqwwqqqlww#.',
-    '...#i##nwwq#wwwwww#qwn#.',
-    '..#iw##nwnq#wwwwww#qwn#.',
-    '.#ioo##mnwwwwwbcbwwwnm#.',
-    '.#nwo#.#mnnwwwwwwwnnm#..',
-    '.#wwn#..#loiiiiiiiol#...',
-    '..#wwn##tioo#ggf#oot#...',
-    '...#wnnnwnw#gwfff#wn#...',
-    '....#nwwnwn#gffef#wn#...',
-    '....#mnnwnww#BBB#wnm#...',
-    '.....#mmnnwwn###wnm#....',
-    '.....#nnn#mnw#mm#nn#....',
-    '.....####.###.##.###....',
+    '.............##.......##.',
+    '.............#m#.....#m#.',
+    '....####.....#ps#####sp#.',
+    '...#gggf##...#mlqqqqqlk#.',
+    '...#wgfgff#.#llkkkkkkklk#',
+    '....#ggggef##lkfgkkkfgkk#',
+    '.....#fffBek#lkfgkkkfgkk#',
+    '..#####Bee#l#kkBgkkkBgkk#',
+    '..#wgggfB#mlk#kkkkskkkk#.',
+    '...#gffBe#lllk##kkkkk##..',
+    '....####kkllllkk#####....',
+    '.##...#llllklkkccff#.....',
+    '#ll###llkkkkkkk#gfg#.....',
+    '.#kkkkkk#lk#kkk#fff#.....',
+    '..######klk#kkk####......',
+    '.......#kk#.#kk#.........',
+    '........##...##..........',
   ],
   cog: [
     '.....#.............#.....',
@@ -324,43 +270,32 @@ export const symbols = {
     '.....#fe#.....',
     '......##......',
   ],
-  rowan,
-  frog,
 }
 
-export function sprite(id: keyof typeof symbols, frame = 0) {
-  const rows = symbols[id]
+export type Icon = keyof typeof symbols | keyof typeof poses
+
+export function sprite(id: Icon, frame = 0) {
   const c = document.createElement('canvas')
+  const ctx = c.getContext('2d')!
+  if (id === 'rowan' || id === 'frog' || id === 'portrait') {
+    const [x, y, w, h] = poses[id][frame] ?? poses[id][0]
+    c.width = w
+    c.height = h
+    ctx.drawImage(atlas, x, y, w, h, 0, 0, w, h)
+    return c
+  }
+  const rows = symbols[id]
   c.width = Math.max(...rows.map((row) => row.length))
   c.height = rows.length
-  const ctx = c.getContext('2d')!
   rows.forEach((row, y) =>
     [...row].forEach((k, x) => {
       if (!ink[k]) return
-      const blink = id === 'frog' && y >= 5 && y <= 8 && frame === 2 && (x < 14 || x > 22)
-      ctx.fillStyle = blink ? (y === 7 ? '#141f33' : ink.v) : ink[k]
-      if (frame === 2 && id === 'pip' && y === 6 && k === '#' && (x === 11 || x === 18))
-        ctx.fillStyle = ink.q
-      if (id === 'glim' && frame === 1 && k === 'y') ctx.fillStyle = '#b48bff'
-      // The frog's throat warms on the exhale, behind the moth.
-      if (id === 'frog' && frame === 1 && y >= 18 && y <= 25 && x >= 5 && x < 22) {
-        if (k === 'g') ctx.fillStyle = '#fffbc6'
-        if (k === 'f') ctx.fillStyle = '#ffed79'
-      }
-      const wing = id === 'cog' && y >= 9 && (x < 5 || x > 19)
-      const wave = wing ? -(frame % 2) * 2 : id === 'rowan' && y > 17 && x < 7 ? frame % 2 : 0
-      ctx.fillRect(x, y + wave, 1, 1)
+      ctx.fillStyle = id === 'glim' && frame === 1 && k === 'y' ? '#b48bff' : ink[k]
+      if (frame === 2 && id === 'pip' && y >= 5 && y <= 7 && (k === 'g' || k === 'f' || k === 'B'))
+        ctx.fillStyle = y === 6 ? ink.f : ink.k
+      const wing = (id === 'cog' && y >= 9 && (x < 5 || x > 19)) || (id === 'pip' && y < 11 && x < 11)
+      ctx.fillRect(x, y - (wing ? (frame % 2) * 2 : 0), 1, 1)
     })
   )
-  if (id === 'frog') {
-    const flutter = frame === 1
-    ctx.fillStyle = '#74334b'
-    ctx.fillRect(14, 22, 1, 3)
-    ctx.fillStyle = '#ae4a35'
-    for (const x of [12, 15]) {
-      ctx.fillRect(x, flutter ? 20 : 22, 2, 2)
-      ctx.fillRect(x, flutter ? 22 : 24, 2, 1)
-    }
-  }
   return c
 }

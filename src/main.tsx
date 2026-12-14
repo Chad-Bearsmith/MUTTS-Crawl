@@ -1,11 +1,11 @@
 import { useMemo, useState, useEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, ButtonHTMLAttributes } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/jersey-10/latin-400.css'
 import '@fontsource/nunito-sans/latin-700.css'
 import './style.css'
 import { mount, type Frame } from './scene.ts'
-import { sprite, type symbols } from './art.ts'
+import { sprite, artReady, type Icon } from './art.ts'
 import {
   start,
   step,
@@ -43,7 +43,6 @@ import { tags } from './catalog.ts'
 import { loadRun, saveRun, serialize, readSave } from './storage.ts'
 import { unlock, chime } from './sound.ts'
 
-type Icon = keyof typeof symbols
 const icons = new Map<Icon, string>()
 function Pixel({ id, size = 26 }: { id: Icon; size?: number }) {
   if (!icons.has(id)) icons.set(id, sprite(id).toDataURL())
@@ -85,9 +84,6 @@ function Hud({ s, i }: { s: State; i: Side }) {
       className={'hud side' + i}
       title={`Health ${a.health} · Stamina ${a.stamina} · Damage Value ${a.damage}/${max}`}
     >
-      <div className="portrait">
-        <Pixel id={i ? 'frog' : 'rowan'} size={58} />
-      </div>
       <div className="stats">
         <div className="name">
           {names[i]} {a.mode !== 0 && <span title="Next Skill Roll">{a.mode > 0 ? 'ADV' : 'DIS'}</span>}
@@ -122,12 +118,41 @@ function Hud({ s, i }: { s: State; i: Side }) {
     </div>
   )
 }
+function ZoneDetails({ s, zone }: { s: State; zone: number }) {
+  const units: Unit[] = [0, ...onField(s), 1]
+  return (
+    <div className="occupants">
+      {units
+        .filter((id) => getActor(s, id).zone === zone)
+        .map((id) => {
+          const a = getActor(s, id)
+          const shared = typeof id === 'string' && !bodyOf(s, id).autonomous
+          return (
+            <div key={id}>
+              <Pixel id={id === 0 ? 'rowan' : id === 1 ? 'frog' : id} size={62} />
+              <div>
+                <strong>{unitName(s, id)}</strong> ·{' '}
+                {id === 1 ? 'Enemy' : id === 0 ? 'Player' : 'Independent'}
+                <p>
+                  {a.damage >= threshold(a) ? 'Defeated' : shared ? 'Shares AP' : a.ap + ' AP'} ·{' '}
+                  {threshold(a) - a.damage}/{threshold(a)} remaining
+                </p>
+              </div>
+            </div>
+          )
+        })}
+    </div>
+  )
+}
+
 function Stage({
   s,
   source,
   zone,
+  inspect,
   select,
 }: {
+  inspect: (n: number) => void
   s: State
   source: Unit
   zone: number
@@ -169,7 +194,6 @@ function Stage({
       </div>
       <div className="zonebar">
         {zones.map((n) => {
-          const allowed = deploy && n !== foe
           const occupants = onField(s).filter((id) => (getActor(s, id).zone || hero) === n)
           const ally = occupants.length > 0
           const status = [
@@ -182,23 +206,20 @@ function Stage({
           return (
             <button
               key={n}
-              disabled={!allowed}
-              onClick={() => select(n)}
+              disabled={deploy ? n === foe : s.phase === 'deploy' || !status}
+              aria-haspopup={deploy ? undefined : 'dialog'}
+              onClick={() => (deploy ? select(n) : inspect(n))}
               aria-label={`Zone ${n} ${status}`}
-              aria-pressed={n === hero}
+              title={status || undefined}
+              aria-pressed={deploy ? n === hero : undefined}
               className={`zone ${ally ? 'ally' : ''} ${hero === n ? 'player' : ''} ${foe === n ? 'foe' : ''}`}
             >
               <span>{romans[n]}</span>
+              {ally && <b aria-hidden="true">{occupants.length}</b>}
             </button>
           )
         })}
       </div>
-      {deploy && (
-        <div
-          className={onField(s).some((id) => id !== 'pip') ? 'cursor raised' : 'cursor'}
-          style={{ left: (hero - 0.5) * 20 + '%' }}
-        />
-      )}
     </section>
   )
 }
@@ -763,7 +784,7 @@ function flawText(s: State, n: number) {
   const f = flawsFor(s)[n]
   return `${f.name} [Flaw] · [${f.bane}] · Static Magnitude ${f.magnitude} · ${f.points} Flaw Points. ${f.description} No bonus BP.`
 }
-type DialogName = 'draft' | 'sheet' | 'book' | 'restart' | 'log' | 'death'
+type DialogName = number | 'draft' | 'sheet' | 'book' | 'restart' | 'log' | 'death'
 function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -798,6 +819,8 @@ function Controls({
   open: (d: DialogName) => void
   select: (z: number) => void
 }) {
+  const [peek, show] = useState<Skill | null>(null)
+  useEffect(() => show(null), [s])
   const [aim, target] = useState<Unit>(1)
   const [picking, pick] = useState(false)
   const targetButton = useRef<HTMLButtonElement>(null)
@@ -1030,9 +1053,26 @@ function Controls({
         </button>
       </>
     )
-  function card(cmd: Command | undefined, icon: Icon, label: string, meta: string) {
+  function preview(skill: Skill): ButtonHTMLAttributes<HTMLButtonElement> {
+    return {
+      onPointerEnter: (e) => {
+        if (e.pointerType === 'mouse') show(skill)
+      },
+      onPointerLeave: () => show(null),
+      onFocus: (e) => {
+        if (e.currentTarget.matches(':focus-visible')) show(skill)
+      },
+      onBlur: () => show(null),
+    }
+  }
+  function card(cmd: Command | undefined, icon: Icon, label: string, meta: string, skill?: Skill) {
     return (
-      <button className="action" disabled={!allowed(cmd)} onClick={() => send(cmd!)}>
+      <button
+        className="action"
+        {...(skill && preview(skill))}
+        disabled={!allowed(cmd)}
+        onClick={() => send(cmd!)}
+      >
         <Pixel id={icon} size={32} />
         {label}
         <small>{meta}</small>
@@ -1041,8 +1081,23 @@ function Controls({
   }
   return (
     <>
+      {peek && (
+        <aside className="skill-preview" aria-live="off">
+          <strong>
+            <Sigil skill={peek} />
+            {peek.name}
+          </strong>
+          <div>1 AP · Total {peek.total}</div>
+          <div>Range {peek.range.join(', ')}</div>
+          <p>
+            {peek.damage} · Distance {distanceTo(selected)}
+          </p>
+        </aside>
+      )}
       <div className="title command-title">
-        <i className="diamond" />
+        <div className="portrait">
+          <Pixel id={typeof source === 'string' ? source : 'portrait'} size={170} />
+        </div>
         {unitName(s, source)}
         {generated && (
           <div className="range-caption">
@@ -1100,6 +1155,7 @@ function Controls({
               return (
                 <button
                   className="cast"
+                  {...preview(k)}
                   key={k.name}
                   aria-keyshortcuts={String(i + 1)}
                   title={k.list.map((t) => '[' + t + ']').join(' ')}
@@ -1119,7 +1175,9 @@ function Controls({
           </div>
         </>
       )}
-      <div className={generated ? 'actions quick' : 'actions' + (kit ? ' companion-actions' : '')}>
+      <div
+        className={generated ? 'actions quick' : kit ? 'actions companion-actions' : 'actions classic'}
+      >
         {!generated &&
           (!kit || kit.attackId === 'strike') &&
           card(
@@ -1130,7 +1188,8 @@ function Controls({
               ? 'No AP'
               : !allowed(attack)
                 ? 'Same zone'
-                : `${skillOf(s, source, 'strike').total} · 1 AP`
+                : `${skillOf(s, source, 'strike').total} · 1 AP`,
+            skillOf(s, source, 'strike')
           )}
         {!generated &&
           (!kit || kit.attackId === 'fire') &&
@@ -1138,7 +1197,12 @@ function Controls({
             fire,
             'fire',
             kit?.attack.name ?? 'Fire Bolt',
-            !points ? 'No AP' : !allowed(fire) ? 'Too far' : `${skillOf(s, source, 'fire').total} · 1 AP`
+            !points
+              ? 'No AP'
+              : !allowed(fire)
+                ? 'Too far'
+                : `${skillOf(s, source, 'fire').total} · 1 AP`,
+            skillOf(s, source, 'fire')
           )}
         {kit && body && (body.anchored || body.stationary) ? (
           <div className="move fixed">
@@ -1157,7 +1221,9 @@ function Controls({
                 <Glyph id="right" />
               </button>
             </div>
-            Move<small>1 AP</small>
+            <span>
+              Move<small>1 AP</small>
+            </span>
           </div>
         )}
         {card('end', 'flag', 'End turn', 'Keep ' + Math.min(retention(a), a.ap) + ' AP')}
@@ -1316,7 +1382,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
           </button>
         </div>
       </nav>
-      <Stage s={s} source={source} zone={zone} select={select} />
+      <Stage s={s} inspect={open} source={source} zone={zone} select={select} />
       <Party
         open={open}
         s={s}
@@ -1374,14 +1440,16 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
         <Modal
           key={modal}
           title={
-            {
-              draft: 'Roll builds',
-              sheet: 'Duel builds',
-              book: 'Field guide',
-              log: 'Battle log',
-              restart: 'Duel setup',
-              death: 'End this run?',
-            }[modal]
+            typeof modal === 'number'
+              ? 'Combat Zone ' + romans[modal]
+              : {
+                  draft: 'Roll builds',
+                  sheet: 'Duel builds',
+                  book: 'Field guide',
+                  log: 'Battle log',
+                  restart: 'Duel setup',
+                  death: 'End this run?',
+                }[modal]
           }
           close={() => {
             input(String(s.seed))
@@ -1389,7 +1457,9 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
             msg('')
           }}
         >
-          {modal === 'draft' ? (
+          {typeof modal === 'number' ? (
+            <ZoneDetails zone={modal} s={s} />
+          ) : modal === 'draft' ? (
             <Draft initial={s} initialSeed={seed} reset={reset} />
           ) : modal === 'sheet' ? (
             <Build s={s} />
@@ -1496,6 +1566,10 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
   )
 }
 const root = createRoot(document.getElementById('root')!)
-loadRun()
-  .then((saved) => root.render(<App initial={saved ?? start(7)} blocked={false} />))
-  .catch(() => root.render(<App initial={start(7)} blocked />))
+artReady
+  .then(() =>
+    loadRun()
+      .then((saved) => root.render(<App initial={saved ?? start(7)} blocked={false} />))
+      .catch(() => root.render(<App initial={start(7)} blocked />))
+  )
+  .catch(() => root.render(<p role="alert">Unable to load battle art. Reload to try again.</p>))

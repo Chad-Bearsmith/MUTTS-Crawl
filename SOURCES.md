@@ -15,4 +15,4 @@ See [the pin and designer rulings](AGENTS.md). Update these references with the 
 
 ## Presentation
 
-All sprites, scenery, interface artwork, animation and sounds are original to Crawl. Jersey 10 and Nunito Sans are bundled via Fontsource under the SIL Open Font License. Production builds include the runtime dependency and font notices in `notices.txt`.
+All sprites, scenery, interface artwork, animation and sounds are original to Crawl. The Bellwater landscape and Rowan and Lantern Frog atlas in `src/assets/` were created for this game with OpenAI image generation using the approved Option A concept, then encoded locally as WebP. The companion sprites, icons, frame, layouts and effects are authored in code. No image generation service is used at runtime. Jersey 10 and Nunito Sans are bundled via Fontsource under the SIL Open Font License. Production builds include the runtime dependency and font notices in `notices.txt`.
