@@ -2,6 +2,11 @@ import { test, expect, type Page } from '@playwright/test'
 import { ai, legal, start, step } from './duel.ts'
 import { serialize } from '../src/storage.ts'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+async function reloadSaved(p: Page) {
+  // A visible decision can precede the IndexedDB transaction's completion.
+  await expect(p.getByTitle('Saved locally')).toBeAttached()
+  await p.reload()
+}
 async function fixture(p: Page, s = start(7)) {
   await button(p, 'Restart and saves').click()
   p.once('dialog', (d) => d.accept())
@@ -61,7 +66,7 @@ test('deployment, move, paid attacks, Defend, pass, offline resume and restart',
   await expect(p.getByText(/Incoming · 34/)).toBeVisible()
   await screen(p, 'reaction')
   await context.setOffline(true)
-  await p.reload()
+  await reloadSaved(p)
   await expect(p.getByText(/Incoming · 34/)).toBeVisible()
   await button(p, 'Defend · 1 AP').click()
   await expect(button(p, 'Move left')).toBeEnabled()
@@ -104,7 +109,7 @@ test.describe('phone', () => {
       buffer: Buffer.from(serialize(s)),
     })
     const offer = await p.getByText(/Static Magnitude 10/).innerText()
-    await p.reload()
+    await reloadSaved(p)
     await expect(p.getByText(offer)).toBeVisible()
     await button(p, 'Death').tap()
     await button(p, 'Go back').tap()
@@ -193,7 +198,7 @@ test('Cog can choose an AP payer, Defend and resume offline', async ({ page: p, 
   await p.keyboard.press('e')
   await expect(button(p, 'Defend · 1 AP')).toBeVisible()
   await context.setOffline(true)
-  await p.reload()
+  await reloadSaved(p)
   await expect(button(p, 'Command Cog')).toHaveAttribute('aria-pressed', 'true')
   await button(p, 'Cog · 1 AP').click()
   await button(p, 'Defend · 1 AP').click()
@@ -258,7 +263,7 @@ test('three independents, one zone, targeted Reaction and offline resume', async
   await button(p, 'Double degrees').click()
   await expect(button(p, 'Command Glim')).toHaveAttribute('aria-pressed', 'true')
   await context.setOffline(true)
-  await p.reload()
+  await reloadSaved(p)
   await expect(button(p, 'Command Glim')).toHaveAttribute('aria-pressed', 'true')
   await button(p, 'Pass').click()
   await expect(button(p, 'Command Glim')).toBeDisabled()
@@ -310,7 +315,7 @@ test('choose recovery order after reloading a party with two Defeated independen
     buffer: Buffer.from(serialize(s)),
   })
   await expect(button(p, 'Pip · 50')).toBeVisible()
-  await p.reload()
+  await reloadSaved(p)
   await expect(button(p, 'Cog · 10')).toBeVisible()
   await button(p, 'Pip · 50').click()
   await expect(button(p, 'Command Rowan')).toBeEnabled()
@@ -350,7 +355,7 @@ test('roll and inspect builds, attack at exact distance and resume offline', asy
   await expect(p.getByRole('log')).toContainText('Dusk Song')
   await expect(p.getByText('React to Defend')).toBeVisible()
   await context.setOffline(true)
-  await p.reload()
+  await reloadSaved(p)
   await button(p, 'Pass').click()
   await button(p, 'Continue').click()
   await expect(p.getByText(/4 left/)).toBeVisible()
@@ -519,7 +524,7 @@ test.describe('SRD reference', () => {
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
     await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
     await context.setOffline(true)
-    await p.reload()
+    await reloadSaved(p)
     await button(p, 'Deploy').tap()
     await button(p, 'Fire Bolt').tap()
     await expect(p.getByRole('tooltip')).toContainText('Fire Damage')
@@ -548,7 +553,7 @@ test('no Stunt control and a rolled Move permits a destination choice', async ({
   await expect(button(p, 'Use Sun Chime · 1 AP')).toBeEnabled()
   await p.keyboard.press('3')
   await expect(button(p, 'Zone 1 · Stay')).toBeVisible()
-  await p.reload()
+  await reloadSaved(p)
   await p.locator('.controls').getByRole('button', { name: 'Zone 3', exact: true }).click()
   await expect(p.getByRole('log')).toContainText('Move · Zone 3')
 })
@@ -572,7 +577,7 @@ test('choose a Bane before rolling, then use a free Reaction without spending th
   await load(s)
   await button(p, 'Use Dream Ring · 1 AP').click()
   await expect(button(p, 'Misfortune Attack')).toBeVisible()
-  await p.reload()
+  await reloadSaved(p)
   await button(p, 'Misfortune Attack').click()
   await expect(p.getByRole('log')).toContainText('Remove Misfortune Attack · Magnitude 0')
   s = current(5)
@@ -614,7 +619,7 @@ test('retire old autosaves and reject old imports without replacing the current 
   }
   await expect.poll(() => local()).toContain('"zone4"')
   expect(await local(old)).toEqual(old)
-  await p.reload()
+  await reloadSaved(p)
   await expect(button(p, 'Deploy')).toBeVisible()
   await expect.poll(() => local()).toContain('"zone4"')
   const fresh = await local()
@@ -640,7 +645,7 @@ test('all five sprites hold one pose between commands with motion enabled', asyn
       ...args: Parameters<typeof draw>
     ) {
       const [image, ...coords] = args
-      if (this.canvas.width === 960 && image instanceof HTMLCanvasElement) {
+      if (this.canvas.closest('.scene') && image instanceof HTMLCanvasElement) {
         if (!samples.has(image)) samples.set(image, new Set())
         samples.get(image)!.add([this.getTransform().toString(), ...coords].join())
       }
@@ -658,4 +663,51 @@ test('all five sprites hold one pose between commands with motion enabled', asyn
     return Array.from(samples.values(), (set) => set.size)
   })
   expect(samples).toEqual([1, 1, 1, 1, 1])
+})
+
+test.describe('square pixels on a dense phone display', () => {
+  test.use({
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+  })
+  test('a shared appearance survives draft, resize and offline replay', async ({ page: p, context }) => {
+    await p.goto('./')
+    await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+    await button(p, 'Roll builds').tap()
+    await p.getByLabel('Build seed').fill('36')
+    await expect(p.locator('.sheet [data-look=riverbell]')).toBeVisible()
+    await button(p, 'Use build').tap()
+    const canvas = p.locator('.scene canvas')
+    const checkRatio = async () => {
+      await expect
+        .poll(() =>
+          canvas.evaluate((el: HTMLCanvasElement) => {
+            const rect = el.getBoundingClientRect()
+            return (
+              el.width * 2 === el.height * 5 &&
+              Math.abs(rect.width / rect.height - 2.5) < 0.001 &&
+              Math.abs(el.width - Math.min(1920, rect.width * devicePixelRatio)) <= 2.5
+            )
+          })
+        )
+        .toBe(true)
+    }
+    await checkRatio()
+    await button(p, 'Deploy').tap()
+    const face = button(p, 'Command Cog').locator('img[data-look=riverbell]')
+    await expect(face).toBeVisible()
+    await expect(button(p, 'Command Cog')).toBeEnabled()
+    await screen(p, 'riverbell')
+    await p.setViewportSize({ width: 320, height: 680 })
+    await checkRatio()
+    await p.setViewportSize({ width: 844, height: 390 })
+    await checkRatio()
+    await context.setOffline(true)
+    await reloadSaved(p)
+    await expect(face).toBeVisible()
+    await checkRatio()
+  })
 })

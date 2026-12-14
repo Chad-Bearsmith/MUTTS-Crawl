@@ -1,7 +1,7 @@
-import { availableArt } from '../src/creatures.ts'
+import { availableArt, castArt, creatures } from '../src/creatures.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { arrangeZone, formation, feet, type Positions } from '../src/formation.ts'
+import { battlePixels, arrangeZone, formation, feet, type Positions } from '../src/formation.ts'
 import type { Unit } from '../src/engine.ts'
 import { roster } from '../src/independent.ts'
 
@@ -57,4 +57,38 @@ test('the shared art pool is available to both sides and exclusive entries stay 
   assert.ok(enemies.includes('pip') && skills.includes('pip'))
   assert.ok(enemies.includes('frog') && !skills.includes('frog'))
   assert.ok(skills.includes('cog') && !enemies.includes('cog'))
+})
+
+test('all device densities preserve square pixels and the same five zone spans', () => {
+  for (const cssWidth of [303.1875, 370, 420, 768, 836, 1148])
+    for (const dpr of [1, 1.25, 1.5, 2, 2.625, 3, 4]) {
+      const { width, height, zoom } = battlePixels(cssWidth, dpr)
+      assert.equal(width * 2, height * 5)
+      assert.equal(width / 480, zoom)
+      assert.equal(height / 192, zoom)
+      assert.equal(width % 5, 0)
+      assert.ok(Math.abs(width - Math.min(1920, cssWidth * dpr)) <= 2.5)
+    }
+})
+
+test('cosmetic casts replay, draw from both pools and never repeat an allied silhouette', () => {
+  const sampled = new Set()
+  for (let i = 0; i < 512; i++) {
+    const cast = castArt(i)
+    assert.deepEqual(castArt(i), cast)
+    assert.equal(cast[0], 'rowan')
+    const enemy = cast[1]
+    assert.ok(enemy !== 'rowan' && availableArt('enemy').includes(enemy))
+    assert.equal(creatures[enemy].family, 'frog')
+    const families = roster.map((id) => {
+      const art = cast[id]
+      assert.ok(art !== 'rowan' && availableArt('independent').includes(art))
+      assert.notEqual(art, enemy)
+      sampled.add(art)
+      return creatures[art].family
+    })
+    assert.equal(new Set(families).size, roster.length)
+  }
+  assert.deepEqual(sampled, new Set(availableArt('independent')))
+  assert.equal(castArt(36).cog, 'riverbell')
 })

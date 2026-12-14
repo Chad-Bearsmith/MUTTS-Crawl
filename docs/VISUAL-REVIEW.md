@@ -3,10 +3,18 @@
 ## Milestone 4.5 production conventions
 
 - Use one expressive, still battle stance per appearance. The reference is Rowan and the Lantern Frog against Bellwater at dusk. Keep silhouettes, shadows and feet stable between commands. Animate deliberate movement, attack, Defend, impact and Defeat. Keep water and petals on separate layers. Reduced motion holds poses and suppresses effects.
-- Work at 480×192 logical units, with a 2× canvas and a baseline at 153. A Combat Zone spans 96 units. Give each appearance a preferred bounding box and posture. Fit the whole silhouette uniformly and use a second rank for crowds. Stance, facing, size, depth and flight convey no MUTTS properties. Test all five occupants in one zone and check the portrait list on a 320px phone.
+- Use square pixels (1:1) in a 480×192 logical scene with the ground at 153. The full canvas is always 5:2. Multiply the displayed width by the device pixel ratio, round to the nearest multiple of five and cap at 1920 physical pixels. Scale both axes by that width divided by 480. For example, a 370 CSS pixel battlefield on a 3× phone uses 1110×444 pixels. Fit each original cut into its available rectangle with one uniform scale. Never stretch either axis to fill the space. Recompute after resize or rotation. A Combat Zone spans 96 units. Give each appearance a preferred bounding box and posture. Fit the whole silhouette uniformly and use a second rank for crowds. Stance, facing, size, depth and flight convey no MUTTS properties. Test all five occupants in one zone and check the portrait list on a 320px phone.
 - Keep a creature ID, source rectangles for battle and portrait, preferred size, natural facing, availability and named cosmetic variants together. Shared appearances may appear on either side. Reserve Enemy-only and Independent-only entries where appropriate. Variants must keep identity across the scene, menus and reloads. Draw new silhouettes for anatomical changes. Test a small representative batch before scaling production.
 - For player customization, use the same boot anchor and facing for each pose. Align body, clothing, hair, scarf and accessories to each pose before compositing. Match colors and visible details in the portrait. A missing action pose falls back to the assembled stance with an effect. No layer implies a Skill, equipment slot or other mechanic. Full customization is planned for Milestone 8.
 - Keep portraits and rules labels separate from battle art. Reserve space for costs, ordered Tags, inspections and AP payer choices before ornament. Review keyboard focus, compact controls, long lists and touch access at every change.
+
+### Bellwater sample · 0.4.13
+
+The designer approved the desktop and phone mock-ups. Use the actual game for sizing. At 320px the party grid uses two columns, and inspecting a Combat Zone shows each occupant with a dedicated portrait. At 1280×720 long action lists take priority over a large command portrait. Each Use button displays its AP cost. The bridge, game state, inscriptions and controls remain separate.
+
+- `src/creatures.ts` assigns an artwork ID by seed independently of the combat and generation random streams. The Bellwater Enemy remains a Lantern Frog. Its mossy appearance is Enemy-only. Riverbell and both bellcat palettes are shared. The two clockwork owl and two wisp palettes are exclusive to Independent Skills. Fixed examples retain their original identities. Names in generated drafts are nicknames.
+- Add original, separated transparent cuts and a portrait in `src/art.ts`. Record the family, availability, palette, footprint and facing in `src/creatures.ts`. Preview the same seed in the draft, on the bridge, in the target menu and after reload. Keep the source rectangle's proportions through attack and Defend. Only create textures for appearances used in play.
+- Verify seed 36 (first draft) for a grounded Independent Skill, seed 133 for two, and the fixed seed 175 test for all five occupants. Check 320×680 at 1×, 390×844 at 3×, rotation and reduced motion. Physical-device comfort and other browser engines still need review. Revisit palette variety and encounter density before expanding to a large library.
 
 ## Milestone 3.5 record
 
@@ -32,7 +40,7 @@ Use Option A’s classic side-on JRPG composition. At Bellwater, Rowan’s brigh
 
 1. **Read the turn with sound off.** On a phone, try a hit, miss, Defend and Critical. Can the player identify who acted, who paid and what changed without scrolling? Try a brief last-result line if the log is too far away. Listen separately for whether the current short synthesized cues distinguish these outcomes.
 2. **Compare the draft.** Scout the frog and compare two parties on a narrow screen. The sticky confirmation helps, but reaching the frog still takes scrolling. Try a compact opponent summary if players miss it.
-3. **Check crowded zones.** The airborne Independent Skills remain small. At Milestone 4, test status indicators and Reaction prompts with motion reduced. At Milestone 5, revisit grouping and targeting when multiple enemies can share a zone.
+3. **Check crowded zones.** The airborne Independent Skills remain small. At Milestone 5, revisit grouping and targeting when multiple enemies can share a zone.
 
 Chromium viewport checks covered 1280×720, 1366×768, 768×1024, 390×844 and 320×680. Playwright covered touch emulation, mouse, keyboard, targeting, offline play and replay. Physical-device comfort, other browser engines, screen reader use and listening quality remain unverified.
 

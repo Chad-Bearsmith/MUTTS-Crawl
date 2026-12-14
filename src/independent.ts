@@ -91,21 +91,18 @@ export const independents = {
   pip: {
     name: 'Pip',
     kind: 'Bellcat',
-    art: 'pip',
     description: 'Moves separately for 1 AP per zone. Uses Rowan’s AP.',
     ...independent(100, 0, [], { attack: 'strike', name: 'Bell Bash' }),
   },
   cog: {
     name: 'Cog',
     kind: 'Clockwork owl',
-    art: 'cog',
     description: 'Follows Rowan. Spend its own AP or Rowan’s.',
     ...independent(100, 1, ['Anchored'], { attack: 'fire', name: 'Kiln Spark' }),
   },
   glim: {
     name: 'Glim',
     kind: 'Summoned light',
-    art: 'glim',
     description: 'Appears with Rowan. Stays put and spends only its own AP.',
     ...independent(100, 1, ['Summon', 'Self-Directed', 'Stationary'], {
       attack: 'fire',

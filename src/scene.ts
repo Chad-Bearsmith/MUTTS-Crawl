@@ -1,6 +1,7 @@
 import { elements, glyphs } from './bellwater.ts'
 import Phaser from 'phaser'
-import { formation, feet, type Positions } from './formation.ts'
+import { castArt, figures, type ArtId } from './creatures.ts'
+import { battlePixels, formation, feet, type Positions } from './formation.ts'
 import type { Damage } from './skills.ts'
 import { sprite } from './art.ts'
 import { roster } from './independent.ts'
@@ -10,14 +11,40 @@ import type { MutableRefObject } from 'react'
 export type Frame = { state: State; preview: number; source: Unit }
 export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const resolution = () => battlePixels(el.getBoundingClientRect().width, window.devicePixelRatio)
+  const initial = resolution()
   class Causeway extends Phaser.Scene {
     units = {} as Record<Unit, Phaser.GameObjects.Image>
     offset = {} as Record<Unit, number>
     poses = new Map<Unit, { frame: number; until: number }>()
     last?: State
     marker!: Phaser.GameObjects.Graphics
+    appearances = castArt()
+    texture(id: ArtId, pose = 0) {
+      const key = id + '-' + pose
+      if (!this.textures.exists(key)) {
+        const texture = this.textures.addCanvas(key, sprite(id, pose))!
+        texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
+      }
+      return key
+    }
     create() {
-      this.cameras.main.setOrigin(0, 0).setZoom(2)
+      const resize = () => {
+        const { width, height, zoom } = resolution()
+        if (this.scale.width !== width) this.scale.resize(width, height)
+        this.cameras.main.setOrigin(0, 0).setZoom(zoom)
+        // Average source detail once at the actual display density. Low quality
+        // sampling skips individual outline pixels on the smallest phones.
+        this.game.canvas.getContext('2d')!.imageSmoothingQuality = 'medium'
+      }
+      resize()
+      const observer = new ResizeObserver(resize)
+      observer.observe(el)
+      window.addEventListener('resize', resize)
+      this.events.once('destroy', () => {
+        observer.disconnect()
+        window.removeEventListener('resize', resize)
+      })
       // A brass pointer follows the acting sprite even when a whole party shares a zone.
       this.marker = this.add.graphics().setDepth(5)
       for (let y = 0; y < 7; y++) {
@@ -26,21 +53,10 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
       for (let y = 0; y < 7; y++) {
         this.marker.fillStyle(y < 2 ? 0xfff9c2 : 0xffc557).fillRect(-6 + y, y + 1, 13 - 2 * y, 1)
       }
-      for (const i of [0, 1] as const) {
-        this.offset[i] = 0
-        for (const f of i ? [0, 1] : [0, 1, 2])
-          this.textures.addCanvas('unit' + i + f, sprite(i ? 'frog' : 'rowan', f))
-        this.add.ellipse(0, feet, 44, 6, 0x160f29, 0.7).setName('shadow' + i)
-        this.units[i] = this.add
-          .image(0, feet, 'unit' + i + '0')
-          .setOrigin(0.5, 1)
-          .setDepth(2)
-      }
-      for (const id of roster) this.textures.addCanvas(id, sprite(id))
-      for (const id of roster) {
+      for (const id of [0, 1, ...roster] as const) {
         this.offset[id] = 0
-        this.add.ellipse(0, feet, 22, 4, 0x160f29, 0.6).setName('shadow' + id)
-        this.units[id] = this.add.image(0, feet, id).setOrigin(0.5, 1).setDepth(3).setVisible(false)
+        this.add.ellipse(0, feet, 44, 6, 0x160f29, 0.66).setName('shadow' + id)
+        this.units[id] = this.add.image(0, feet, '__DEFAULT').setOrigin(0.5, 1).setVisible(false)
       }
       if (!still)
         for (let i = 0; i < 36; i++) {
@@ -169,7 +185,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         onComplete: () => popup.destroy(),
       })
       if (hit) {
-        this.offset[i] = 6 * ((i === 1) !== actor.flipX ? 1 : -1)
+        this.offset[i] = 6 * (figures[this.appearances[i]].facesLeft !== actor.flipX ? 1 : -1)
         if (fell) this.summon(i, false)
         for (let j = 0; j < 10; j++) {
           const shard = this.add
@@ -217,7 +233,9 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
       pos[0] = s.actors[0].zone || preview
       pos[1] = s.actors[1].zone || (preview === 4 ? 5 : 4)
       for (const id of roster) pos[id] = present(s, id) ? getActor(s, id).zone || preview : 0
-      const slots = formation(pos)
+      if (!this.last || this.last.seed !== s.seed || !!this.last.builds !== !!s.builds)
+        this.appearances = castArt(s.builds && s.seed)
+      const slots = formation(pos, this.appearances)
       for (const i of [0, 1, ...roster] as const) {
         const unit = this.units[i]
         const shadow = this.children.getByName('shadow' + i) as Phaser.GameObjects.Ellipse
@@ -233,23 +251,29 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
         const ease = this.last && !entering && !still ? Math.min(1, dt / 74) : 1
         const moving = ease < 1 && Math.abs(dx) > 1
         const x = moving ? shadow.x + dx * ease : dest
-        const flip = typeof i === 'string' ? pos[i] > pos[1] : pos[0] > pos[1]
+        const art = this.appearances[i]
+        const figure = figures[art]
+        const left = i === 1 ? pos[1] >= pos[0] : pos[i] > pos[1]
+        const flip = left !== figure.facesLeft
         this.offset[i] *= Math.pow(0.98, dt)
         const cue = this.poses.get(i)
         const pose = cue && cue.until > this.time.now ? cue.frame : 0
-        const icon = typeof i === 'string' ? i : 'unit' + i + (i === 1 && pose === 2 ? 0 : pose)
+        const icon = this.texture(art, pose)
         const leap = moving ? Math.min(7, Math.abs(dx) * 0.17) : 0
-        unit.setTexture(icon).setFlipX(flip)
+        unit
+          .setTexture(icon)
+          .setFlipX(flip)
+          .setDepth(figure.size.airborne ? 3 : 2)
         const scale = Math.min(slot.width / unit.width, slot.height / unit.height)
         // Only an actual game event can displace the fixed stance.
-        const forward = (i === 1) !== flip ? -1 : 1
+        const forward = left ? -1 : 1
         const strike = pose === 1 && cue ? Math.sin((Math.PI * (cue.until - this.time.now)) / 380) : 0
         const down = defeated(actor)
         unit.setScale(scale)
         unit.setPosition(x + forward * strike * 7, slot.y - leap)
         unit.setAlpha(down ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
         unit.setAngle(Math.abs(this.offset[i]) < 0.05 ? 0 : this.offset[i])
-        shadow.setPosition(x, feet).setDisplaySize(slot.width * 0.8, typeof i === 'number' ? 6 : 3)
+        shadow.setPosition(x, feet).setDisplaySize(slot.width * 0.8, figure.size.airborne ? 3 : 6)
       }
 
       const indicate = [
@@ -296,8 +320,8 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
   const game = new Phaser.Game({
     type: Phaser.CANVAS,
     parent: el,
-    width: 960,
-    height: 384,
+    width: initial.width,
+    height: initial.height,
     transparent: true,
     scene: Causeway,
     pixelArt: true,

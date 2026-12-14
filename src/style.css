@@ -1733,9 +1733,7 @@ button.cast:disabled {
   .round::after {
     border-width: 10px;
   }
-  .scene canvas {
-    image-rendering: auto !important;
-  }
+
   .controls .command-title {
     gap: 6px;
   }

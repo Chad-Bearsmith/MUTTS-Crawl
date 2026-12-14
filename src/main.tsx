@@ -1,13 +1,15 @@
 import { active, nameOf } from './rules/conditions.ts'
 import { Reference } from './Reference.tsx'
-import { useMemo, useState, useEffect, useRef } from 'react'
+import { createContext, useContext, useMemo, useState, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/jersey-10/latin-400.css'
 import '@fontsource/nunito-sans/latin-700.css'
 import './style.css'
+import './bellwater.css'
 import { mount, type Frame } from './scene.ts'
-import { sprite, artReady, type Icon } from './art.ts'
+import { castArt } from './creatures.ts'
+import { emblem, sprite, artReady, type Icon } from './art.ts'
 import {
   start,
   actionsOf,
@@ -65,16 +67,19 @@ import { independents, independentTags, sandboxBudget, type IndependentId } from
 import { loadRun, saveRun, serialize, readSave } from './storage.ts'
 import { unlock, chime } from './sound.ts'
 
+const Portraits = createContext(castArt())
+const faces = new Map<string, string>()
+function Face({ id, size = 38 }: { id: Unit; size?: number }) {
+  const art = useContext(Portraits)[id]
+  if (!faces.has(art)) faces.set(art, sprite(art, 'face').toDataURL())
+  return <img data-look={art} src={faces.get(art)} width={size} height={size} alt="" draggable={false} />
+}
 const icons = new Map<Icon, string>()
 function Pixel({ id, size = 26 }: { id: Icon; size?: number }) {
-  if (!icons.has(id)) icons.set(id, sprite(id).toDataURL())
+  if (!icons.has(id)) icons.set(id, emblem(id).toDataURL())
   return <img src={icons.get(id)} width={size} aria-hidden="true" alt="" draggable={false} />
 }
 const paths = {
-  sound: 'M3 9H6L11 5V19L6 15H3Z M15 9Q18 12 15 15 M18 6Q24 12 18 18',
-  mute: 'M3 9H6L11 5V19L6 15H3Z M16 10L21 15 M21 10L16 15',
-  book: 'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
-  restart: 'M4 11A8 8 0 1 1 6 17 M4 4V11H11',
   close: 'M5 5L19 19M5 19L19 5',
   expand: 'M4 10V4H10 M14 4H20V10 M20 14V20H14 M10 20H4V14',
   left: 'M15 5L8 12L15 19',
@@ -106,6 +111,7 @@ function Hud({ s, i }: { s: State; i: Side }) {
       className={'hud side' + i}
       title={`Health ${a.health} · Stamina ${a.stamina} · Damage Value ${a.damage}/${max}`}
     >
+      <Face id={i} size={62} />
       <div className="stats">
         <div className="name">
           {names[i]} {a.mode !== 0 && <span title="Next Skill Roll">{a.mode > 0 ? 'ADV' : 'DIS'}</span>}
@@ -158,7 +164,7 @@ function ZoneDetails({ s, zone }: { s: State; zone: number }) {
           const shared = typeof id === 'string' && !bodyOf(s, id).autonomous
           return (
             <div key={id}>
-              <Pixel id={id === 0 ? 'rowan' : id === 1 ? 'frog' : id} size={62} />
+              <Face id={id} size={62} />
               <div>
                 {typeof id !== 'string' && <strong>{unitName(s, id)} · </strong>}
                 {id === 1 ? 'Enemy' : id === 0 ? 'Player' : 'Independent Skill'}
@@ -222,6 +228,7 @@ function Stage({
         <div className="round">
           <small>Round {String(s.round).padStart(2, '0')}</small>
           <span>{label}</span>
+          <Pixel id="pin" size={19} />
         </div>
         <Hud i={1} s={s} />
       </div>
@@ -247,7 +254,11 @@ function Stage({
               aria-pressed={deploy ? n === hero : undefined}
               className={`zone ${ally ? 'ally' : ''} ${hero === n ? 'player' : ''} ${foe === n ? 'foe' : ''}`}
             >
-              <span>{romans[n]}</span>
+              <span>
+                <Pixel id="laurel" size={20} />
+                {romans[n]}
+                <Pixel id="laurel" size={20} />
+              </span>
               {ally && <b aria-hidden="true">{occupants.length}</b>}
             </button>
           )
@@ -316,7 +327,7 @@ function Party({
             <small>View Skills · {s.builds ? 600 : sandboxBudget(ids).spent} BP</small>
           </span>
           {ids.map((id) => (
-            <Pixel id={id} size={30} key={id} />
+            <Face id={id} size={30} key={id} />
           ))}
         </button>
         <button onClick={() => open('draft')}>
@@ -348,7 +359,7 @@ function Party({
           disabled={!choosing}
           onClick={() => choose(0)}
         >
-          <Pixel id="rowan" size={34} />
+          <Face id={0} size={34} />
           <span>
             Rowan<small>{s.actors[0].ap} AP</small>
           </span>
@@ -372,7 +383,7 @@ function Party({
               disabled={!choosing || !present(s, id) || out}
               onClick={() => choose(id)}
             >
-              <Pixel id={kit.art} size={38} />
+              <Face id={id} size={46} />
               <span>
                 <b className="unit-title">
                   {kit.name} ·{' '}
@@ -432,6 +443,7 @@ function Party({
 function Sigil({ skill: k }: { skill: Skill }) {
   if (k.list.includes('Self')) return <Pixel id="mark" size={23} />
   if (k.reaction) return <Pixel id="shield" size={24} />
+  if (k.damage === 'Fire') return <Pixel id="fire" size={24} />
   const ink = elements[k.damage]
   return (
     <svg className="sigil" viewBox="0 0 14 14" aria-hidden="true" shapeRendering="crispEdges">
@@ -457,7 +469,7 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
   return (
     <div className="sheet">
       <h3>
-        <Pixel id="rowan" size={34} />
+        <Face id={0} size={34} />
         Rowan · {rowan.theme}
         <small>{price(rowan) + Object.values(allies).reduce((v, c) => v + c.bp, 0)} BP</small>
       </h3>
@@ -472,7 +484,7 @@ function BuildSheet({ g, s }: { g: Builds; s?: State }) {
         return (
           <section key={id}>
             <h3>
-              <Pixel id={id} size={32} />
+              <Face id={id} size={32} />
               Independent Skill <small>{c.bp + ' BP'}</small>
             </h3>
             <IndependentInfo name={independents[id].name} body={c} />
@@ -533,7 +545,7 @@ function Draft({
         </button>
       </div>
       {g ? (
-        <>
+        <Portraits.Provider value={castArt(Number(seed))}>
           <p>
             Choose Rowan’s build. The frog stays the same for this seed. Tap a Skill name for a summary
             or a Tag for its rule.
@@ -548,9 +560,9 @@ function Draft({
                   onClick={() => select(o.choice)}
                 >
                   <span>
-                    <Pixel id="rowan" size={26} />
+                    <Face id={0} size={26} />
                     {ids.map((id) => (
-                      <Pixel key={id} id={id} size={24} />
+                      <Face key={id} id={id} size={24} />
                     ))}
                   </span>
                   {o.rowan.theme}
@@ -571,7 +583,7 @@ function Draft({
               Use build <Glyph id="right" />
             </button>
           </div>
-        </>
+        </Portraits.Provider>
       ) : (
         <p role="alert">Use a whole number from 0 to 4294967295.</p>
       )}
@@ -817,7 +829,7 @@ function Controls({
       <>
         {title('Lantern Frog', 'Enemy turn')}
         <div className="waiting">
-          <Pixel id="frog" size={54} />
+          <Face id={1} size={54} />
           {s.events.at(-1)?.text}
         </div>
       </>
@@ -884,7 +896,7 @@ function Controls({
         <div className="choices">
           {s.recovering!.map((id) => (
             <button key={id} onClick={() => send(`recover:${id}`)}>
-              <Pixel id={id} />
+              <Face id={id} />
               {unitName(s, id)} · {getActor(s, id).health}
             </button>
           ))}
@@ -1033,17 +1045,17 @@ function Controls({
     <>
       <div className="title command-title">
         <div className="portrait">
-          <Pixel id={typeof source === 'string' ? source : 'portrait'} size={170} />
+          <Face id={source} size={170} />
         </div>
         {unitName(s, source)}
-        <div className="range-caption">Distance {distanceTo(selected)} · 1 AP</div>
+        <div className="range-caption">Distance {distanceTo(selected)}</div>
         <button
           ref={targetButton}
           className={'target' + (selected === 1 ? '' : ' friendly')}
           aria-haspopup="dialog"
           onClick={() => pick(true)}
         >
-          <Pixel id={selected === 1 ? 'frog' : selected === 0 ? 'rowan' : selected} size={24} />
+          <Face id={selected} size={24} />
           Target · {selected === source ? 'Self' : unitName(s, selected)} <Glyph id="down" />
         </button>
       </div>
@@ -1061,7 +1073,7 @@ function Controls({
                     closePicker()
                   }}
                 >
-                  <Pixel id={id === 1 ? 'frog' : id === 0 ? 'rowan' : id} size={38} />
+                  <Face id={id} size={38} />
                   <span>
                     {unitName(s, id)}
                     <small>
@@ -1116,7 +1128,8 @@ function Controls({
                 aria-keyshortcuts={generated ? String(i + 1) : undefined}
                 onClick={() => send(cmd!)}
               >
-                {self ? 'Use on self' : 'Use'}
+                Use
+                <small>1 AP</small>
               </button>
             </div>
           )
@@ -1125,7 +1138,7 @@ function Controls({
       <div className="actions quick">
         {kit && body && (body.anchored || body.stationary) ? (
           <div className="move fixed">
-            <Pixel id={kit.art} size={36} />
+            <Pixel id="anchor" size={27} />
             {body.anchored ? 'Anchored' : 'Stationary'}
             <small>{body.anchored ? 'With Rowan' : 'Cannot move'}</small>
           </div>
@@ -1159,6 +1172,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     [modal, open] = useState<DialogName | null>(null)
   const [seed, input] = useState(String(initial.seed)),
     [audio, toggle] = useState(true)
+  const [saved, recordSave] = useState<State | null>()
   const [warning, warn] = useState(blocked ? 'Unable to load save. Playing without autosave.' : '')
   const [message, msg] = useState(''),
     [update, ready] = useState<ServiceWorker | null>(null)
@@ -1217,8 +1231,15 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     set(next)
   }
   useEffect(() => {
-    if (!blocked)
-      saveRun(s).catch(() => warn('Autosave unavailable. Export your duel from the restart menu.'))
+    if (blocked) return
+    saveRun(s)
+      .then(() => recordSave(s))
+      .catch(() => {
+        recordSave(null)
+        warn('Autosave unavailable. Export your duel from the restart menu.')
+      })
+  }, [s, blocked])
+  useEffect(() => {
     if (!cpu || modal) return
     const timer = setTimeout(
       () => send(ai(s)),
@@ -1250,230 +1271,256 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     open(null)
     msg('')
   }
+  const artSeed = s.builds && s.seed
+  const appearances = useMemo(() => castArt(artSeed), [artSeed])
   const locked = s.phase === 'defeat'
   const valid = /^\d+$/.test(seed) && Number(seed) <= 4294967295
   return (
-    <main
-      onPointerDown={() => {
-        if (audio) unlock()
-      }}
-      onKeyDown={() => {
-        if (audio) unlock()
-      }}
-    >
-      <nav>
-        <div className="brand">
-          <Pixel id="mark" size={40} />
-          <h1>
-            MUTTS <em>CRAWL</em>
-          </h1>
+    <Portraits.Provider value={appearances}>
+      <main
+        onPointerDown={() => {
+          if (audio) unlock()
+        }}
+        onKeyDown={() => {
+          if (audio) unlock()
+        }}
+      >
+        <nav>
+          <div className="brand">
+            <Pixel id="flowers" size={58} />
+            <Pixel id="mark" size={38} />
+            <h1>
+              MUTTS <em>CRAWL</em>
+            </h1>
+            <Pixel id="laurel" size={32} />
+          </div>
+          <div className="location">
+            <Pixel id="pin" size={25} />
+            Bellwater Causeway
+          </div>
+          <div className="tools">
+            <button
+              title={audio ? 'Mute sound' : 'Enable sound'}
+              aria-label={audio ? 'Mute sound' : 'Enable sound'}
+              onClick={() => {
+                if (!audio) {
+                  unlock()
+                  chime([440, 660])
+                }
+                toggle(!audio)
+              }}
+            >
+              <Pixel id="sound" size={28} />
+              {!audio && <i className="muted" />}
+            </button>
+            <button title="Field guide" aria-label="Field guide" onClick={() => open('book')}>
+              <Pixel id="book" size={30} />
+            </button>
+            <button
+              title="Restart and saves"
+              aria-label="Restart and saves"
+              onClick={() => open('restart')}
+            >
+              <Pixel id="restart" size={26} />
+            </button>
+          </div>
+        </nav>
+        <Stage s={s} inspect={open} source={source} zone={zone} select={select} />
+        <Party
+          open={open}
+          s={s}
+          send={send}
+          source={source}
+          choose={choose}
+          payer={payer}
+          payFrom={payFrom}
+        />
+        <div className="deck">
+          <section className="controls panel" aria-label="Combat controls" aria-live="polite">
+            <Controls
+              source={source}
+              payer={payer}
+              key={s.phase + s.turn + source + onField(s).join()}
+              s={s}
+              zone={zone}
+              select={select}
+              send={send}
+              open={open}
+            />
+          </section>
+          <Log s={s} expand={() => open('log')} />
         </div>
-        <div className="location">
-          <Pixel id="pin" size={21} />
-          Bellwater Causeway
-        </div>
-        <div className="tools">
-          <button
-            title={audio ? 'Mute sound' : 'Enable sound'}
-            aria-label={audio ? 'Mute sound' : 'Enable sound'}
-            onClick={() => {
-              if (!audio) {
-                unlock()
-                chime([440, 660])
+        <footer>
+          <span>
+            <i
+              className="diamond"
+              title={
+                blocked || saved === null
+                  ? 'Autosave unavailable'
+                  : saved === s
+                    ? 'Saved locally'
+                    : 'Saving duel'
               }
-              toggle(!audio)
+            />{' '}
+            <button onClick={() => open('sheet')}>Duel Skills</button>
+          </span>
+          <div className="crest">
+            <Pixel id="laurel" size={28} />
+            <Pixel id="pin" size={24} />
+            <Pixel id="laurel" size={28} />
+          </div>
+          <button onClick={() => open('restart')}>Seed {s.seed}</button>
+        </footer>
+        {warning && <p role="alert">{warning}</p>}
+        {update && !cpu && !blocked && (
+          <button
+            onClick={async () => {
+              try {
+                await saveRun(s)
+                navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
+                  once: true,
+                })
+                update.postMessage('activate')
+              } catch {
+                warn('Save failed. Update postponed.')
+              }
             }}
           >
-            <Glyph id={audio ? 'sound' : 'mute'} />
+            Save & update
           </button>
-          <button title="Field guide" aria-label="Field guide" onClick={() => open('book')}>
-            <Glyph id="book" />
-          </button>
-          <button
-            title="Restart and saves"
-            aria-label="Restart and saves"
-            onClick={() => open('restart')}
-          >
-            <Glyph id="restart" />
-          </button>
-        </div>
-      </nav>
-      <Stage s={s} inspect={open} source={source} zone={zone} select={select} />
-      <Party
-        open={open}
-        s={s}
-        send={send}
-        source={source}
-        choose={choose}
-        payer={payer}
-        payFrom={payFrom}
-      />
-      <div className="deck">
-        <section className="controls panel" aria-label="Combat controls" aria-live="polite">
-          <Controls
-            source={source}
-            payer={payer}
-            key={s.phase + s.turn + source + onField(s).join()}
-            s={s}
-            zone={zone}
-            select={select}
-            send={send}
-            open={open}
-          />
-        </section>
-        <Log s={s} expand={() => open('log')} />
-      </div>
-      <footer>
-        <span>
-          <i className="diamond" /> <button onClick={() => open('sheet')}>Duel Skills</button>
-        </span>
-        <button onClick={() => open('restart')}>Seed {s.seed}</button>
-      </footer>
-      {warning && <p role="alert">{warning}</p>}
-      {update && !cpu && !blocked && (
-        <button
-          onClick={async () => {
-            try {
-              await saveRun(s)
-              navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
-                once: true,
-              })
-              update.postMessage('activate')
-            } catch {
-              warn('Save failed. Update postponed.')
+        )}
+        {modal && (
+          <Modal
+            key={modal}
+            title={
+              typeof modal === 'number'
+                ? 'Combat Zone ' + romans[modal]
+                : {
+                    draft: 'Roll builds',
+                    sheet: 'Duel builds',
+                    book: 'Field guide',
+                    log: 'Battle log',
+                    restart: 'Duel setup',
+                    death: 'End this run?',
+                  }[modal]
             }
-          }}
-        >
-          Save & update
-        </button>
-      )}
-      {modal && (
-        <Modal
-          key={modal}
-          title={
-            typeof modal === 'number'
-              ? 'Combat Zone ' + romans[modal]
-              : {
-                  draft: 'Roll builds',
-                  sheet: 'Duel builds',
-                  book: 'Field guide',
-                  log: 'Battle log',
-                  restart: 'Duel setup',
-                  death: 'End this run?',
-                }[modal]
-          }
-          close={() => {
-            input(String(s.seed))
-            open(null)
-            msg('')
-          }}
-        >
-          {typeof modal === 'number' ? (
-            <ZoneDetails zone={modal} s={s} />
-          ) : modal === 'draft' ? (
-            <Draft initial={s} initialSeed={seed} reset={reset} />
-          ) : modal === 'sheet' ? (
-            <Build s={s} />
-          ) : modal === 'book' ? (
-            <Rules s={s} />
-          ) : modal === 'log' ? (
-            <Log full s={s} />
-          ) : modal === 'death' ? (
-            <>
-              <p>Rowan will die and the run will end. This choice is final.</p>
-              <div className="pair">
-                <button onClick={() => open(null)}>Go back</button>
-                <button
-                  className="gold"
-                  onClick={() => {
-                    send('death')
-                    open(null)
-                  }}
-                >
-                  Confirm death
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              {locked ? (
-                <p>Resolve Death or Consequence before changing duels.</p>
-              ) : (
-                <>
-                  <p>
-                    Start duel uses the first build for this seed. Roll builds lets you inspect three
-                    builds before replacing your save.
-                  </p>
-                  <label>
-                    Seed{' '}
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={seed}
-                      onChange={(e) => input(e.target.value)}
-                    />
-                  </label>
-                  <div className="pair">
-                    <button onClick={() => input(String(crypto.getRandomValues(new Uint32Array(1))[0]))}>
-                      Random seed
-                    </button>
-                    <button
-                      className="gold"
-                      disabled={!valid}
-                      onClick={() => reset(start(Number(seed)))}
-                    >
-                      Start duel
-                    </button>
-                  </div>
-                  <button className="new-build" onClick={() => open('draft')}>
-                    <Pixel id="dice" />
-                    Roll builds
-                  </button>
-                  {!valid && <p>Use a whole number from 0 to 4294967295.</p>}
-                </>
-              )}
-              <h3>Local save</h3>
-              <p>Progress saves on this device. Importing a duel replaces the current one.</p>
-              <div className="pair">
-                <button
-                  onClick={() => {
-                    const a = document.createElement('a')
-                    a.href = URL.createObjectURL(new Blob([serialize(s)], { type: 'application/json' }))
-                    a.download = 'bellwater-' + s.seed + '.json'
-                    a.click()
-                    setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-                  }}
-                >
-                  Export duel
-                </button>
-                {!locked && (
-                  <label className="file">
-                    Import duel
-                    <input
-                      type="file"
-                      accept=".json"
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0]
-                        if (!f) return
-                        try {
-                          if (f.size > 250000) throw Error()
-                          const next = readSave(await f.text())
-                          if (confirm('Replace the current duel?')) reset(next)
-                        } catch {
-                          msg('Invalid or incompatible duel. Current save unchanged.')
-                        }
-                      }}
-                    />
-                  </label>
-                )}
-              </div>
-              {message && <p role="alert">{message}</p>}
+            close={() => {
+              input(String(s.seed))
+              open(null)
+              msg('')
+            }}
+          >
+            {typeof modal === 'number' ? (
+              <ZoneDetails zone={modal} s={s} />
+            ) : modal === 'draft' ? (
+              <Draft initial={s} initialSeed={seed} reset={reset} />
+            ) : modal === 'sheet' ? (
               <Build s={s} />
-            </>
-          )}
-        </Modal>
-      )}
-    </main>
+            ) : modal === 'book' ? (
+              <Rules s={s} />
+            ) : modal === 'log' ? (
+              <Log full s={s} />
+            ) : modal === 'death' ? (
+              <>
+                <p>Rowan will die and the run will end. This choice is final.</p>
+                <div className="pair">
+                  <button onClick={() => open(null)}>Go back</button>
+                  <button
+                    className="gold"
+                    onClick={() => {
+                      send('death')
+                      open(null)
+                    }}
+                  >
+                    Confirm death
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {locked ? (
+                  <p>Resolve Death or Consequence before changing duels.</p>
+                ) : (
+                  <>
+                    <p>
+                      Start duel uses the first build for this seed. Roll builds lets you inspect three
+                      builds before replacing your save.
+                    </p>
+                    <label>
+                      Seed{' '}
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={seed}
+                        onChange={(e) => input(e.target.value)}
+                      />
+                    </label>
+                    <div className="pair">
+                      <button
+                        onClick={() => input(String(crypto.getRandomValues(new Uint32Array(1))[0]))}
+                      >
+                        Random seed
+                      </button>
+                      <button
+                        className="gold"
+                        disabled={!valid}
+                        onClick={() => reset(start(Number(seed)))}
+                      >
+                        Start duel
+                      </button>
+                    </div>
+                    <button className="new-build" onClick={() => open('draft')}>
+                      <Pixel id="dice" />
+                      Roll builds
+                    </button>
+                    {!valid && <p>Use a whole number from 0 to 4294967295.</p>}
+                  </>
+                )}
+                <h3>Local save</h3>
+                <p>Progress saves on this device. Importing a duel replaces the current one.</p>
+                <div className="pair">
+                  <button
+                    onClick={() => {
+                      const a = document.createElement('a')
+                      a.href = URL.createObjectURL(
+                        new Blob([serialize(s)], { type: 'application/json' })
+                      )
+                      a.download = 'bellwater-' + s.seed + '.json'
+                      a.click()
+                      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+                    }}
+                  >
+                    Export duel
+                  </button>
+                  {!locked && (
+                    <label className="file">
+                      Import duel
+                      <input
+                        type="file"
+                        accept=".json"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0]
+                          if (!f) return
+                          try {
+                            if (f.size > 250000) throw Error()
+                            const next = readSave(await f.text())
+                            if (confirm('Replace the current duel?')) reset(next)
+                          } catch {
+                            msg('Invalid or incompatible duel. Current save unchanged.')
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+                {message && <p role="alert">{message}</p>}
+                <Build s={s} />
+              </>
+            )}
+          </Modal>
+        )}
+      </main>
+    </Portraits.Provider>
   )
 }
 const root = createRoot(document.getElementById('root')!)

@@ -1,298 +1,83 @@
 import actorsUrl from './assets/actors.webp'
+import formsUrl from './assets/familiars.webp'
+import emblemUrl from './assets/emblems.webp'
+import { creatures, type ArtId } from './creatures.ts'
 
-const atlas = new Image()
-atlas.src = actorsUrl
-export const artReady = atlas.decode()
+function sheet(url: string) {
+  const image = new Image()
+  image.src = url
+  return image
+}
+const actors = sheet(actorsUrl),
+  forms = sheet(formsUrl),
+  emblems = sheet(emblemUrl)
+export const artReady = Promise.all([actors, forms, emblems].map((image) => image.decode()))
 
-// Left, top, width, height in the 1536 × 1024 atlas. Keep the boots on the baseline.
-const poses = {
-  rowan: [
-    [47, 53, 389, 356],
-    [539, 102, 476, 303],
-    [1131, 85, 310, 322],
-  ],
-  frog: [
-    [42, 547, 428, 410],
-    [536, 541, 454, 415],
-  ],
-  portrait: [[1073, 565, 389, 369]],
+type Rect = readonly [number, number, number, number]
+type Cut = { atlas: HTMLImageElement; poses: Rect[]; face: Rect; portraitAtlas?: HTMLImageElement }
+const art: Record<'rowan' | (typeof creatures)[keyof typeof creatures]['family'], Cut> = {
+  rowan: {
+    atlas: actors,
+    poses: [
+      [47, 53, 389, 356],
+      [539, 102, 476, 303],
+      [1131, 85, 310, 322],
+    ],
+    face: [1073, 565, 389, 369],
+  },
+  frog: {
+    atlas: actors,
+    poses: [
+      [42, 547, 428, 410],
+      [536, 541, 454, 415],
+    ],
+    face: [10, 4, 150, 154],
+    portraitAtlas: emblems,
+  },
+  pip: { atlas: forms, poses: [[36, 44, 326, 280]], face: [22, 407, 336, 322] },
+  cog: { atlas: forms, poses: [[405, 65, 346, 246]], face: [395, 409, 360, 320] },
+  glim: { atlas: forms, poses: [[775, 65, 348, 264]], face: [784, 408, 347, 330] },
+}
+const symbols = [
+  'frogFace',
+  'mark',
+  'pin',
+  'sound',
+  'book',
+  'restart',
+  'scroll',
+  'heart',
+  'boot',
+  'flag',
+  'anchor',
+  'dice',
+  'shield',
+  'fire',
+  'laurel',
+  'flowers',
+] as const
+export type Icon = (typeof symbols)[number]
+
+function cut(sheet: HTMLImageElement, [x, y, w, h]: Rect, hue = 0) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  const filter = 'hue-rotate(' + hue + 'deg)'
+  if (hue && 'filter' in ctx) ctx.filter = filter
+  ctx.drawImage(sheet, x, y, w, h, 0, 0, w, h)
+  return canvas
 }
 
-// Original indexed sprites. A dot is transparent.
-const ink: Record<string, string> = {
-  '#': '#161427',
-  a: '#312039',
-  b: '#64314a',
-  c: '#9e3843',
-  d: '#d54936',
-  e: '#ff8037',
-  f: '#ffbf4c',
-  g: '#fff092',
-  w: '#fff9dd',
-  p: '#e8805b',
-  s: '#ffc188',
-  h: '#803e2f',
-  j: '#422545',
-  k: '#191b35',
-  l: '#373c60',
-  m: '#747fa1',
-  n: '#bddeea',
-  r: '#16424c',
-  t: '#176362',
-  u: '#239579',
-  v: '#6dd06e',
-  x: '#b0ed66',
-  z: '#e8ff95',
-  i: '#55e4df',
-  o: '#2494b3',
-  q: '#4650a0',
-  y: '#926dec',
-  B: '#e69041',
+export function sprite(id: ArtId, frame: number | 'face' = 0) {
+  const { family, hue } = id === 'rowan' ? { family: 'rowan' as const, hue: 0 } : creatures[id]
+  const { atlas, poses, face, portraitAtlas } = art[family]
+  return frame === 'face'
+    ? cut(portraitAtlas ?? atlas, face, hue)
+    : cut(atlas, poses[frame] ?? poses[0], hue)
 }
 
-const symbols = {
-  dice: [
-    '...#######...',
-    '..#wwwwwww#..',
-    '.#wiinnniiw#.',
-    '.#w##wnw##n#.',
-    '.#w##wnw##n#.',
-    '.#wnnwwwnnn#.',
-    '.#wnnw#wnnn#.',
-    '.#wwwwwwwwn#.',
-    '.#w##wnw##n#.',
-    '.#n##wnn##i#.',
-    '.#innnnnnio#.',
-    '..#ooooooo#..',
-    '...#######...',
-  ],
-  pip: [
-    '.............##.......##.',
-    '.............#m#.....#m#.',
-    '....####.....#ps#####sp#.',
-    '...#gggf##...#mlqqqqqlk#.',
-    '...#wgfgff#.#llkkkkkkklk#',
-    '....#ggggef##lkfgkkkfgkk#',
-    '.....#fffBek#lkfgkkkfgkk#',
-    '..#####Bee#l#kkBgkkkBgkk#',
-    '..#wgggfB#mlk#kkkkskkkk#.',
-    '...#gffBe#lllk##kkkkk##..',
-    '....####kkllllkk#####....',
-    '.##...#llllklkkccff#.....',
-    '#ll###llkkkkkkk#gfg#.....',
-    '.#kkkkkk#lk#kkk#fff#.....',
-    '..######klk#kkk####......',
-    '.......#kk#.#kk#.........',
-    '........##...##..........',
-  ],
-  cog: [
-    '.....#.............#.....',
-    '....#f#....###....#f#....',
-    '....#eg#..#fgf#..#ge#....',
-    '....#hBg##hefgh##gBh#....',
-    '.....#hffgffBffgffh#.....',
-    '....#r####ffBff####r#....',
-    '...#t#gwwg#hBh#gwwg#t#...',
-    '...#r#gf#f#lel#gf#f#r#...',
-    '..#lr#fffB#lfl#fffB#rl#..',
-    '.#irrt####r#e#r####trri#.',
-    '.#otrtuttoor#roottutrto#.',
-    '.#tlr#roo#BBBBB#oor#rlt#.',
-    '#olr#.#th#fgwgf#ht#.#rlo#',
-    '#rr#..#rl#BfgfB#lr#..#rr#',
-    '.##....#rl#hhh#lr#....##.',
-    '........##rtttr##........',
-    '........#ff###ff#........',
-    '.........##...##.........',
-  ],
-  glim: [
-    '...........#...........',
-    '..........#i#..........',
-    '..........#n#..........',
-    '........##wi#....#.....',
-    '....#..#iwnn#...#i#....',
-    '...#y##iwnnoy###oo#....',
-    '...#iyiwnooyyyyyo#.....',
-    '...#innooyyyyyyqy#.....',
-    '..#inoyyyqqqqqqqy#.....',
-    '..#ioyyq########qy#....',
-    '..#oyyq##gg###gg#q#....',
-    '...#yyq##gg###gg#q#....',
-    '...#qyyq########qy#....',
-    '#...##qyynniiinyy#...#.',
-    'g##..##qyyyyyyqq#..##g.',
-    '.fg####q#wwg#qq####gf..',
-    '...BffgggfwfggggffB....',
-    '......##q#f#q##........',
-    '........#yyy#..........',
-    '.........#i#...........',
-    '..........#............',
-  ],
-  mark: [
-    '.......#........',
-    '......#g#.......',
-    '......#gf#...#..',
-    '...#..#gef#.#f#.',
-    '..#f##gfef#.#e#.',
-    '..#ef#gfee##ed#.',
-    '.#deeffeeddeed#.',
-    '.#ddefgfeededc#.',
-    '#cdeegwgeeddcc#.',
-    '#cdefgwgfeedcb#.',
-    '#cdeggwggfedcb#.',
-    '.#cegwwwggedb#..',
-    '..#dgwwwggeb#...',
-    '...##gggg##.....',
-    '.....####.......',
-  ],
-  sword: [
-    '.............###',
-    '............#ww#',
-    '...........#wnm#',
-    '..........#wnm#.',
-    '.........#wnm#..',
-    '........#wnm#...',
-    '.......#wnm#....',
-    '...##.#wnm#.....',
-    '..#gf#wnm#......',
-    '...#fgfm#.......',
-    '....#fgf#.......',
-    '...#b##fg#......',
-    '..#eh#.#f#......',
-    '.#eh#...#.......',
-    '#gf#............',
-    '###.............',
-  ],
-  fire: [
-    '.........##....#',
-    '.......#fe#...#e',
-    '......#fee#..#e.',
-    '..#..#fge#..#d..',
-    '.#e##fgge##ed#..',
-    '.#efgggfefed#...',
-    '#efggfgffedc#...',
-    '#fgfggggfec#....',
-    '#fgwwgggeec#....',
-    '#fgwgggged#.....',
-    '#efggggfd#......',
-    '#deeffed#.......',
-    '.##cddc#........',
-    '...####.........',
-  ],
-  shield: [
-    '.......##.......',
-    '.....##wg##.....',
-    '...##wnnnng##...',
-    '.##wnioooongf##.',
-    '.#wniooooqqqgf#.',
-    '.#niooiiioqqff#.',
-    '.#nnooiwioqqff#.',
-    '..#nooiwioqqf#..',
-    '..#nooiiioqqf#..',
-    '...#nooooqqf#...',
-    '...#gnooqqfg#...',
-    '....#gnqqfg#....',
-    '.....#gffg#.....',
-    '......#gf#......',
-    '.......##.......',
-  ],
-  boot: [
-    '.......#####....',
-    '.....##gfBef#...',
-    '.....#feeBBh#...',
-    '.....#bhhhha#...',
-    '.....#ahhBba#...',
-    '....#feeffBh#...',
-    '....#BBBBbh#....',
-    '...#hBBhhha#....',
-    '..#hBhhhaah#....',
-    '.#fehhhaaaB#....',
-    '#eBhhaaaBBB#....',
-    '#aaaaaBB####....',
-    '########........',
-  ],
-  flag: [
-    '...##...........',
-    '..#gg#..........',
-    '...###ddd##.....',
-    '...#ffeeddc####.',
-    '...#feedddcccb#.',
-    '...#edddccbbb#..',
-    '...#dcc##abb##..',
-    '...####..####...',
-    '...#f#..........',
-    '...#f#..........',
-    '...#B#..........',
-    '...#B#..........',
-    '...#h#..........',
-    '..####..........',
-  ],
-  heart: [
-    '..####..####..',
-    '.#feee##eeee#.',
-    '#fwwedddeeeed#',
-    '#fedddddddddc#',
-    '#eddddddddddc#',
-    '#ddddddddddcc#',
-    '.#cdddddddcc#.',
-    '..#cdddddcc#..',
-    '...#ccddcc#...',
-    '....#cccc#....',
-    '.....#bb#.....',
-    '......##......',
-  ],
-  scroll: [
-    '..##########....',
-    '.#wgffffgggf#...',
-    '#gwggggggggff#..',
-    '#BgggBBBBggff#..',
-    '.##ggggggggff#..',
-    '..#ggBBBBggff#..',
-    '..#ggggggggff#..',
-    '..#ggBBBgggff#..',
-    '..#ggggggggff#..',
-    '..#ggggggggff#..',
-    '.##BBBBBBBBBB#..',
-    '#fgggggggggfe#..',
-    '#feeffffffeee#..',
-    '.############...',
-  ],
-  pin: [
-    '....######....',
-    '...#gggggf#...',
-    '..#fg####gf#..',
-    '.#fg#....#gf#.',
-    '.#fg#....#gf#.',
-    '.#eg#....#gf#.',
-    '..#fg####fe#..',
-    '...#ggfffe#...',
-    '....#gffe#....',
-    '.....#fe#.....',
-    '......##......',
-  ],
-}
-
-export type Icon = keyof typeof symbols | keyof typeof poses
-
-export function sprite(id: Icon, frame = 0) {
-  const c = document.createElement('canvas')
-  const ctx = c.getContext('2d')!
-  if (id === 'rowan' || id === 'frog' || id === 'portrait') {
-    const [x, y, w, h] = poses[id][frame] ?? poses[id][0]
-    c.width = w
-    c.height = h
-    ctx.drawImage(atlas, x, y, w, h, 0, 0, w, h)
-    return c
-  }
-  const rows = symbols[id]
-  c.width = Math.max(...rows.map((row) => row.length))
-  c.height = rows.length
-  rows.forEach((row, y) =>
-    [...row].forEach((k, x) => {
-      if (!ink[k]) return
-      ctx.fillStyle = ink[k]
-      ctx.fillRect(x, y, 1, 1)
-    })
-  )
-  return c
+export function emblem(id: Icon) {
+  const index = symbols.indexOf(id)
+  return cut(emblems, [(index % 4) * 160, Math.floor(index / 4) * 160, 160, 160])
 }

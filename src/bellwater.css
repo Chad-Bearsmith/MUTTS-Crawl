@@ -1,0 +1,486 @@
+/* Bellwater window trim and portrait proportions. The layout lives in style.css. */
+:root {
+  --enamel: linear-gradient(155deg, #1f2c55, #111939 48%, #101532);
+  --inlay: inset 0 0 0 1px #fff1a6, inset 0 0 0 3px #080b20, inset 0 0 0 4px #647198;
+  --serif: Georgia, 'Times New Roman', serif;
+}
+body {
+  background: radial-gradient(ellipse at 50% 20%, #253366 0, #0c1130 58%, #070a1d);
+}
+main {
+  position: relative;
+  container-type: inline-size;
+}
+img {
+  image-rendering: auto;
+}
+.scene canvas {
+  height: auto !important;
+  aspect-ratio: 5/2;
+  image-rendering: pixelated !important;
+}
+nav {
+  background: linear-gradient(180deg, #131d44, #0b1029);
+  padding: 0 14px;
+  border-bottom: 2px solid #ffe798;
+  box-shadow: 0 2px #9f502a;
+}
+.brand img:first-child {
+  align-self: flex-start;
+  position: absolute;
+  top: 0;
+  left: -16px;
+  z-index: 3;
+  pointer-events: none;
+}
+.brand {
+  padding-left: 36px;
+  gap: 4px;
+}
+.brand img:last-child,
+.crest img:last-child {
+  transform: scaleX(-1);
+}
+h1,
+.location,
+.log .title,
+.command-title {
+  font-family: var(--serif);
+  font-weight: 700;
+  color: #fff2ce;
+  text-shadow: 1px 2px #33152c;
+}
+h1 {
+  font-size: clamp(19px, 2.45cqw, 29px);
+}
+h1 em {
+  color: inherit;
+}
+.location {
+  font-size: clamp(16px, 1.9cqw, 22px);
+}
+.tools button,
+.switch button,
+.controls .title .target,
+.quick button.action,
+.payment button,
+.recall,
+.generated-intro button,
+.skill-order > button:enabled,
+.targets button,
+.draft-picks button,
+.choices button,
+.pair button:not(.gold) {
+  position: relative;
+  background: var(--enamel);
+  border: 1px solid #9d5a2e;
+  box-shadow:
+    var(--inlay),
+    0 2px #080d24;
+  border-radius: 7px;
+  color: var(--paper);
+}
+.tools button {
+  width: 52px;
+}
+.tools .muted {
+  position: absolute;
+  height: 3px;
+  width: 29px;
+  transform: rotate(-45deg);
+  background: #ff8262;
+  box-shadow: 0 0 0 1px #300e27;
+}
+.hud,
+.round,
+dialog {
+  background: var(--enamel);
+}
+.hud {
+  gap: 10px;
+  width: 32%;
+  max-width: 355px;
+}
+.hud img[data-look],
+.switch img[data-look],
+.targets img[data-look],
+.portrait {
+  flex: none;
+  aspect-ratio: 1;
+  object-fit: contain;
+  box-shadow:
+    0 0 0 1px #ffc971,
+    0 0 0 2px #301632;
+  border-radius: 10%;
+  background: radial-gradient(ellipse at 50% 90%, #41517e, #12162d 80%);
+}
+.hud img[data-look] {
+  width: 21%;
+  height: auto;
+}
+.round {
+  padding: 11px 24px;
+  gap: 4px;
+}
+.round img {
+  position: absolute;
+  bottom: -9px;
+  z-index: 3;
+}
+.round small {
+  color: #ffde8d;
+}
+.zone span {
+  position: relative;
+  border-radius: 8px;
+  box-shadow:
+    var(--inlay),
+    0 2px 0 1px #100e28;
+}
+.zone span img {
+  position: absolute;
+  bottom: -2px;
+  left: -16px;
+}
+.zone span img:last-child {
+  left: auto;
+  right: -16px;
+  transform: scaleX(-1);
+}
+.zone.player span {
+  outline: 2px solid #98fbe8;
+}
+.zone.player.foe span {
+  outline-color: #ffcb75;
+}
+.switch button,
+.group .switch button {
+  gap: 10px;
+  min-height: 57px;
+  padding: 6px 9px;
+}
+.switch img[data-look] {
+  width: 41px;
+  height: auto;
+}
+.switch button[aria-pressed='true']::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  position: absolute;
+  left: -4px;
+  top: calc(50% - 5px);
+  background: #ffb028;
+  border: 1px solid #fff2af;
+  box-shadow: 0 0 0 1px #99451b;
+}
+.party button[aria-pressed='true'],
+.skill-order > button:enabled,
+.targets button[aria-pressed='true'],
+.draft-picks button[aria-pressed='true'],
+.generated-intro button[aria-pressed='true'] {
+  --inlay: inset 0 0 0 1px #a0ffec, inset 0 0 0 3px #112031, inset 0 0 0 4px #419f9c;
+  background: linear-gradient(#155a65, #123248);
+  border-color: #3ff1b0;
+  color: #fffbd8;
+  box-shadow:
+    var(--inlay),
+    0 0 6px #5cffe461;
+}
+main button:enabled:is(:hover, :focus-visible):not(.tag, .skill-name, .zone, footer button) {
+  border-color: #ffdf82;
+  background: linear-gradient(#514774, #292343);
+  color: #fff8cb;
+}
+.log .title,
+.command-title {
+  font-size: 21px;
+}
+.log .title {
+  border-bottom: 1px solid #ae7648;
+  color: #ffe3a6;
+}
+.panel .portrait {
+  overflow: hidden;
+}
+.portrait img {
+  object-fit: contain;
+}
+.skill-order:has(> button:enabled) {
+  background: linear-gradient(115deg, #14254c, #153149);
+  box-shadow:
+    inset 0 0 0 2px #111730,
+    inset 0 0 12px #43e6d835;
+  border-color: #85eed0;
+}
+.skill-order > button {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  gap: 1px;
+  line-height: 0.95;
+  min-height: 44px;
+  padding: 4px 6px;
+}
+.skill-order > button small {
+  font:
+    700 11px 'Nunito Sans',
+    sans-serif;
+  color: #a7fff1;
+}
+.skill-order > button:disabled small {
+  color: var(--muted);
+}
+.tag-line .tag {
+  background: transparent;
+}
+.quick .action {
+  background: linear-gradient(#392547, #271935);
+}
+.controls .title .target.friendly {
+  color: #ffe3a5;
+}
+.crest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+}
+.crest:before,
+.crest:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, #e8ae56);
+}
+.crest:after {
+  transform: scaleX(-1);
+}
+dialog {
+  border: 2px solid #ffd382;
+  box-shadow:
+    var(--inlay),
+    0 12px 36px #06061a;
+}
+@media (min-width: 1010px) {
+  .switch .unit-title,
+  .switch button:first-child span,
+  .skill-label .skill-name,
+  .quick button.action {
+    font: bold 18px/1.1 var(--serif);
+  }
+  .controls:has(.skill-order):not(:has(.skill-order:nth-child(3))) {
+    padding-left: 24%;
+  }
+  .controls:has(.skill-order):not(:has(.skill-order:nth-child(3))) .portrait {
+    position: absolute;
+    left: 12px;
+    width: 20%;
+    top: 10px;
+    height: auto;
+    bottom: 10px;
+    aspect-ratio: auto;
+    border: 1px solid #ffdb84;
+    border-radius: 6px;
+  }
+  .portrait img {
+    object-position: center;
+  }
+}
+@media (max-width: 1030px) {
+  .brand img:first-child,
+  .brand img:last-child {
+    display: none;
+  }
+  .brand {
+    padding-left: 0;
+  }
+  .tools button {
+    width: 43px;
+  }
+  .hud img[data-look] {
+    width: 18%;
+  }
+  .hud {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .group .switch button,
+  .switch button {
+    gap: 6px;
+    padding: 5px 7px;
+  }
+  .group .switch img[data-look],
+  .switch img[data-look] {
+    width: 32px;
+  }
+  .group .switch .zone-word {
+    display: none;
+  }
+}
+@media (max-width: 730px) {
+  nav {
+    padding: 0 6px;
+    height: 55px;
+  }
+  h1 {
+    font-size: clamp(15px, 4.6vw, 22px);
+    letter-spacing: 0;
+  }
+  .tools button {
+    width: 42px;
+  }
+  .round {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+  .round img {
+    display: none;
+  }
+  .hudrow {
+    gap: 4px;
+    padding: 5px 4px;
+  }
+  .hud {
+    width: calc(50% - 2px);
+    padding: 5px 8px;
+  }
+  .hud img[data-look] {
+    width: 23%;
+  }
+  .hud .life,
+  .hud .ap {
+    gap: 4px;
+  }
+  .hud .ap div {
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+  .hud .ap i {
+    width: 6px;
+    height: 6px;
+  }
+  .hud .name {
+    font-size: 19px;
+  }
+  .zone span img {
+    width: 14px;
+    left: -9px;
+  }
+  .zone span img:last-child {
+    right: -9px;
+  }
+  .switch button,
+  .group .switch button {
+    min-height: 52px;
+    padding: 5px 6px;
+  }
+  .group .switch button img[data-look],
+  .switch button img[data-look] {
+    width: 31px;
+  }
+  .controls .command-title,
+  .log .title {
+    font-size: 19px;
+  }
+  .controls .title button.target {
+    padding-inline: 9px;
+  }
+  .crest img:not(:nth-child(2)) {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  nav {
+    padding: 0 2px;
+  }
+  .brand {
+    gap: 1px;
+  }
+  .hud img[data-look] {
+    width: 20%;
+  }
+  .hud .name {
+    font-size: 17px;
+  }
+  .hud .name span {
+    font-size: 10px;
+  }
+  .hud .ap,
+  .hud .life {
+    font-size: 15px;
+  }
+  .hud .life small {
+    font-size: 13px;
+  }
+  .hud .life img {
+    display: none;
+  }
+  .switch button,
+  .group .switch button {
+    padding: 5px;
+    gap: 4px;
+  }
+  .group .switch button img[data-look],
+  .switch button img[data-look] {
+    width: 25px;
+  }
+  .controls .command-title {
+    font-size: 16px;
+  }
+  .controls .title button.target {
+    padding-inline: 6px;
+  }
+  .title button.target img {
+    width: 20px;
+    height: auto;
+  }
+}
+
+@container (max-width:915px) {
+  .brand img:first-child,
+  .brand img:last-child {
+    display: none;
+  }
+  .brand {
+    padding-left: 0;
+  }
+  .hud img[data-look] {
+    max-width: 42px;
+  }
+  .hud .ap div {
+    gap: 4px;
+  }
+}
+@container (max-width:850px) {
+  .group .switch .zone-word {
+    display: none;
+  }
+  .group .switch button {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+}
+
+footer .diamond[title='Saving duel'] {
+  background: #ffba48;
+}
+footer .diamond[title='Saved locally'] {
+  background: #84efd5;
+}
+footer .diamond[title='Autosave unavailable'] {
+  background: #ff6964;
+}
+@media (min-width: 731px) {
+  .log.panel .title {
+    font-size: 20px;
+  }
+  .title.command-title {
+    font-size: 22px;
+  }
+  .controls .title .target {
+    padding-inline: 10px;
+  }
+}

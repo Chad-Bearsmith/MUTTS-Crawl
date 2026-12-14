@@ -1,5 +1,5 @@
 import type { Unit } from './engine.ts'
-import { creatures, type Footprint } from './creatures.ts'
+import { castArt, figures, type ArtId, type Footprint } from './creatures.ts'
 import { roster } from './independent.ts'
 
 // These dimensions reserve space in the 480 × 192 scene. Never use them for targeting.
@@ -23,7 +23,7 @@ export function arrangeZone<T>(zone: number, figures: { id: T; size: Footprint }
         y: baseline,
         width: Math.floor(size.width * scale),
         height: Math.floor(size.height * scale),
-        pointerBelow: below,
+        pointerBelow: below && (back.length > 0 || size.height * scale > 77),
       })
     })
   }
@@ -37,22 +37,22 @@ export function arrangeZone<T>(zone: number, figures: { id: T; size: Footprint }
   return slots
 }
 
-const sizes: Record<Unit, Footprint> = {
-  0: { width: 77, height: 71, airborne: false },
-  1: creatures.frog.size,
-  pip: creatures.pip.size,
-  cog: creatures.cog.size,
-  glim: creatures.glim.size,
-}
-
-export function formation(pos: Positions, footprints = sizes) {
+const standard = castArt()
+export function formation(pos: Positions, cast: Record<Unit, ArtId> = standard) {
   const slots: Partial<Record<Unit, Slot>> = {}
   for (const zone of new Set(Object.values(pos))) {
     if (!zone) continue
-    const figures = ([0, ...roster, 1] as const)
+    const occupants = ([0, ...roster, 1] as const)
       .filter((id) => pos[id] === zone)
-      .map((id) => ({ id, size: footprints[id] }))
-    for (const [id, slot] of arrangeZone(zone, figures)) slots[id] = slot
+      .map((id) => ({ id, size: figures[cast[id]].size }))
+    for (const [id, slot] of arrangeZone(zone, occupants)) slots[id] = slot
   }
   return slots
+}
+
+// One logical unit has the same number of physical pixels on both axes.
+// Round the whole surface once. Keep a 5:2 grid even at fractional device ratios.
+export function battlePixels(cssWidth: number, density: number) {
+  const blocks = Math.min(384, Math.max(1, Math.round((cssWidth * density) / 5)))
+  return { width: blocks * 5, height: blocks * 2, zoom: blocks / 96 }
 }

@@ -4,6 +4,8 @@ Choose a starting zone, then select **Deploy**. Check the bracketed distances on
 
 The sandbox starts at seed 7. Initiative determines deployment order. No one has a Surprise turn in this encounter, so ordinary combat starts in Round 3. A surviving character keeps the chosen Flaw on the final build screen. Each new duel starts fresh.
 
+The diamond beside **Duel Skills** turns mint when the local save completes. Wait for it before refreshing during a decision.
+
 ## Inspect and use Skills
 
 Hover, focus or tap a Skill name for its combined effects. Inspect any bracketed Tag for its rule and cost. Select **Use** to declare a Skill. For [Remove Bane], choose a Bane before rolling. For [Move], choose the destination after your roll resolves. The book includes the full searchable SRD, including rules beyond this encounter.
@@ -16,6 +18,8 @@ Select **Roll builds** before deployment or in the restart menu. Inspect three b
 - The Lantern Frog is a Basic Foe. It spends 300 Skill BP and another 100 BP from its Flaw. Inspect its fourth purchase and the Flaw that pays for it. Its 100 dedicated Expertise BP stay separate and unused in this duel. Each side spends a separate 100 Universal BP on Health and Stamina.
 - Check the Tags each time. An Independent Skill with familiar artwork can have different movement rules, AP and Skills. Choose whether to deploy each Summon. Range numbers are exact distances. A Skill with 0 and 4 can hit in the same zone or four zones away. [Lucky] grants Advantage and cancels Disadvantage.
 - Try seed **7**, first build, Zone I. Use Dusk Song against the frog in Zone IV. The frog can Defend and Rowan can Oppose. Seed **15** offers [Move]. Seed **5** offers a choice between paid and free Defend when eligible. [Automatic] resolves without a prompt for declaring the Reaction.
+
+Try seed **36**, first draft, to see a grounded Independent Skill sharing the Lantern Frog silhouette. The portraits match the battlefield throughout a duel. Use the actual Tags to identify what each entity can do. Select an occupied Combat Zone after deployment to inspect everyone in it.
 
 ## Independent Skills
 
