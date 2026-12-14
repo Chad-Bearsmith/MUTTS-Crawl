@@ -12,6 +12,7 @@ main {
   container-type: inline-size;
 }
 img {
+  object-fit: contain;
   image-rendering: auto;
 }
 .scene canvas {

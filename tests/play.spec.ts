@@ -647,7 +647,11 @@ test('all five sprites hold one pose between commands with motion enabled', asyn
       const [image, ...coords] = args
       if (this.canvas.closest('.scene') && image instanceof HTMLCanvasElement) {
         if (!samples.has(image)) samples.set(image, new Set())
-        samples.get(image)!.add([this.getTransform().toString(), ...coords].join())
+        const matrix = this.getTransform()
+        if (Math.abs(Math.hypot(matrix.a, matrix.b) - Math.hypot(matrix.c, matrix.d)) > 0.00001) {
+          samples.get(image)!.add('non-uniform')
+        }
+        samples.get(image)!.add([matrix.toString(), ...coords].join())
       }
       return draw.apply(this, args)
     } as typeof draw
@@ -682,6 +686,13 @@ test.describe('square pixels on a dense phone display', () => {
     await button(p, 'Use build').tap()
     const canvas = p.locator('.scene canvas')
     const checkRatio = async () => {
+      const portraits = p.locator('img[data-look]')
+      await expect(portraits.first()).toBeVisible()
+      expect(
+        await portraits.evaluateAll((images) =>
+          images.every((img) => getComputedStyle(img).objectFit === 'contain')
+        )
+      ).toBe(true)
       await expect
         .poll(() =>
           canvas.evaluate((el: HTMLCanvasElement) => {
