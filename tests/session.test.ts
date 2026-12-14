@@ -186,3 +186,55 @@ test('Scene transitions · replay into another encounter retains Damage, marks, 
   assert.equal(future.combat.stage, 'deploy')
   assert.equal(next.build.seed, 0)
 })
+
+test('Learning and Independent Skills · no separate Wealth cost or later top-up for Flaw-funded purchases', () => {
+  const start = session(generateBuild(0), 9)
+  const body = generateSkill(5, {
+    name: 'Fennel',
+    points: 100,
+    required: ['function.independent', 'independent.summon'],
+  })
+  const spark = generateSkill(4, {
+    name: 'Spark',
+    points: 100,
+    independent: true,
+    required: ['function.action', 'effect.attack', 'damage.fire', 'range.any'],
+  })
+  const flaw = generateSkill(1, {
+    name: 'Dim',
+    points: 100,
+    independent: true,
+    purpose: 'Flaw',
+    required: ['bane.blind'],
+  })
+  const learn = { type: 'learn' as const, skill: body, independent: { skills: [spark], flaws: [flaw] } }
+  assert.throws(
+    () => step(start, { ...learn, independent: { skills: [spark], flaws: [] } }),
+    /Flaw Points/
+  )
+  assert.throws(
+    () =>
+      step(start, {
+        ...learn,
+        independent: { skills: [spark, { ...spark, name: 'Other' }], flaws: [{ ...flaw, points: 200 }] },
+      }),
+    /Flaw Points/
+  )
+  assert.throws(
+    () => step(start, { ...learn, independent: { skills: [body], flaws: [flaw] } }),
+    /Independent/
+  )
+  let s = step(start, learn)
+  assert.equal(s.lessons[0].wealth, 100)
+  assert.equal(s.field.length, 1)
+  for (let i = 0; i < 20; i++) {
+    if (s.activities === 2) s = step(s, { type: 'rest', difficulty: 0 })
+    s = step(s, { type: 'study', name: body.name })
+  }
+  assert.equal(s.wealth, 0)
+  assert.equal(s.field.length, 2)
+  assert.deepEqual(s.build.independent, [{ ownerSkill: body.name, ...learn.independent }])
+  assert.ok(s.field[1].conditions.some((c) => c.origin === flaw.name))
+  assert.ok(!s.field[0].catalog.some((i) => i.purchase.name === 'Spark'))
+  assert.ok(fight(s, setup(4), []).combat.state.field.some((u) => u.body?.name === body.name))
+})

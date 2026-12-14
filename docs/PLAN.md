@@ -7,7 +7,7 @@ Bellwater currently supports a seeded duel with generated builds and current sav
 | Milestone | Playable result | Decision point |
 | --- | --- | --- |
 | 1 · Combat sandbox | Playable. Fight across five Combat Zones, react, resolve Defeat and replay a seed offline. | Preserve the approved duel rulings below. |
-| 2 · Independent Skills | Playable. Command multiple Independents and choose a legal AP payer. | Resolve the open deployment ruling before relying on it in new mechanics. |
+| 2 · Independent Skills | Playable. Command multiple Independents and choose a legal AP payer. | First grant [Autonomous N] AP at the beginning of the owner’s first Surprise or normal turn. |
 | 3 · Procedural builds | First slice playable. [Roll builds](GUIDE.md#roll-builds) composes and validates three parties against one seeded Foe. | Treat draft sizes, purchase patterns and encounter difficulty as provisional. |
 | 3.5 · Visual identity and UI/UX | Classic 2D direction approved. Playtest the new Bellwater scene, command window and crowded zones on desktop and phone. | Review the [presentation findings](VISUAL-REVIEW.md) and test touch comfort and combat feedback before adding more controls. |
 | 4 · MUTTS rules | Implement and test the full pinned SRD, including Tags, Banes and Boons. Keep Bellwater playable during integration. | Test, fix and review what fits Crawl. Get approval before excluding rules or changing them. Then reassess the UI and generated builds. |

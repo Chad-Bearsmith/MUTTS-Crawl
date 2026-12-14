@@ -1,3 +1,4 @@
+import { rollUniversal, payMovement } from '../src/rules/rounds.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { generateSkill } from '../src/rules/construction.ts'
@@ -114,4 +115,109 @@ test('Wealth & Rewards · award Wealth or add the absolute cost of a Tag to one 
   assert.equal(p.points, 100 + Math.abs(quote(tag)))
   assert.equal(p.total, 50 + 2 * Math.abs(quote(tag)))
   assert.equal(s.field[0].catalog.find((i) => i.purchase.name === 'Starfall')?.purchase.total, p.total)
+})
+
+test('Shared, Shared Only and Attached To · transfer updates both parties and preserves owner use history', () => {
+  const spec = setup(14)
+  const shared = generateSkill(4, {
+    name: 'Pearl',
+    purpose: 'Reward',
+    points: 200,
+    context: { independents: ['Bell Wisp'] },
+    required: [
+      'function.action',
+      'effect.recover',
+      'range.self',
+      'unique.shared',
+      'reward-unique.transferable',
+      'reward-restriction.no-improvement',
+      { id: 'reward.uses', n: 4 },
+    ],
+  })
+  const held = generateSkill(5, {
+    name: 'Lantern',
+    purpose: 'Reward',
+    points: 150,
+    context: { independents: ['Bell Wisp'], transferable: ['Pearl'] },
+    required: [
+      'function.passive',
+      'boon.hidden',
+      'unique.shared-only',
+      { id: 'reward-unique.attached-to-x', x: 'Pearl' },
+      'reward-restriction.no-improvement',
+    ],
+  })
+  spec.enemies[0].build = generateBuild(14)
+  spec.player.skills.push(shared, held)
+  const c = combat(spec)
+  const [owner, child, other, peer] = c.state.field
+  const has = (u: typeof owner, name: string) => u.catalog.some((i) => i.purchase.name === name)
+  assert.ok(!has(owner, 'Lantern') && has(child, 'Lantern'))
+  owner.catalog.find((i) => i.purchase.name === 'Pearl')!.uses.permanent = 2
+  c.stage = 'turn'
+  c.state.time.active = owner.id
+  c.state.time.round = 3
+  c.state.time.turn = 1
+  c.state.ended = false
+  owner.zone = other.zone = child.zone = 2
+  owner.ap = 2
+  const give = {
+    type: 'transfer' as const,
+    from: owner.id,
+    to: other.id,
+    name: 'Pearl',
+    payer: owner.id,
+  }
+  assert.throws(() => stepCombat(c, { ...give, to: child.id }), /Shared|Conflicting/)
+  const d = stepCombat(c, give)
+  const [p, a, e, b] = d.state.field
+  assert.ok(!has(p, 'Pearl') && !has(a, 'Pearl') && !has(a, 'Lantern'))
+  assert.equal(e.catalog.find((i) => i.purchase.name === 'Pearl')!.uses.permanent, 2)
+  assert.ok(!has(e, 'Lantern') && has(b, 'Lantern') && has(b, 'Pearl'))
+  assert.ok(!a.conditions.some((c) => c.origin === 'Lantern'))
+  assert.ok(active(b.conditions).some((c) => c.origin === 'Lantern'))
+  assert.ok(!d.player.skills.some((p) => ['Pearl', 'Lantern'].includes(p.name)))
+  assert.ok(!has(peer, 'Pearl'))
+})
+
+test('Independent Reward · No Improvement also applies to the body’s Health roll', () => {
+  const skill = generateSkill(9, {
+    name: 'Bell',
+    points: 150,
+    purpose: 'Reward',
+    required: ['function.independent', 'reward-independent.no-improvement', 'independent.stationary'],
+  })
+  const s = stepSession(session(generateBuild(0), 0), { type: 'awardSkill', skill })
+  assert.throws(() => stepSession(s, { type: 'endSession', train: [{ name: 'Bell' }] }), /Ineligible/)
+  const child = s.field[1]
+  rollUniversal(child, 'Health', 11)
+  assert.deepEqual(child.marks, [])
+  child.zone = s.field[0].zone = 1
+  s.field[0].ap = 1
+  assert.throws(() => payMovement(child, 2, s.field[0]), /movement/)
+  assert.equal(s.field[0].ap, 1)
+})
+
+test('N Uses and Shared · an exhausted inherited copy stays lost across party rebuilds', () => {
+  const p = generateSkill(13, {
+    name: 'Tonic',
+    points: 150,
+    purpose: 'Reward',
+    context: { independents: ['Bell Wisp'] },
+    required: [
+      'function.action',
+      'effect.recover',
+      'range.self',
+      'unique.shared',
+      { id: 'reward.uses', n: 1 },
+    ],
+  })
+  let s = stepSession(session(generateBuild(14), 1), { type: 'awardSkill', skill: p })
+  const child = s.field[1]
+  child.catalog.find((i) => i.purchase.name === p.name)!.uses.permanent++
+  refresh(child)
+  s = stepSession(s, { type: 'awardSkill', skill: flask })
+  const field = combat({ ...setup(14), player: s.build }, s.field).state.field
+  assert.ok(!field[1].catalog.some((i) => i.purchase.name === p.name))
+  assert.ok(field[0].catalog.some((i) => i.purchase.name === p.name))
 })

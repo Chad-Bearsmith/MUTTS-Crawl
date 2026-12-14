@@ -1,7 +1,7 @@
 // SRD 33 Combat Rules, Enemy Rules, Independent Skills and Trigger Events.
 // A deployment, use, decision, or pass is an input. Round boundaries and
 // former Initiative slots are consequences of those inputs, never commands.
-import { handover, reconcileRewards } from './rewards.ts'
+import { handover, reconcileRewards, retainLosses } from './rewards.ts'
 import { generateBuild, generateEnemy, type Build, type EnemyPackage } from './build.ts'
 import { generateSkill, stream, type Purchase } from './construction.ts'
 import { activate, deploy, unit, refresh, finishScene, CriticalChoice, type Unit } from './runtime.ts'
@@ -26,7 +26,10 @@ import {
 import type { TargetChoice } from './resolution.ts'
 import { active, advance as decay, nameOf, priorities, reduce } from './conditions.ts'
 
+import { assess, objectives, work, type Goal, type Objective } from './objectives.ts'
+
 export type Setup = {
+  objectives?: Goal[]
   seed: number
   player: Build
   enemies: { id: string; build: Build }[]
@@ -71,6 +74,7 @@ export type Input =
     })
   | (Permission & { type: 'summon'; id: string; zone: number | null; activated?: Activation })
   | (Permission & { type: 'activate'; id: string; name: string; boons: string[]; enable: boolean })
+  | (Permission & { type: 'task'; name: string; id: string; payer?: string })
   | (Permission & { type: 'move'; id: string; zone: number; payer?: string })
   | (Permission & { type: 'reduceDisable'; id: string; skill: string; payer?: string })
   | { type: 'universal'; id: string; name: 'Health' | 'Stamina' }
@@ -79,6 +83,7 @@ export type Input =
   | { type: 'pass'; choices?: Omit<NonNullable<Parameters<typeof pass>[1]>, 'turn'> }
   | { type: 'end' | 'death' | 'confirm' | 'cancel' | 'accept' }
 export type Combat = {
+  objectives: Objective[]
   state: Encounter
   order: ReturnType<typeof initiative>
   surprise: string[]
@@ -93,6 +98,7 @@ export type Combat = {
     | 'confirm'
     | 'survived'
     | 'dead'
+    | 'objective'
     | 'won'
   slot: number
   seed: number
@@ -120,7 +126,7 @@ export function members(id: string, b: Build, allied: boolean) {
   return [owner, ...children]
 }
 export function combat(spec: Setup, prior?: Unit[]): Combat {
-  const { seed, player, enemies, surprise, environments } = structuredClone(spec)
+  const { seed, player, enemies, surprise, environments, objectives: goals = [] } = structuredClone(spec)
   if (!enemies.length) throw Error('Missing Enemy')
   const field = [
     ...members('player', player, true),
@@ -133,6 +139,7 @@ export function combat(spec: Setup, prior?: Unit[]): Combat {
       const before = prior.find((t) => t.id === u.id && t.allied)
       if (!before || before.recoveryLocked) throw Error('Invalid party member')
       // Rebuild from the purchases. Only scene-persistent state crosses.
+      retainLosses(u, before)
       u.damage = before.damage
       u.defeated = before.defeated
       u.mode = before.mode
@@ -160,6 +167,7 @@ export function combat(spec: Setup, prior?: Unit[]): Combat {
   state.ended = true
   return {
     state,
+    objectives: objectives(goals, state),
     seed,
     order,
     surprise: turnOrder(order, surprise ?? []),
@@ -243,7 +251,8 @@ function outcome(c: Combat) {
         names.length ? { id: 'flaw-bane.hinder-x', x: r.pick(names) } : 'flaw-bane.hinder-initiative',
       ],
     })
-  } else if (
+  } else if (c.objectives.some((g) => g.endsCombat && g.status === 'completed')) c.stage = 'objective'
+  else if (
     !s.field.some(
       (u) =>
         !u.allied &&
@@ -295,10 +304,12 @@ function advance(c: Combat) {
     if (source.removed || source.defeated)
       for (const target of s.field)
         if (!target.removed) decay(target.conditions, 'controllerTurnOrDefeat', source.id)
+  if (c.stage !== 'deploy') assess(c.objectives, s)
   while (!s.stack.length && !s.jobs.length && !c.critical) {
     if (c.stage === 'deploy' || c.stage === 'deploymentSkills') return
+    if (c.stage === 'roundEnd') assess(c.objectives, s, true)
     outcome(c)
-    if (c.offer || c.stage === 'won') {
+    if (c.offer || finished(c)) {
       s.skills.length = 0
       s.conditions.length = 0
       s.ended = true
@@ -368,7 +379,7 @@ function use(c: Combat, a: Use, decision?: Critical) {
   }
 }
 export function finished(c: Combat) {
-  return c.stage === 'won' || c.stage === 'dead' || c.stage === 'survived'
+  return c.stage === 'objective' || c.stage === 'won' || c.stage === 'dead' || c.stage === 'survived'
 }
 function apply(c: Combat, a: Input) {
   const s = c.state
@@ -434,7 +445,7 @@ function apply(c: Combat, a: Input) {
     if ((from.owner ?? from.id) !== s.time.active || from.defeated) throw Error('Cannot transfer')
     const give = authorize(from, a, payer)
     const receive = payer === to ? authorize(to, { controller: a.recipientController }) : undefined
-    handover(from, to, a.name, payer)
+    handover(from, to, a.name, payer, s.field)
     give()
     receive?.()
     return
@@ -446,7 +457,13 @@ function apply(c: Combat, a: Input) {
     resume(s, { type: 'release', owner: item.owner }, item, a.choice)
     return commit()
   }
-  if (a.type !== 'move' && a.type !== 'reduceDisable' && a.type !== 'activate' && a.type !== 'summon')
+  if (
+    a.type !== 'task' &&
+    a.type !== 'move' &&
+    a.type !== 'reduceDisable' &&
+    a.type !== 'activate' &&
+    a.type !== 'summon'
+  )
     throw Error('Invalid command')
   const u = find(c, a.id),
     owner = find(c, s.time.active)
@@ -466,7 +483,8 @@ function apply(c: Combat, a: Input) {
       throw Error('Cannot act')
     const payer = a.type === 'activate' ? u : find(c, a.payer ?? a.id)
     const commit = authorize(u, a, payer)
-    if (a.type === 'move') beginMovement(s, u.id, a.zone, payer.id)
+    if (a.type === 'task') work(c.objectives, a.name, u, payer)
+    else if (a.type === 'move') beginMovement(s, u.id, a.zone, payer.id)
     else if (a.type === 'reduceDisable') {
       const disabled = active(u.conditions.filter((d) => !d.environment && !d.permanent)).find(
         (d) => d.label === 'Disable X' && d.x === a.skill

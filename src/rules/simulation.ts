@@ -1,4 +1,4 @@
-// Deterministic policy for the generated PC and Basic Enemy purchases.
+// Deterministic policy for the generated PC and Enemy purchases.
 // Test both sides with public declarations. Never inspect future rolls.
 import {
   combat,
@@ -11,24 +11,78 @@ import {
   type Setup,
 } from './combat.ts'
 import { windowFor } from './encounter.ts'
+import { active, nameOf } from './conditions.ts'
 import type { Unit } from './runtime.ts'
 
-function choose(c: Combat, u: Unit, target: string, reaction: boolean) {
+// The policy knows the field and its own costs. The engine alone decides
+// legality. Never roll speculatively or inspect the RNG during a preview.
+type Use = Extract<Input, { type: 'use' }>
+function choose(c: Combat, u: Unit, target: Unit, reaction: boolean) {
+  let best: { cmd: Use; score: number } | undefined
+  const frame = c.state.stack.at(-1)
+  const before = !frame?.event.resolved
+  const damaged = u.damage > 0
   for (const { purchase: p } of u.catalog) {
     if (p.fn !== (reaction ? 'Reaction' : 'Action')) continue
-    if (reaction ? !p.labels.includes('Defend') : !p.labels.includes('Attack')) continue
-    const free = p.labels.some((l) => l === 'Innate' || l.endsWith(' Free'))
-    for (const f of free ? [true, false] : [false]) {
-      const a: Input = { type: 'use', id: u.id, name: p.name, choice: { targets: [target], free: f } }
-      if (u.owner) a.choice.ownAP = f ? 0 : Math.min(1, u.ap)
-      try {
-        previewUse(c, a)
-        return a
-      } catch (e) {
-        if (!(e instanceof Error)) throw e
+    const has = (t: string) => p.labels.includes(t)
+    const attack = has('Attack')
+    const dest = attack ? target : u
+    if (attack && (u.allied === target.allied || target.removed || target.defeated)) continue
+    let score = 0
+    if (reaction) {
+      if (has('Defend') && before && frame!.event.initial! >= 0 && frame!.event.tags.includes('Attack'))
+        score = 1000
+      else if (
+        has('Support') &&
+        before &&
+        frame!.event.source === u.id &&
+        frame!.event.tags.includes('Stamina')
+      )
+        score = 1
+      else if (has('Recover') && damaged && !before) score = 1
+      else if (attack && before && frame!.event.source === target.id) score = 1
+      else continue
+    } else if (attack) {
+      score = 100
+      // Use a secondary attack while its debuff is useful. A target in
+      // finishing range favors the highest adjusted Skill Total instead.
+      if (target.threshold - target.damage > 40 && p.bindings.some((b) => b.id.startsWith('bane.')))
+        score += 25
+    } else if (has('Recover') && damaged && u.damage * 2 >= u.threshold && has('Cooldown 2')) score = 500
+    else if (has('Remove Bane') && u.ap > 1) score = 500
+    else continue
+    const choice: Use['choice'] = { targets: [dest.id] }
+    if (has('Remove Bane') || has('Remove Boon')) {
+      const options = active(dest.conditions.filter((b) => !b.environment && !b.permanent)).filter(
+        (b) => b.kind === (attack ? 'Boon' : 'Bane')
+      )
+      if (!options.length) continue
+      choice.remove = {
+        [dest.id]: options
+          .slice(0, has('Multiremoval') ? options.length : 1)
+          .map((b) => ({ kind: b.kind, name: nameOf(b) })),
       }
     }
+    const free = p.labels.some((l) => l === 'Innate' || l.endsWith(' Free'))
+    for (const f of free ? [true, false] : [false]) {
+      const cmd: Use = { type: 'use', id: u.id, name: p.name, choice: { ...choice, free: f } }
+      if (u.owner) cmd.choice.ownAP = f ? 0 : Math.min(1, u.ap)
+      let preview
+      try {
+        preview = previewUse(c, cmd)
+      } catch (e) {
+        if (!(e instanceof Error)) throw e
+        continue
+      }
+      const value =
+        score +
+        preview.total +
+        (preview.mode === 'advantage' ? 18 : preview.mode === 'disadvantage' ? -18 : 0)
+      if (!best || value > best.score) best = { cmd, score: value }
+      break
+    }
   }
+  return best?.cmd
 }
 export function decide(c: Combat): Input {
   if (finished(c)) throw Error('Combat over')
@@ -52,21 +106,18 @@ export function decide(c: Combat): Input {
   if (w.required.length) {
     const r = w.required[0],
       { targets, free, ownAP } = r.commands[0]
+    if (r.compulsionRequired) throw Error('Scenario must supply a compulsion')
     return { type: 'use', id: r.actor, name: r.name, choice: { targets, free, ownAP } }
   }
   if (w.pending.length) return { type: 'resolve', index: 0 }
   const frame = s.stack.at(-1)
   if (frame) {
-    if (
-      c.stage !== 'deploymentSkills' &&
-      w.phase === 'before' &&
-      frame.event.tags.includes('Attack') &&
-      frame.event.initial! >= 0
-    ) {
-      for (const target of frame.event.targets) {
-        const actor = s.field.find((t) => t.id === target)
+    if (c.stage !== 'deploymentSkills') {
+      const source = s.field.find((t) => t.id === frame.event.source)
+      for (const id of frame.event.targets) {
+        const actor = s.field.find((t) => t.id === id)
         if (!actor || actor.removed) continue
-        const a = choose(c, actor, target, true)
+        const a = choose(c, actor, source ?? actor, true)
         if (a) return a
       }
     }
@@ -75,11 +126,25 @@ export function decide(c: Combat): Input {
   if (w.health.length) return { type: 'universal', id: w.health[0], name: 'Health' }
   if (w.stamina) return { type: 'universal', id: u.id, name: 'Stamina' }
   if (c.stage === 'turn') {
+    for (const goal of c.objectives) {
+      if (
+        goal.kind !== 'task' ||
+        goal.status !== 'open' ||
+        goal.allied !== u.allied ||
+        u.defeated ||
+        u.removed ||
+        !u.ap
+      )
+        continue
+      if (u.zone === goal.zone) return { type: 'task', name: goal.name, id: u.id }
+      if (!active(u.conditions).some((b) => b.label === 'Immobile'))
+        return { type: 'move', id: u.id, zone: u.zone + Math.sign(goal.zone - u.zone) }
+    }
     const target = s.field.find((t) => !t.removed && t.allied !== u.allied)
     if (target)
       for (const actor of [...children, u]) {
         if (actor.removed || actor.defeated || (!actor.ap && !actor.owner)) continue
-        const a = choose(c, actor, target.id, false)
+        const a = choose(c, actor, target, false)
         if (a) return a
       }
   }

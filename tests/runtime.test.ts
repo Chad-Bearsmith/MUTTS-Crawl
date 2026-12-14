@@ -1,4 +1,4 @@
-import { declare, encounter, pass, windowFor } from '../src/rules/encounter.ts'
+import { declare, encounter, pass, windowFor, universal } from '../src/rules/encounter.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { generateSkill, type Purchase } from '../src/rules/construction.ts'
@@ -395,4 +395,98 @@ test('SRD Remove X and Multiremoval · ignore the penalties and Disadvantage of 
     assert.equal(result.roll.used, 17)
     assert.equal(result.frame!.use.parts[0].effects.length, 2)
   }
+})
+
+test('SRD Automatic and Compel · variable compulsion pauses the mandatory use for a real choice', () => {
+  const a = fighter('A', buy('Spark', ...cold))
+  const b = fighter(
+    'B',
+    buy(
+      'Order',
+      'function.reaction',
+      'trigger.on-attack',
+      'restriction.automatic',
+      'restriction.source-only',
+      'bane.compel',
+      'range.any'
+    )
+  )
+  const s = encounter([a, b], time, 31)
+  declare(s, 'A', 'Spark', { targets: ['B'], critical: 'double' })
+  const [r] = windowFor(s).required
+  assert.ok(r.compulsionRequired)
+  assert.throws(() => pass(s), /Automatic/)
+  const rng = s.rng
+  assert.throws(() => declare(s, 'B', 'Order', { targets: [], compulsion: '  ' }), /Specify X/)
+  assert.equal(s.rng, rng)
+  declare(s, 'B', 'Order', { targets: [], compulsion: 'Approach the bell', critical: 'double' })
+  assert.deepEqual(s.stack.at(-1)?.event.targets, ['A'])
+  const e = s.stack.at(-1)?.use.parts[0].effects[0].effect
+  assert.equal(e && 'condition' in e && e.condition.x, 'Approach the bell')
+})
+
+test('Independent Tags · Revive, Reset, Detached and autonomous recovery do not duplicate AP', () => {
+  const body = generateSkill(1, {
+    name: 'Sigil',
+    points: 400,
+    required: [
+      'function.independent',
+      'independent.revive',
+      'independent.detached',
+      { id: 'independent.autonomous-n', n: 2 },
+    ],
+  })
+  const owner = fighter('A', body)
+  const child = unit(base('C'), 0, [], { id: owner.id, body, skills: [] })
+  deploy(owner, child, 4, 1, 0, true)
+  assert.equal(child.ap, 0)
+  assert.equal(child.zone, 4)
+  beginTurn(child, 1)
+  assert.equal(child.ap, 2)
+  child.damage = child.threshold
+  child.defeated = true
+  child.ap = 0
+  deploy(owner, child, undefined, 3, 1)
+  deploy(owner, child, 3, 3, 1)
+  assert.equal(child.damage, 0)
+  assert.equal(child.defeated, false)
+  assert.equal(child.ap, 0)
+  child.damage = 11
+  finishScene(child)
+  assert.equal(child.damage, 0)
+})
+
+test('SRD Health · successful recovery during the turn unlocks Stamina exactly once', () => {
+  const health = generateSkill(8, { name: 'Health', points: 100, required: ['function.universal'] })
+  const stamina = generateSkill(8, { name: 'Stamina', points: 100, required: ['function.universal'] })
+  const a = fighter('A', health, stamina)
+  const b = fighter(
+    'B',
+    buy(
+      'Rekindle',
+      'function.reaction',
+      'trigger.on-health',
+      'effect.recover',
+      'unique.resuscitate',
+      'range.any'
+    )
+  )
+  a.damage = 15
+  a.defeated = true
+  a.ap = 0
+  const s = encounter([a, b], time, 1)
+  s.stamina = false
+  s.recovery.add(a.id)
+  assert.ok(!windowFor(s).stamina)
+  universal(s, 'A', 'Health')
+  declare(s, 'B', 'Rekindle', { targets: ['A'], critical: 'double' })
+  pass(s)
+  pass(s)
+  pass(s)
+  pass(s)
+  assert.ok(!a.defeated && windowFor(s).stamina)
+  universal(s, 'A', 'Stamina')
+  pass(s)
+  pass(s)
+  assert.throws(() => universal(s, 'A', 'Stamina'))
 })

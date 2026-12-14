@@ -118,7 +118,8 @@ export function conditionFromTag(
           ? 'Z'
           : t.label
   const x = t.label === 'Control' ? source : t.label === 'Compel' ? compulsion : (b.z ?? b.x)
-  if ((/\b[ZX]\b/.test(label) && !x) || typeof x === 'object') throw Error('Specify X')
+  if ((/\b[ZX]\b/.test(label) && (typeof x !== 'string' || !x.trim())) || typeof x === 'object')
+    throw Error('Specify X')
   return { condition: { kind, label, x, magnitude: 0 }, delay: 0, cumulative: false }
 }
 export type Environment = { zones: number[]; effects: Condition[]; interactable: boolean }

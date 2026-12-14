@@ -58,6 +58,8 @@ export type Unit = Recipient & {
   mode: number
   marks: string[]
   catalog: Instance[]
+  held: Instance[]
+  lostInherited: string[]
   body?: Purchase
   owner?: string
   removed?: boolean
@@ -91,6 +93,11 @@ export function unit(
     ...structuredClone(base),
     ap,
     catalog,
+    lostInherited: [],
+    // Owned for transfer and attachment, inaccessible for use by the owner.
+    held: own
+      .filter((p) => p.purpose === 'Reward' && p.labels.includes('Shared Only'))
+      .map((purchase) => ({ purchase, inherited: false, uses: { count: 0, permanent: 0, free: 0 } })),
     marks: [],
     mode: 0,
     owner: parent?.id,
@@ -150,9 +157,12 @@ function expire(u: Unit) {
       lost.add(p.name)
   }
   if (!lost.size) return
-  for (const { purchase: p } of u.catalog)
+  for (const { purchase: p } of [...u.catalog, ...u.held])
     if (p.bindings.some((b) => b.id === 'reward-unique.attached-to-x' && lost.has(String(b.x))))
       lost.add(p.name)
+  for (const i of u.catalog)
+    if (i.inherited && lost.has(i.purchase.name)) u.lostInherited.push(i.purchase.name)
+  u.held = u.held.filter((i) => !lost.has(i.purchase.name))
   u.catalog = u.catalog.filter((i) => !lost.has(i.purchase.name))
   u.conditions = u.conditions.filter((c) => !c.origin || !lost.has(c.origin))
   u.marks = u.marks.filter((n) => !lost.has(n))
@@ -334,6 +344,7 @@ type Command = Choice & {
   lose?: 'own' | 'owner'
   critical?: 'double' | 'free' | 'flair' | 'narrative'
   controller?: string
+  payerController?: string
   forced?: boolean
   comply?: string
   deferTargets?: boolean
@@ -407,6 +418,8 @@ export function prepare(field: Unit[], u: Unit, name: string, cmd: Command, pare
     !controllers.includes(cmd.controller ?? '')
   )
     throw Error('Controller permission required')
+  if (cmd.forced && (!cmd.controller || !controllers.includes(cmd.controller)))
+    throw Error('Missing controller')
   const demands = priorities(u.conditions, 'Compel X')
   if (
     !parent &&
@@ -416,7 +429,11 @@ export function prepare(field: Unit[], u: Unit, name: string, cmd: Command, pare
   )
     throw Error('Compulsion decision required')
   const ownerControllers = owner ? priorities(owner.conditions, 'Controlled by X') : []
-  if (split.parent && ownerControllers.length && !ownerControllers.includes(cmd.controller ?? ''))
+  if (
+    split.parent &&
+    ownerControllers.length &&
+    !ownerControllers.includes(cmd.payerController ?? cmd.controller ?? '')
+  )
     throw Error('Owner permission required')
   const removed = use.parts
     .find((t) => t.id === u.id)
@@ -552,11 +569,15 @@ export function automatic(
   parent: Frame,
   time: Pick<Command, 'round' | 'turn' | 'active'>
 ) {
-  const options: { actor: string; name: string; commands: Command[] }[] = []
+  const options: { actor: string; name: string; commands: Command[]; compulsionRequired?: boolean }[] =
+    []
   for (const u of field)
     for (const { purchase: p } of u.catalog) {
       if (!p.labels.includes('Automatic')) continue
       const commands: Command[] = []
+      const variable = (b: Binding): boolean =>
+        b.id === 'bane.compel' || (typeof b.x === 'object' && variable(b.x))
+      const compulsionRequired = p.bindings.some(variable)
       const owner = u.body ? field.find((a) => a.id === u.owner) : undefined
       const n = p.bindings.find((b) => b.id === 'restriction.exhausting-n')?.n ?? 1
       for (const free of [true, false]) {
@@ -568,14 +589,22 @@ export function automatic(
         )) {
           const cmd = { ...time, targets: [], free, ownAP: split.own }
           try {
-            prepare(field, u, p.name, cmd, parent)
+            // A variable compulsion is a mandatory decision. Preview the
+            // structural requirement only. Never commit a default command.
+            prepare(field, u, p.name, compulsionRequired ? { ...cmd, compulsion: 'X' } : cmd, parent)
             commands.push(cmd)
           } catch (e) {
             if (!(e instanceof Error)) throw e
           }
         }
       }
-      if (commands.length) options.push({ actor: u.id, name: p.name, commands })
+      if (commands.length)
+        options.push({
+          actor: u.id,
+          name: p.name,
+          commands,
+          ...(compulsionRequired ? { compulsionRequired } : {}),
+        })
     }
   return options
 }
