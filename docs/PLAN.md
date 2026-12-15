@@ -13,9 +13,9 @@
 
 Local verification passed the headless suite, type checking, the production build and five Chromium checks. Twelve seeded Journeys replayed 48 wilderness encounters. A separate twelve replayed 144 dungeon visits, including 29 clears, 38 Downtime Scenes and 24 Recovery Skill uses. The simple policy lost all 16 Guardian fights and accepted Consequences. Recheck Guardian difficulty with player decisions before tuning. No balance changes were made from this sample.
 
-After 8.5, rebuild art from the [approved reference](visual/README.md) with designer review before integration. Defer the character model catalog, title, menus, device checks, touch and offline playtesting until then.
+After 8.5, use the [eight official native sprites](visual/README.md) as the baseline for the entire visual rebuild with designer review before integration. Defer the character model catalog, title, menus, device checks, touch and offline playtesting until then.
 
-Earlier milestones below are historical records. The 8.5 plan supersedes sandbox and wardrobe requirements.
+**DO NOT USE older assets from the milestones below.** Only the current Twin Flames launcher is exempt. Earlier milestones below are historical records. The 8.5 plan supersedes sandbox and wardrobe requirements.
 
 ## Codex Plan · Milestone 4.5
 

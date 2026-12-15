@@ -1,4 +1,16 @@
-# Bellwater visual review
+# Visual Review
+
+## Official Sprite References · Source Grid 128
+
+The designer approved [these eight reconstructions](visual/README.md) as the style and quality baseline for all visual assets. Integration remains a separate decision.
+
+1. **Source** — Compared the faces with the approved illustration and inspected all eight at 1× and enlarged, including edges on contrasting backgrounds.
+2. **Layout** — Checked static five-Zone formations with eight figures layered in one Zone. Live desktop and phone gameplay checks remain pending the playable rebuild.
+3. **Files** — Verified all 34,132 opaque pixels against their mapped source regions, binary transparency and exact agreement between individual frames and the native sheet. The 8.5 build remains a notice. Offline gameplay checks are pending.
+
+## Historical Playtest Reviews · DO NOT USE Older Assets
+
+The entries below describe retired artwork and earlier gameplay. Use the official sprites above for current decisions.
 
 ## Milestone 8 · Windmill Hills
 

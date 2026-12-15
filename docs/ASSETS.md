@@ -2,13 +2,13 @@
 
 ## Permanent visual reference
 
-Use the designer-approved [eight-character sheet](visual/approved-eight.png) as the primary style reference for **all** MUTTS Crawl artwork. See the [visual standard and resolution study](visual/README.md) before starting an asset batch. This direction supersedes any conflicting earlier studies. The sheet lives in documentation and must stay out of the runtime bundle. New assets require designer review before integration.
+Use the [official native sprite sheet](visual/source-grid-128/characters.png) as the style and quality baseline for **all** MUTTS Crawl artwork. Read the [visual standard](visual/README.md) before starting a batch. Compare every asset category and variant against these eight exact reconstructions at its intended display size. This approval supersedes earlier conversions and studies. Keep the references out of the runtime bundle. New artwork requires designer review before integration.
 
 **Approved production plan.** These minimums apply to the completed first fantasy setting. Use eight regions for budgeting until the world map is defined. Build small playable batches first. The [roadmap](PLAN.md#proposed-milestones) sets the order.
 
 ## Current inventory
 
-The only retained game artwork is Twin Flames. The favicon (48×48) and install exports (192×192 and 512×512) represent one launcher design. All 18 former game sheets are retired, including the interface and inventory icons, poses, headshots, walkers, terrain, locations and battlefields. These count toward none of the production targets below. Do not resize, recolor or ship the retired assets. Historical reviews and prototype counts describe previous builds only.
+**DO NOT USE any older assets.** See the [retirement record](visual/retired-do-not-use/README.md). The sole exception is the fully approved Twin Flames PWA icon. The favicon (48×48) and install exports (192×192 and 512×512) represent one launcher design. All 18 former game sheets are retired, including the interface and inventory icons, poses, headshots, walkers, terrain, locations and battlefields. These count toward none of the production targets below. Do not resize, recolor or ship the retired assets. Historical reviews and prototype counts describe previous builds only.
 
 Milestone 8.5 has no playable client or substitute artwork. Keep even the launcher exports out of its build. Keep the permanent reference in documentation. Review every new asset batch with the designer before integration.
 
@@ -38,7 +38,7 @@ Register cell dimensions and atlas indexing in [pixels.ts](../src/pixels.ts). Pa
 
 ### Battle Sprite Review
 
-Compare every design in a complete 128×128 frame, at 1× and at the same integer enlargement. Use a shared baseline and pixel scale. Never trim transparent margins and zoom individual samples to fill the preview. Compare at a common reference size before testing smaller or larger appearances in formation.
+Compare each battle pose alongside the [approved frames](visual/source-grid-128/frames/) in a complete 128×128 frame, at 1× and at the same integer enlargement. Use a shared baseline and pixel scale. Never trim transparent margins and zoom individual samples to fill the preview. Compare at a common reference size before testing smaller or larger appearances in formation.
 
 Use a shared baseline two source rows above the bottom of the cell. Allow layering in crowded Zones. Select a banner to read the occupant list and use Target to select any participant.
 

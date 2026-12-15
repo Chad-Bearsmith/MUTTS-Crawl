@@ -1,0 +1,153 @@
+{
+  "texture": "characters.png",
+  "width": 512,
+  "height": 256,
+  "columns": 4,
+  "rows": 2,
+  "cell": [
+    128,
+    128
+  ],
+  "groundAnchor": [
+    64,
+    126
+  ],
+  "frames": [
+    {
+      "key": "Rowan",
+      "file": "frames/01.png",
+      "cell": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 19,
+        "y": 25,
+        "w": 83,
+        "h": 101
+      },
+      "colors": 3922
+    },
+    {
+      "key": "design-02",
+      "file": "frames/02.png",
+      "cell": {
+        "x": 128,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 35,
+        "y": 25,
+        "w": 65,
+        "h": 101
+      },
+      "colors": 3384
+    },
+    {
+      "key": "design-03",
+      "file": "frames/03.png",
+      "cell": {
+        "x": 256,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 14,
+        "y": 24,
+        "w": 89,
+        "h": 102
+      },
+      "colors": 4872
+    },
+    {
+      "key": "design-04",
+      "file": "frames/04.png",
+      "cell": {
+        "x": 384,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 27,
+        "y": 25,
+        "w": 60,
+        "h": 101
+      },
+      "colors": 3247
+    },
+    {
+      "key": "design-05",
+      "file": "frames/05.png",
+      "cell": {
+        "x": 0,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 30,
+        "y": 21,
+        "w": 74,
+        "h": 105
+      },
+      "colors": 4282
+    },
+    {
+      "key": "design-06",
+      "file": "frames/06.png",
+      "cell": {
+        "x": 128,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 38,
+        "y": 26,
+        "w": 52,
+        "h": 100
+      },
+      "colors": 2981
+    },
+    {
+      "key": "design-07",
+      "file": "frames/07.png",
+      "cell": {
+        "x": 256,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 29,
+        "y": 23,
+        "w": 66,
+        "h": 103
+      },
+      "colors": 4070
+    },
+    {
+      "key": "design-08",
+      "file": "frames/08.png",
+      "cell": {
+        "x": 384,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 30,
+        "y": 23,
+        "w": 57,
+        "h": 103
+      },
+      "colors": 3190
+    }
+  ]
+}

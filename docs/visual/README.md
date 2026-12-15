@@ -1,37 +1,26 @@
-# MUTTS Crawl visual standard
+# MUTTS Crawl Visual Standard
 
-![Eight approved character designs in two rows](approved-eight.png)
+![The eight official battle sprites at native resolution](source-grid-128/characters.png)
 
-The designer selected this sheet as the permanent visual reference for the entire game. Preserve the original PNG unchanged. Its 1774 × 887 raster and gray presentation background belong to the reference sheet. Production sprites have their own native frames.
+**The eight Source Grid 128 sprites are the official style and quality baseline for every visual asset in MUTTS Crawl.** Use this exact reconstruction for comparisons, including new regions, settings, palettes and variants. The designer approved the sprites as references. Keep them in documentation and obtain separate approval before integrating artwork.
 
-SHA-256 `0a3e5b4255ee19c9282eb5b4d13ce447100fd0217f07d8cc8a727690538a88c2`
+**DO NOT USE older assets.** The only exception is the fully approved Twin Flames PWA icon, including its current favicon and install exports. Keep it exclusive to the launcher. The [retirement record](retired-do-not-use/README.md) supersedes all earlier art approvals.
 
-## What to carry forward
+## Reference Files
 
-- **Characters and creatures** — Build distinctive silhouettes with dark plum contours, selective lighter interior edges, grouped shadows and restrained highlights. Use varied builds, ages and gestures. Match the reference's grounded three-quarter poses and roughly 3½–4 head proportions for adult human figures. Keep anatomy and points of contact convincing. The scarf, lantern, shield, crescent, goggles and hat show how one recognizable detail can carry an identity. Appearance grants no mechanics.
-- **Portraits and walkers** — Carry the face, hair, expression, silhouette and key color blocks across views. Design each view on its own grid. Check face direction, hands, footwear, props and negative space at its smallest displayed size.
-- **Landscapes and tiles** — Carry the same light direction, material distinctions and grouped pixel shapes into stone, vegetation, fabric, wood, water and metal. Give regions distinct palettes. Lower contrast behind the action so dark silhouettes remain legible. Check repeating edges and transitions.
-- **Icons and interface** — Preserve the strong contour, clear planes and selective accents at 16 × 16. Simplify interior marks before compromising the silhouette. Keep Skill names and ordered Tags as text.
+- [Native sheet](source-grid-128/characters.png) and [individual frames](source-grid-128/frames/) — Four columns by two rows. Each 128×128 frame has a ground anchor at (64, 126). The eight figures are 100–105 pixels tall. Use this range to judge comparable human figures while allowing different silhouettes and creature sizes.
+- [Frame measurements](source-grid-128/characters.json) — Cell positions, visible bounds and anchor. Compare complete cells at 1× and the same integer enlargement, with transparent margins intact.
+- Preserve the eyes, mouths, costume details and individual expressions in these exact native frames. Always start comparisons from the approved frames.
+- [Sampling record](source-grid-128/source-map.json) — Each entry records the original grid boundaries X and Y. Each proof pair indexes one opaque frame pixel and its source pixel in row-major order, starting at zero. The frame width is 128 and the illustration width is 1774.
 
-Follow the [asset review process](../ASSETS.md#native-pixel-canvases). Inspect native and enlarged art, desktop and phone mock-ups, and crowded formations. Get designer review of new assets before integrating them. Verify the packaged game separately.
+## Applying the Standard
 
-## Approved layout
+| Asset | What to compare with the eight sprites |
+| --- | --- |
+| Players, NPCs, Enemies and Independent Skills | Grounded poses, distinctive silhouettes, dark plum contours, grouped shadows and restrained highlights. Use roughly 3½–4 heads for comparable human proportions. Check hands, feet, prop contact and readable expressions. |
+| Portraits and map characters | Carry the face, hair, posture and identifying color blocks across views. Compose each drawing on its own grid. Retain a recognizable detail like Rowan’s scarf or the lantern bearer’s braid. |
+| Tiles, props, towns, dungeons, locations and battlefields | Match the light direction, material edges and contrast of the figures. Give regions distinct palettes. Place the reference sprites over scenes during review to check scale and visibility, especially in crowded Zones. |
+| Interface, icons and launcher art | Use clear contours, readable planes and selective accents at native size. Keep Skill names and ordered Tags as text. Retain the existing Twin Flames launcher. |
+| Animation and effects | Keep pixel density, silhouette and anchors stable across frames. Check that movement and highlights leave expressions, targets and controls readable. |
 
-The [landscape standard](../ASSETS.md#native-pixel-canvases) uses 960×540 with integer scaling. The following measurements used the earlier 512×288 logical layout to evaluate sprite detail. Only the Twin Flames launcher survived the subsequent retirement of runtime artwork.
-
-## Battle resolution study · mock-ups only
-
-The sheet contains eight figures about 406–423 raster pixels tall. Measuring the spacing of high-contrast transitions separately on both axes gives a dominant repeat of roughly 4.0 raster pixels. That suggests about 101–105 drawn rows per figure. This is an estimate of the visual scale. The sheet has local irregularities and no exact shared pixel grid.
-
-The study rendered each pose from the unchanged sheet, aligned the feet two 128-frame rows above the bottom, and held scale constant across 96, 128, 160, 192 and 256 square frames. The direct control samples the sheet at the displayed pixel count. The isolated browser mock-up used the Bellwater field, all five Combat Zones, and the game's crowd spacing. The review renderer approximates the gray backdrop for display. These are sampling studies, not finished native sprites.
-
-| Chromium viewport | Device pixel ratio | 64-unit slot in CSS pixels | Approximate device pixels |
-| --- | ---: | ---: | ---: |
-| 512 × 288 | 1 | 64 | 64 |
-| 1024 × 576 | 1 | 128 | 128 |
-| 1366 × 768 | 1 | 170.7 | 171 |
-| 320 × 680 | 2 | 55.4 | 111 |
-| 390 × 844 | 3 | 67.5 | 202 |
-| 844 × 390 | 3 | 86.7 | 260 |
-
-Keep 128 × 128 as the working native standard, with a shared 64 × 64 logical slot. The 96 frame loses fine details. The 128 frame gives a clean 1:1 desktop rendering. Larger frames improve small trim on some dense displays but can cause uneven strokes at smaller sizes. Prioritize the face, silhouette, hands and signature prop when cleaning the native grid. In an eight-occupant Zone, layering limits readability regardless of frame size. Phone checks used browser emulation. No new frame standard or production art was adopted in this study.
+Use the [native canvas for each asset type](../ASSETS.md#native-pixel-canvases). Include the official sprites alongside each batch during review. Record source and enlarged inspection, gameplay-size comparisons, and package checks separately in the [review log](../VISUAL-REVIEW.md). Mark untested stages explicitly.

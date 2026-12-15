@@ -20,6 +20,6 @@ See [the pin and designer rulings](AGENTS.md). Update these references with the 
 
 ## Presentation
 
-Twin Flames, the original MUTTS Crawl launcher artwork, supplies the favicon and the two PWA installation sizes. The earlier game artwork and in-game icons have been retired. The approved eight-character reference is for design review only. No runtime image generation service is used.
+Twin Flames, the original MUTTS Crawl launcher artwork, supplies the favicon and the two PWA installation sizes. The earlier game artwork and in-game icons have been retired. The [official native sprites](docs/visual/README.md) were reconstructed directly from the approved eight-character design sheet. The native sprites are the sole visual baseline. The source illustration is [retired and archived](docs/visual/retired-do-not-use/README.md) for provenance only. No runtime image generation service is used.
 
 The inactive interface references Jersey 10 and Nunito Sans via Fontsource under the SIL Open Font License. The 8.5 notice ships no fonts, libraries or images. Restore dependency and font notices with the playable build.

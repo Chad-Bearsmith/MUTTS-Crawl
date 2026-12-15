@@ -4,6 +4,11 @@ Develop only in [MUTTS-Crawl](https://github.com/Chad-Bearsmith/MUTTS-Crawl). Ke
 
 **Milestone 8.5 exception.** This milestone is headless and deliberately unplayable. Keep all art, audio, launcher exports and gameplay out of the build. Browser checks cover the notice and an isolated, empty layout only. Do not publish it over the last playtest. Resume playable releases after the separately reviewed asset rebuild.
 
+## Asset approval
+
+- The [eight Source Grid 128 sprites](docs/visual/README.md) are the only active style and quality references for all visual work. The fully approved Twin Flames PWA icon and its current exports are the sole surviving older artwork, for launcher use only.
+- **DO NOT USE any other older assets.** This overrides historical approvals. Never restore, ship, edit, trace, recolor or use retired files as references, including earlier conversions, old game builds and scratch exports. Follow the [retirement record](docs/visual/retired-do-not-use/README.md). The archived illustration is for source verification only.
+
 ## Rules authority and baseline
 
 [MUTTS-Companion](https://github.com/Chad-Bearsmith/MUTTS-Companion) is permanently **read-only**. Retrieve only the files needed for the mechanic at hand. Never require a sibling checkout or fetch upstream at build, test, or play time.
@@ -61,7 +66,7 @@ Use paths below at that commit. For raw files use `https://raw.githubusercontent
 
 Use a separate Codex plan for each requested milestone. Track its goal, work in progress, acceptance checks, publication and any designer review gates. Keep working through outstanding checks. Respect pauses and wait for required review before crossing a milestone boundary.
 
-Follow the [native pixel canvas standard](docs/ASSETS.md#native-pixel-canvases). Design for landscape only at 480×270 logical units, rendered at integer multiples of 960×540 physical pixels. Pause gameplay and input in portrait, square windows or when the available physical pixels cannot fit one native frame. Respect safe insets and center on whole device pixels. Reserve 340×270 for five 68×270 Zones and 140×270 for the panel. Use 128×128 battle frames in 64×64 logical slots. Keep all five Combat Zones visible and preserve sprite scale in crowds. Use clickable Skill names and ordered Tags. Do not use Skill icons. Only the existing Twin Flames launcher artwork survives the art retirement. Use the [permanent visual reference](docs/visual/README.md) for all new assets. Never restore retired sheets, including the interface icons. Get explicit designer approval before integrating any new art. Future in-game icons use a single 16×16 master. Register all sheets, preserve anchors and validate at actual display sizes.
+Follow the [native pixel canvas standard](docs/ASSETS.md#native-pixel-canvases). Design for landscape only at 480×270 logical units, rendered at integer multiples of 960×540 physical pixels. Pause gameplay and input in portrait, square windows or when the available physical pixels cannot fit one native frame. Respect safe insets and center on whole device pixels. Reserve 340×270 for five 68×270 Zones and 140×270 for the panel. Use 128×128 battle frames in 64×64 logical slots. Keep all five Combat Zones visible and preserve sprite scale in crowds. Use clickable Skill names and ordered Tags. Do not use Skill icons. Compare each batch against the official native sprites. Preserve the references unchanged in documentation. Get explicit designer approval before integrating any new art. Future in-game icons use a single 16×16 master. Register all sheets, preserve anchors and validate at actual display sizes.
 
 Run at least three documented review passes on every asset batch before approval. Inspect the source at native and enlarged sizes for legibility, silhouettes, distinctive shapes, palette and technical defects. Compare actual desktop, narrow phone and crowded gameplay with the approved direction. Check the packaged result, including offline reuse, scaling and masks where relevant. Rework failures and recheck affected passes. Keep designer approval distinct from automated checks.
 
