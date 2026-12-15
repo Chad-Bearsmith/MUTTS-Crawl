@@ -19,9 +19,9 @@ test('Fusion · round up, pay once by original primary BP, preserve marks and ch
   const s = add(party(generateBuild(0), 123), 101)
   s.marks = [primary, secondary]
   const cost = fusionQuote(s.build, primary, secondary)
-  assert.deepEqual(cost.main, { cost: 10, points: 126, gain: 26 })
+  assert.deepEqual(cost.main, { cost: 50, points: 126, gain: 26 })
   const pending = step(s, fuse)
-  assert.equal(pending.wealth, 90)
+  assert.equal(pending.wealth, 50)
   assert.deepEqual(pending.marks, [primary])
   assert.equal(pending.pending!.die, undefined)
   assert.equal(pending.pending!.choices.length, 3)
@@ -37,7 +37,7 @@ test('Fusion · round up, pay once by original primary BP, preserve marks and ch
   assert.ok(!next.build.skills.some((p) => p.name === 'Moon'))
   assert.ok(!next.field[0].conditions.some((c) => c.origin === 'Moon'))
   assert.deepEqual(next.marks, [primary])
-  assert.equal(next.wealth, 90)
+  assert.equal(next.wealth, 50)
   assert.throws(() => step(next, fuse))
   for (const add of [0, 1, 2]) {
     const result = step(pending, { type: 'upgrade', add })
@@ -96,7 +96,7 @@ test('Fusion · remove secondary Independent and its own Flaws and Skills with n
   assert.equal(lost.field.length, 2)
   assert.equal(lost.field[1].body!.name, 'Moon')
   assert.equal(lost.field[1].body!.points, 126)
-  assert.equal(lost.wealth, 90)
+  assert.equal(lost.wealth, 50)
   assert.equal(lost.build.skills.length, 6)
 })
 test('Fusion and sales · check Reward Tags on either ingredient, regardless of how obtained', () => {
@@ -119,7 +119,7 @@ test('Fusion and sales · check Reward Tags on either ingredient, regardless of 
 })
 
 test('Independent fusion · player pairs, full cost, separate Upgrades, remaining equipment and Flaws', () => {
-  let s = party(generateBuild(0), 196, 9000)
+  let s = party(generateBuild(0), 196, 34080)
   for (const [body, names] of [
     ['Pearl', ['Fog', 'Sun', 'Stone']],
     ['Ash', ['Soot', 'Ember', 'Snow']],
@@ -182,8 +182,8 @@ test('Independent fusion · player pairs, full cost, separate Upgrades, remainin
   assert.deepEqual(plan.flaws, ['Ash Flaw'])
   assert.deepEqual(plan.equipment, ['Tool'])
   assert.deepEqual(plan.attached, ['Gem'])
-  assert.equal(plan.cost, 6250 + 10 + 10)
-  assert.throws(() => step({ ...s, wealth: 6269 }, cmd), /Wealth/)
+  assert.equal(plan.cost, 31250 + 50 + 50)
+  assert.throws(() => step({ ...s, wealth: 31349 }, cmd), /Wealth/)
   assert.throws(() => step(s, { ...cmd, pairs: undefined }), /pairs/)
   for (const pair of [
     { primary: 'Fog', secondary: 'Soot' },
@@ -226,7 +226,7 @@ test('Independent fusion · player pairs, full cost, separate Upgrades, remainin
 test('Upgrade and fusion · retain already bound Bane names, including nested Delayed effects', () => {
   for (const seed of [8, 59]) {
     const s = party(generateBuild(seed), seed)
-    const trained = step(s, { type: 'townRest', train: [primary] })
+    const trained = step(s, { type: 'training', train: [primary] })
     const rolled = step(trained, { type: 'improve', skill: primary })
     const upgraded = step(rolled, { type: 'upgrade', add: seed % 3 })
     const pending = step(upgraded, { type: 'fuse', primary, secondary: { name: 'Briar Echo' } })

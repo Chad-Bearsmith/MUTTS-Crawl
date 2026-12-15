@@ -2,11 +2,10 @@ import { wares, wareColumns, type Ware } from '../pixels.ts'
 import { useState } from 'react'
 import { Skill } from '../encounters/Info.tsx'
 import { Figure } from '../encounters/Field.tsx'
-import { training } from '../rules/advancement.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { fusionQuote, rewardTagged, type Pair, type Reference } from '../rules/progression.ts'
-import { relieve, stepParty, type Party } from '../rules/party.ts'
-import { inventory, item, price, resale, same, stock } from './goods.ts'
+import { relieve, stepParty, trainingFee, type Party } from '../rules/party.ts'
+import { inventory, item, resale, same, stock } from './goods.ts'
 import { removal, trials, trialKind, type Journey, type Act } from './journey.ts'
 export type Screen = { j: Journey; send: (a: Act) => void }
 export function Icon({ id }: { id: Ware }) {
@@ -64,29 +63,47 @@ export function Sheet({ s }: { s: Party }) {
     </>
   )
 }
-export function Rest({ j: { party: s }, send }: Screen) {
+export function Rest({ j, send }: Screen) {
+  return (
+    <>
+      <p>
+        Restore the whole party and clear Fatigue. Improvement marks carry over until you complete a
+        dungeon and return safely.
+      </p>
+      <button className="gold" onClick={() => send({ type: 'townRest' })}>
+        Full Rest · Free
+      </button>
+    </>
+  )
+}
+export function Training({ j: { party: s }, send }: Screen) {
   const [train, set] = useState<Reference[]>([])
-  const cost = train.reduce((n, r) => n + training(item(s, r).points), 0)
+  const cost = train.reduce((n, r) => n + trainingFee(s, r), 0)
   return (
     <>
       <h3>
         <Icon id="bell" />
-        Full Rest · Free <small>{s.wealth}¤ Available</small>
+        Dungeon Cleared <small>{s.wealth}¤ Available</small>
       </h3>
       <p>
-        Recover the whole party. Each marked Skill Improves once. Select unmarked Skills to pay for
-        Training before the rolls.
+        Choose any unmarked Skills to Train before rolling Improvement. Health and Stamina share one fee
+        and one roll. This opportunity ends when you continue.
       </p>
-      <button className="gold" onClick={() => send({ type: 'townRest', train })}>
-        {cost ? 'Rest & Train · ' + cost + '¤' : 'Rest Now'}
+      <button className="gold" onClick={() => send({ type: 'training', train })}>
+        {cost ? 'Train · ' + cost + '¤' : 'Skip Training'}
       </button>
-      <h3>Training · {s.marks.length} Already Marked</h3>
+      <h3>Training</h3>
       {inventory(s)
-        .filter(({ p }) => p.fn !== 'Flaw' && !p.labels.includes('No Improvement'))
+        .filter(
+          ({ p }) =>
+            p.fn !== 'Flaw' &&
+            !p.labels.includes('No Improvement') &&
+            !(p.fn === 'Universal' && p.name === 'Stamina')
+        )
         .map(({ p, ref }, i) => {
           const marked = s.marks.some((r) => same(r, ref)),
             chosen = train.some((r) => same(r, ref))
-          const fee = training(p.points)
+          const fee = trainingFee(s, ref)
           return (
             <div className="service" key={i}>
               <button
@@ -95,11 +112,19 @@ export function Rest({ j: { party: s }, send }: Screen) {
                 onClick={() => set(chosen ? train.filter((r) => !same(r, ref)) : [...train, ref])}
               >
                 {owner(ref)}
-                {p.displayName ?? p.name} · {marked ? 'Marked' : (chosen ? '✓ ' : '') + fee + '¤'}
+                {p.fn === 'Universal' ? 'Health & Stamina' : (p.displayName ?? p.name)} ·{' '}
+                {marked ? 'Marked' : (chosen ? '✓ ' : '') + fee + '¤'}
               </button>
               <details>
-                <summary>{p.points} BP · Inspect</summary>
-                <Skill p={p} />
+                <summary>
+                  {p.fn === 'Universal' ? s.build.universal.reduce((n, u) => n + u.points, 0) : p.points}{' '}
+                  BP · Inspect
+                </summary>
+                {p.fn === 'Universal' ? (
+                  s.build.universal.map((u) => <Skill key={u.name} p={u} />)
+                ) : (
+                  <Skill p={p} />
+                )}
               </details>
             </div>
           )
@@ -114,7 +139,10 @@ export function Improve({ j: { party: s }, send }: Screen) {
   if (!pending)
     return (
       <>
-        <p>Choose a marked Skill to roll its Improvement. Each mark resolves once.</p>
+        <p>
+          Choose a marked Skill to roll its Improvement. Health and Stamina share a mark. Choose one
+          before rolling.
+        </p>
         {s.marks.map((skill, i) => (
           <button key={i} onClick={() => send({ type: 'improve', skill })}>
             {owner(skill)}
@@ -193,7 +221,7 @@ export function Market({ j, send }: Screen) {
         <Icon id="coins" />
         New Stock After Victory<small>{s.wealth}¤</small>
       </h3>
-      {stock(j.seed, j.wins).map(({ skill, icon }, index) => {
+      {stock(j.seed, j.wins).map(({ skill, icon, price }, index) => {
         const sold = j.sold.includes(index)
         const owned = s.build.skills.some((p) => p.name === skill.name)
         return (
@@ -210,7 +238,7 @@ export function Market({ j, send }: Screen) {
         )
       })}
       <h3>Owned Equipment</h3>
-      {s.marks.length > 0 && <p>Rest to resolve marks before selling.</p>}
+
       {inventory(s)
         .filter(({ p }) => p.labels.includes('Transferable'))
         .map(({ p, ref }, i) => {
@@ -224,7 +252,6 @@ export function Market({ j, send }: Screen) {
               <Skill p={p} />
               <div className="picks">
                 <button
-                  disabled={!!s.marks.length}
                   onClick={() => {
                     if (confirm('Sell ' + p.name + ' for ' + price + '¤?'))
                       send({ type: 'resell', skill: ref })
@@ -253,7 +280,7 @@ export function Fusion({ j: { party: s }, send }: Screen) {
   const [a, first] = useState(0),
     [b, second] = useState(0),
     [pairs, pair] = useState<Pair[]>([])
-  if (s.marks.length) return <p>Rest to resolve Improvement marks before fusion.</p>
+
   const pool = inventory(s).filter(({ p }) => !rewardTagged(p) && !['Universal', 'Flaw'].includes(p.fn))
   const primary = pool[a]
   const independent = primary.p.fn === 'Independent'
@@ -289,8 +316,9 @@ export function Fusion({ j: { party: s }, send }: Screen) {
   return (
     <>
       <p>
-        Keep the primary. Sacrifice the secondary. Round the average BP up, then add 25. Each pair
-        receives an Upgrade.
+        Keep the primary. Sacrifice the secondary. Round the average BP up, then add 25. Each pair costs
+        five times its primary’s Training fee and receives an Upgrade. Sacrificed Skills lose their
+        marks.
       </p>
       <label>
         Primary{' '}

@@ -1,7 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { journey, advance, encode, restore, type Journey, type Act } from '../src/journey/journey.ts'
-import { discover, here, progress, gate, walkable, occupant, tick } from '../src/dungeon/explore.ts'
+import {
+  discover,
+  here,
+  progress,
+  gate,
+  room,
+  walkable,
+  occupant,
+  tick,
+} from '../src/dungeon/explore.ts'
 import { directions, path, moods } from '../src/dungeon/layout.ts'
 import { finished } from '../src/rules/combat.ts'
 import { opponent } from '../src/dungeon/expedition.ts'
@@ -18,6 +27,8 @@ test('Belfry · every floor has a dry route through all rooms and back, includin
         f = progress(d)
       d.pos = m.start + 80
       assert.equal(m.flood.size, 9)
+      for (const t of m.sites)
+        if (t.kind === 'secret' || t.kind === 'chest') assert.notEqual(room(d, t.pos)?.center, m.start)
       assert.equal(new Set(m.rooms.map((r) => r.name)).size, m.rooms.length)
       const reachable = new Set([d.pos])
       for (const p of reachable)
@@ -111,7 +122,7 @@ function play(seed: number) {
   }
 }
 
-test('Belfry · a three-floor Journey, gated descent, exit, revisit, lift and voluntary regeneration', () => {
+test('Belfry · a three-floor Journey, gated descent, backtracking, lift and fresh visit', () => {
   const r = play(1)
   assert.equal(r.d.depth, 3)
   assert.throws(() => r.send({ type: 'return' }))
@@ -119,14 +130,14 @@ test('Belfry · a three-floor Journey, gated descent, exit, revisit, lift and vo
   assert.throws(() => r.send({ type: 'useSite', index: 2 }))
   assert.throws(() => r.send({ type: 'engage', index: 0 }))
   assert.throws(() => r.use(1), /brass key/)
+  r.send({ type: 'beginCamp' })
+  r.send({ type: 'endCamp' })
   r.use(2)
   r.use(1)
+  assert.equal(r.d.scenes, 1)
   r.use(3)
   r.use(0)
-  r.use(0)
-  assert.equal(r.j.place, 'town')
-  assert.throws(() => r.send({ type: 'enter', renew: true }))
-  r.send({ type: 'enter' })
+  assert.equal(r.d.scenes, 1)
   assert.ok(r.f.unlocked)
   r.use(1)
   assert.ok(r.f.drained)
@@ -143,7 +154,13 @@ test('Belfry · a three-floor Journey, gated descent, exit, revisit, lift and vo
   assert.equal(r.j.place, 'town')
   assert.equal(r.j.earnings, 0)
   assert.equal(r.j.party.wealth, 130)
-  r.send({ type: 'enter', renew: true, moon: true })
+  assert.equal(r.j.dungeon, undefined)
+  assert.ok(r.j.training)
+  r.replay()
+  assert.throws(() => r.send({ type: 'enter' }))
+  r.send({ type: 'training', train: [] })
+  assert.throws(() => r.send({ type: 'training', train: [] }))
+  r.send({ type: 'enter', moon: true })
   assert.ok(!r.d.complete && r.d.moon && r.d.cycle === 1)
   r.replay()
 })
@@ -165,8 +182,9 @@ test('Belfry · replay walking, secrets, loot and a relic without a Boss', () =>
   r.use(1)
   r.use(1)
   assert.equal(r.j.place, 'town')
+  r.send({ type: 'training', train: [] })
   r.send({ type: 'enter' })
-  assert.ok(r.d.complete && r.f.drained && r.f.taken.length === 3)
+  assert.ok(!r.d.complete && !r.f.drained && !r.f.taken.length)
   r.replay()
 })
 test('Belfry · a victory clears only the engaged Enemy and the trader spends earnings first', () => {
@@ -177,17 +195,17 @@ test('Belfry · a victory clears only the engaged Enemy and the trader spends ea
   assert.deepEqual(r.f.cleared, [1])
   assert.throws(() => r.send({ type: 'engage', index: 1 }))
   assert.equal(r.j.earnings, 10)
-  r.use(7, 0)
+  r.use(7, 1)
   assert.equal(r.j.earnings, 0)
-  assert.equal(r.j.party.wealth, 90)
-  assert.throws(() => r.use(7, 0))
+  assert.equal(r.j.party.wealth, 60)
+  assert.throws(() => r.use(7, 1))
   r.use(0)
   r.send({ type: 'enter' })
-  assert.equal(r.f.positions[1], 0)
-  assert.deepEqual(r.f.sold, [0])
+  assert.ok(r.f.positions.every(Boolean))
+  assert.deepEqual(r.f.sold, [])
   r.replay()
 })
-test('Belfry · Consequence forfeits the balance, keeps earned Skills and progress, and leaves the Enemy', () => {
+test('Belfry · Consequence forfeits the balance, keeps earned Skills and resets the dungeon', () => {
   const r = play(3)
   r.use(7)
   r.use(2)
@@ -202,7 +220,7 @@ test('Belfry · Consequence forfeits the balance, keeps earned Skills and progre
   assert.equal(r.j.party.wealth, wallet)
   assert.equal(r.j.earnings, 0)
   assert.equal(r.j.party.build.skills.length, 8)
-  assert.ok(r.f.positions[0] && r.f.key && r.d.complete)
+  assert.ok(!r.j.dungeon && !r.j.training)
   assert.throws(() => r.send({ type: 'enter' }))
   r.replay()
 })

@@ -24,8 +24,7 @@ export function begin(
 ): Run {
   const spec = expedition(contract, prior?.build)
   if (belfry)
-    for (const goal of spec.objectives ?? [])
-      if (goal.kind === 'protect') goal.name = 'Guard the Sluice'
+    for (const goal of spec.objectives ?? []) if (goal.kind === 'protect') goal.name = 'Guard the Sluice'
   if (belfry?.mist)
     spec.environments = {
       Mist: {
@@ -213,7 +212,7 @@ export function startContract(
   const run = begin(contract, prior, allies, belfry)
   return run.next.auto ? play(run) : run
 }
-export const slot = 'encounters-v2'
+export const slot = 'encounters-v3'
 export function exportRun(s: Run) {
   return JSON.stringify({ version: slot, ...s.contract, picks: s.picks })
 }

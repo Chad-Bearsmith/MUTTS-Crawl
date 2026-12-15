@@ -53,7 +53,7 @@ test('Wealth & Rewards · transfer of a Skill and all Attached purchases preserv
     to: child,
   }
   assert.throws(() => stepParty(s, { ...transfer, name: 'Lamp' }))
-  assert.throws(() => stepParty(s, { type: 'townRest', train: [{ name: 'Flask' }] }))
+  assert.throws(() => stepParty(s, { type: 'training', train: [{ name: 'Flask' }] }))
   s = stepParty(s, transfer)
   assert.equal(s.build.skills.length, 6)
   assert.deepEqual(
@@ -188,7 +188,7 @@ test('Independent Reward · No Improvement also applies to the body’s Health r
     required: ['function.independent', 'reward-independent.no-improvement', 'independent.stationary'],
   })
   const s = stepParty(party(generateBuild(0), 0), { type: 'awardSkill', skill })
-  assert.throws(() => stepParty(s, { type: 'townRest', train: [{ name: 'Bell' }] }), /Ineligible/)
+  assert.throws(() => stepParty(s, { type: 'training', train: [{ name: 'Bell' }] }), /Ineligible/)
   const child = s.field[1]
   rollUniversal(child, 'Health', 11)
   assert.deepEqual(child.marks, [])
@@ -243,7 +243,7 @@ test('Crawl shops · buy Transferable equipment, charge once, preserve No Improv
   assert.ok(paid.field[0].conditions.some((c) => c.origin === 'Moonlight'))
   assert.throws(() => stepParty(paid, { ...buy, price: 1 }), /Duplicate/)
   assert.throws(
-    () => stepParty(paid, { type: 'townRest', train: [{ name: 'Moonlight' }] }),
+    () => stepParty(paid, { type: 'training', train: [{ name: 'Moonlight' }] }),
     /Ineligible/
   )
   const moved = stepParty(paid, {
@@ -305,7 +305,7 @@ test('Designer ruling · every N Uses Reward includes No Improvement exactly onc
     )
     const granted = stepParty(initial, { type: 'awardSkill', skill })
     assert.throws(
-      () => stepParty(granted, { type: 'townRest', train: [{ name: 'Berry' }] }),
+      () => stepParty(granted, { type: 'training', train: [{ name: 'Berry' }] }),
       /Ineligible/
     )
   }

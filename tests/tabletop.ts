@@ -3,7 +3,7 @@
 import { resolveRoll } from '../src/dice.ts'
 import { checkStructure, lookup, priceTags, type Binding } from '../src/rules/library.ts'
 import { apply, type Condition } from '../src/rules/conditions.ts'
-import { improvementGain, clearFatigue } from '../src/rules/advancement.ts'
+import { improvementGain } from '../src/rules/advancement.ts'
 type Roll = ReturnType<typeof resolveRoll>
 export function assisting(totals: (number | null)[]) {
   return Math.ceil(totals.reduce<number>((a, v) => a + (v ?? 25), 0) / 5)
@@ -61,10 +61,11 @@ export function improve(
   }
   return { bp: bp + gain, bindings: next, total }
 }
-export function downtime(roll: Roll, activity: 'Objective' | 'Endeavor') {
+export function downtime(roll: Roll, activity: 'Objective') {
   const gain = Math.max(0, roll.degrees) * (roll.critical ? 2 : 1)
   return {
-    activities: activity === 'Endeavor' ? 10 : 1,
+    activity,
+    activities: 1,
     gain,
     choice:
       roll.critical && roll.degrees < 0
@@ -84,10 +85,4 @@ export function intervalWithoutRest(all: Condition[]) {
     before.static! += m
   } else all.push({ ...added, static: m, magnitude: m })
 }
-export function rest(all: Condition[], damage: number, threshold: number, rollHealth: () => Roll) {
-  clearFatigue(all)
-  if (!damage) return 0
-  const r = rollHealth()
-  if (r.degrees < 0) return r.critical ? Math.min(threshold, damage - r.degrees) : damage
-  return r.critical ? 0 : Math.max(0, damage - r.degrees)
-}
+export { rest } from '../src/rules/advancement.ts'

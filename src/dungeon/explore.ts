@@ -26,6 +26,7 @@ type Progress = {
 export type Belfry = {
   moon: boolean
   cycle: number
+  scenes: number
   depth: number
   goal: 'seal' | 'relic' | 'bell'
   maps: Level[]
@@ -57,6 +58,7 @@ export function discover(seed: number, cycle: number, boss = false, moon = false
   const d: Belfry = {
     moon,
     cycle,
+    scenes: 0,
     depth,
     goal,
     maps,
@@ -164,11 +166,6 @@ export function travel(d: Belfry, forward: boolean) {
   d.floors[next] = { ...progress(d) }
   d.pos = (forward ? here(d).start : here(d).end) + directions[2]
   reveal(d)
-}
-export function enter(d: Belfry) {
-  d.level = 0
-  d.pos = here(d).start + directions[2]
-  d.facing = 2
 }
 export const siteLabels = {
   exit: 'Town Exit',

@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
+import { clearBelfry } from '../scripts/belfry.ts'
+import { encode, journey } from '../src/journey/journey.ts'
 import { readFile } from 'node:fs/promises'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 test.use({ reducedMotion: 'reduce', viewport: { width: 1024, height: 576 } })
@@ -24,8 +26,6 @@ test('Journey · touch, offline Reward, reload and paired Independent fusion', a
     p.on('dialog', (dialog) => dialog.accept())
     const tap = (name: string) => button(p, name).tap()
     await start(p, 344)
-    await tap('Market')
-    await tap('Buy Springwater Tonic · 20¤')
     await tap('Depart')
     await tap('Beacon')
     await tap('Begin Beacon · Win 10¤')
@@ -45,17 +45,17 @@ test('Journey · touch, offline Reward, reload and paired Independent fusion', a
     await expect(p.locator('dialog')).toContainText('Quill Thrust')
     await tap('Accept Reward')
     await tap('Return to Town')
-    await expect(p.locator('.place')).toContainText('90¤')
+    await expect(p.locator('.place')).toContainText('110¤')
     await tap('Fusion')
     await p.locator('select').first().selectOption({ index: 5 })
     await expect(p.locator('dialog')).toContainText(
       'Lost permanently · Lantern Echo, Quill Thrust, Unsteady'
     )
     await p.locator('select').last().selectOption({ index: 1 })
-    await tap('Fuse · 20¤')
+    await tap('Fuse · 100¤')
     await tap('Confirm +25 BP')
     await tap('Confirm +25 BP')
-    await expect(p.locator('.place')).toContainText('70¤')
+    await expect(p.locator('.place')).toContainText('10¤')
     await tap('Depart')
     await tap('Begin Skirmish · Win 10¤')
     await expect(p.getByTitle('Saved Locally')).toHaveCount(1)
@@ -69,9 +69,17 @@ test('Journey · evolution, replay, import and an unrestricted second Rest', asy
   await start(p, 53)
   p.on('dialog', (d) => d.accept())
   const click = (name: string) => button(p, name).click()
-  await click('Rest & Train')
+  await click('Menu')
+  await p
+    .getByLabel('Import Journey')
+    .setInputFiles({
+      name: 'clear.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(encode(clearBelfry(journey(53, 0)))),
+    })
+  await click('Training')
   await click('Pip · 10¤')
-  await click('Rest & Train · 10¤')
+  await click('Train · 10¤')
   await click('Pip · Roll')
   await click('[Detached]')
   await click('Confirm +4 BP')
@@ -86,17 +94,17 @@ test('Journey · evolution, replay, import and an unrestricted second Rest', asy
   const file = await downloading
   const buffer = await readFile(await file.path())
   await click('Close')
-  await click('Rest & Train')
-  await click('Health · 2¤')
-  await click('Rest & Train · 2¤')
-  await click('Health · Roll')
-  await p.getByRole('button', { name: /Confirm \+/ }).click()
-  await expect(p.locator('.place')).toContainText('88¤')
+  for (let i = 0; i < 2; i++) {
+    await click('Rest')
+    await click('Full Rest · Free')
+  }
+  await expect(button(p, 'Training')).toHaveCount(0)
+  await expect(p.locator('.place')).toContainText('120¤')
   await click('Menu')
   await p
     .getByLabel('Import Journey')
     .setInputFiles({ name: 'journey.json', mimeType: 'application/json', buffer })
-  await expect(p.locator('.place')).toContainText('90¤')
+  await expect(p.locator('.place')).toContainText('120¤')
   await p.locator('.journal-card').click()
   await expect(p.locator('dialog')).toContainText('Pip Wanderer')
 })

@@ -67,8 +67,7 @@ export function domains(id: string, ctx: Context): readonly string[] {
   const damage = [...fixed.damage, ...either]
   if (id.endsWith('-universal-or-category')) return fixed.categories
   if (id.endsWith('-damage-bane-boon')) return damage
-  if (id.endsWith('-x-function'))
-    return ['Action', 'Reaction', 'Universal', ...(/(fortune|misfortune)/.test(id) ? [] : ['Passive'])]
+  if (id.endsWith('-x-function')) return ['Action', 'Reaction', 'Universal']
   if (id.startsWith('flaw.n-when-x'))
     return [...(ctx.skills ?? []), ...damage, ...grouped('Unique'), ...grouped('Restriction')]
   switch (id) {

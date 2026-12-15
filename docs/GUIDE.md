@@ -6,22 +6,24 @@
 
 | Try with Build 1 | What to do |
 | --- | --- |
-| Seed 344 · Independent fusion | Choose Beacon, deploy in V and light it twice. Accept Lantern Echo. Return to town and open Fusion. Keep Glim and pair Thunder Malison with Quill Thrust. Review the cost of 20¤ and two Upgrades. Leaving the pair empty loses Quill Thrust. |
+| Seed 344 · Independent fusion | Choose Beacon, deploy in V and light it twice. Accept Lantern Echo. Return to town and open Fusion. Keep Glim and pair Thunder Malison with Quill Thrust. Review the cost of 100¤ and two Upgrades. Leaving the pair empty loses Quill Thrust. |
 | Seed 3 · Tag Reward | Choose Beacon, deploy in III and light it twice. Inspect the Tag and BP change before accepting or declining. |
-| Seed 53 · Evolution | Rest & Train → Pip → Rest & Train → Roll. Select [Detached]. Compare Total and Defeat Threshold before confirming. Choose the Courier or Postmaster appearance. Seed 129 with Cog and [Reset] previews the Geode Scarab. |
+| Seed 53 · Evolution | Complete the dungeon without fighting. Take the Town Lift. Choose Pip → Train → Pip · Roll. Select [Detached]. Compare Total and Defeat Threshold before confirming. Choose the Courier or Postmaster appearance. Seed 129 with Cog and [Reset] previews the Geode Scarab. |
 | Seed 0 · Consequence | Choose Skirmish, pass Reactions and end turns until Defeat. Accept Rattled. Check the Flaws menu, then Rest before departing again. |
 
 **On the Road.** Each win pays 10¤, then 15¤, then 20¤ per victory until you return. Damage, marks, equipment Uses and Flaws carry over subject to scene rules. Returning keeps your earnings. All five solo encounters are available immediately, including Elite and Boss. Scout before committing.
 
 **Rewards.** Each win rolls a 20% Tag opportunity, 4.5% ordinary Skill or 0.5% Independent Skill. The other 75% give Wealth alone. Unavailable additions are skipped. You can decline a bonus. A Tag Reward grants the absolute Tag cost in BP. An Upgrade uses the Skill’s own BP. Adding a Tag can offer a related name and, for an Independent, a different appearance. This choice has no additional mechanical effect.
 
-**Town.** Full Rest is free and unrestricted. Select unmarked Skills to pay for Training first. Roll each marked Skill once. Choose up to one offered addition and optionally remove one legal Tag, or keep the Tags unchanged. Universal Skills gain BP only. Resolve marks before fusion or sale. Fusion charges each primary’s Training cost and grants each pair the rounded-up average BP plus 25, provided that improves the primary. The primary Independent keeps its Flaws. Equipment survives. Review all losses before confirming.
+**Town.** Full Rest is free and unrestricted. It restores Rowan and all Independent Skills and clears Fatigue. Marks carry over. Fusion costs five times each primary’s Training fee. A pair grants the rounded-up average BP plus 25 if that improves the primary. Review the losses before confirming. Sacrificed Skills lose their marks. The primary Independent keeps its Flaws and equipment survives.
 
-**Market.** Stock changes after victory. Equipment costs 20¤. Sell it for 10¤ at full Uses, less after use, or transfer it between holders. Equipment and limited-use Rewards have [No Improvement].
+**Training and Improvement.** Complete a dungeon and return safely. Select any unmarked Skills to Train or skip Training. Each costs 2¤ below 100 BP, 10¤ at 100–149 BP, 50¤ at 150–199 BP and five times as much for each further 50 BP. Roll once per mark. Health and Stamina share a mark and one fee based on their combined BP. Choose one before rolling. Universal Skills gain BP only. For other Skills you can add one offered Tag, remove one legal Tag, do both or keep the Tags unchanged.
+
+**Market.** Stock changes after victory. Both shops price equipment by BP. A 25 BP tonic costs 50¤, a 100 BP purchase costs 200¤ and 125 BP costs 450¤. Sell at a quarter of full price, prorated by remaining Uses and rounded up. Transfer equipment between holders in town. Equipment and limited-use Rewards have [No Improvement].
 
 **Death or Consequence.** Confirm Death to end the Journey. Accept the displayed Flaw to keep your build, banked Wealth and marks. You lose all unspent Wealth earned since leaving town, including road victories. You receive no payout or bonus BP. Rest separately. A 55 FP Flaw costs **550¤** to remove. Each 50¤ reduction buys down 5 FP until the minimum legal Magnitude. Alternatively, undertake the listed Beacon or Watch Objectives. Only completing the Objective counts. A separate 1% victory roll while carrying a personal Flaw grants a free removal. Independent funding Flaws stay with their owner. Prices and reward pacing are playtest values.
 
-**Saves.** Wait for the gold diamond. Use **Menu → Export Journey** for a backup. Import replays the seed, build and choices. Reopen a pending Reward, Improvement or Evolution from the side panel. Journey uses its own `journey-v2` slot. Encounters and Duel are separate. Older test formats are unsupported.
+**Saves.** Wait for the gold diamond. Use **Menu → Export Journey** for a backup. Import replays the seed, build and choices. Reopen pending Downtime, Rewards, Training, Improvement or Evolution from the side panel. Journey uses its own `journey-v3` slot. Encounters and Duel are separate. Older test formats are unsupported.
 
 ## Flooded Belfry
 
@@ -30,8 +32,10 @@ Try **New Journey → Seed 3 → Build 1 → Flooded Belfry → Enter Dungeon** 
 - **Explore** with arrows, WASD, the direction pad or a tap on a visible route. Press **M** or tap the map to see the Objective, legend and discovered landmarks. Menus pause exploration.
 - **Interact** with **E** or the action button beside an object. Look for cracked stones, treasure and a Ferry Trader. Each floor has a brass key. Use the sluice wheel to open a flooded shortcut and clear the mist. Ringing a bell requires draining its floor.
 - **Scout** nearby Enemies before engaging. You can walk away. One Combat Zone on an undrained floor applies [Blind] at Magnitude 5. The marker shows which Zone before deployment. Choose Guardian Challenge when creating a Belfry to face a Boss on the last floor.
-- **Return** by climbing to the green Town Exit. The final Objective pays 30¤ once and opens a Town Lift at the same spot. Purchases spend at-risk earnings first. Reach town to secure what remains. A Consequence keeps the opened treasure, equipment, marks and dungeon progress, including cleared encounters.
-- **Revisit** the same floors from the entrance. After completion, you can choose to regenerate a fresh dungeon. **Menu → Discoveries** tracks rooms, Tags, the Bestiary and achievements. Achievements record milestones only. Toggle Tideglass Colors for Rowan on the map under **Menu → Discoveries** at any time. Moonlit Belfry is an option whenever you create a dungeon, including the first one. Discoveries stay on this device across Journeys and Death. Journey exports include the dungeon and character only.
+- **Downtime** offers three scenes shared across all floors. Each party member may Rest, use one Recovery Skill or skip. Resolve activities in any order. Rest clears Fatigue and rolls Health only if wounded. A Critical Failure increases Damage Value and can cause Defeat.
+- **Recovery Skills** check their Restrictions. Repeatable recovery fully heals eligible targets. Confirm each limited use separately, including another attempt with the same Skill. Each costs resources even on failure. Critical results mark eligible Skills. Fully recovered targets never generate rolls. Active [Passive] [Regenerate] restores its holder at scene end.
+- **Return** by climbing to the green Town Exit. The final Objective pays 30¤ once and opens a Town Lift at the same spot. Purchases spend at-risk earnings first. Reach town to secure what remains. An early exit preserves marks for a future clear. A Consequence forfeits unspent earnings and ends the visit.
+- **Start Fresh.** Leaving resets the dungeon. Reloading during a visit preserves your progress, including unfinished decisions. **Menu → Discoveries** tracks rooms, Tags, the Bestiary and achievements. Achievements record milestones only. Toggle Tideglass Colors for Rowan on the map under **Menu → Discoveries** at any time. Moonlit Belfry is an option whenever you create a dungeon, including the first one. Discoveries stay on this device across Journeys and Death. Journey exports include the dungeon and character only.
 
 ## Procedural Encounters
 
@@ -48,7 +52,7 @@ Try **New Journey → Seed 3 → Build 1 → Flooded Belfry → Enter Dungeon** 
 
 Tap a sprite or **Target** to aim. Tap the Skill name to change Actions, the total for details, and a Tag for its rule. **Move** also lists available Summon, withdrawal, release and Objective choices. Read the event before passing a Reaction. A new effect can open another window. **Battle Log** lists the most recent events first. The displayed fraction is Damage Value divided by Defeat Threshold.
 
-Each encounter stands alone. On Defeat, inspect the proposed Flaw before accepting it or confirming Death. **View Build** shows what survived. The encounter save is separate from the duel. Use **Menu** to export or import the current encounter. Wait for the gold diamond before reloading. The `encounters-v2` save replays the seed, encounter, build and choices. An unfinished encounter requires confirmation before replacement.
+Each encounter stands alone. On Defeat, inspect the proposed Flaw before accepting it or confirming Death. **View Build** shows what survived. The encounter save is separate from the duel. Use **Menu** to export or import the current encounter. Wait for the gold diamond before reloading. The `encounters-v3` save replays the seed, encounter, build and choices. An unfinished encounter requires confirmation before replacement.
 
 ## Bellwater Duel
 
@@ -116,6 +120,7 @@ npm run build
 npx playwright install chromium
 npm run test:browser
 node scripts/journeys.mjs 12 12
+node scripts/journeys.mjs 12 12 belfry
 npm run preview
 ```
 
@@ -123,7 +128,7 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. The duel supports format 1, content revision 10. An outdated local save starts a fresh duel. Outdated imports are rejected. Drafts use `bellwater-5`. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. The duel supports format 1, content revision 11. An outdated local save starts a fresh duel. Outdated imports are rejected. Drafts use `bellwater-5`. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
 
 Work directly on `main`. Push each playtest to `main`. **Duel checks and Pages** runs the checks, builds the game and deploys only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) on a successful push to `main`. Pull requests run checks only. Verify the [workflow](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/workflows/pages.yml) and the live page. A waiting service worker offers a save and update action.
 

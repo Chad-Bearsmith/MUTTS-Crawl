@@ -27,7 +27,7 @@ function fusionCost(a: Purchase, other: Purchase) {
   const sum = a.points + other.points
   const points = Math.ceil(sum / 2) + 25
   if (!Number.isSafeInteger(sum) || points <= a.points) throw Error('Fusion must increase primary BP')
-  return { points, cost: training(a.points), gain: points - a.points }
+  return { points, cost: 5 * training(a.points), gain: points - a.points }
 }
 export type Pair = { primary: string; secondary: string }
 // Only the player selects inner pairs. Return every cost and loss before

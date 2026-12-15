@@ -1,3 +1,4 @@
+import { downtime, type Camp, type CampAct } from '../dungeon/downtime.ts'
 import { visit, finishVisit, type ExpeditionAct } from '../dungeon/expedition.ts'
 import type { Belfry } from '../dungeon/explore.ts'
 // Journey policy lives outside the SRD engine. A save contains choices only.
@@ -15,7 +16,6 @@ import {
   item,
   nextLook,
   partyArt,
-  price,
   resale,
   roll,
   stock,
@@ -25,8 +25,10 @@ import { finished } from '../rules/combat.ts'
 
 type Service = Extract<PartyCommand, { type: 'townRest' | 'improve' | 'upgrade' | 'fuse' | 'transfer' }>
 export type Act =
+  | CampAct
   | ExpeditionAct
   | Service
+  | Extract<PartyCommand, { type: 'training' }>
   | { type: 'depart'; kind: Kind }
   | { type: 'pick'; index: number }
   | { type: 'finish' | 'return' }
@@ -43,11 +45,14 @@ export type Journey = {
   looks: Record<string, Look>
   wins: number
   elites: number
+  visits: number
+  training?: boolean
   attempts: number
   streak: number
   place: 'town' | 'road' | 'dead' | 'belfry'
   earnings: number
   dungeon?: Belfry
+  camp?: Camp
   sold: number[]
   message: string
   battle?: Run
@@ -72,6 +77,7 @@ export function journey(seed: number, choice: Contract['choice']): Journey {
     wins: 0,
     elites: 0,
     attempts: 0,
+    visits: 0,
     streak: 0,
     relief: 0,
     message: 'Choose an encounter or visit the market.',
@@ -89,12 +95,22 @@ export function scout(j: Journey, kind: Kind) {
 export const payout = (j: Journey) => Math.min(20, 10 + j.streak * 5)
 export const removal = (points: number) => 10 * points
 export const trials = (points: number) => Math.ceil(points / 5)
+function survived(j: Journey, name: string) {
+  delete j.dungeon
+  j.party.wealth -= j.earnings
+  const loss = j.earnings
+  j.earnings = 0
+  j.place = 'town'
+  j.streak = 0
+  j.message = 'Survived · ' + name + ' · Lost ' + loss + '¤. Rest before leaving.'
+}
 function settle(j: Journey) {
   const battle = j.battle!
   if (!finished(battle.combat)) throw Error('Unfinished encounter')
   delete j.battle
   const s = settleFight(j.party, battle.combat).party
   if (!s) {
+    delete j.dungeon
     j.place = 'dead'
     j.message = 'Rowan fell in battle. This Journey has ended.'
     return
@@ -103,12 +119,7 @@ function settle(j: Journey) {
   const inside = j.place === 'belfry'
   if (inside) finishVisit(j, battle.combat.stage !== 'survived')
   if (battle.combat.stage === 'survived') {
-    j.party.wealth -= j.earnings
-    const loss = j.earnings
-    j.earnings = 0
-    j.place = 'town'
-    j.streak = 0
-    j.message = 'Survived · ' + battle.combat.offer!.name + ' · Lost ' + loss + '¤. Rest before leaving.'
+    survived(j, battle.combat.offer!.name)
     return
   }
   if (!inside) j.place = 'road'
@@ -225,6 +236,14 @@ function act(j: Journey, a: Act) {
   if (a.type === 'flaw' && !['reward', 'objective', 'remove', 'reduce'].includes(a.method))
     throw Error('Invalid Flaw option')
   if (j.place === 'dead') throw Error('Journey ended')
+  if (j.training) {
+    if (a.type !== 'training') throw Error('Choose Training or skip it first')
+    const before = j.party.wealth
+    j.party = stepParty(j.party, a)
+    delete j.training
+    j.message = a.train.length ? 'Training · −' + (before - j.party.wealth) + '¤' : 'Training skipped.'
+    return
+  }
   if (j.battle) {
     if (a.type === 'pick') {
       if (!Number.isSafeInteger(a.index) || a.index < 0) throw Error('Invalid decision')
@@ -268,6 +287,19 @@ function act(j: Journey, a: Act) {
     return
   }
   if (
+    a.type === 'beginCamp' ||
+    a.type === 'endCamp' ||
+    a.type === 'activity' ||
+    a.type === 'campCritical' ||
+    a.type === 'campDefeat' ||
+    a.type === 'toggleRegen'
+  ) {
+    const flaw = downtime(j, a)
+    if (flaw) survived(j, flaw)
+    return
+  }
+  if (j.camp) throw Error('Finish Downtime first')
+  if (
     a.type === 'enter' ||
     a.type === 'walk' ||
     a.type === 'wait' ||
@@ -287,11 +319,9 @@ function act(j: Journey, a: Act) {
     j.place = 'town'
     j.streak = 0
     j.earnings = 0
-    j.message = 'Welcome back. Rest to recover and Improve.'
+    j.message = 'Welcome back. Rest to recover. Marks carry over until a dungeon clear.'
     return
   }
-  if (s.marks.length && (a.type === 'resell' || a.type === 'fuse'))
-    throw Error('Rest to resolve marks first')
   switch (a.type) {
     case 'flaw':
       return flaw(j, a)
@@ -299,6 +329,7 @@ function act(j: Journey, a: Act) {
       const ware = stock(j.seed, j.wins)[a.index]
       if (!Number.isInteger(a.index) || !ware || j.sold.includes(a.index))
         throw Error('Unavailable item')
+      const { price } = ware
       j.party = stepParty(s, { type: 'buyEquipment', price, skill: ware.skill })
       j.sold = [...j.sold, a.index]
       j.message = ware.skill.name + ' · −' + price + '¤'
@@ -339,7 +370,7 @@ export function advance(before: Journey, a: Act): Journey {
   if (j.party !== before.party) j.looks = partyArt(j.party, j.seed, j.looks)
   return j
 }
-export const slot = 'journey-v2'
+export const slot = 'journey-v3'
 export function encode({ seed, choice, history }: Journey) {
   return JSON.stringify({ version: slot, seed, choice, history })
 }

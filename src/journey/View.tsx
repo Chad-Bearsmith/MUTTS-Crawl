@@ -1,6 +1,6 @@
 import { Field } from '../dungeon/Field.tsx'
 import { Records, useJournal } from '../dungeon/Journal.tsx'
-import { mission } from '../dungeon/explore.ts'
+import { Downtime } from '../dungeon/Downtime.tsx'
 import type { Ware } from '../pixels.ts'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { Modal } from '../Modal.tsx'
@@ -25,6 +25,7 @@ import {
 } from './journey.ts'
 import {
   Rest,
+  Training,
   Improve,
   Fusion,
   Market,
@@ -122,7 +123,9 @@ function Depart({ j, send }: Screen) {
 }
 const panels = {
   Depart: Depart,
-  'Rest & Train': Rest,
+  Rest,
+  Training,
+  Downtime,
   Market: Market,
   Fusion: Fusion,
   Flaws: Flaws,
@@ -132,6 +135,13 @@ const panels = {
 }
 type Panel =
   keyof typeof panels | 'New Journey' | 'Journey Menu' | 'Party' | 'Flooded Belfry' | 'Discoveries'
+function pendingPanel(j?: Journey): Panel | undefined {
+  if (j?.camp) return 'Downtime'
+  if (j?.training) return 'Training'
+  if (j?.evolution) return 'Evolution'
+  if (j?.offer) return 'Rewards'
+  if (j?.party.pending || j?.party.phase === 'improve') return 'Improvement'
+}
 export function JourneyView(props: Props) {
   const [revision, replace] = useState(0)
   const [loaded, ready] = useState(false)
@@ -192,15 +202,7 @@ export function JourneyView(props: Props) {
       if (props.audio && a.type !== 'walk' && a.type !== 'wait')
         chime(a.type === 'finish' || a.type === 'evolve' ? [392, 494, 587, 784] : [494, 659])
       set(next)
-      open(
-        next.evolution
-          ? 'Evolution'
-          : next.offer
-            ? 'Rewards'
-            : next.party.pending || next.party.phase === 'improve'
-              ? 'Improvement'
-              : undefined
-      )
+      open(pendingPanel(next))
     } catch (e) {
       alert((e as Error).message)
     }
@@ -261,13 +263,7 @@ export function JourneyView(props: Props) {
         }}
       />
     )
-  const pending = j?.evolution
-    ? 'Evolution'
-    : j?.offer
-      ? 'Rewards'
-      : j?.party.pending || j?.party.phase === 'improve'
-        ? 'Improvement'
-        : undefined
+  const pending = pendingPanel(j)
   const road = j?.place === 'road',
     dead = j?.place === 'dead'
   const Content = modal && modal in panels ? panels[modal as keyof typeof panels] : undefined
@@ -295,6 +291,7 @@ export function JourneyView(props: Props) {
           send={send}
           menu={() => open('Journey Menu')}
           party={() => open('Party')}
+          downtime={() => open('Downtime')}
           paused={!!modal || !!pending}
           resume={pending ? { title: pending, open: () => open(pending) } : undefined}
           variant={journal.book.variant}
@@ -334,7 +331,7 @@ export function JourneyView(props: Props) {
                   <h3>{dead ? 'Journey Ended' : 'A New Journey'}</h3>
                   <p>
                     Face one Enemy at a time. Keep your gains and Damage between fights. Return to town
-                    to Rest, Train and trade.
+                    to Rest and trade. Clear a dungeon to Train and Improve.
                   </p>
                   {action('New Journey', 'compass', 'New Journey', true)}
                   {j && action('Party', 'ledger', 'Final Build')}
@@ -364,7 +361,7 @@ export function JourneyView(props: Props) {
                         action(
                           'Flooded Belfry',
                           'bell',
-                          j.dungeon ? 'Revisit Belfry' : 'Flooded Belfry',
+                          'Flooded Belfry',
                           true,
                           j.party.field[0].defeated
                         )}
@@ -388,11 +385,7 @@ export function JourneyView(props: Props) {
                         </>
                       ) : (
                         <>
-                          {action(
-                            'Rest & Train',
-                            'bell',
-                            'Rest & Train' + (j.party.marks.length ? ' · ' + j.party.marks.length : '')
-                          )}
+                          {action('Rest', 'bell')}
                           {action('Market', 'purse')}
                           {action('Fusion', 'crystal')}
                           {action(
@@ -424,51 +417,22 @@ export function JourneyView(props: Props) {
             <Records journal={journal} />
           ) : modal === 'Flooded Belfry' && j ? (
             <>
-              <h3>
-                Expedition · {j.dungeon ? (j.dungeon.complete ? 'Completed' : 'Active') : 'Undiscovered'}
-              </h3>
+              <h3>Expedition · {j.visits + 1}</h3>
               <p>
-                {j.dungeon
-                  ? mission[j.dungeon.goal]
-                  : 'Explore the submerged bell tower. Find each floor’s brass key and open the way forward.'}
+                Find each floor’s brass key and finish the final objective. Return safely to Train and
+                Improve. Leaving resets the dungeon.
               </p>
               <p>
-                Tap paths or use the arrows. Approach a marker to interact. Exit through the green
-                doorway to secure your earnings. A Consequence forfeits unspent earnings.
+                Tap paths or use the arrows. Approach a marker to interact. You have three Downtime
+                Scenes across all floors. A Consequence forfeits unspent earnings.
               </p>
               <button className="gold" onClick={() => send({ type: 'enter' })}>
-                {j.dungeon ? 'Revisit Dungeon' : 'Enter Dungeon'}
+                Enter Dungeon
               </button>
-              {(!j.dungeon || j.dungeon.complete) && (
-                <>
-                  {j.dungeon && (
-                    <button
-                      onClick={() => {
-                        if (confirm('Replace the completed Belfry with a fresh dungeon?'))
-                          send({ type: 'enter', renew: true })
-                      }}
-                    >
-                      Regenerate Dungeon
-                    </button>
-                  )}
-                  <button
-                    onClick={() => {
-                      if (!j.dungeon || confirm('Replace the completed Belfry with a guarded dungeon?'))
-                        send({ type: 'enter', renew: !!j.dungeon, boss: true })
-                    }}
-                  >
-                    Guardian Challenge · Boss
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (!j.dungeon || confirm('Replace the completed Belfry with a Moonlit Belfry?'))
-                        send({ type: 'enter', renew: !!j.dungeon, moon: true })
-                    }}
-                  >
-                    Moonlit Belfry
-                  </button>
-                </>
-              )}
+              <button onClick={() => send({ type: 'enter', boss: true })}>
+                Guardian Challenge · Boss
+              </button>
+              <button onClick={() => send({ type: 'enter', moon: true })}>Moonlit Belfry</button>
             </>
           ) : Content && j ? (
             <Content j={j} send={send} />

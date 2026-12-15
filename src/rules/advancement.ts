@@ -1,4 +1,4 @@
-// SRD Skill Advancement and Wealth & Rewards. Crawl trains at town rest.
+// SRD Skill Advancement and Wealth & Rewards. Crawl trains after a dungeon clear.
 import { resolveRoll } from '../dice.ts'
 import { lookup, type Binding } from './library.ts'
 import { reduce, type Condition } from './conditions.ts'
@@ -51,4 +51,18 @@ export function transfer(
     ap[payer]--
   }
   for (const r of group) r.owner = recipient
+}
+
+// Damage & Defeat → Resting. Clear Fatigue before querying Health.
+export function rest(
+  all: Condition[],
+  damage: number,
+  threshold: number,
+  rollHealth: () => ReturnType<typeof resolveRoll>
+) {
+  clearFatigue(all)
+  if (!damage) return 0
+  const r = rollHealth()
+  if (r.degrees < 0) return r.critical ? Math.min(threshold, damage - r.degrees) : damage
+  return r.critical ? 0 : Math.max(0, damage - r.degrees)
 }

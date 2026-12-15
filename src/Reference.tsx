@@ -30,7 +30,7 @@ const entries = [
     id: c.id,
     label: c.title,
     group: 'Chapter',
-    detail: 'SRD 33',
+    detail: 'SRD 35',
     body: plain(c.body),
   })),
 ]
@@ -46,7 +46,7 @@ export function Reference() {
   )
   return (
     <details className="reference">
-      <summary>Full MUTTS Reference · SRD 33</summary>
+      <summary>Full MUTTS Reference · SRD 35</summary>
       <p>
         Includes tabletop rules beyond the current duel. Select a Skill or Tag in play for its effects.
       </p>

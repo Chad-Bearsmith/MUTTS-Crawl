@@ -64,7 +64,7 @@
   overflow: auto;
 }
 .map-button {
-  width: 126rem;
+  width: 112rem;
   display: block;
   box-shadow: 0 0 0 1rem #90749d;
 }
@@ -118,27 +118,36 @@
   background: linear-gradient(#267b7b, #13384a);
   font-size: 16rem;
 }
+.controls .camp {
+  background: linear-gradient(#514b76, #322f50);
+  box-shadow:
+    inset 0 0 0 1rem #a090bd,
+    inset 0 -3rem #171731;
+}
+.controls .camp:disabled {
+  opacity: 0.6;
+}
 @media (max-aspect-ratio: 13/10) {
   .controls {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto auto;
+    grid-template-rows: auto auto auto auto;
     justify-items: center;
     align-content: center;
-    gap: 12rem 0;
+    gap: 5rem 0;
     font-size: 17rem;
   }
   .pad {
-    grid-area: 1/1/4/2;
+    grid-area: 1/1/5/2;
     grid-template-columns: repeat(3, 54rem);
     grid-template-rows: repeat(3, 54rem);
   }
   .map-button,
   .controls .do {
-    width: 160rem;
+    width: 145rem;
   }
   .controls .do {
-    height: 52rem;
+    height: 42rem;
     font-size: 20rem;
   }
 }

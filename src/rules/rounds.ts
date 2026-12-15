@@ -20,8 +20,9 @@ export function rollUniversal(u: Unit, name: Universal, die: number, initiative 
   const { total, mods } = universalTotal(u, name, initiative)
   const result = rollWithConditions(u, total, die, mods)
   const skill = u.body ?? u.catalog.find((i) => i.purchase.name === name)?.purchase
-  if (result.critical && !skill?.labels.includes('No Improvement') && !u.marks.includes(name))
-    u.marks.push(name)
+  if (result.critical && !skill?.labels.includes('No Improvement'))
+    for (const key of u.body ? [name] : ['Health', 'Stamina'])
+      if (!u.marks.includes(key)) u.marks.push(key)
   return { ...result, total }
 }
 export function initiative(field: Unit[], seed: number) {

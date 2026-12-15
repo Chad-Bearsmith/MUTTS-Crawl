@@ -136,8 +136,10 @@ export function floor(root: number, index: number, final?: 'bell' | 'relic' | 's
   const treasure = 1 + loot.draw(Math.min(order.length, 3))
   for (let i = 0; i < treasure; i++) place('chest', take())
   if (loot.draw(3)) place('merchant', start + at(3, -2))
+  // Branch secrets into their own eligible rooms. The entrance never pays for re-entry.
+  const remote = rooms.filter((r) => r.center !== start)
   for (let i = 0, n = loot.draw(3); i < n; i++)
-    place('secret', rooms[(loot.draw(rooms.length - 1) + i) % rooms.length].center + at(i ? -4 : 4, -3))
+    place('secret', remote[loot.draw(remote.length)].center + at(i ? -4 : 4, -3))
   const foes = stream(derive(seed, 'encounters'))
   const homes = rooms.map((t) => t.center).filter((p) => p !== start && p !== end)
   const n = 2 + foes.draw(Math.min(4, homes.length - 1))

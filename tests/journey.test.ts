@@ -1,3 +1,4 @@
+import { clearBelfry } from '../scripts/belfry.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -44,6 +45,9 @@ function run(seed: number) {
   return {
     send,
     again,
+    clear() {
+      j = clearBelfry(j)
+    },
     battle,
     get state() {
       return j
@@ -114,13 +118,11 @@ test('Journey · a Consequence preserves Damage and marks, requires Rest, and gr
   assert.equal(free.relief, 0)
   assert.equal(free.party.wealth, 50)
   r.send({ type: 'townRest' })
-  assert.equal(r.state.party.phase, 'improve')
+  assert.equal(r.state.party.phase, 'play')
   assert.equal(r.state.party.field[0].damage, 0)
   assert.equal(r.state.party.field[0].defeated, false)
-  while (r.state.party.marks.length) {
-    r.send({ type: 'improve', skill: r.state.party.marks[0] })
-    r.send({ type: 'upgrade' })
-  }
+  assert.ok(r.state.party.marks.length)
+  assert.throws(() => r.send({ type: 'improve', skill: r.state.party.marks[0] }))
   r.send({ type: 'townRest' })
   r.again()
   assert.ok(item(r.state.party, { name }))
@@ -136,15 +138,21 @@ test('Journey · a Consequence preserves Damage and marks, requires Rest, and gr
 })
 test('Journey · transfer equipment to the sacrificed Independent and pair both purchases', () => {
   const r = run(344)
-  const name = stock(344, 0)[1].skill.name
-  r.send({ type: 'buy', index: 1 })
-  assert.throws(() => r.send({ type: 'buy', index: 1 }))
+  const name = stock(344, 1)[1].skill.name
   r.battle()
   r.send({ type: 'finish' })
   r.again()
   assert.equal(r.state.offer?.type, 'awardSkill')
   r.send({ type: 'reward', accept: true })
   r.send({ type: 'return' })
+  r.clear()
+  r.send({ type: 'training', train: [] })
+  while (r.state.party.marks.length) {
+    r.send({ type: 'improve', skill: r.state.party.marks[0] })
+    r.send({ type: 'upgrade' })
+  }
+  r.send({ type: 'buy', index: 1 })
+  assert.throws(() => r.send({ type: 'buy', index: 1 }))
   const [first, second] = r.state.party.build.independent
   assert.equal(
     second.flaws.reduce((v, p) => v + p.points, 0),
@@ -162,7 +170,7 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
     pairs: [{ primary: first.skills[0].name, secondary: second.skills[0].name }],
   })
   r.again()
-  assert.equal(r.state.party.wealth, 70)
+  assert.equal(r.state.party.wealth, 20)
   assert.equal(r.state.party.pending?.remaining?.length, 1)
   r.send({ type: 'upgrade' })
   r.send({ type: 'upgrade' })
@@ -174,7 +182,7 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
   const skill = { name, independent: primary.name }
   assert.equal(resale(r.state.party, skill).remaining, 5)
   r.send({ type: 'resell', skill })
-  assert.equal(r.state.party.wealth, 80)
+  assert.equal(r.state.party.wealth, 25)
   r.again()
 })
 test('Journey · Tag Rewards cover BP, evolution is optional, and rolled additions persist', () => {
@@ -197,7 +205,8 @@ test('Journey · Tag Rewards cover BP, evolution is optional, and rolled additio
   ] as const) {
     const t = run(seed)
     const skill = { name }
-    t.send({ type: 'townRest', train: [skill] })
+    t.clear()
+    t.send({ type: 'training', train: [skill] })
     t.send({ type: 'improve', skill })
     t.again()
     assert.throws(() => t.send({ type: 'upgrade', add: 3 }))
@@ -219,13 +228,13 @@ test('Journey · equipment prices account for remaining Uses and cannot be injec
   const s = r.state.party
   const p = item(s, skill)
   assert.ok(['Transferable', 'No Improvement', '5 Uses'].every((l) => p.labels.includes(l)))
-  assert.throws(() => r.send({ type: 'townRest', train: [skill] }))
+  assert.throws(() => r.send({ type: 'training', train: [skill] }))
   const partial = structuredClone(s)
   partial.field[0].catalog.find((i) => i.purchase.name === skill.name)!.uses.permanent = 2
-  assert.equal(resale(partial, skill).price, 6)
+  assert.equal(resale(partial, skill).price, 8)
   const saved = JSON.parse(encode(r.state))
   saved.history[0].price = -100
-  assert.equal(restore(JSON.stringify(saved)).party.wealth, 80)
+  assert.equal(restore(JSON.stringify(saved)).party.wealth, 50)
   saved.history.push({ type: 'awardWealth', amount: 99999 })
   assert.throws(() => restore(JSON.stringify(saved)))
   assert.throws(() => restore(JSON.stringify({ ...saved, version: 'old' })))
@@ -254,10 +263,8 @@ test('Journey · a completed Objective can remove the selected Flaw without touc
   r.send({ type: 'pick', index: 1 })
   r.send({ type: 'finish' })
   r.send({ type: 'townRest' })
-  while (r.state.party.marks.length) {
-    r.send({ type: 'improve', skill: r.state.party.marks[0] })
-    r.send({ type: 'upgrade' })
-  }
+  assert.ok(r.state.party.marks.length)
+  assert.throws(() => r.send({ type: 'improve', skill: r.state.party.marks[0] }))
   r.battle()
   assert.equal(r.state.battle!.combat.stage, 'objective')
   const before = { ...r.state, objective: { kind: 'Beacon', name: 'Rattled', remaining: 1 } as const }

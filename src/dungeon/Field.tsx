@@ -3,8 +3,9 @@ import { Modal } from '../Modal.tsx'
 import { Figure } from '../encounters/Field.tsx'
 import { Goal, RecordSheet, Skill } from '../encounters/Info.tsx'
 import { roman } from '../encounters/generate.ts'
-import { price, stock } from '../journey/goods.ts'
+import { stock } from '../journey/goods.ts'
 import type { Screen } from '../journey/Services.tsx'
+import { scenes } from './downtime.ts'
 import { opponent } from './expedition.ts'
 import {
   gate,
@@ -31,11 +32,12 @@ type Props = Screen & {
   paused: boolean
   resume?: { title: string; open: () => void }
   menu: () => void
+  downtime: () => void
   party: () => void
   saved: boolean
   variant: boolean
 }
-export function Field({ j, send, paused, menu, party, saved, variant, resume }: Props) {
+export function Field({ j, send, paused, menu, party, downtime, saved, variant, resume }: Props) {
   const d = j.dungeon!,
     m = here(d),
     f = progress(d)
@@ -82,7 +84,7 @@ export function Field({ j, send, paused, menu, party, saved, variant, resume }: 
     }
     if (
       (t.kind === 'exit' || label(d, i) === 'Town Lift') &&
-      !confirm('Return to Bellwater and secure ' + j.earnings + '¤?')
+      !confirm('Return to Bellwater and secure ' + j.earnings + '¤? The dungeon resets on exit.')
     )
       return
     show('')
@@ -309,6 +311,18 @@ export function Field({ j, send, paused, menu, party, saved, variant, resume }: 
               </button>
             ))}
           </div>
+          {!resume && (
+            <button
+              className="do camp"
+              disabled={d.scenes >= scenes}
+              onClick={() => {
+                stop()
+                downtime()
+              }}
+            >
+              Downtime · {scenes - d.scenes} Left
+            </button>
+          )}
           <button className="do" onClick={resume?.open ?? interact}>
             {resume ? 'Resume ' + resume.title : action}
           </button>
@@ -384,7 +398,7 @@ export function Field({ j, send, paused, menu, party, saved, variant, resume }: 
           ) : (
             <>
               <p>Ferry Trader · {j.party.wealth}¤ available. Spend Expedition earnings first.</p>
-              {stock(m.sites[focus].seed, 0).map(({ skill }, buy) => (
+              {stock(m.sites[focus].seed, 0).map(({ skill, price }, buy) => (
                 <div className="service" key={buy}>
                   <Skill p={skill} />
                   <button

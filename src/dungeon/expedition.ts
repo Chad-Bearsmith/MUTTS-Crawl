@@ -1,14 +1,14 @@
 // One authoritative set of commands for walking, interactions and replay.
 // Commands never supply prices, loot, opponent seeds or saved positions.
 import type { Journey } from '../journey/journey.ts'
-import { price, stock } from '../journey/goods.ts'
+import { stock } from '../journey/goods.ts'
 import { stepParty } from '../rules/party.ts'
 import { startContract } from '../encounters/run.ts'
 import { derive, distance } from './layout.ts'
-import { change, discover, enter, gate, here, mist, move, progress, tick, travel } from './explore.ts'
+import { change, discover, gate, here, mist, move, progress, tick, travel } from './explore.ts'
 
 export type ExpeditionAct =
-  | { type: 'enter'; renew?: boolean; boss?: boolean; moon?: boolean }
+  | { type: 'enter'; boss?: boolean; moon?: boolean }
   | { type: 'walk'; dir: number; count?: number }
   | { type: 'wait'; count?: number }
   | { type: 'useSite'; index: number; buy?: number }
@@ -24,12 +24,7 @@ export function opponent(j: Journey, i: number) {
 export function visit(j: Journey, a: ExpeditionAct) {
   if (a.type === 'enter') {
     if (j.place !== 'town' || j.party.field[0].defeated) throw Error('Depart from town after recovery')
-    if (a.renew && !j.dungeon?.complete) throw Error('Complete the Belfry first')
-    const d = (j.dungeon =
-      !j.dungeon || a.renew
-        ? discover(j.seed, (j.dungeon?.cycle ?? -1) + 1, !!a.boss, !!a.moon)
-        : change(j.dungeon))
-    enter(d)
+    j.dungeon = discover(j.seed, j.visits++, !!a.boss, !!a.moon)
     j.place = 'belfry'
     j.message = 'Explore the Flooded Belfry.'
     return
@@ -66,7 +61,9 @@ export function visit(j: Journey, a: ExpeditionAct) {
   }
   function back() {
     j.place = 'town'
-    j.message = 'Returned safely · ' + j.earnings + '¤ secured.'
+    if (d.complete) j.training = true
+    delete j.dungeon
+    j.message = (d.complete ? 'Dungeon cleared' : 'Returned safely') + ' · ' + j.earnings + '¤ secured.'
     j.earnings = j.streak = 0
   }
   switch (t.kind) {
@@ -92,6 +89,7 @@ export function visit(j: Journey, a: ExpeditionAct) {
         throw Error('Choose available equipment')
       const ware = stock(t.seed, 0)[index]
       if (!ware) throw Error('Unknown equipment')
+      const { price } = ware
       j.party = stepParty(j.party, { type: 'buyEquipment', price, skill: ware.skill })
       j.earnings = Math.max(0, j.earnings - price)
       f.sold = [...f.sold, index]

@@ -1,5 +1,5 @@
-// SRD 33 Skill Advancement, Damage & Defeat and Scenes & Downtime.
-// Crawl uses town rest. No Intervals, Downtime Activities or missed Rest.
+// SRD 35 Skill Advancement, Damage & Defeat and Scenes & Downtime.
+// Town recovery, scene cleanup and dungeon-clear advancement are separate.
 import { handover, reconcileRewards, retainLosses } from './rewards.ts'
 import { random } from '../random.ts'
 import { clearFatigue, improvementGain, training } from './advancement.ts'
@@ -37,10 +37,23 @@ export type Party = {
 function same(a: Reference, b: Reference) {
   return a.name === b.name && a.independent === b.independent
 }
+export function universal(s: Party, ref: Reference) {
+  return ref.independent === undefined && s.build.universal.some((p) => p.name === ref.name)
+}
+export function trainingFee(s: Party, ref: Reference) {
+  return training(
+    universal(s, ref) ? s.build.universal.reduce((v, p) => v + p.points, 0) : purchase(s, ref).points
+  )
+}
 function mark(s: Party, ref: Reference) {
+  if (universal(s, ref)) {
+    for (const { name } of s.build.universal)
+      if (!s.marks.some((m) => same(m, { name }))) s.marks.push({ name })
+    return
+  }
   if (!s.marks.some((m) => same(m, ref))) s.marks.push(ref)
 }
-function collect(s: Party) {
+export function collect(s: Party) {
   for (const u of s.field) {
     for (const name of u.marks) {
       if (name === 'Health' && u.body) mark(s, { name: u.body.name })
@@ -51,9 +64,11 @@ function collect(s: Party) {
     u.marks = []
   }
   // A limited Reward may have expired in a later battle, after it was
-  // marked. A missing purchase must never block the next rest.
+  // marked. A missing purchase must never block the next Improvement.
   s.marks = s.marks.filter((m) =>
-    pool(s.build, m).some((p) => p.name === m.name && !p.labels.includes('No Improvement'))
+    pool(s.build, m).some(
+      (p) => p.name === m.name && p.fn !== 'Passive' && !p.labels.includes('No Improvement')
+    )
   )
 }
 export function party(
@@ -87,7 +102,7 @@ export function fromCombat(c: Combat, seed: number, wealth?: number) {
   return s
 }
 // Replay an explicitly chosen encounter. Taking a consequence never starts
-// another battle. Carry forward accumulated marks until town rest.
+// another battle. Carry forward accumulated marks until a successful dungeon return.
 export function fight(s: Party, spec: Omit<Setup, 'player'>, inputs: Input[]) {
   if (s.phase !== 'play' || s.pending || s.field[0].defeated) throw Error('Not ready for combat')
   const c = replayCombat({ ...spec, player: s.build }, inputs, s.field)
@@ -175,6 +190,10 @@ function dependencies(field: Unit[], extra: Context = {}) {
   }
   return missing
 }
+export function takeConsequence(s: Party, offer: Purchase) {
+  s.build.skills.push(offer)
+  sync(s)
+}
 function sync(s: Party) {
   // Keep accumulated damage, lasting conditions and use counts. Updated
   // Static Magnitudes and inherited copies come from the same purchase.
@@ -202,15 +221,27 @@ function sync(s: Party) {
   }
   s.field = next
 }
-function outside(u: Unit, before: number) {
+export function outside(u: Unit, before: number) {
   refresh(u)
   if (u.damage < u.threshold && (u.damage === 0 || u.damage < before)) u.defeated = false
   refresh(u)
 }
-function scene(s: Party) {
+export function regenerates(u: Unit, origin?: string) {
+  return active(
+    u.conditions.filter(
+      (c) => c.label !== 'Regenerate' || (!!c.origin && (!origin || origin === c.origin))
+    )
+  ).some(
+    (c) =>
+      c.label === 'Regenerate' &&
+      u.catalog.some((i) => i.purchase.name === c.origin && i.purchase.fn === 'Passive')
+  )
+}
+export function scene(s: Party) {
   for (const u of s.field) {
     const before = u.damage
-    if (active(u.conditions).some((c) => c.origin && c.label === 'Regenerate')) u.damage = 0
+    refresh(u)
+    if (regenerates(u)) u.damage = 0
     finishScene(u)
     outside(u, before)
   }
@@ -306,7 +337,8 @@ export type PartyCommand =
   | { type: 'awardWealth'; amount: number }
   | { type: 'awardTag'; skill: Reference; tag: Binding; context?: Context }
   | { type: 'buyEquipment'; skill: Purchase; price: number; context?: Context }
-  | { type: 'townRest'; train?: Reference[] }
+  | { type: 'townRest' }
+  | { type: 'training'; train: Reference[] }
   | { type: 'activeScene' }
   | { type: 'improve'; skill: Reference }
   | { type: 'upgrade'; remove?: number; add?: number }
@@ -323,7 +355,7 @@ function act(s: Party, a: PartyCommand) {
     }
     delete s.pending
     if (s.phase === 'improve') {
-      s.marks = s.marks.filter((m) => !same(m, skill))
+      s.marks = s.marks.filter((m) => (universal(s, skill) ? !universal(s, m) : !same(m, skill)))
       if (s.marks.length) return
     }
     s.phase = 'play'
@@ -432,10 +464,15 @@ function act(s: Party, a: PartyCommand) {
         u.removed = false
       }
       scene(s)
-      for (const ref of a.train ?? []) {
-        const p = purchase(s, ref)
+      if ('train' in a) throw Error('Training requires dungeon completion')
+      return
+    }
+    case 'training': {
+      if (!Array.isArray(a.train)) throw Error('Select Skills to Train')
+      for (const ref of a.train) {
+        purchase(s, ref)
         if (s.marks.some((m) => same(m, ref))) throw Error('Already marked')
-        const cost = training(p.points)
+        const cost = trainingFee(s, ref)
         if (cost > s.wealth) throw Error('Insufficient Wealth')
         s.wealth -= cost
         mark(s, ref)

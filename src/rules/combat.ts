@@ -240,28 +240,31 @@ function place(c: Combat, a: Extract<Input, { type: 'deploy' }>) {
   }
   s.time.active = c.order[c.slot].id
 }
+export function consequence(pc: Unit, seed: number) {
+  const r = stream((seed ^ 0x1738d49f) >>> 0)
+  const names = pc.catalog
+    .filter((i) => ['Action', 'Reaction'].includes(i.purchase.fn))
+    .map((i) => i.purchase.name)
+  // Same 55-point Hinder consequence as the duel. No BP refund.
+  const name = 'Rattled'
+  let unique = name
+  for (let i = 2; pc.catalog.some((p) => p.purchase.name === unique); i++) unique = name + ' ' + i
+  return generateSkill(r.draw(2 ** 32), {
+    name: unique,
+    purpose: 'Flaw',
+    points: 55,
+    context: { skills: names },
+    required: [
+      names.length ? { id: 'flaw-bane.hinder-x', x: r.pick(names) } : 'flaw-bane.hinder-initiative',
+    ],
+  })
+}
 function outcome(c: Combat) {
   const s = c.state
   const pc = find(c, 'player')
   if (pc.defeated) {
     c.stage = 'defeat'
-    const r = stream((c.seed ^ 0x1738d49f) >>> 0)
-    const names = pc.catalog
-      .filter((i) => ['Action', 'Reaction'].includes(i.purchase.fn))
-      .map((i) => i.purchase.name)
-    // Same 55-point Hinder consequence as the duel. No BP refund.
-    const name = 'Rattled'
-    let unique = name
-    for (let i = 2; pc.catalog.some((p) => p.purchase.name === unique); i++) unique = name + ' ' + i
-    c.offer = generateSkill(r.draw(2 ** 32), {
-      name: unique,
-      purpose: 'Flaw',
-      points: 55,
-      context: { skills: names },
-      required: [
-        names.length ? { id: 'flaw-bane.hinder-x', x: r.pick(names) } : 'flaw-bane.hinder-initiative',
-      ],
-    })
+    c.offer = consequence(pc, c.seed)
   } else if (c.objectives.some((g) => g.endsCombat && g.status === 'completed')) c.stage = 'objective'
   else if (
     !s.field.some(

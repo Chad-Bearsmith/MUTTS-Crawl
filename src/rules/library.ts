@@ -1,4 +1,4 @@
-// Published SRD 33. See SOURCES.md for the override procedure and adaptations.
+// Published SRD 35. See SOURCES.md for the override procedure and adaptations.
 import tags from './tags.json' with { type: 'json' }
 import conditions from './conditions.json' with { type: 'json' }
 import chapters from './chapters.json' with { type: 'json' }

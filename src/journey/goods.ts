@@ -7,7 +7,17 @@ import { liveAddition, offers, type Reference } from '../rules/progression.ts'
 import { tags } from '../rules/library.ts'
 import { appearance, forms, hero, type Look } from '../encounters/cast.ts'
 
-export const price = 20
+// SRD 35, Skill Advancement and Wealth & Rewards. Price each purchase
+// separately at twice its progressive Learning Cost, including attachments.
+export function price(bp: number) {
+  if (!Number.isSafeInteger(bp) || bp < 1) throw Error('Invalid BP')
+  let cost = Math.min(bp, 100) * 2
+  for (let extra = bp - 100, rate = 10; extra > 0; extra -= 50, rate *= 5) {
+    cost += Math.min(extra, 50) * rate
+    if (!Number.isSafeInteger(cost)) throw Error('Invalid equipment price')
+  }
+  return cost
+}
 export function roll(seed: number, n: number, salt: number) {
   return stream((seed ^ Math.imul(n + 1, salt)) >>> 0).draw(2 ** 32)
 }
@@ -33,11 +43,27 @@ export function resale(s: Party, ref: Reference) {
   if (!p.labels.includes('Transferable')) throw Error('Choose equipment')
   const u = s.field.find((u) => u.body?.name === ref.independent)!
   const max = p.bindings.find((b) => b.id === 'reward.uses')?.n
-  const spent = u.catalog.find((i) => i.purchase.name === p.name)!.uses.permanent
+  const owned = [...u.catalog, ...u.held]
+  const spent = owned.find((i) => i.purchase.name === p.name)!.uses.permanent
+  const group = [
+    p,
+    ...inventory(s)
+      .filter(
+        (i) =>
+          i.ref.independent === ref.independent &&
+          i.p.bindings.some((b) => b.id === 'reward-unique.attached-to-x' && b.x === ref.name)
+      )
+      .map((i) => i.p),
+  ]
+  const value = group.reduce((v, part) => {
+    const limit = part.bindings.find((b) => b.id === 'reward.uses')?.n
+    const used = owned.find((i) => i.purchase.name === part.name)?.uses.permanent ?? 0
+    return v + price(part.points) * (limit ? (limit - used) / limit : 1)
+  }, 0)
   return {
     from: u.id,
     remaining: max && max - spent,
-    price: max ? Math.floor(((price / 2) * (max - spent)) / max) : price / 2,
+    price: Math.ceil(value / 4),
   }
 }
 const damage = tags
@@ -53,15 +79,25 @@ export function stock(seed: number, wins: number) {
     'boon.fortune',
   ] as const)
   const strike = r.pick(damage)
-  const get = (icon: Ware, name: string, required: (string | { id: string; n: number })[]) => ({
-    icon,
-    skill: generateSkill(r.draw(2 ** 32), {
-      purpose: 'Reward',
-      name,
-      points: 100,
-      required: [...required, 'reward-unique.transferable'],
-    }),
-  })
+  const tiers = stream(roll(seed, wins, 0x411acb63))
+  const get = (icon: Ware, name: string, required: (string | { id: string; n: number })[]) => {
+    const points =
+      icon === 'tonic'
+        ? tiers.pick([10, 25, 50])
+        : icon === 'crook'
+          ? tiers.pick([100, 125, 150])
+          : tiers.pick([50, 75, 100])
+    return {
+      icon,
+      price: price(points),
+      skill: generateSkill(r.draw(2 ** 32), {
+        purpose: 'Reward',
+        name,
+        points,
+        required: [...required, 'reward-unique.transferable'],
+      }),
+    }
+  }
   const [title, icon] = (
     {
       'boon.boost-initiative': ['Swiftwater Ring', 'ring'],

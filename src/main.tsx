@@ -580,7 +580,7 @@ function Rules({ s }: { s: State }) {
       </details>
       <Reference />
       <p className="credit">
-        MUTTS SRD 33 by Chad Bearsmith ·{' '}
+        MUTTS SRD 35 by Chad Bearsmith ·{' '}
         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> · Adapted for
         this duel.
       </p>

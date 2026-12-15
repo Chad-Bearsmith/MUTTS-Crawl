@@ -66,12 +66,29 @@ Deliver the Flooded Belfry from Bellwater. Leave the overworld for Milestone 8.
 - [x] Author and review a 64-cell dungeon kit plus 24 alternates, a walker and matching stage.
 - [x] Integrate visible Enemy behavior, scouting, solo combat and Environmental Zones.
 - [x] Add treasure, merchants, shortcuts and varied Objectives.
-- [x] Preserve the dungeon across visits, resolve earnings, record discoveries and achievements.
+- [x] Preserve the dungeon across visits (superseded by 7.5), resolve earnings, record discoveries and achievements.
 - [x] Test replay, offline transitions, desktop and mobile.
 - [x] 0.7.1 · Remove achievement and victory requirements from all content and cosmetics. Check a fresh profile and confirm records persist.
 - **Publication gate.** Publish to main and verify the Actions build, Pages and offline replay. Report the deployed commit in the goal result. Stop before Milestone 8.
 
 [Playtest routes](GUIDE.md#flooded-belfry) cover the relic, bell and a Watch in the mist. Seeded checks covered 256 dungeons, 512 floors and 4,542 rooms. All sampled floors had a dry route to each room and interactive object before draining. Review whether the shortcuts, treasure and option to avoid fights offer enough reason to explore. Reserve payout and difficulty tuning for Milestone 9.
+
+## Codex Plan · Milestone 7.5
+
+- [x] Pin published SRD 35 and check the chapter and Tag changes.
+- [x] Separate recovery from one round of Training and Improvement after a successful dungeon return.
+- [x] Reset the dungeon on departure. Protect the entrance and share three Downtime Scenes across all floors, with individual activities, Critical marks and scene-end Regenerate.
+- [x] Price varied equipment and resale by BP and charge five times Training per Fusion pair.
+- [x] Simulate consecutive visits and verify replay, offline recovery, Training and a fresh visit.
+- **Publication gate.** Run the regression suites, push to main and verify Pages online and offline. Record the deployed commit in the goal report. Stop before Milestone 8.
+
+### [SRD 33 to 35 review](https://github.com/Chad-Bearsmith/MUTTS-Companion/compare/7db8e63495efafc6c5b2bfd81c9679eb4d54daff...20940721ed334145e467c201f1e524a335205665)
+
+Updated Skill Advancement, Scenes & Downtime and Wealth & Rewards in the offline reference. Universal Skills share their Training cost and Improvement opportunity. Passive Skills only mark through Training. Hinder and Boost Function bindings exclude Passive. Extended Downtime and Endeavors have been removed upstream. See the [Crawl rulings](../AGENTS.md#designer-decisions-for-crawl) for dungeon-specific timing and recovery.
+
+### Milestone 7.5 playtest findings
+
+`node scripts/journeys.mjs 12 12 belfry` replays 12 Journeys with 12 visits each. The policy fights the first Enemy on every visit and follows the shortest available paths to the required sites after victory. It cleared 44 of 144 visits and accepted Consequences on 100. It entered 26 Downtime Scenes and chose a Recovery Skill 15 times. It banked 1,760¤, spent 310¤ on Passive Training and 1,230¤ on 18 tonic purchases. The 12 parties ended with 1,420¤ combined including starting funds. This policy skips optional loot. Compare it with players who avoid combat or explore for treasure before tuning difficulty or prices in Milestone 9.
 
 ## Proposed milestones
 
@@ -198,6 +215,6 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 
 **Autonomous timing is approved.** Deployment grants no AP. The first grant occurs at the beginning of the owner’s first Surprise or normal turn.
 
-**Town rest is approved.** Towns fully restore the party. Crawl has no Downtime Activities, Extended Downtime, Intervals or Fatigue from a missed Rest. The overworld and access to towns belong to later milestones.
+**Rest is approved.** Towns fully restore the party. Dungeons allow three Downtime Scenes, with Rest and Recovery Skills. Crawl omits Intervals and Fatigue from a missed Rest. The overworld and access to towns belong to later milestones.
 
 **Run proposal.** Connect settlements and wilderness to branching dungeon expeditions with hazards, environmental effects and optional objectives. Offer Wealth and Tags with rare Skill Rewards. Integrate town Training, Improvement, fusion and shops using the [approved rules](../AGENTS.md#designer-decisions-for-crawl). Review expedition length, shop prices and reward frequency through play. Consider carrying discoveries and cosmetics across runs. Decide retreat and persistence before building the run loop.
