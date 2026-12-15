@@ -304,7 +304,8 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
     const id = user(o),
       action = o.cmd.type === 'use'
     const showPay = action || o.cmd.type === 'move' || o.cmd.type === 'task'
-    const target = o.target && o.target !== id ? ' → ' + cast[o.target].name : ''
+    const target =
+      o.target && (o.target !== id || o.cmd.type === 'resolve') ? ' → ' + cast[o.target].name : ''
     return (
       <button key={options.indexOf(o)} onClick={() => send(o)}>
         {id !== 'player' ? cast[id].name + ' · ' : ''}

@@ -265,17 +265,28 @@ export function decision(c: Combat): Decision {
   if (w.pending.length > 1)
     return {
       title: 'Resolve First',
-      options: w.pending.map((j, index) => ({
-        label: j.kind === 'pulse' ? j.pulse.effect + ' · ' + j.target : 'Delayed · ' + j.item.owner,
-        cmd: { type: 'resolve', index },
-      })),
+      options: w.pending.map((j, index): Option => {
+        const cmd: Input = { type: 'resolve', index }
+        if (j.kind === 'pulse') {
+          const effect = [j.pulse.x, j.pulse.effect].filter(Boolean).join(' ')
+          return { cmd, label: effect + ' · ' + j.pulse.degrees + ' Degrees', target: j.target }
+        }
+        const { rolled, targets, owner } = j.item
+        if ('condition' in rolled)
+          return {
+            cmd,
+            label: 'Delayed ' + nameOf(rolled.condition) + ' · Magnitude ' + rolled.condition.magnitude,
+            target: targets?.[0],
+          }
+        return { cmd, label: 'Delayed · ' + JSON.parse(rolled.key)[1], target: targets?.[0] ?? owner }
+      }),
     }
   if (w.pending.length) return automatic({ type: 'resolve', index: 0 })
   const frame = s.stack.at(-1)
   if (frame) {
     const event = frame.event
     const options = s.field.filter((u) => u.allied && available(u)).flatMap((u) => uses(c, u, true))
-    // One pass gives opponents the opportunity to respond. No answer or die is previewed.
+    // Resolve an Enemy response as a new declaration, with its own Reaction window.
     let advance: Input = { type: 'pass' }
     for (const target of event.targets) {
       const t = member(c, target)
@@ -316,7 +327,7 @@ export function decision(c: Combat): Decision {
       title: 'Roll Health First',
       options: w.health.map((id) => ({
         cmd: { type: 'universal', id, name: 'Health' },
-        label: member(c, id).body!.name,
+        label: 'Roll Health',
       })),
     }
   if (w.health.length || w.stamina) return automatic(decide(c))

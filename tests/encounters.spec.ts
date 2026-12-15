@@ -122,3 +122,16 @@ test('six combatants · command an Independent and retain the scene across reloa
   await expect(p.locator('.group-play')).toHaveAttribute('data-region', region)
   await expect(p.locator('.fighter')).toHaveCount(6)
 })
+
+test('simultaneous Recurring effects show the Damage type, Degrees and target', async ({ page: p }) => {
+  await p.goto('./#encounters')
+  await button(p, 'New Encounter').click()
+  await p.getByLabel('Encounter Seed').fill('14')
+  await button(p, 'Boss').click()
+  await button(p, 'Build 2').click()
+  await button(p, 'Start Encounter').click()
+  await button(p, 'Deploy').click()
+  await expect(button(p, 'Acid Damage · 20 Degrees → Bell Wisp')).toBeVisible()
+  await button(p, 'Piercing Damage · 5 Degrees → Bell Wisp').click()
+  await expect(p.locator('aside')).not.toContainText('player/')
+})
