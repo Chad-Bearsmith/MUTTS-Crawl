@@ -2,6 +2,17 @@ import { test, expect, type Page } from '@playwright/test'
 import { ai, legal, start, step } from './duel.ts'
 import { serialize } from '../src/storage.ts'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+async function inspectText(p: Page, name: string, action: 'hover' | 'tap' = 'hover') {
+  const control = button(p, name)
+  const appearance = () =>
+    control.evaluate((el) => {
+      const { backgroundColor, color, filter } = getComputedStyle(el)
+      return { backgroundColor, color, filter }
+    })
+  const before = await appearance()
+  await control[action]()
+  expect(await appearance()).toEqual(before)
+}
 async function reloadSaved(p: Page) {
   // A visible decision can precede the IndexedDB transaction's completion.
   await expect(p.getByTitle('Saved Locally')).toBeAttached()
@@ -66,12 +77,16 @@ test('deployment, move, paid attacks, Defend, pass, offline resume and restart',
   await p.keyboard.press('2')
   await p.keyboard.press('Enter')
   await expect(button(p, 'Use Strike · 1 AP')).toBeDisabled()
+  await inspectText(p, 'Action Skills')
   await button(p, 'Action Skills').click()
-  await button(p, 'Fire Bolt').hover()
+  await inspectText(p, 'Fire Bolt')
   await expect(p.getByRole('tooltip')).toContainText('Fire Damage')
   await p.mouse.move(0, 0)
   await button(p, 'Select Fire Bolt').click()
+  await inspectText(p, '[Fire]')
+  await p.mouse.move(0, 0)
   await button(p, '[Fire]').focus()
+  await expect(button(p, '[Fire]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(p.getByRole('tooltip')).toContainText('Final Degrees')
   await p.keyboard.press('Escape')
   await expect(p.getByRole('tooltip')).toHaveCount(0)
@@ -590,11 +605,11 @@ test.describe('SRD reference', () => {
     await reloadSaved(p)
     await button(p, 'Deploy').tap()
     await button(p, 'Action Skills').tap()
-    await button(p, 'Fire Bolt').tap()
+    await inspectText(p, 'Fire Bolt', 'tap')
     await expect(p.getByRole('tooltip')).toContainText('Fire Damage')
     await screen(p, 'skill-tip')
     await button(p, 'Select Fire Bolt').tap()
-    await button(p, '[Fire]').tap()
+    await inspectText(p, '[Fire]', 'tap')
     await expect(p.getByRole('tooltip')).toContainText('Final Degrees')
     await expect(button(p, 'End Turn')).toBeVisible()
     await menu(p, 'Field Guide')
@@ -699,11 +714,12 @@ test('retire old autosaves and reject old imports without replacing the current 
   expect(await local()).toEqual(fresh)
 })
 
-test('all five sprites hold one pose between commands with motion enabled', async ({ page: p }) => {
+test('the battlefield and all five sprites stay still between commands with motion enabled', async ({
+  page: p,
+}) => {
   await p.emulateMedia({ reducedMotion: 'no-preference' })
   await p.addInitScript(() => {
-    // Track just the actual sprite blits. Petals and glints animate on the
-    // same transparent canvas and can change pixels along a sprite edge.
+    // Check sprite transforms separately so a static but distorted pose still fails.
     const draw = CanvasRenderingContext2D.prototype.drawImage
     const samples = new Map<CanvasImageSource, Set<string>>()
     Object.assign(window, { samples })
@@ -730,10 +746,15 @@ test('all five sprites hold one pose between commands with motion enabled', asyn
   const samples = await p.evaluate(async () => {
     const { samples } = window as unknown as Window & { samples: Map<unknown, Set<string>> }
     samples.clear()
+    const canvas = document.querySelector<HTMLCanvasElement>('.scenery canvas')!
+    const frame = canvas.toDataURL()
     await new Promise((resolve) => setTimeout(resolve, 1250))
-    return Array.from(samples.values(), (set) => set.size)
+    return {
+      still: canvas.toDataURL() === frame,
+      poses: Array.from(samples.values(), (set) => set.size),
+    }
   })
-  expect(samples).toEqual([1, 1, 1, 1, 1])
+  expect(samples).toEqual({ still: true, poses: [1, 1, 1, 1, 1] })
 })
 
 test.describe('square pixels on a dense phone display', () => {
@@ -892,6 +913,7 @@ test('Riverside Plaza shows ordered Tags, status effects and a separate Reaction
   await p.getByLabel('Build Seed').fill('47')
   await expect(p.locator('.roll .entry')).toHaveCount(18)
   await expect(p.locator('.roll img')).toHaveCount(0)
+  await inspectText(p, 'Wildfire Eclipse')
   await button(p, 'Wildfire Eclipse').click()
   const details = p.getByRole('dialog', { name: 'Skill Details' })
   await expect(details).toContainText('100 BP')

@@ -1026,7 +1026,7 @@ function Controls({
           <button aria-label="Previous Skill" disabled={actions.length < 2} onClick={() => cycle(-1)}>
             ◂
           </button>
-          <button aria-label="Action Skills" onClick={() => list(true)}>
+          <button className="skill-title" aria-label="Action Skills" onClick={() => list(true)}>
             {k.name}
           </button>
           <button aria-label="Next Skill" disabled={actions.length < 2} onClick={() => cycle(1)}>

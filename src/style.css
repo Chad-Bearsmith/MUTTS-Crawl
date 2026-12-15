@@ -257,7 +257,14 @@ main > button {
   filter: saturate(0.3);
   opacity: 0.75;
 }
-button:enabled:hover,
+button:enabled:hover:not(
+    .skill-name,
+    .tag,
+    .entry,
+    .skill-title,
+    .current-skill > button,
+    .entry-card button
+  ),
 .file:hover {
   filter: brightness(1.15);
 }
@@ -386,7 +393,7 @@ button:enabled:hover,
   font-size: 16rem;
   text-shadow: 0 1rem #331329;
 }
-.skill-switch button:nth-child(2) {
+.skill-switch .skill-title {
   font-size: 14rem;
   line-height: 0.85;
   flex: 5.5;
@@ -443,15 +450,12 @@ button:enabled:hover,
 .tag-line {
   justify-content: center;
 }
-.tag:hover,
-.skill-name:hover,
-.tag:focus-visible,
-.skill-name:focus-visible,
-.current-skill button:hover,
-.entry:hover,
-.entry:focus-visible {
-  background: var(--sea);
-  color: var(--cream);
+/* Skill inspection keeps the text and paper steady under the tooltip. */
+:is(.skill-name, .tag, .entry, .skill-title, .current-skill > button) {
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.skill-name, .tag, .entry, .skill-title, .current-skill > button):focus-visible {
+  outline-color: currentColor;
 }
 .page .skill-info {
   margin: 0;
@@ -680,10 +684,6 @@ dialog:has(> .draft) {
   color: var(--ink);
   font-size: 13.8rem;
 }
-.roll .entry:is(:hover, :focus-visible) {
-  color: var(--cream);
-  background: var(--sea);
-}
 .entry:after {
   content: '▸';
   color: #a34a35;
@@ -790,7 +790,7 @@ main > p {
     grid-column: 1/-1;
     grid-template-rows: 40rem minmax(0, 1fr);
   }
-  .skill-switch button:nth-child(2),
+  .skill-switch .skill-title,
   .page .title,
   .skill-switch button,
   .deploy button.gold {
@@ -869,9 +869,6 @@ main > p {
   min-width: 46rem;
   justify-content: flex-start;
 }
-.entry-card button:enabled:hover {
-  filter: none;
-}
 @media (hover: hover) {
   .unit-action:hover,
   .vitals:hover .unit-name {
@@ -893,7 +890,7 @@ dialog .tag {
   scrollbar-color: var(--wine) #dbb275;
 }
 .top button:hover,
-.skill-switch button:hover {
+.skill-switch button:not(.skill-title):hover {
   color: var(--gold);
 }
 .columns button:after {

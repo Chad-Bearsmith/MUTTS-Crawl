@@ -1,4 +1,3 @@
-import type { Region } from './bellwater.ts'
 import Phaser from 'phaser'
 import { castArt, figures, type ArtId } from './creatures.ts'
 import { battlePixels, formation, feet, type Positions } from './formation.ts'
@@ -10,7 +9,7 @@ import type { MutableRefObject } from 'react'
 const strikeDuration = 320
 
 export type Frame = { state: State; preview: number; source: Unit }
-export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Region) {
+export function mount(el: HTMLElement, view: MutableRefObject<Frame>) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const resolution = () => battlePixels(el.getBoundingClientRect().width, window.devicePixelRatio)
   const initial = resolution()
@@ -57,23 +56,6 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
         this.add.ellipse(0, feet, 44, 6, 0x160f29, 0.45).setName('shadow' + id)
         this.units[id] = this.add.image(0, feet, '__DEFAULT').setOrigin(0.5, 1).setVisible(false)
       }
-      if (!still && region === 'bellwater')
-        for (let i = 0; i < 36; i++) {
-          const petal = i % 3 === 0
-          const x = petal ? 282 + ((i * 29) % 86) : 42 + ((i * 127) % 298)
-          const y = petal ? 20 + ((i * 19) % 45) : 82 + ((i * 7) % 25)
-          const mote = this.add.rectangle(x, y, petal ? 2 : 5, 1, petal ? 0xffc0ff : 0xffde9d, 0.75)
-          this.tweens.add({
-            targets: mote,
-            x: x - (petal ? 58 : 7),
-            y: y + (petal ? 88 : 0),
-            alpha: 0,
-            angle: petal ? 190 : 0,
-            duration: (petal ? 3800 : 700) + (i % 7) * 117,
-            repeat: -1,
-            delay: i * 105,
-          })
-        }
     }
     effect(i: Unit, kind: string, value?: number, fell = false) {
       const actor = this.units[i],

@@ -30,7 +30,7 @@ export function Field({
   const root = useRef<HTMLDivElement>(null)
   const view = useRef<Frame>({ state: s, preview: zone, source })
   view.current = { state: s, preview: zone, source }
-  useEffect(() => mount(root.current!, view, region), [region])
+  useEffect(() => mount(root.current!, view), [])
   const cast = useMemo(() => castArt(s.builds && s.seed), [s.seed, !!s.builds])
   const ids: Unit[] = [0, ...onField(s), 1]
   const pos = {} as Positions
