@@ -24,7 +24,8 @@ export const elements: Record<Damage, { color: string; shade: string }> = {
 }
 
 export const regions = {
-  bellwater: 'Bellwater Causeway',
+  bellwater: 'Riverside Plaza',
+  causeway: 'Bellwater Causeway',
   meadow: 'Windmill Hills',
   forge: 'Ember Foundry',
 } as const

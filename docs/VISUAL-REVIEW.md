@@ -3,14 +3,40 @@
 ## Milestone 4.5 production conventions
 
 - Use one expressive, still battle stance per appearance. The reference is Rowan and the Lantern Frog against Bellwater at dusk. Keep silhouettes, shadows and feet stable between commands. Animate deliberate movement, attack, Defend, impact and Defeat. Keep water and petals on separate layers. Reduced motion holds poses and suppresses effects.
-- Use square pixels (1:1) in a 480×192 logical scene with Bellwater ground at 153. Windmill Hills and Ember Foundry place the ground at 156 and 145 respectively. The full canvas is always 5:2. Multiply the displayed width by the device pixel ratio, round to the nearest multiple of five and cap at 1920 physical pixels. Scale both axes by that width divided by 480. For example, a 370 CSS pixel battlefield on a 3× phone uses 1110×444 pixels. Fit each original cut into its available rectangle with one uniform scale. Never stretch either axis to fill the space. Recompute after resize or rotation. A Combat Zone spans 96 units. Give each appearance a preferred bounding box and posture. Fit the whole silhouette uniformly and use a second rank for crowds. Stance, facing, size, depth and flight convey no MUTTS properties. Test all five occupants in one zone and check the portrait list on a 320px phone.
+- Use the [approved 512×288 landscape layout](ASSETS.md#native-pixel-canvases) and 128×128 battle frames at two source pixels per logical unit. Test the full right panel, all five Zones, phone safe areas and rotation. Verify the same square pixel scale across foreground and background.
+- Use visible bounds for spacing. Stagger mixed sizes throughout each column and reposition before layering from back to front. Keep faces, identifying features and target indicators readable. Allow inspection of every occupant. Test six, seven and eight sprites together, including a full-size figure. These counts test readability and impose no mechanical limit.
+- Compare head size at a fixed standing height, then compare heights at similar proportions. Measure crown to soles separately from the full silhouette including hair, clothing and accessories. Keep size and position cosmetic.
 - Keep a creature ID, source rectangles for battle and portrait, preferred size, natural facing, availability and named cosmetic variants together. Shared appearances may appear on either side. Reserve Enemy-only and Independent-only entries where appropriate. Variants must keep identity across the scene, menus and reloads. Draw new silhouettes for anatomical changes. Test a small representative batch before scaling production.
 - For player customization, use the same boot anchor and facing for each pose. Align body, clothing, hair, scarf and accessories to each pose before compositing. Match colors and visible details in the portrait. A missing action pose falls back to the assembled stance with an effect. No layer implies a Skill, equipment slot or other mechanic. Full customization is planned for Milestone 8.
 - Keep portraits and rules labels separate from battle art. Reserve space for costs, ordered Tags, inspections and AP payer choices before ornament. Review keyboard focus, compact controls, long lists and touch access at every change.
 
+## Field Journal playtest · 0.4.17
+
+1. Checked atlas alpha, pose bounds and anchors against original Rowan and Lantern Frog, the two-wing Pip design and the interface icon sheet. Removed per-Skill icons.
+2. Inspected deployment, the three drafts, targeting and Reactions at 512×288 and desktop and phone sizes. Adjusted long restriction labels and allowed a third row of ordered Tags. Tapping a portrait opens active Banes and Boons.
+3. Checked the packaged Pages build offline, including palette changes, crowded formations, held poses and resumed choices. Designer review of the published playtest remains open.
+
+## Earlier review records
+
+These findings describe the previous layout and assets. Use the production conventions above for new work.
+
+### Clarity pass · designer review
+
+The initial native review found fuzzy stances and backgrounds, a full-body frog portrait, flat icons and unsuitable exploration samples. Follow the [headshot standard](ASSETS.md#headshot-standard). Keep the four other portrait sources and the object studies. Retain the approved 16×16 Boost Health, Move, Defend and Fire drawings.
+
+The separate review sheets show all eight redrawn poses, three simpler stages, the frog headshot and its Riverbell palette, six-pip die, shaded Regenerate and a rock option for Bludgeoning. The new 32×32 walkers, merchant portrait and map compositions are studies. Compare the revised proportions with the previous pass before adopting them. Verify the approved set again in the packaged game before release.
+
+### Native canvas review · 0.4.16
+
+**Local review candidate.** Use the [native canvas standard](ASSETS.md#native-pixel-canvases). This earlier hold on publishing was lifted for the Field Journal playtest. Milestone 5 remains on hold.
+
+1. **Source.** Compared the 16, 24 and 32 grids at the same display sizes. Use the approved 16×16 Boost Health, Move, Defend and Fire. The candidate also incorporates the revised Sound, Health, Bludgeoning, Piercing and Reduce Bane. Checked 35 cells at native and enlarged sizes. Converted eight battle poses and five portraits, including the two-wing stance shared by Pip and Dawn. Removed a one-pixel baseline shift by aligning after alpha cleanup.
+2. **Gameplay.** Inspected the 1280 px desktop, 360 px phone and seed 175 crowded 320 px formation. Seed 10, Build 3 exercises all three scenes. Geometry tests check the stance footprint, square pixels, icon dimensions, steady poses and 3× phone rotation. The smallest crowded sprites lose detail. Use the occupant portraits for identification.
+3. **Package.** Checked launcher masks, packaged art, independent portable startup, offline battlefield changes and reload in Chromium. Physical device installation remains unverified. The exploration, effect and shop studies stay outside the offline bundle.
+
 ### Milestone 4.5 playtest · 0.4.15
 
-**Pending designer review.** [Compare the three battlefields](GUIDE.md#compare-battlefields) with seed 10, Build 3. Scenery is a local visual preference. Every setting runs the same duel. The playtest retains the four creature bases, eight creature appearances and Rowan from the Bellwater sample. The [first setting minimums](ASSETS.md) are long-term targets.
+**Previous sample.** [Compare the three battlefields](GUIDE.md#compare-battlefields) with seed 10, Build 3. Scenery is a local visual preference. Every setting runs the same duel. The playtest retains the four creature bases, eight creature appearances and Rowan from the Bellwater sample. The [first setting minimums](ASSETS.md) are long-term targets.
 
 1. **Source review.** Compare the 35 symbols at 16, 32 and 64 pixels, with and without color. Slashing and Piercing initially shared a diagonal shape. Piercing now points straight up. Distinguish Boost Stamina from Boost by its wing and Boost Attack from Piercing by its double chevron. Give Recover an open cross and Fortune a stem. The icon adds a cue to the printed Tags. Some related effects share a symbol. The sheet also contains reserve art.
 2. **Gameplay review.** Use desktop, phone, short laptop and five-occupant cases. Old widths produced 23×16 boxes for the boot and flag. Remove those rules and check integer icon sizes. Keep the Battle Log beside commands on tall desktops. Use two columns for long lists on short laptops. Compare footing, silhouettes and the same controls across all three environments. Water and falling petals belong to Bellwater.
@@ -21,7 +47,7 @@
 The designer approved the desktop and phone mock-ups. Use the actual game for sizing. At 320px the party grid uses two columns, and inspecting a Combat Zone shows each occupant with a dedicated portrait. At 1280×720 long action lists take priority over a large command portrait. Each Use button displays its AP cost. The bridge, game state, inscriptions and controls remain separate.
 
 - `src/creatures.ts` assigns an artwork ID by seed independently of the combat and generation random streams. The Bellwater Enemy remains a Lantern Frog. Its mossy appearance is Enemy-only. Riverbell and both bellcat palettes are shared. The two clockwork owl and two wisp palettes are exclusive to Independent Skills. Fixed examples retain their original identities. Names in generated drafts are nicknames.
-- Add original, separated transparent cuts and a portrait in `src/art.ts`. Record the family, availability, palette, footprint and facing in `src/creatures.ts`. Preview the same seed in the draft, on the bridge, in the target menu and after reload. Keep the source rectangle's proportions through attack and Defend. Only create textures for appearances used in play.
+- Register the pose cells and portrait in `src/pixels.ts` for extraction by `src/art.ts`. Record the family, availability, palette, footprint and facing in `src/creatures.ts`. Preview the same seed in the draft, on the bridge, in the target menu and after reload. Keep the source rectangle's proportions through attack and Defend. Only create textures for appearances used in play.
 - Verify seed 36 (first draft) for a grounded Independent Skill, seed 133 for two, and the fixed seed 175 test for all five occupants. Check 320×680 at 1×, 390×844 at 3×, rotation and reduced motion. Physical-device comfort and other browser engines still need review. Revisit palette variety and encounter density before expanding to a large library.
 
 ## Milestone 3.5 record

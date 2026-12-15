@@ -1,15 +1,17 @@
 import { active, nameOf } from './rules/conditions.ts'
 import { Reference } from './Reference.tsx'
-import { createContext, useContext, useMemo, useState, useEffect, useRef } from 'react'
+import { createContext, useContext, useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/jersey-10/latin-400.css'
 import '@fontsource/nunito-sans/latin-700.css'
 import './style.css'
 import './bellwater.css'
-import { mount, type Frame } from './scene.ts'
+import { Field, romans } from './Field.tsx'
+import { describe, describeIndependent } from './descriptions.ts'
+import { conditions } from './rules/library.ts'
 import { castArt } from './creatures.ts'
-import { Pixel, Sigil } from './Pixel.tsx'
+import { Pixel } from './Pixel.tsx'
 import { sprite, artReady } from './art.ts'
 import {
   start,
@@ -98,50 +100,6 @@ function Glyph({ id }: { id: keyof typeof paths }) {
     </svg>
   )
 }
-const romans = ['', 'I', 'II', 'III', 'IV', 'V']
-function Hud({ s, i }: { s: State; i: Side }) {
-  const a = s.actors[i],
-    max = threshold(a)
-  return (
-    <div
-      className={'hud side' + i}
-      title={`Health ${a.health} · Stamina ${a.stamina} · Damage Value ${a.damage}/${max}`}
-    >
-      <Face id={i} size={62} />
-      <div className="stats">
-        <div className="name">
-          {names[i]} {a.mode !== 0 && <span title="Next Skill Roll">{a.mode > 0 ? 'ADV' : 'DIS'}</span>}
-        </div>
-        <div className="life" title={`Damage Value ${a.damage} / Defeat Threshold ${max}`}>
-          <Pixel id="heart" />
-          <div
-            className="meter"
-            role="meter"
-            aria-label="Damage remaining until Defeat"
-            aria-valuenow={max - a.damage}
-            aria-valuemin={0}
-            aria-valuemax={max}
-          >
-            <div style={{ width: (max ? 100 - (a.damage / max) * 100 : 0) + '%' }} />
-          </div>
-          <b>
-            {max - a.damage}
-            <small>/{max}</small>
-          </b>
-        </div>
-        <div className="ap" title={`Retain up to ${retention(a)} AP at end of turn`}>
-          <span>AP</span>
-          <div>
-            {Array.from({ length: Math.max(retention(a), a.ap) }, (_, k) => (
-              <i key={k} className={k < a.ap ? 'lit' : ''} />
-            ))}
-          </div>
-          <b>{a.ap}</b>
-        </div>
-      </div>
-    </div>
-  )
-}
 function Conditions({ s, id }: { s: State; id: Unit }) {
   const a = getActor(s, id)
   const values = active(a.conditions).map(
@@ -180,102 +138,13 @@ function ZoneDetails({ s, zone }: { s: State; zone: number }) {
   )
 }
 
-function Stage({
-  region,
-  s,
-  source,
-  zone,
-  inspect,
-  select,
-}: {
-  region: Region
-  inspect: (n: number) => void
-  s: State
-  source: Unit
-  zone: number
-  select: (n: number) => void
-}) {
-  const root = useRef<HTMLDivElement>(null)
-  const view = useRef<Frame>({ state: s, preview: zone, source })
-  view.current = { state: s, preview: zone, source }
-  useEffect(() => mount(root.current!, view, region), [region])
-  const hero = s.actors[0].zone || zone,
-    foe = s.actors[1].zone
-  const deploy = s.phase === 'deploy' && s.turn === 0
-  const label =
-    s.phase === 'deploy'
-      ? 'Deployment'
-      : s.phase === 'recover'
-        ? 'Recovery'
-        : s.phase === 'won'
-          ? 'Victory'
-          : ['defeat', 'dead', 'survived'].includes(s.phase)
-            ? 'Defeat'
-            : controller(s)
-              ? 'Enemy Turn'
-              : ['react', 'late', 'counter', 'counterLate'].includes(s.phase)
-                ? 'Reaction'
-                : s.phase === 'critical' || s.phase === 'loss'
-                  ? 'Critical!'
-                  : 'Your Turn'
-  return (
-    <section className="stage" aria-label={regions[region] + ' battlefield'}>
-      <div className="scene" ref={root} aria-hidden="true" />
-      <div className="hudrow">
-        <Hud i={0} s={s} />
-        <div className="round">
-          <small>Round {String(s.round).padStart(2, '0')}</small>
-          <span>{label}</span>
-        </div>
-        <Hud i={1} s={s} />
-      </div>
-      <div className="zonebar">
-        {zones.map((n) => {
-          const occupants = onField(s).filter((id) => (getActor(s, id).zone || hero) === n)
-          const ally = occupants.length > 0
-          const status = [
-            ...occupants.map((id) => unitName(s, id)),
-            hero === n ? 'Rowan' : '',
-            foe === n ? 'Lantern Frog' : '',
-          ]
-            .filter(Boolean)
-            .join(' + ')
-          return (
-            <button
-              key={n}
-              disabled={deploy ? n === foe : s.phase === 'deploy' || !status}
-              aria-haspopup={deploy ? undefined : 'dialog'}
-              onClick={() => (deploy ? select(n) : inspect(n))}
-              aria-label={`Zone ${n} ${status}`}
-              title={status || undefined}
-              aria-pressed={deploy ? n === hero : undefined}
-              className={`zone ${ally ? 'ally' : ''} ${hero === n ? 'player' : ''} ${foe === n ? 'foe' : ''}`}
-            >
-              <span>{romans[n]}</span>
-              {ally && <b aria-hidden="true">{occupants.length}</b>}
-            </button>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-function Log({ s, full = false, expand }: { s: State; full?: boolean; expand?: () => void }) {
+function Log({ s }: { s: State }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
   }, [s])
   return (
-    <div className={'log ' + (full ? 'full' : 'panel')}>
-      {!full && (
-        <div className="title">
-          <Pixel id="scroll" />
-          Battle Log
-          <button onClick={expand} aria-label="Expand Battle Log">
-            <Glyph id="expand" />
-          </button>
-        </div>
-      )}
+    <div className="log">
       <div ref={box} className="entries" role="log" tabIndex={0}>
         {s.events.map((e, j) => (
           <div className={'event-' + e.kind} key={j}>
@@ -506,63 +375,106 @@ function Draft({
     [seed, valid]
   )
   const g = options[choice]
+  const [reading, read] = useState<ReactNode>(null)
   return (
     <div className="draft">
       <div className="seed-row">
         <label>
-          Seed
+          Seed{' '}
           <input
             aria-label="Build Seed"
             inputMode="numeric"
             value={seed}
+            maxLength={10}
             onChange={(e) => setSeed(e.target.value)}
           />
         </label>
         <button onClick={() => setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))}>
-          <Pixel id="dice" />
           Reroll
         </button>
       </div>
       {g ? (
         <Portraits.Provider value={castArt(Number(seed))}>
-          <p>
-            Choose Rowan’s build. The frog stays the same for this seed. Tap a Skill name for a summary
-            or a Tag for its rule.
-          </p>
-          <div className="draft-picks">
+          <div className="rolls">
             {options.map((o) => {
-              const ids = Object.keys(o.allies) as IndependentId[]
+              const r = o.rowan
+              const skills = [...rolledSkills(r), ...(r.passive ? [r.passive] : [])]
               return (
-                <button
-                  key={o.choice}
-                  aria-pressed={choice === o.choice}
-                  onClick={() => select(o.choice)}
-                >
-                  <span>
-                    {rolledSkills(o.rowan).map((k) => (
-                      <Sigil key={k.name} skill={k} />
-                    ))}
-                    {o.rowan.passive && <Sigil skill={o.rowan.passive} />}
-                    {ids.map((id) => (
-                      <Face key={id} id={id} size={24} />
-                    ))}
-                  </span>
-                  Build {o.choice + 1}
-                  <small>
-                    {o.rowan.attacks.length} Attacks ·{' '}
-                    {ids.length
-                      ? ids.length + ' Independent Skill' + (ids.length === 1 ? '' : 's')
-                      : 'Rowan'}
-                  </small>
-                </button>
+                <section key={o.choice} className="roll">
+                  <h3>
+                    Build {o.choice + 1}
+                    <small>600 BP</small>
+                  </h3>
+                  <div>
+                    Health {r.health}　◆　Stamina {r.stamina}
+                  </div>
+                  {skills.map((k) => (
+                    <button
+                      key={k.name}
+                      className="entry"
+                      aria-label={k.name}
+                      onClick={() =>
+                        read(
+                          <>
+                            <SkillInfo skill={k} extra={k.bp + ' BP'} />
+                            <p>{describe(k)}</p>
+                          </>
+                        )
+                      }
+                    >
+                      {k.name}
+                    </button>
+                  ))}
+                  {(Object.keys(o.allies) as IndependentId[]).map((id) => {
+                    const c = o.allies[id]!
+                    return (
+                      <button
+                        key={id}
+                        className="entry"
+                        aria-label={independents[id].name}
+                        onClick={() =>
+                          read(
+                            <>
+                              <IndependentInfo name={independents[id].name} body={c} />
+                              <p>{describeIndependent(c.list, c.health)}</p>
+                              <SkillRows kit={c} />
+                              {c.flaws && <BuildFlaws flaws={c.flaws} />}
+                            </>
+                          )
+                        }
+                      >
+                        {independents[id].name}
+                      </button>
+                    )
+                  })}
+                  <button
+                    className="gold"
+                    aria-pressed={o.choice === choice}
+                    onClick={() => {
+                      select(o.choice)
+                      requestAnimationFrame(() =>
+                        document.getElementById('preview')?.scrollIntoView({ block: 'start' })
+                      )
+                    }}
+                  >
+                    Select Build {o.choice + 1}
+                  </button>
+                </section>
               )
             })}
           </div>
-          <BuildSheet g={g} />
+          {reading && (
+            <Modal title="Skill Details" close={() => read(null)}>
+              {reading}
+            </Modal>
+          )}
+          <div id="preview">
+            <BuildSheet g={g} />
+          </div>
           <div className="confirm-draft">
-            <small>Replaces this duel</small>
+            Build {choice + 1} replaces this duel
             <button className="gold" onClick={() => reset(start(Number(seed), choice))}>
-              Use Build <Glyph id="right" />
+              Use Build
             </button>
           </div>
         </Portraits.Provider>
@@ -644,11 +556,10 @@ function Rules({ s }: { s: State }) {
         <summary>Independent Skills</summary>
         <p>
           Each new Independent Skill costs 100 BP. Its own 100 Flaw Points fund its first Skill. They
-          deploy with Rowan unless a Tag such as [Summon] gives a choice. Select a portrait below the
-          bridge to act on Rowan’s turn. End Turn ends the shared turn. Only targets with [Defend] can
-          use it here. Choose whose AP to spend before rolling when both pools are available. Independent
-          Skills cannot spend each other’s AP. If several are Defeated, choose the order of their Health
-          rolls.
+          deploy with Rowan unless a Tag such as [Summon] gives a choice. Choose Acting in the side panel
+          to act on Rowan’s turn. End Turn ends the shared turn. Only targets with [Defend] can use it
+          here. Choose whose AP to spend before rolling when both pools are available. Independent Skills
+          cannot spend each other’s AP. If several are Defeated, choose the order of their Health rolls.
         </p>
         <p>
           Each Independent Skill has its own Combat Zone, Skills and Damage Value. Its Skill Total is its
@@ -680,10 +591,10 @@ function Rules({ s }: { s: State }) {
       <details>
         <summary>Keyboard</summary>
         <p>
-          Use 1–5 to select a zone and Enter to deploy. A and D move. For generated Actions, count from 1
-          across each row, starting at the top left. In fixed duels S uses Strike or Bell Bash, F casts
-          the selected fighter’s fire Skill. E ends the turn. R uses the offered Reaction, P passes. Tab
-          and Enter also work on every button. Escape closes dialogs.
+          Use 1–5 to select a zone and Enter to deploy. A and D move. Number keys select generated
+          Actions in list order. Press Use to declare a Skill. In fixed duels S uses Strike or Bell Bash,
+          F casts the selected fighter’s fire Skill. E ends the turn. R uses the offered Reaction, P
+          passes. Tab and Enter also work on every button. Escape closes dialogs.
         </p>
       </details>
       <Reference />
@@ -695,14 +606,24 @@ function Rules({ s }: { s: State }) {
     </>
   )
 }
-type DialogName = number | 'draft' | 'sheet' | 'book' | 'restart' | 'log' | 'death'
+type DialogName =
+  'status' | 'menu' | 'party' | number | 'draft' | 'sheet' | 'book' | 'restart' | 'log' | 'death'
 function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    dialog.current!.showModal()
+  useLayoutEffect(() => {
+    const el = dialog.current!
+    el.showModal()
+    return () => el.close()
   }, [])
   return (
-    <dialog ref={dialog} aria-label={title} onCancel={close}>
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+    >
       <header>
         <h2>{title}</h2>
         <button aria-label="Close" onClick={close}>
@@ -721,7 +642,15 @@ function Controls({
   send,
   open,
   select,
+  aim,
+  target,
+  index,
+  pickAction,
 }: {
+  aim: Unit
+  target: (id: Unit) => void
+  index: number
+  pickAction: (i: number) => void
   s: State
   source: Unit
   payer: Unit
@@ -730,8 +659,12 @@ function Controls({
   open: (d: DialogName) => void
   select: (z: number) => void
 }) {
-  const [aim, target] = useState<Unit>(1)
+  const [moving, move] = useState(false),
+    [listing, list] = useState(false),
+    [reading, detail] = useState(false)
   const [picking, pick] = useState(false)
+
+  const deployButton = useRef<HTMLButtonElement>(null)
   const targetButton = useRef<HTMLButtonElement>(null)
   function closePicker() {
     pick(false)
@@ -746,6 +679,7 @@ function Controls({
   const kit = typeof source === 'string' ? independents[source] : null
   const generated = generatedKit(s, source)
   const body = typeof source === 'string' ? bodyOf(s, source) : null
+  const actions = generated ? actionsOf(generated) : kit ? [kit.attack] : [skills.strike, skills.fire]
   const points = getActor(s, payer).ap
   const a = s.actors[0],
     b = s.actors[1],
@@ -759,7 +693,7 @@ function Controls({
     right = command('right'),
     defend = command('defend'),
     paidDefense = available.find((o) => o.action === 'defend' && o.cmd !== 'free-defend')?.cmd
-  useEffect(() => {
+  useLayoutEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog') || cpu)
         return
@@ -770,13 +704,13 @@ function Controls({
       }
       if (deploy && /^[1-5]$/.test(e.key) && +e.key !== b.zone) {
         select(+e.key)
+        deployButton.current?.focus({ preventScroll: true })
         return
       }
       if (e.key === 'Enter' && (e.target as HTMLElement).closest('button,summary,a')) return
       if (generated && s.phase === 'turn' && /^[1-9]$/.test(e.key)) {
         const index = Number(e.key) - 1
-        const id = command(index, actionsOf(generated)[index]?.list.includes('Self') ? source : selected)
-        if (id) send(id)
+        if (actions[index]) pickAction(index)
         return
       }
       const cmd: Command | undefined = (
@@ -862,7 +796,11 @@ function Controls({
               <Glyph id="right" />
             </button>
           </div>
-          <button className="gold" onClick={() => send(zoneCmd(zone as (typeof zones)[number]))}>
+          <button
+            ref={deployButton}
+            className="gold"
+            onClick={() => send(zoneCmd(zone as (typeof zones)[number]))}
+          >
             <Pixel id="flag" />
             Deploy
             <Glyph id="right" />
@@ -976,7 +914,6 @@ function Controls({
           )}
           {paidDefense && (
             <button className={late ? '' : 'gold'} onClick={() => send(paidDefense)}>
-              <Pixel id="shield" />
               {late ? 'Late Defend' : 'Defend'} · 1 AP
             </button>
           )}
@@ -1012,7 +949,7 @@ function Controls({
         ) : (
           <p>
             {s.phase === 'won'
-              ? 'The causeway falls quiet. Rowan has defeated the Lantern Frog.'
+              ? 'The battlefield falls quiet. Rowan has defeated the Lantern Frog.'
               : 'The marsh bells toll for Rowan.'}
           </p>
         )}
@@ -1022,128 +959,184 @@ function Controls({
       </>
     )
   const actor = getActor(s, source)
-  const actions = generated ? actionsOf(generated) : kit ? [kit.attack] : [skills.strike, skills.fire]
-  return (
-    <>
-      <div className="title command-title">
-        <div className="portrait">
-          <Face id={source} size={170} />
-        </div>
-        {unitName(s, source)}
-        <div className="range-caption">Distance {distanceTo(selected)}</div>
+  const k = actions[index]
+  const to = k.list.includes('Self') ? source : selected
+  const cmd = generated
+    ? command(index, to)
+    : command(kit?.attackId ?? (k === skills.strike ? 'strike' : 'fire'), to)
+  const value = adjustedTotal(s, source, k, to)
+  const charges = k.list.find((t) => t.endsWith(' Charges'))
+  const why = !points
+    ? 'No AP'
+    : (generated && restriction(s, source, index, to)) || (!cmd ? 'Out of Range' : '')
+  const cycle = (by: number) => pickAction((index + by + actions.length) % actions.length)
+  const fixed = body?.stationary || body?.anchored
+  const card = (id: Unit, isTarget: boolean) => {
+    const u = getActor(s, id),
+      max = threshold(u),
+      count = active(u.conditions).length
+    const who = unitName(s, id)
+    return (
+      <div className="entry-card">
         <button
-          ref={targetButton}
-          className={'target' + (selected === 1 ? '' : ' friendly')}
-          aria-haspopup="dialog"
-          onClick={() => pick(true)}
+          aria-label={'Inspect ' + who + ' Status'}
+          className="vitals"
+          onClick={() => open('status')}
         >
-          <Face id={selected} size={24} />
-          Target · {selected === source ? 'Self' : unitName(s, selected)} <Glyph id="down" />
+          <Face id={id} />
+          <span>
+            {who}
+            <i>
+              <i style={{ width: (max ? 100 - (100 * u.damage) / max : 0) + '%' }} />
+            </i>
+            <small>
+              <Pixel id="heart" />
+              {max - u.damage} / {max}
+              {count > 0 && <em title="Active Banes and Boons">{count} ◆</em>}
+            </small>
+          </span>
+        </button>
+        <button
+          className="focus-row"
+          ref={isTarget ? targetButton : undefined}
+          aria-label={
+            isTarget ? 'Choose Target' : partyIds(s).length ? 'Command Units' : 'Banes and Boons'
+          }
+          onClick={() => (isTarget ? pick(true) : open(partyIds(s).length ? 'party' : 'status'))}
+        >
+          <span>{isTarget ? 'Target' : partyIds(s).length ? 'Acting ▸' : 'Acting'}</span>
+          <b>
+            {isTarget ? '' : payer !== source ? 'Rowan ' : ''}◆ {isTarget ? u.ap : points} AP
+          </b>
         </button>
       </div>
+    )
+  }
+  return (
+    <div className="turn-page">
+      {card(source, false)}
+      {card(to, true)}
+      <div className="turn-skill">
+        <div className="skill-switch">
+          <button aria-label="Previous Skill" disabled={actions.length < 2} onClick={() => cycle(-1)}>
+            ◂
+          </button>
+          <button aria-label="Action Skills" onClick={() => list(true)}>
+            {k.name}
+          </button>
+          <button aria-label="Next Skill" disabled={actions.length < 2} onClick={() => cycle(1)}>
+            ▸
+          </button>
+        </div>
+        <div className="current-skill">
+          <button aria-label={'Inspect ' + k.name} onClick={() => detail(true)}>
+            {value !== k.total ? 'Total ' + k.total + ' → ' + value : 'Skill Total ' + value}
+            {charges ? ' · ' + (parseInt(charges) - (actor.uses[index]?.count ?? 0)) + ' left' : ''}
+            {actor.mode ? (actor.mode > 0 ? ' · ADV' : ' · DIS') : ''}
+          </button>
+          <TagLine list={k.list} />
+          <p className="portrait-summary">{describe(k)}</p>
+        </div>
+      </div>
+      <button
+        className="gold use"
+        aria-label={'Use ' + k.name + ' · 1 AP'}
+        disabled={!cmd}
+        onClick={() => send(cmd!)}
+      >
+        {why || 'Use  ·  1 AP'}
+      </button>
+      <div className="pair">
+        <button onClick={() => move(true)} disabled={!left && !right}>
+          {fixed ? (body?.anchored ? 'Anchored' : 'Stationary') : 'Move'}
+        </button>
+        <button title={'Keep ' + Math.min(retention(a), a.ap) + ' AP'} onClick={() => send('end')}>
+          End Turn
+        </button>
+      </div>
+      {moving && (
+        <Modal title="Move · 1 AP" close={() => move(false)}>
+          <p>
+            {unitName(s, source)} · Combat Zone {romans[actor.zone]}
+          </p>
+          <div className="pair">
+            {([left, right] as const).map((dir, i) => (
+              <button
+                aria-label={i ? 'Move Right' : 'Move Left'}
+                key={i}
+                disabled={!dir}
+                onClick={() => {
+                  move(false)
+                  send(dir!)
+                }}
+              >
+                {dir ? 'Zone ' + romans[actor.zone + (i ? 1 : -1)] : '—'}
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       {picking && (
         <Modal title="Choose Target" close={closePicker}>
           <div className="targets">
-            {targets.map((id) => {
-              const u = getActor(s, id)
-              return (
+            {targets.map((id) => (
+              <button
+                key={id}
+                aria-pressed={id === selected}
+                onClick={() => {
+                  target(id)
+                  closePicker()
+                }}
+              >
+                <Face id={id} />
+                {unitName(s, id)} · Zone {romans[getActor(s, id).zone]} · Distance {distanceTo(id)}
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+      {listing && (
+        <Modal title="Action Skills" close={() => list(false)}>
+          {actions.map((sk, i) => {
+            const dest = sk.list.includes('Self') ? source : selected
+            const total = adjustedTotal(s, source, sk, dest)
+            return (
+              <div className="skill-pick" key={i}>
+                <SkillInfo skill={sk} extra={total !== sk.total ? 'Roll at ' + total : undefined} />
                 <button
-                  key={id}
-                  aria-pressed={id === selected}
+                  aria-label={'Select ' + sk.name}
+                  aria-pressed={i === index}
                   onClick={() => {
-                    target(id)
-                    closePicker()
+                    pickAction(i)
+                    list(false)
                   }}
                 >
-                  <Face id={id} size={38} />
-                  <span>
-                    {unitName(s, id)}
-                    <small>
-                      {id === source ? 'Self' : id === 1 ? 'Enemy' : 'Ally'} · Zone {romans[u.zone]}
-                      {defeated(u) ? ' · Defeated' : ''}
-                    </small>
-                  </span>
-                  <span>Distance {distanceTo(id)}</span>
+                  Select
                 </button>
-              )
-            })}
-          </div>
+              </div>
+            )
+          })}
+          <button
+            onClick={() => {
+              list(false)
+              open('sheet')
+            }}
+          >
+            All Skills
+          </button>
+        </Modal>
+      )}
+      {reading && (
+        <Modal title={k.name} close={() => detail(false)}>
+          <SkillInfo skill={k} extra={k.bp + ' BP'} />
+          <p>{describe(k)}</p>
           <p>
-            Choose who {unitName(s, source)} aims at. Range and AP determine which attacks are available.
+            Roll at {value} · {unitName(s, to)}
+            {why && ' · ' + why}
           </p>
         </Modal>
       )}
-      <Conditions s={s} id={source} />
-      <div className="skill-orders" aria-label="Action Skills">
-        {actions.map((k, i) => {
-          const self = k.list.includes('Self')
-          const to = self ? source : selected
-          const cmd = generated
-            ? command(i, to)
-            : k === skills.strike || kit?.attackId === 'strike'
-              ? attack
-              : fire
-          const blocked = generated ? restriction(s, source, i, to) : undefined
-          const why = !points
-            ? 'No AP'
-            : (blocked ??
-              (!cmd ? (k.range.length === 1 && k.range[0] === 0 ? 'Same Zone' : 'Out of Range') : ''))
-          const value = adjustedTotal(s, source, k, to)
-          const charges = k.list.find((t) => t.endsWith(' Charges'))
-          const left = charges ? parseInt(charges) - (actor.uses[i]?.count ?? 0) : null
-          const meta = [
-            left !== null ? left + ' left' : '',
-            value !== k.total ? 'Roll at ' + value : '',
-            why,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-          return (
-            <div key={k.name} className="skill-order">
-              <SkillInfo skill={k} extra={meta} />
-              <button
-                className={generated ? 'cast' : 'execute'}
-                disabled={!cmd}
-                aria-label={'Use ' + k.name + ' · 1 AP'}
-                aria-keyshortcuts={generated ? String(i + 1) : undefined}
-                onClick={() => send(cmd!)}
-              >
-                Use
-                <small>1 AP</small>
-              </button>
-            </div>
-          )
-        })}
-      </div>
-      <div className="actions quick">
-        {kit && body && (body.anchored || body.stationary) ? (
-          <div className="move fixed">
-            <Pixel id="anchor" />
-            {body.anchored ? 'Anchored' : 'Stationary'}
-            <small>{body.anchored ? 'With Rowan' : 'Cannot Move'}</small>
-          </div>
-        ) : (
-          <div className="move">
-            <div>
-              <button aria-label="Move Left" disabled={!left} onClick={() => send(left!)}>
-                <Glyph id="left" />
-              </button>
-              <Pixel id="boot" />
-              <button aria-label="Move Right" disabled={!right} onClick={() => send(right!)}>
-                <Glyph id="right" />
-              </button>
-            </div>
-            <span>
-              Move<small>1 AP</small>
-            </span>
-          </div>
-        )}
-        <button className="action" onClick={() => send('end')}>
-          <Pixel id="flag" />
-          End Turn<small>Keep {Math.min(retention(a), a.ap)} AP</small>
-        </button>
-      </div>
-    </>
+    </div>
   )
 }
 function App({ initial, blocked }: { initial: State; blocked: boolean }) {
@@ -1157,7 +1150,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     return 'bellwater'
   })
   const [s, set] = useState(initial),
-    [zone, select] = useState(2),
+    [zone, select] = useState(initial.actors[1].zone === 2 ? 3 : 2),
     [modal, open] = useState<DialogName | null>(null)
   const [seed, input] = useState(String(initial.seed)),
     [audio, toggle] = useState(true)
@@ -1176,6 +1169,16 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     !defeated(getActor(s, focus))
       ? focus
       : decidingUnit(s)
+  const [aim, target] = useState<Unit>(1)
+  const [selection, change] = useState<{ owner: Unit; index: number }>({ owner: 0, index: 0 })
+  const kit = generatedKit(s, source)
+  const list = kit ? actionsOf(kit) : []
+  const index =
+    selection.owner === source && (list[selection.index] || (!kit && typeof source === 'number'))
+      ? selection.index
+      : 0
+  const selected = typeof aim === 'string' && !present(s, aim) ? 1 : aim
+  const focusTarget = list[index]?.list.includes('Self') ? source : selected
   const available = pools(s, source)
   const pool = available.includes(preferred) ? preferred : available[0]
   const payer =
@@ -1217,6 +1220,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                           ? [330, 247]
                           : [440, 554]
       )
+    if (next.phase === 'deploy' && next.actors[1].zone === zone) select(zone === 2 ? 3 : 2)
     set(next)
   }
   useEffect(() => {
@@ -1253,10 +1257,12 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
   }, [])
   function reset(next: State) {
     set(next)
+    target(1)
+    change({ owner: 0, index: 0 })
     choose(0)
     payFrom('own')
     input(String(next.seed))
-    select(2)
+    select(next.actors[1].zone === 2 ? 3 : 2)
     open(null)
     msg('')
   }
@@ -1275,81 +1281,25 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
           if (audio) unlock()
         }}
       >
-        <nav>
-          <div className="brand">
-            <Pixel id="flag" />
-            <h1>
-              MUTTS <em>CRAWL</em>
-            </h1>
-          </div>
-          <div className="location">
-            <Pixel id="pin" />
-            {regions[region]}
-          </div>
-          <div className="tools">
-            <button
-              title={audio ? 'Mute Sound' : 'Enable Sound'}
-              aria-label={audio ? 'Mute Sound' : 'Enable Sound'}
-              onClick={() => {
-                if (!audio) {
-                  unlock()
-                  chime([440, 660])
-                }
-                toggle(!audio)
-              }}
-            >
-              <Pixel id="sound" />
-              {!audio && <i className="muted" />}
-            </button>
-            <button title="Field Guide" aria-label="Field Guide" onClick={() => open('book')}>
-              <Pixel id="book" />
-            </button>
-            <button
-              title="Restart and Saves"
-              aria-label="Restart and Saves"
-              onClick={() => open('restart')}
-            >
-              <Pixel id="restart" />
-            </button>
-          </div>
-        </nav>
-        <Stage
-          key={region}
-          region={region}
+        <Field
           s={s}
-          inspect={open}
-          source={source}
           zone={zone}
           select={select}
-        />
-        <Party
-          open={open}
-          s={s}
-          send={send}
+          inspect={open}
           source={source}
-          choose={choose}
-          payer={payer}
-          payFrom={payFrom}
+          region={region}
+          aim={focusTarget}
+          target={target}
+          log={() => open('log')}
         />
-        <div className="deck">
-          <section className="controls panel" aria-label="Combat controls" aria-live="polite">
-            <Controls
-              source={source}
-              payer={payer}
-              key={s.phase + s.turn + source + onField(s).join()}
-              s={s}
-              zone={zone}
-              select={select}
-              send={send}
-              open={open}
-            />
-          </section>
-          <Log s={s} expand={() => open('log')} />
-        </div>
-        <footer>
-          <span>
+        <aside aria-label="Combat controls" data-phase={cpu ? 'waiting' : s.phase}>
+          <div className="top">
+            <button aria-label="Battle Log" onClick={() => open('log')}>
+              <Pixel id="scroll" />
+              Round {s.round}
+            </button>
             <i
-              className="diamond"
+              className="saved"
               title={
                 blocked || saved === null
                   ? 'Autosave Unavailable'
@@ -1357,12 +1307,47 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                     ? 'Saved Locally'
                     : 'Saving Duel'
               }
-            />{' '}
-            <button onClick={() => open('sheet')}>Duel Skills</button>
-          </span>
-          <div className="crest">◇</div>
-          <button onClick={() => open('restart')}>Seed {s.seed}</button>
-        </footer>
+            />
+            <button aria-label="Menu" onClick={() => open('menu')}>
+              ☰
+            </button>
+          </div>
+          <div className="page" key={s.phase + s.turn + source + onField(s).join()}>
+            {!cpu && s.phase === 'deploy' && (
+              <>
+                <div className="deploy-face">
+                  <Face id={0} />
+                  <b>Rowan</b>
+                </div>
+                <Party
+                  open={open}
+                  s={s}
+                  send={send}
+                  source={source}
+                  choose={choose}
+                  payer={payer}
+                  payFrom={payFrom}
+                />
+              </>
+            )}
+            {!cpu && typeof source === 'string' && ['react', 'late'].includes(s.phase) && (
+              <button onClick={() => open('party')}>Spend From {unitName(s, payer)}</button>
+            )}
+            <Controls
+              s={s}
+              source={source}
+              payer={payer}
+              open={open}
+              zone={zone}
+              select={select}
+              send={send}
+              aim={selected}
+              target={target}
+              index={index}
+              pickAction={(i) => change({ owner: source, index: i })}
+            />
+          </div>
+        </aside>
         {warning && <p role="alert">{warning}</p>}
         {update && !cpu && !blocked && (
           <button
@@ -1388,7 +1373,10 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               typeof modal === 'number'
                 ? 'Combat Zone ' + romans[modal]
                 : {
-                    draft: 'Roll Builds',
+                    status: 'Banes and Boons',
+                    menu: 'Field Journal',
+                    party: 'Independent Skills',
+                    draft: 'Rolled Builds',
                     sheet: 'Duel Builds',
                     book: 'Field Guide',
                     log: 'Battle Log',
@@ -1402,7 +1390,87 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               msg('')
             }}
           >
-            {typeof modal === 'number' ? (
+            {modal === 'menu' ? (
+              <div className="menu">
+                <p>
+                  {regions[region]} · Seed {s.seed}
+                </p>
+                <button onClick={() => open('sheet')}>Duel Skills</button>
+                <button onClick={() => open('status')}>Banes and Boons</button>
+                {partyIds(s).length > 0 && s.phase !== 'deploy' && (
+                  <button onClick={() => open('party')}>Independent Skills</button>
+                )}
+                <button onClick={() => open('log')}>Battle Log</button>
+                <button onClick={() => open('book')}>Field Guide</button>
+                <button
+                  onClick={() => {
+                    if (!audio) {
+                      unlock()
+                      chime([440, 660])
+                    }
+                    toggle(!audio)
+                  }}
+                >
+                  {audio ? 'Mute Sound' : 'Enable Sound'}
+                </button>
+                <button className="gold" onClick={() => open('restart')}>
+                  Restart and Saves
+                </button>
+              </div>
+            ) : modal === 'party' ? (
+              <Party
+                s={s}
+                open={open}
+                source={source}
+                payer={payer}
+                choose={(id) => {
+                  choose(id)
+                  open(null)
+                }}
+                send={(cmd) => {
+                  send(cmd)
+                  open(null)
+                }}
+                payFrom={(pool) => {
+                  payFrom(pool)
+                  open(null)
+                }}
+              />
+            ) : modal === 'status' ? (
+              <>
+                {([0, ...onField(s), 1] as Unit[]).map((id) => {
+                  const u = getActor(s, id),
+                    effects = active(u.conditions)
+                  return (
+                    <section key={id}>
+                      <h3>
+                        <Face id={id} />
+                        {unitName(s, id)} · {u.ap} AP
+                      </h3>
+                      <p>
+                        Damage Value {u.damage} / Defeat Threshold {threshold(u)}
+                        {u.mode
+                          ? ' · ' + (u.mode > 0 ? 'Advantage' : 'Disadvantage') + ' on next roll'
+                          : ''}
+                      </p>
+                      {effects.length === 0 && <p>No active Banes or Boons.</p>}
+                      {effects.map((c, i) => {
+                        const rule = conditions.find((r) => r.kind === c.kind && r.label === c.label)
+                        return (
+                          <details key={i}>
+                            <summary>
+                              {c.kind} · {nameOf(c)} · Magnitude {c.magnitude}
+                              {c.static ? ' (Static)' : ''}
+                            </summary>
+                            <p>{rule?.ruleText.replace(/\bX\b/g, () => c.x ?? 'X')}</p>
+                          </details>
+                        )
+                      })}
+                    </section>
+                  )
+                })}
+              </>
+            ) : typeof modal === 'number' ? (
               <ZoneDetails zone={modal} s={s} />
             ) : modal === 'draft' ? (
               <Draft initial={s} initialSeed={seed} reset={reset} />
@@ -1411,7 +1479,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
             ) : modal === 'book' ? (
               <Rules s={s} />
             ) : modal === 'log' ? (
-              <Log full s={s} />
+              <Log s={s} />
             ) : modal === 'death' ? (
               <>
                 <p>Rowan will die and the run will end. This choice is final.</p>

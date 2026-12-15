@@ -1,18 +1,18 @@
-# Bellwater Causeway sandbox guide
+# Field Journal sandbox guide
 
-Choose a starting zone, then select **Deploy**. Check the bracketed distances on each attack. Moving one zone costs 1 AP. Ending a turn with AP left lets you Defend during the frog's turn. The book opens the field guide. The hourglass menu restarts the duel, changes the seed and imports or exports a save.
+Choose a starting zone, then select **Deploy**. Check the bracketed distances on each attack. Moving one zone costs 1 AP. Ending a turn with AP left lets you Defend during the frog's turn. Open **Menu** for the Field Guide and **Restart and Saves**. Select the round number or the message at the bottom of the battlefield for the full Battle Log.
 
 The sandbox starts at seed 7. Initiative determines deployment order. No one has a Surprise turn in this encounter, so ordinary combat starts in Round 3. A surviving character keeps the chosen Flaw on the final build screen. Each new duel starts fresh.
 
-The diamond beside **Duel Skills** turns mint when the local save completes. Wait for it before refreshing during a decision.
+The diamond beside the round number turns gold when the local save completes. Wait for it before refreshing during a decision.
 
 ## Compare battlefields
 
-Open **Restart and Saves** (hourglass) and change **Battlefield**. Close the menu to continue the same duel on Bellwater Causeway, Windmill Hills or Ember Foundry. The choice is local to this device and has no effect on the seed, Tags or Combat Zones. For the approved four-icon comparison use **Roll Builds**, seed **10**, **Build 3**, **Use Build**, then deploy in Zone II.
+Open **Restart and Saves** and change **Battlefield**. Close the menu to continue the same duel on Riverside Plaza, Bellwater Causeway, Windmill Hills or Ember Foundry. This local preference does not change the duel.
 
 ## Inspect and use Skills
 
-Hover, focus or tap a Skill name for its combined effects. Inspect any bracketed Tag for its rule and cost. Select **Use** to declare a Skill. For [Remove Bane], choose a Bane before rolling. For [Move], choose the destination after your roll resolves. The book includes the full searchable SRD, including rules beyond this encounter.
+Use the arrows to change Skills or tap the current name to compare Actions. Tap a name in the list or the panel’s Skill Total for details. Select a sprite or **Target** to aim. Self-only Skills keep their own target. Select either portrait for Banes and Boons, Magnitudes and Damage Values. Inspect any bracketed Tag for its rule and cost. Select **Use** to declare a Skill. For [Remove Bane], choose a Bane before rolling. For [Move], choose the destination after your roll resolves. The Field Guide includes the full searchable SRD, including rules beyond this encounter.
 
 ## Roll Builds
 
@@ -29,7 +29,7 @@ Try seed **36**, first draft, to see a grounded Independent Skill sharing the La
 
 An [Independent] Skill is a rare purchase in the build. Its 100 Flaw Points fund one 100 BP Skill for that Independent Skill alone. It gets no extra Defend. Try seed **30**, first build, to inspect Cog’s [1 On Damage] [Amplify Slashing] Flaw. Seed **60** splits the 100 Flaw Points across two Flaws. Seed **133**, first build, has two Independent Skills.
 
-Select a portrait below the bridge to act. When both pools are legal, choose whose AP to spend. [Autonomous N] grants private AP. [Self-Directed] restricts spending to that pool. [Stationary] prevents movement and [Anchored] keeps the Independent in Rowan’s zone. Choose deployment for a [Summon], then summon or withdraw it for free during Rowan’s turn.
+Tap **Acting** or open **Menu** and **Independent Skills** to choose who acts. When both pools are legal, choose whose AP to spend. [Autonomous N] grants private AP. [Self-Directed] restricts spending to that pool. [Stationary] prevents movement and [Anchored] keeps the Independent in Rowan’s zone. Choose deployment for a [Summon], then summon or withdraw it for free during Rowan’s turn.
 
 The heart shows remaining Damage before Defeat. Independent Skills track Damage, rolls and Improvement separately. A Defeated Independent Skill loses only its own AP and rolls Health at the beginning of Rowan’s turn while present. Choose the order of Health rolls when several are Defeated. A Critical Failure removes that Independent Skill for the duel. A Critical Success can reduce its Damage.
 
@@ -40,7 +40,7 @@ The heart shows remaining Damage before Defeat. Independent Skills track Damage,
 | 1–5, Enter | Select a zone and deploy |
 | A / D | Move Left or Move Right |
 | S / F | Physical or fire attack in a fixed duel |
-| 1–8 on your turn | Generated Actions in reading order, starting at the top left |
+| 1–8 on your turn | Select a generated Action in list order, then choose Use |
 | E | End Turn |
 | R / P | Use the offered Reaction or pass |
 | Tab, Enter, Escape | Navigate, activate, close a dialog |

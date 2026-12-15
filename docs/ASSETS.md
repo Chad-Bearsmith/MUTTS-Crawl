@@ -2,7 +2,47 @@
 
 **Approved production plan.** These minimums apply to the completed first fantasy setting. Use eight regions for budgeting until the world map is defined. Build small playable batches first. The [roadmap](PLAN.md#proposed-milestones) sets the order.
 
-Keep the [approved battle art and proportions](VISUAL-REVIEW.md). Use 16×16 Skill icons with distinctive silhouettes, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and three combat backgrounds. Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The Milestone 4.5 batch awaits designer review.
+Follow the [battle presentation conventions](VISUAL-REVIEW.md#milestone-45-production-conventions). Use clickable Skill names, ordered text Tags and 16×16 interface icons, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and four combat backgrounds. Bellwater Causeway, Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The Milestone 4.5 batch awaits designer review.
+
+## Native Pixel Canvases
+
+**Approved combat layout.** Use a 512×288 landscape screen. The battlefield fills the left 370×288 pixels and the right panel uses 142×288 for status, targets, commands and Tags. Show five equal 74×288 Combat Zones at all times. In the reviewed layout, 24 rows above and 16 below leave 74×248 pixels per Zone for formations. The battlefield itself provides the scenery.
+
+**Field Journal playtest.** Use 128×128 sprite cells at double density. Each occupies a 64×64 logical slot. Portrait phones place the same battlefield above the panel.
+
+Use these **fixed source cells** for originals, variants, recolors, animation frames and modular parts. Width and height count square source pixels, including transparent padding. A cell defines an artboard. It never grants reach, sets collision, or forces every character to fill the same space.
+
+| Artwork | Native canvas | Registration and display |
+| --- | --- | --- |
+| Bane, Boon, equipment, Reward, menu, map marker and HUD icons | 16×16 | One drawing. Render at 16 logical pixels with the same scale as the interface. Keep the surrounding control large enough for touch. |
+| Overworld, town, interior and dungeon tiles, props and frame pieces | 16×16 | Align edges to the tile grid. Build larger objects and landmarks from whole cells. Repeat window edges between fixed corners. |
+| Map characters, including NPCs | 32×32 | Align all facings and walk frames to the same bottom center. Keep the occupied map tile separate. |
+| Battle poses for players, Enemies and Independent Skills | 128×128 | Keep a stable anchor across poses, layers and variants. Record visible bounds separately from the transparent padding. |
+| Character and creature portraits | 64×64 | Use the [headshot standard](#headshot-standard) for each portrait, including palette variants. |
+| Local impact frames / ambient details | 96×96 / 16×16 | Center individual impacts. Composite larger effects from layers. Procedural particles use the scene grid. |
+| Combat background and matching overlays | 370×288 | Align the full-height scene with the five fixed Zones. Keep the side panel separate. |
+| Location illustration | 480×270 | 16:9. Protect the subject in narrow layouts and separate the UI. |
+| Twin Flames launcher | 48×48 | Favicon is the native master. The 192 and 512 px install files are platform exports. Check the maskable safe area. |
+
+Draw on the native grid. Keep integer coordinates, nearest-neighbor enlargement and hard transparent edges on icons and battle silhouettes. Never smooth an icon, squeeze axes independently, or let a crop cut through visible pixels. Scale both axes uniformly. Prefer integer multiples where the viewport allows. Reposition or layer sprites in crowded Zones without changing their size. A browser or OS may still map a CSS pixel to a fractional device pixel.
+
+Register cell dimensions and atlas indexing in [pixels.ts](../src/pixels.ts). Pack complete cells with lossless artwork, leave unused cells transparent and register every production sheet in [the asset checks](../tests/assets.spec.ts). Review at 1× and enlarged, then check real desktop, 320 px phone, dense phone and crowded layouts. Finally verify the built game offline, launcher masks and scene changes. Record all three passes and request review before publishing replacement art.
+
+### Battle Sprite Review
+
+Compare every design in a complete 128×128 frame, at 1× and at the same integer enlargement. Use a shared baseline and pixel scale. Never trim transparent margins and zoom individual samples to fill the preview. Compare at a common reference size before testing smaller or larger appearances in formation.
+
+Use a shared baseline two source rows above the bottom of the cell. Allow layering in crowded Zones. Select a banner to read the occupant list and use Target to select any participant.
+
+### Headshot Standard
+
+- Compose each 64×64 portrait as a close-up. Let the face occupy most of the cell. Keep a sliver of shoulder, collar or another characteristic feature where it helps identification. Exclude feet, legs, scenery and the full battle pose. For a faceless creature, frame its identifying core.
+- Keep the eyes, expression and outline distinct. Preserve facing, scale and eye line across expressions and palette variants. Give modular features the same anchors as the base head. For the Lantern Frog, emphasize its sleepy amber eyes and broad cream chin, with flowers and the bell behind them. Riverbell shares that framing.
+- Check the master at 64 px, the HUD at 32 px and the smallest picker at 20 px. Review enlarged pixels for color fringes and clipped features. Compare the portrait directly with the stance on each regional window color.
+
+### Clarity at Gameplay Size
+
+Use broad connected light and shadow areas, a strong contour and a few identifying details in each stance. Reserve fine detail for the portrait. Compose atmospheric backgrounds with quiet staging space and crisp ground lines. Avoid shrinking a busy illustration and sharpening the result to simulate pixel art. Compare poses over every setting at native and phone sizes. Check new icons for a clear silhouette, a light-facing plane and a shaded edge at 16 px. Draw a six-pip face on the die.
 
 ## What Counts
 
@@ -46,7 +86,6 @@ Use the same saved appearance choices for battle, portrait and exploration. Alig
 
 | Asset | Base minimum | Variations and recolors |
 | --- | ---: | --- |
-| Skill icons | 128 | 10 Damage types, 22 other action or Reaction symbols, 48 effect symbols, 24 passive or defensive symbols and 24 Independent or utility symbols. No palette duplicates |
 | Bane and Boon indicators | 47 | One per pinned definition. Reuse matching effect art. Use separate indicators for state and text for bound variables |
 | Equipment and Reward icons | 64 | 1 drawn alternative each, 2 palettes per form, 256 looks |
 | Menu, map and HUD symbols | 48 | 16 per group. Derive focus, disabled and selected states without recoloring the meaning |
@@ -55,7 +94,7 @@ Use the same saved appearance choices for battle, portrait and exploration. Alig
 | Ambient effects | 12 loops | 2 treatments per loop, 24 looks across wind, water, embers and other local details |
 | App identity | 1 launcher master and 1 wordmark | Generate favicon, install sizes and masks from the master. Check the smallest exports separately |
 
-Use a Skill’s actual effect and bound Tags to select its icon. Keep full Tags visible. A distinct perimeter should separate Fire from Radiant and Boost Defend from Defend. A broader mechanical catalog can require more art. These are coverage floors, never limits. Avoid adding counts across categories that reuse art.
+Use clickable Skill names and ordered bracketed Tags throughout the game. Reserve icons for interface controls, resources and effects. A broader mechanical catalog can require more art. These are coverage floors, never limits. Avoid adding counts across categories that reuse art.
 
 ### World and Locations
 
@@ -71,13 +110,13 @@ Use a Skill’s actual effect and bound Tags to select its icon. Keep full Tags 
 
 Budget eight visually distinct regions to estimate work. Each gets one overworld kit, two dungeon kits, one town kit, four location scenes and six combat stages. Example location subjects are a town entrance, shop, rest site and landmark. Example battle subjects are two wilderness routes, a landmark, two dungeon interiors and a boss arena. Revise the allocation when the world map is decided.
 
-Prototype 16×16 map tiles with larger objects spanning cells. Include complete edges, inner and outer corners, paths, crossings, doors and terrain transitions as appropriate. A set must cover every supported connection even if that exceeds its target. Generated joins, rotations, lighting filters and palette shifts add zero source tiles. Include walkable boundaries, hazard cues and paired open or closed states where relevant. Test seams, navigation and legibility on generated maps.
+Use 16×16 map tiles with larger objects spanning cells. Include complete edges, inner and outer corners, paths, crossings, doors and terrain transitions as appropriate. A set must cover every supported connection even if that exceeds its target. Generated joins, rotations, lighting filters and palette shifts add zero source tiles. Include walkable boundaries, hazard cues and paired open or closed states where relevant. Test seams, navigation and legibility on generated maps.
 
-Separate scenic location views from playable battle stages. Keep the latter at 5:2 with five readable Combat Zones and clear footing. Verify silhouettes against the lightest and darkest parts of each scene. Preserve local identity through geography, architecture, materials and light. Use the same controls in Bellwater’s violet dusk, Windmill Hills’ greens and Ember Foundry’s copper shadows.
+Separate scenic location views from playable battle stages. Keep all five Combat Zones readable with clear footing throughout the battlefield. Verify silhouettes against the lightest and darkest parts of each scene. Preserve local identity through geography, architecture, materials and light. Use the same controls in Bellwater’s violet dusk, Windmill Hills’ greens and Ember Foundry’s copper shadows.
 
 ## Production Order and Checks
 
-1. **M5 · Encounter pilot.** Reach 12 creature bases in total, including 6 shared, 2 Enemy-only and 4 Independent-only. Include one boss. Test 3 additional drawn forms, 3 palettes per form, 16 Skill icons and 3 combat stages. This means 45 creature looks. Validate groups, target portraits, crowded zones and a 320 px screen.
+1. **M5 · Encounter pilot.** Reach 12 creature bases in total, including 6 shared, 2 Enemy-only and 4 Independent-only. Include one boss. Test 3 additional drawn forms, 3 palettes per form and 3 combat stages. This means 45 creature looks. Validate groups, target portraits, crowded zones and a 320 px screen.
 2. **M6 · Rewards and evolution.** Prototype 16 equipment or Reward icons, two visibly different evolution examples and one rest or shop background. Check names, cosmetic continuity and actual Tags. Do not assume a new evolution mechanic.
 3. **M7 · Dungeon pilot.** Finish one dungeon kit with 64 source tiles and 24 alternates. Test generated routes, hazards, exits and combat transitions. Reuse scenery only where the location agrees.
 4. **M8 · World pilot.** Complete one region end to end. Include a second dungeon kit, overworld and town kits, 8 NPCs, 4 location backgrounds and 6 battle stages. Test the two-body player prototype before expanding it.

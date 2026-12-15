@@ -10,7 +10,6 @@ import type { MutableRefObject } from 'react'
 
 export type Frame = { state: State; preview: number; source: Unit }
 export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Region) {
-  const ground = region === 'forge' ? -8 : region === 'meadow' ? 3 : 0
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const resolution = () => battlePixels(el.getBoundingClientRect().width, window.devicePixelRatio)
   const initial = resolution()
@@ -25,7 +24,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
       const key = id + '-' + pose
       if (!this.textures.exists(key)) {
         const texture = this.textures.addCanvas(key, sprite(id, pose))!
-        texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
+        texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
       }
       return key
     }
@@ -34,9 +33,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
         const { width, height, zoom } = resolution()
         if (this.scale.width !== width) this.scale.resize(width, height)
         this.cameras.main.setOrigin(0, 0).setZoom(zoom)
-        // Average source detail once at the actual display density. Low quality
-        // sampling skips individual outline pixels on the smallest phones.
-        this.game.canvas.getContext('2d')!.imageSmoothingQuality = 'medium'
+        this.game.canvas.getContext('2d')!.imageSmoothingEnabled = false
       }
       resize()
       const observer = new ResizeObserver(resize)
@@ -56,14 +53,14 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
       }
       for (const id of [0, 1, ...roster] as const) {
         this.offset[id] = 0
-        this.add.ellipse(0, feet, 44, 6, 0x160f29, 0.66).setName('shadow' + id)
+        this.add.ellipse(0, feet, 44, 6, 0x160f29, 0.45).setName('shadow' + id)
         this.units[id] = this.add.image(0, feet, '__DEFAULT').setOrigin(0.5, 1).setVisible(false)
       }
       if (!still && region === 'bellwater')
         for (let i = 0; i < 36; i++) {
           const petal = i % 3 === 0
-          const x = petal ? 345 + ((i * 29) % 134) : 42 + ((i * 127) % 390)
-          const y = petal ? 20 + ((i * 19) % 45) : 113 + ((i * 7) % 31)
+          const x = petal ? 282 + ((i * 29) % 86) : 42 + ((i * 127) % 298)
+          const y = petal ? 20 + ((i * 19) % 45) : 82 + ((i * 7) % 25)
           const mote = this.add.rectangle(x, y, petal ? 2 : 5, 1, petal ? 0xffc0ff : 0xffde9d, 0.75)
           this.tweens.add({
             targets: mote,
@@ -251,18 +248,18 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
         unit
           .setTexture(icon)
           .setFlipX(flip)
-          .setDepth(figure.size.airborne ? 3 : 2)
+          .setDepth(1 + slot.y / 150)
         const scale = Math.min(slot.width / unit.width, slot.height / unit.height)
         // Only an actual game event can displace the fixed stance.
         const forward = left ? -1 : 1
         const strike = pose === 1 && cue ? Math.sin((Math.PI * (cue.until - this.time.now)) / 380) : 0
         const down = defeated(actor)
         unit.setScale(scale)
-        unit.setPosition(x + forward * strike * 7, slot.y + ground - leap)
+        unit.setPosition(x + forward * strike * 7, slot.y - leap)
         unit.setAlpha(down ? 0.45 : i === 1 && !actor.zone ? 0.55 : 1)
         unit.setAngle(Math.abs(this.offset[i]) < 0.05 ? 0 : this.offset[i])
         shadow
-          .setPosition(x, feet + ground)
+          .setPosition(x, slot.y + (figure.size.airborne ? 13 : 0))
           .setDisplaySize(slot.width * 0.8, figure.size.airborne ? 3 : 6)
       }
 
@@ -281,10 +278,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
       if (indicate && active.visible) {
         const under = slots[source]!.pointerBelow
         this.marker.setScale(1, under ? -1 : 1)
-        this.marker.setPosition(
-          active.x,
-          under ? feet + ground + 10 : active.y - active.displayHeight - 11
-        )
+        this.marker.setPosition(active.x, under ? feet + 10 : active.y - active.displayHeight - 11)
       }
       if (
         !still &&

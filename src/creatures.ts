@@ -14,14 +14,18 @@ type Creature = {
 // Cosmetic families share a silhouette. Each palette applies to every pose and portrait.
 const frog = {
   family: 'frog',
-  size: { width: 92, height: 88, airborne: false },
+  size: { width: 128, height: 122, airborne: false },
   facesLeft: true,
 } as const
-const pip = { family: 'pip', size: { width: 66, height: 56, airborne: true }, facesLeft: false } as const
-const cog = { family: 'cog', size: { width: 74, height: 53, airborne: true }, facesLeft: false } as const
+const pip = { family: 'pip', size: { width: 88, height: 76, airborne: true }, facesLeft: false } as const
+const cog = {
+  family: 'cog',
+  size: { width: 100, height: 72, airborne: true },
+  facesLeft: false,
+} as const
 const glim = {
   family: 'glim',
-  size: { width: 65, height: 50, airborne: true },
+  size: { width: 88, height: 68, airborne: true },
   facesLeft: false,
 } as const
 export const creatures = {
@@ -36,7 +40,7 @@ export const creatures = {
 } as const satisfies Record<string, Creature>
 export type CreatureId = keyof typeof creatures
 export type ArtId = 'rowan' | CreatureId
-const hero = { size: { width: 77, height: 71, airborne: false }, facesLeft: false }
+const hero = { size: { width: 120, height: 110, airborne: false }, facesLeft: false }
 export const figures = { rowan: hero, ...creatures }
 
 export function availableArt(pool: Pool) {

@@ -7,7 +7,11 @@ Bellwater currently supports a seeded duel with generated builds and current sav
 - [x] Compare both starting generators and record the [build findings](#milestone-45-build-review).
 - [x] Integrate the reviewed 16×16 icon direction, Twin Flames launcher, three window palettes and battle scenery.
 - [x] Review source shapes, rendered combat and offline assets. Record changes in the [visual review](VISUAL-REVIEW.md).
-- [ ] Obtain designer review of the 4.5 playtest artwork before starting the Milestone 5 plan.
+- [x] Convert the existing art for the 0.4.16 native canvas review, verify the approved 16×16 icons and two-wing stance, and prepare mock-ups by asset type.
+- [x] Record the [headshot standard](ASSETS.md#headshot-standard) and prepare a separate clarity pass for the flagged art.
+- [x] Establish the [512×288 landscape layout, right side panel and 64×64 logical battle slot](ASSETS.md#native-pixel-canvases).
+- [x] Use double-density 128×128 frames and the original Bellwater poses. Build the Field Journal panel and clickable Skill names for the Pages playtest.
+- [ ] Review the 0.4.17 combat playtest with the designer before Milestone 5.
 
 ## Proposed milestones
 
@@ -98,9 +102,9 @@ Use these fixtures to test generic composition. No action handler should depend 
 
 ### Art and controls
 
-Use the [approved Bellwater direction](VISUAL-REVIEW.md). Stage Rowan and the Lantern Frog on the bridge at dusk. Compose the side view from an original landscape, animated pixel sprites and responsive interface elements. Keep positions within each span purely visual. Give the player a way to inspect every occupant, even when sprites are small. Pair original bell tones and reed sounds with visible outcomes. Keep cosmetic variants independent of builds.
+Use the [approved Bellwater direction](VISUAL-REVIEW.md). Distribute Rowan, Enemies and Independent Skills throughout the five full-height Combat Zones. Keep positions within each span purely visual. Give the player a way to inspect every occupant, even when sprites are small. Pair original bell tones and reed sounds with visible outcomes. Keep cosmetic variants independent of builds.
 
-Show AP, Damage Value, turn and valid targets first. Reveal roll arithmetic, Tag text and disabled-action reasons on demand. Keep the action tray reachable in portrait mode. Use labels and shapes alongside color.
+Show AP, Damage Value, turn and valid targets first. Reveal roll arithmetic, Tag text and disabled-action reasons on demand. Keep commands reachable in the right side panel on landscape phones. Use labels and shapes alongside color.
 
 ### Completion criteria
 

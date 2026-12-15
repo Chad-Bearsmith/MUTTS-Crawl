@@ -5,7 +5,7 @@ import { battlePixels, arrangeZone, formation, feet, type Positions } from '../s
 import type { Unit } from '../src/engine.ts'
 import { roster } from '../src/independent.ts'
 
-test('all visible combatants have separate space inside their Combat Zone', () => {
+test('all visible combatants have a distinct anchor inside their Combat Zone', () => {
   // Five zones for each duelist, plus a withdrawn state for each Independent Skill.
   const ids: Unit[] = [0, 1, ...roster]
   const pos = {} as Positions
@@ -25,12 +25,12 @@ test('all visible combatants have separate space inside their Combat Zone', () =
       if (!slot) continue
       const { x, y, width, height } = slot
       assert.ok(width > 0 && height > 0)
-      assert.ok(y <= feet && y - height >= 60)
-      assert.ok(Math.abs(x - (pos[key] - 0.5) * 96) + width / 2 <= 48)
+      assert.ok(y <= 260 && y - height >= 48)
+      assert.ok(Math.abs(x - (pos[key] - 0.5) * 74) + width / 2 <= 37)
       for (const other of ids.slice(0, i)) {
         const b = slots[other]
         if (!b) continue
-        assert.ok(Math.abs(x - b.x) > (width + b.width) / 2 || y < b.y - b.height || b.y < y - height)
+        assert.ok(x !== b.x || y !== b.y)
       }
     }
   }
@@ -42,13 +42,14 @@ test('size and posture follow the artwork, including grounded Independent Skills
   const dragon = { id: 'dragon', size }
   const group = [dragon, ...['hero', 'foe1', 'foe2', 'foe3'].map((id) => ({ id, size }))]
   const alone = arrangeZone(2, [dragon]).get('dragon')!
-  assert.equal(alone.width, 86)
+  assert.equal(alone.width, 43)
   assert.equal(alone.y, feet)
   const packed = arrangeZone(2, group)
   assert.equal(packed.size, 5)
-  assert.ok(packed.get('foe2')!.y < feet - packed.get('dragon')!.height)
+  assert.ok(packed.get('foe2')!.y > packed.get('dragon')!.y)
+  for (const slot of packed.values()) assert.equal(slot.width, alone.width)
   const flying = arrangeZone(2, [{ ...dragon, size: { ...size, airborne: true } }]).get('dragon')!
-  assert.ok(flying.width > 60 && flying.y < feet)
+  assert.ok(flying.width === 43 && flying.y < feet)
 })
 
 test('the shared art pool is available to both sides and exclusive entries stay on their side', () => {
@@ -63,11 +64,11 @@ test('all device densities preserve square pixels and the same five zone spans',
   for (const cssWidth of [303.1875, 370, 420, 768, 836, 1148])
     for (const dpr of [1, 1.25, 1.5, 2, 2.625, 3, 4]) {
       const { width, height, zoom } = battlePixels(cssWidth, dpr)
-      assert.equal(width * 2, height * 5)
-      assert.equal(width / 480, zoom)
-      assert.equal(height / 192, zoom)
-      assert.equal(width % 5, 0)
-      assert.ok(Math.abs(width - Math.min(1920, cssWidth * dpr)) <= 2.5)
+      assert.equal(width * 288, height * 370)
+      assert.equal(width / 370, zoom)
+      assert.equal(height / 288, zoom)
+      assert.equal(width % 370, 0)
+      assert.ok(Math.abs(width - Math.min(2220, cssWidth * dpr)) <= 185)
     }
 })
 
@@ -91,4 +92,15 @@ test('cosmetic casts replay, draw from both pools and never repeat an allied sil
   }
   assert.deepEqual(sampled, new Set(availableArt('independent')))
   assert.equal(castArt(36).cog, 'riverbell')
+})
+
+test('eight layered figures keep their double-density size and distinct baselines', () => {
+  const group = Array.from({ length: 8 }, (_, id) => ({
+    id,
+    size: { width: 128, height: 122, airborne: false },
+  }))
+  const slots = [...arrangeZone(3, group).values()]
+  assert.equal(new Set(slots.map((slot) => slot.y)).size, 8)
+  for (const slot of slots)
+    assert.ok(slot.width === 64 && slot.height === 61 && slot.y <= 260 && slot.y >= 110)
 })

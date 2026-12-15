@@ -2,7 +2,7 @@ import { boundLabel, type Flaw } from './rules/flaws.ts'
 import { lookup, quote, conditions } from './rules/library.ts'
 import type { Condition } from './rules/conditions.ts'
 import { useId, useRef } from 'react'
-import { Sigil } from './Pixel.tsx'
+
 import { definition, describe, describeIndependent } from './descriptions.ts'
 import type { Skill, Passive, flaws } from './skills.ts'
 
@@ -25,8 +25,10 @@ function Tip({ label, help, tag = false }: { label: string; help: string; tag?: 
     el.style.left =
       Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - el.offsetWidth / 2)) +
       'px'
-    const top = r.top > el.offsetHeight + 8 ? r.top - el.offsetHeight - 5 : r.bottom + 5
-    el.style.top = Math.max(6, Math.min(innerHeight - el.offsetHeight - 6, top)) + 'px'
+    const head =
+      trigger.current!.closest('dialog')?.querySelector('header')?.getBoundingClientRect().bottom ?? 0
+    const top = r.top > el.offsetHeight + head + 8 ? r.top - el.offsetHeight - 5 : r.bottom + 5
+    el.style.top = Math.max(head + 2, 6, Math.min(innerHeight - el.offsetHeight - 6, top)) + 'px'
   }
   return (
     <>
@@ -75,7 +77,6 @@ export function SkillInfo({ skill: k, extra }: { skill: Skill | Passive; extra?:
   return (
     <div className="skill-info">
       <div className="skill-label">
-        <Sigil skill={k} />
         <Tip label={k.name} help={describe(k) + ' ' + k.bp + ' BP.'} />
         <span>{'magnitude' in k ? 'Magnitude ' + k.magnitude : k.total}</span>
         {extra && <small>{extra}</small>}
