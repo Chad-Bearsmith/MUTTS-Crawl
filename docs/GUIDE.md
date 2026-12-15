@@ -1,4 +1,27 @@
-# Field Journal sandbox guide
+# Field Journal
+
+## Journey
+
+[Play Journey](https://chad-bearsmith.github.io/MUTTS-Crawl/#journey) or select **Menu → Journey** from the duel. Choose **New Journey**, enter a seed or reroll and inspect three builds. Choose once for the run. Rowan starts in Bellwater with 100¤. Tap **Rowan · Party** for the party sheet. **Depart** previews the Enemy and Objective before you commit.
+
+| Try with Build 1 | What to do |
+| --- | --- |
+| Seed 344 · Independent fusion | Choose Beacon, deploy in V and light it twice. Accept Lantern Echo. Return to town and open Fusion. Keep Glim and pair Thunder Malison with Quill Thrust. Review the cost of 20¤ and two Upgrades. Leaving the pair empty loses Quill Thrust. |
+| Seed 3 · Tag Reward | Choose Beacon, deploy in III and light it twice. Inspect the Tag and BP change before accepting or declining. |
+| Seed 53 · Evolution | Rest & Train → Pip → Rest & Train → Roll. Select [Detached]. Compare Total and Defeat Threshold before confirming. Choose the Courier or Postmaster appearance. Seed 129 with Cog and [Reset] previews the Geode Scarab. |
+| Seed 0 · Consequence | Choose Skirmish, pass Reactions and end turns until Defeat. Accept Rattled. Check the Flaws menu, then Rest before departing again. |
+
+**On the Road.** Each win pays 10¤, then 15¤, then 20¤ per victory until you return. Damage, marks, equipment Uses and Flaws carry over subject to scene rules. Returning keeps your earnings. A lone Elite unlocks after three victories, a lone Boss after an Elite victory. Both are optional.
+
+**Rewards.** Each win rolls a 20% Tag opportunity, 4.5% ordinary Skill or 0.5% Independent Skill. The other 75% give Wealth alone. Unavailable additions are skipped. You can decline a bonus. A Tag Reward grants the absolute Tag cost in BP. An Upgrade uses the Skill’s own BP. Adding a Tag can offer a related name and, for an Independent, a different appearance. This choice has no additional mechanical effect.
+
+**Town.** Full Rest is free and unrestricted. Select unmarked Skills to pay for Training first. Roll each marked Skill once. Choose up to one offered addition and optionally remove one legal Tag, or keep the Tags unchanged. Universal Skills gain BP only. Resolve marks before fusion or sale. Fusion charges each primary’s Training cost and grants each pair the rounded-up average BP plus 25, provided that improves the primary. The primary Independent keeps its Flaws. Equipment survives. Review all losses before confirming.
+
+**Market.** Stock changes after victory. Equipment costs 20¤. Sell it for 10¤ at full Uses, less after use, or transfer it between holders. Equipment and limited-use Rewards have [No Improvement].
+
+**Death or Consequence.** Confirm Death to end the Journey. Accept the displayed Flaw to keep your build, prior earnings and marks. You receive no payout or bonus BP. Rest separately. A 55 FP Flaw costs **550¤** to remove. Each 50¤ reduction buys down 5 FP until the minimum legal Magnitude. Alternatively, undertake the listed Beacon or Watch Objectives. Only completing the Objective counts. A separate 1% victory roll while carrying a personal Flaw grants a free removal. Independent funding Flaws stay with their owner. Prices and reward pacing are playtest values.
+
+**Saves.** Wait for the gold diamond. Use **Menu → Export Journey** for a backup. Import replays the seed, build and choices. Reopen a pending Reward, Improvement or Evolution from the side panel. Journey uses its own `journey-v1` slot. Encounters and Duel are separate. Older test formats are unsupported.
 
 ## Procedural Encounters
 
@@ -15,7 +38,7 @@
 
 Tap a sprite or **Target** to aim. Tap the Skill name to change Actions, the total for details, and a Tag for its rule. **Move** also lists available Summon, withdrawal, release and Objective choices. Read the event before passing a Reaction. A new effect can open another window. **Battle Log** lists the most recent events first. The displayed fraction is Damage Value divided by Defeat Threshold.
 
-Each encounter stands alone. On Defeat, inspect the proposed Flaw before accepting it or confirming Death. **View Build** shows what survived. The encounter save is separate from the duel. Use **Menu** to export or import the current encounter. Wait for the gold diamond before reloading. The `encounters-v1` save replays the seed, encounter, build and choices. An unfinished encounter requires confirmation before replacement.
+Each encounter stands alone. On Defeat, inspect the proposed Flaw before accepting it or confirming Death. **View Build** shows what survived. The encounter save is separate from the duel. Use **Menu** to export or import the current encounter. Wait for the gold diamond before reloading. The `encounters-v2` save replays the seed, encounter, build and choices. An unfinished encounter requires confirmation before replacement.
 
 ## Bellwater Duel
 
@@ -82,6 +105,7 @@ node scripts/encounters.mjs 40
 npm run build
 npx playwright install chromium
 npm run test:browser
+node scripts/journeys.mjs 12 12
 npm run preview
 ```
 
@@ -95,7 +119,7 @@ Work directly on `main`. Push each playtest to `main`. **Duel checks and Pages**
 
 ## Scope
 
-Play one fight at a time. Generated Skills can impose Banes, grant Boons, Recover, remove a selected Bane, move, grant Passive benefits and react to Defend. [Oppose] before resolution can reduce the defender’s opposition. A late declaration cannot change an already resolved effect. See [rules coverage](RULES.md) for the current boundaries. Random rewards, Skill evolution and linked encounters remain future work. Rare rewards will include monsters represented by [Independent] Skills.
+Generated Skills can impose Banes, grant Boons, Recover, remove a selected Bane, move, grant Passive benefits and react to Defend. [Oppose] before resolution can reduce the defender’s opposition. A late declaration cannot change an already resolved effect. See [rules coverage](RULES.md) for the current boundaries. Journey links fights through Bellwater. Dungeon routes, world travel and cross-run progression remain open.
 
 - [Development plan](PLAN.md)
 - [Contributor instructions and pinned rules](../AGENTS.md)

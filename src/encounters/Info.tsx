@@ -73,7 +73,7 @@ export function Skill({ p }: { p: Purchase }) {
   return (
     <section className="skill-info">
       <div className="skill-label">
-        <Tip label={p.name} help={summary(p)} />
+        <Tip label={p.displayName ?? p.name} help={(p.displayName ? p.name + ' · ' : '') + summary(p)} />
         <span>{p.total !== undefined ? 'Total ' + p.total : 'Magnitude ' + p.magnitude}</span>
         <small>
           {p.points} {p.fn === 'Flaw' ? 'FP' : 'BP'}
@@ -112,6 +112,12 @@ export function RecordSheet({ run, id }: { run: Run; id: string }) {
             (b) =>
               b.id === 'restriction.charges' && (
                 <small key={b.id}>{b.n! - i.uses.count} Charges Remaining · </small>
+              )
+          )}
+          {i.purchase.bindings.map(
+            (b) =>
+              b.id === 'reward.uses' && (
+                <small key={b.id}>{b.n! - i.uses.permanent} Uses Remaining · </small>
               )
           )}
           {i.uses.count > 0 && (

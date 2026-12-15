@@ -64,13 +64,23 @@ export function appearance(form: Form, palette: number, allied: boolean, name: s
     airborne: old ? old.size.airborne : !!form.airborne,
   }
 }
-const hero: Form = { family: 'rowan', original: 'rowan', name: 'Rowan', pool: 'independent', hues: [0] }
-export function cast(c: Combat, kind: Kind) {
+export const hero: Form = {
+  family: 'rowan',
+  original: 'rowan',
+  name: 'Rowan',
+  pool: 'independent',
+  hues: [0],
+}
+export function cast(c: Combat, kind: Kind, allies?: Record<string, Look>) {
   const result: Record<string, Look> = { player: appearance(hero, 0, true, 'Rowan') }
   const used = new Set<string>()
   // Select Enemy forms first so a player's Independent cannot reroll the group.
   for (const u of [...c.state.field].sort((a, b) => Number(a.allied) - Number(b.allied))) {
     if (u.id === 'player') continue
+    if (u.allied && allies?.[u.id]) {
+      result[u.id] = allies[u.id]
+      continue
+    }
     const pick = nameRoll(c.seed, u.id)
     const r = stream(
       (c.seed ^

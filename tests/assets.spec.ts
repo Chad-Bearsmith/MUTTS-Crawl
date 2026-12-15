@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test'
 import { figures } from '../src/creatures.ts'
 import {
   artwork,
+  wareColumns,
+  wares,
   poseColumns,
   pilotGrid,
   pilotRect,
@@ -21,6 +23,8 @@ const sheets: Record<string, [keyof typeof nativePixels, number, number]> = {
   'src/assets/headshots.webp': ['portrait', ...pilotGrid],
   'src/assets/portraits.webp': ['portrait', Object.keys(artwork).length, 1],
   'src/assets/causeway.webp': ['battlefield', 1, 1],
+  'src/assets/market.webp': ['battlefield', 1, 1],
+  'src/assets/wares.webp': ['icon', wareColumns, wares.length / wareColumns],
   'src/assets/regions.webp': ['battlefield', 1, 3],
   'public/favicon.png': ['launcher', 1, 1],
 }
@@ -172,4 +176,29 @@ test('encounter poses and headshots have hard masks, matching occupied cells and
     }
     expect(cells.at(-1)?.visible).toBe(0)
   }
+})
+
+test('Journey inventory · unique native drawings with binary masks', async ({ page }) => {
+  const cells = await page.evaluate(
+    async ({ src, columns }) => {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      const ctx = document.createElement('canvas').getContext('2d')!
+      return Array.from({ length: 16 }, (_, i) => {
+        ctx.clearRect(0, 0, 16, 16)
+        ctx.drawImage(img, -(i % columns) * 16, -Math.floor(i / columns) * 16)
+        const data = ctx.getImageData(0, 0, 16, 16).data
+        const alpha = [...new Set(data.filter((_, i) => i % 4 === 3))].sort()
+        return { alpha, src: ctx.canvas.toDataURL() }
+      })
+    },
+    {
+      src: 'data:image/webp;base64,' + readFileSync('src/assets/wares.webp', 'base64'),
+      columns: wareColumns,
+    }
+  )
+  expect(new Set(wares).size).toBe(16)
+  expect(new Set(cells.map((c) => c.src)).size).toBe(16)
+  for (const [i, c] of cells.entries()) expect(c.alpha, wares[i]).toEqual([0, 255])
 })

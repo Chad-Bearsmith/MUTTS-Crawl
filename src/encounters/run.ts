@@ -1,3 +1,4 @@
+import type { Party } from '../rules/party.ts'
 import { combat, reportStep, type Combat, type Input } from '../rules/combat.ts'
 import { active, nameOf } from '../rules/conditions.ts'
 import { cast, type Look } from './cast.ts'
@@ -14,10 +15,10 @@ export type Run = {
   log: string[]
   next: Decision
 }
-export function begin(contract: Contract): Run {
-  const spec = expedition(contract)
-  const c = combat(spec),
-    art = cast(c, contract.kind)
+export function begin(contract: Contract, prior?: Party, allies?: Record<string, Look>): Run {
+  const spec = expedition(contract, prior?.build)
+  const c = combat(spec, prior?.field),
+    art = cast(c, contract.kind, allies)
   const tiers = Object.fromEntries(spec.enemies.map((e, i) => [e.id, spec.tiers[i]]))
   const log = c.order.map((o) => art[o.id].name + ' · Initiative ' + o.score)
   return { contract, combat: c, cast: art, tiers, picks: [], log, next: decision(c) }
@@ -72,7 +73,8 @@ function describe(
     lines.push(
       who(used.id) +
         ' · ' +
-        used.name +
+        (member(prev, used.id).catalog.find((i) => i.purchase.name === used.name)?.purchase
+          .displayName ?? used.name) +
         (target && target !== who(used.id) ? ' → ' + target : '') +
         (extra ? ' · ' + extra : '') +
         (roll
@@ -185,11 +187,11 @@ export function play(run: Run, pick?: number, beats?: Beat[]): Run {
   }
   throw Error('Automatic command limit at seed ' + run.contract.seed)
 }
-export function startContract(contract: Contract) {
-  const run = begin(contract)
+export function startContract(contract: Contract, prior?: Party, allies?: Record<string, Look>) {
+  const run = begin(contract, prior, allies)
   return run.next.auto ? play(run) : run
 }
-export const slot = 'encounters-v1'
+export const slot = 'encounters-v2'
 export function exportRun(s: Run) {
   return JSON.stringify({ version: slot, ...s.contract, picks: s.picks })
 }

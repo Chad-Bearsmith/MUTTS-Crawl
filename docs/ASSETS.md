@@ -4,6 +4,10 @@
 
 Follow the [battle presentation conventions](VISUAL-REVIEW.md#milestone-45-production-conventions). Use clickable Skill names, ordered text Tags and 16×16 interface icons, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and four combat backgrounds. Bellwater Causeway, Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The duel remains available for comparison.
 
+## Journey pilot
+
+Bellwater’s sunset market uses a warm town view, flowering trees and a clear foreground for the party. The left panel uses the 370×288 battlefield footprint. `market.webp` is 230,432 bytes, 426,240 decoded RGBA bytes. `wares.webp` packs sixteen original 16×16 menu, equipment and Reward drawings on a 4×4 grid, 1,190 bytes, 16,384 decoded. See `wares` in [pixels.ts](../src/pixels.ts) for cell order. The existing creature pilot provides persistent appearances, alternate forms and palettes for evolution. No additional creature bases count toward the first setting.
+
 ## Encounter pilot
 
 The [cast](../src/encounters/cast.ts) has 12 bases. Bellcat, Courier, Gryphon, Scarab, Reed Fox and Rootling are shared. Lantern Frog and Belltower are Enemy-only, with Belltower reserved for the Boss. Clock Owl, Star Wisp, Tea Spirit and Snow Owl are Independent-only. Postmaster, Ibis Gryphon and Geode Scarab are additional drawings. Each of the 15 drawings has three palettes, giving 45 appearances. Appearance selection follows build construction and never consumes a combat roll.

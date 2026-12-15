@@ -12,6 +12,26 @@ export const nativePixels = {
   launcher: [48, 48],
 } as const
 
+export const wareColumns = 4
+export const wares = [
+  'purse',
+  'coins',
+  'chest',
+  'ledger',
+  'ring',
+  'tonic',
+  'bell',
+  'mantle',
+  'crystal',
+  'lantern',
+  'crook',
+  'vest',
+  'compass',
+  'bloom',
+  'pendant',
+  'bracelet',
+] as const
+export type Ware = (typeof wares)[number]
 export const symbolColumns = 8
 export const symbols = [
   'Fire',

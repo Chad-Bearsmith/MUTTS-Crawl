@@ -50,7 +50,7 @@ npm run generate -- 0 --progress '[{"type":"townRest","train":[{"name":"Starfall
 npm run generate -- 0 --progress '[{"type":"fuse","primary":{"name":"Starfall"},"secondary":{"name":"Briar Echo"}},{"type":"upgrade","add":0}]'
 ```
 
-Inspect `pending.choices` before including the final Upgrade. Indices start at zero. These headless operations do not change Bellwater saves. Town placement, shops on the map and the progression UI belong to later milestones.
+Inspect `pending.choices` before including the final Upgrade. Indices start at zero. These headless operations do not change Bellwater saves. The [Journey playtest](GUIDE.md#journey) exposes progression and a town market. World placement belongs to a later milestone. Live additions use the encounter interface subset in `liveAddition`. Other legal purchases remain available to the headless compiler.
 
 ### Scenario inputs
 

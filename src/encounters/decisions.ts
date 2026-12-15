@@ -133,8 +133,24 @@ function actions(c: Combat) {
   for (const u of c.state.field.filter((u) => u.allied)) {
     const id = u.id
     if (!deployment && u.body?.labels.includes('Summon')) {
-      const cmd: Input = { type: 'summon', id, zone: u.removed ? member(c, 'player').zone : null }
-      if (legal(c, cmd)) options.push({ cmd, label: u.removed ? 'Summon' : 'Withdraw' })
+      const destinations = !u.removed
+        ? [null]
+        : u.body.labels.includes('Detached')
+          ? zones
+          : [member(c, 'player').zone]
+      for (const zone of destinations) {
+        const cmd: Input = { type: 'summon', id, zone }
+        if (legal(c, cmd))
+          options.push({
+            cmd,
+            label:
+              zone === null
+                ? 'Withdraw'
+                : destinations.length > 1
+                  ? 'Summon · ' + roman[zone]
+                  : 'Summon',
+          })
+      }
     }
     if (!available(u)) continue
     options.push(...uses(c, u, false))

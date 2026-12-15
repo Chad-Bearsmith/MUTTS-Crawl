@@ -1,0 +1,152 @@
+.ware {
+  display: inline-block;
+  width: 16rem;
+  height: 16rem;
+  background: url('../assets/wares.webp') 0 0 /64rem 64rem no-repeat;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+.town {
+  height: 288rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  isolation: isolate;
+}
+.town:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('../assets/market.webp') center / 100% 100%;
+  image-rendering: pixelated;
+}
+.town.road:before {
+  background-image: url('../assets/causeway.webp');
+}
+.place,
+.dispatch {
+  display: flex;
+  align-items: center;
+  background: #28172eee;
+  box-shadow:
+    0 0 0 1rem var(--brass),
+    0 0 0 2rem #1d1126;
+  gap: 9rem;
+  font: 19rem/1 var(--face);
+  padding: 4rem 8rem;
+  margin: 7rem;
+  max-width: 354rem;
+  text-align: center;
+}
+.place {
+  align-self: flex-start;
+  color: var(--gold);
+}
+.place small {
+  font-size: 14rem;
+  color: var(--cream);
+}
+.dispatch {
+  font-size: 14rem;
+}
+.procession {
+  position: absolute;
+  bottom: 36rem;
+  display: flex;
+  max-width: 100%;
+}
+.procession img {
+  width: 64rem;
+  height: 64rem;
+  min-width: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 2rem #28172977);
+}
+.journey .page {
+  gap: 5rem;
+  padding: 5rem;
+}
+.journey .page > button {
+  justify-content: flex-start;
+  gap: 6rem;
+  padding-left: 8rem;
+  min-height: 32rem;
+}
+.journey .page > .journal-card {
+  min-height: 39rem;
+  background: var(--book);
+  padding-left: 4rem;
+  text-align: left;
+  font-size: 15rem;
+}
+.journal-card small {
+  display: block;
+  font-size: 12rem;
+  color: var(--gold);
+  margin-top: 2rem;
+}
+.journey .page h3 {
+  margin: 5rem 0;
+}
+.journey dialog label {
+  display: flex;
+  align-items: center;
+  gap: 6rem;
+  flex-wrap: wrap;
+}
+.service {
+  margin: 5rem 0;
+  padding: 4rem 0;
+  border-top: 1rem solid #d6a16b;
+}
+.service > button {
+  width: 100%;
+  margin: 3rem 0;
+}
+.picks,
+.forms {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4rem;
+  flex-wrap: wrap;
+  margin: 5rem 0;
+}
+.picks button {
+  flex: 1 1 auto;
+}
+.journey .forms img {
+  height: 64rem;
+  width: 64rem;
+}
+@media (max-aspect-ratio: 13/10) {
+  .journey .page > button {
+    min-height: 41rem;
+    padding-left: 14rem;
+  }
+  .journey .page > .journal-card {
+    font-size: 20rem;
+  }
+  .journal-card small {
+    font-size: 16rem;
+  }
+}
+.journey-note {
+  padding: 4rem 0;
+  margin-top: auto;
+  border-top: 1rem solid #d69c5f;
+  text-align: center;
+  color: var(--book);
+}
+@media (max-aspect-ratio: 13/10) {
+  .journey .page > button {
+    flex-grow: 1;
+    max-height: 57rem;
+  }
+  .journey .page > .journal-card {
+    max-height: 62rem;
+  }
+}

@@ -1,5 +1,13 @@
 # Bellwater visual review
 
+## Milestone 6 Journey prototypes
+
+The town and inventory are additional playtest art. The review sheet was sent to the designer. Final art approval remains open.
+
+1. **Source.** Checked the sunset market at native size and 2×. Examined all sixteen inventory cells at 1× and 8× for silhouette, outline and contrast. The inventory test compares distinct drawings and checks hard transparency. The town keeps the fountain below the bridge and the party on the stone paving.
+2. **In play.** Checked the market, Reward, two-Independent party and fusion losses on desktop and narrow phone. Compared Courier → Postmaster, Scarab → Geode Scarab and Gryphon → Ibis Gryphon on 1024×576, 844×390 and 320×680 screens. Increased phone control spacing. Kept every Skill text-only.
+3. **Production.** Checked the compiled site in Chromium, including a touch Beacon, offline reload, Reward, town return and fusion. Rechecked each accepted form on deployment after reload. No launcher or battle sheet changed. Physical phone checks remain open.
+
 ## Milestone 5 encounter pilot
 
 The designer approved using the new drawings for playtesting after quality checks. This approval covers the pilot only.

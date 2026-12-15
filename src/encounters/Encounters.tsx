@@ -47,7 +47,14 @@ type Dialog =
   | 'Skill Options'
   | 'Choose Deployment'
   | number
-type Props = {
+export type Props = {
+  link?: {
+    run: Run
+    saved: boolean
+    change: (run: Run) => void
+    finish: () => void
+    tools: React.ReactNode
+  }
   exit: () => void
   region: Region
   scene: (v: Region) => void
@@ -136,8 +143,8 @@ function user(o: Option) {
   return 'id' in o.cmd ? o.cmd.id : 'player'
 }
 
-export function Encounters({ region, scene, update, exit, audio, toggle }: Props) {
-  const [run, setRun] = useState<Run>()
+export function Encounters({ region, scene, update, exit, audio, toggle, link }: Props) {
+  const [run, setRun] = useState<Run | undefined>(link?.run)
   const [modal, open] = useState<Dialog | null>(null)
   const [detail, inspect] = useState('')
   const [history, queue] = useState<Beat[]>([])
@@ -150,6 +157,10 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
   const beat = history[0]
   const busy = !!beat
   useEffect(() => {
+    if (link) {
+      reset(link.run)
+      return
+    }
     let mounted = true
     readSlot(slot)
       .then((data) => {
@@ -167,7 +178,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
     }
   }, [])
   useEffect(() => {
-    if (!run || warning) return
+    if (link || !run || warning) return
     writeSlot(slot, exportRun(run))
       .then(() => setSaved(run))
       .catch(() => warn('Could not save. Export your encounter from the menu.'))
@@ -196,7 +207,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
     uses.find((o) => o.target && !member(c, o.target).allied)?.skill ??
     skills[0]
   const actions = uses.filter((o) => o.skill === k)
-  const autoSelf = k?.labels.includes('Self')
+  const autoSelf = k?.labels.includes('Self') || k?.labels.includes('Self Only')
   const dest = autoSelf
     ? unit.id
     : (alive.find((u) => u.id === target && !u.defeated)?.id ??
@@ -236,6 +247,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
     const beats: Beat[] = []
     const r = play(s, options.indexOf(o), beats)
     setRun(r)
+    link?.change(r)
     close()
     if (o.cmd.type === 'end' || o.cmd.type === 'deploy') {
       control('player')
@@ -309,7 +321,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
     return (
       <button key={options.indexOf(o)} onClick={() => send(o)}>
         {id !== 'player' ? cast[id].name + ' · ' : ''}
-        {o.label}
+        {o.skill?.displayName ? o.label.replace(o.skill.name, o.skill.displayName) : o.label}
         {target}
         {showPay ? ' · ' + cost(s, o) : ''}
       </button>
@@ -388,7 +400,10 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
             <Pixel id="scroll" />
             Round {view.state.time.round}
           </button>
-          <i title={saved === s ? 'Saved Locally' : 'Saving Encounter'} className="saved" />
+          <i
+            title={(link ? link.saved : saved === s) ? 'Saved Locally' : 'Saving Encounter'}
+            className="saved"
+          />
           <button aria-label="Menu" onClick={() => open('Field Journal')}>
             ☰
           </button>
@@ -402,8 +417,8 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
             </div>
           ) : deployment ? (
             <>
-              <button className="gold" onClick={() => open('New Encounter')}>
-                {s.contract.kind} · Seed {s.contract.seed} ▸
+              <button className="gold" onClick={() => open(link ? 'Objective' : 'New Encounter')}>
+                {s.contract.kind} · {link ? s.tiers.enemy0 : 'Seed ' + s.contract.seed} ▸
               </button>
               <button className="scout" onClick={() => open('Combatants')} aria-label="Scout Enemies">
                 {enemies.map((u) => (
@@ -445,7 +460,11 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
               >
                 Deploy
               </button>
-              <button onClick={() => open('New Encounter')}>New Encounter</button>
+              {link ? (
+                <button onClick={() => open('Field Journal')}>Journey Menu</button>
+              ) : (
+                <button onClick={() => open('New Encounter')}>New Encounter</button>
+              )}
             </>
           ) : finished(c) ? (
             <>
@@ -470,10 +489,23 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
               </p>
               <button onClick={() => inspect('player')}>View Build</button>
               <button onClick={() => open('Battle Log')}>View Battle Log</button>
-              <button className="gold" onClick={() => open('New Encounter')}>
-                New Encounter
-              </button>
-              <button onClick={exit}>Return to Duel</button>
+              {link ? (
+                <button className="gold" onClick={link.finish}>
+                  {c.stage === 'dead'
+                    ? 'End Journey'
+                    : c.stage === 'survived'
+                      ? 'Return to Town'
+                      : 'Collect Rewards'}
+                </button>
+              ) : (
+                <>
+                  {' '}
+                  <button className="gold" onClick={() => open('New Encounter')}>
+                    New Encounter
+                  </button>
+                  <button onClick={exit}>Return to Duel</button>
+                </>
+              )}
             </>
           ) : next.title === 'Your Turn' && k && end ? (
             <div className="turn-page">
@@ -493,7 +525,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
                     onClick={() => open('Action Skills')}
                     aria-label="Action Skills"
                   >
-                    {k.name}
+                    {k.displayName ?? k.name}
                   </button>
                   <button aria-label="Next Skill" disabled={skills.length < 2} onClick={() => rotate(1)}>
                     ▸
@@ -552,7 +584,10 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
               )}
               {c.stage === 'defeat' && c.offer && (
                 <>
-                  <p>Accept the Flaw to survive. The encounter ends.</p>
+                  <p>
+                    Accept the Flaw to survive.{' '}
+                    {link ? 'Lose this payout and return to town.' : 'The encounter ends.'}
+                  </p>
                   <Skill p={c.offer} />
                 </>
               )}
@@ -592,7 +627,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
               <button onClick={() => open('Battle Log')}>Battle Log</button>
               <button onClick={() => open('Field Guide')}>Field Guide</button>
               {update && (
-                <button disabled={saved !== s || busy} onClick={update}>
+                <button disabled={(link ? !link.saved : saved !== s) || busy} onClick={update}>
                   Save &amp; Update
                 </button>
               )}
@@ -611,37 +646,48 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
                   ))}
                 </select>
               </label>
-              <button
-                onClick={() => {
-                  const a = document.createElement('a')
-                  a.href = URL.createObjectURL(new Blob([exportRun(s)], { type: 'application/json' }))
-                  a.download = 'encounter-' + s.contract.seed + '.json'
-                  a.click()
-                  setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-                }}
-              >
-                Export Encounter
-              </button>
-              <label className="file">
-                Import Encounter
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0]
-                    if (file)
-                      try {
-                        if (file.size > 75000) throw Error()
-                        start(importRun(await file.text()))
-                      } catch {
-                        alert('Invalid encounter. The current save is unchanged.')
-                      }
-                  }}
-                />
-              </label>
-              <button className="gold" onClick={() => open('New Encounter')}>
-                New Encounter
-              </button>
+              {link ? (
+                link.tools
+              ) : (
+                <>
+                  <button className="gold" onClick={() => (location.hash = 'journey')}>
+                    Journey
+                  </button>
+                  <button
+                    onClick={() => {
+                      const a = document.createElement('a')
+                      a.href = URL.createObjectURL(
+                        new Blob([exportRun(s)], { type: 'application/json' })
+                      )
+                      a.download = 'encounter-' + s.contract.seed + '.json'
+                      a.click()
+                      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+                    }}
+                  >
+                    Export Encounter
+                  </button>
+                  <label className="file">
+                    Import Encounter
+                    <input
+                      type="file"
+                      accept=".json"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0]
+                        if (file)
+                          try {
+                            if (file.size > 75000) throw Error()
+                            start(importRun(await file.text()))
+                          } catch {
+                            alert('Invalid encounter. The current save is unchanged.')
+                          }
+                      }}
+                    />
+                  </label>
+                  <button className="gold" onClick={() => open('New Encounter')}>
+                    New Encounter
+                  </button>
+                </>
+              )}
               <button onClick={exit}>Return to Duel</button>
             </div>
           ) : modal === 'New Encounter' ? (
@@ -675,7 +721,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle }: Props
                 <div className="skill-pick" key={p.name}>
                   <Skill p={p} />
                   <button
-                    aria-label={'Select ' + p.name}
+                    aria-label={'Select ' + (p.displayName ?? p.name)}
                     onClick={() => {
                       change(p.name)
                       close()

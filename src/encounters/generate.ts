@@ -82,16 +82,19 @@ function nameAttacks(skills: Build['skills'], seed: number) {
   }
 }
 
-export function expedition({ seed, kind, choice }: Contract): Setup & { tiers: EnemyPackage[] } {
+export function expedition(
+  { seed, kind, choice }: Contract,
+  existing?: Build
+): Setup & { tiers: EnemyPackage[] } {
   const r = stream(seed)
   if (!kinds.includes(kind) || ![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
   const tiers: EnemyPackage[] =
-    kind === 'Skirmish'
+    kind === 'Skirmish' || (existing && (kind === 'Watch' || kind === 'Beacon'))
       ? ['Basic Foe']
       : kind === 'Boss'
         ? ['Basic Boss']
         : kind === 'Elite'
-          ? ['Basic Elite', ...(r.draw(2) ? ['Basic Foe' as const] : [])]
+          ? ['Basic Elite', ...(!existing && r.draw(2) ? ['Basic Foe' as const] : [])]
           : Array.from({ length: 2 + r.draw(2) }, () => 'Basic Foe' as const)
   const enemies = tiers.map((tier, i) => {
     const build = generateEnemy(r.draw(2 ** 32), tier, nameAttacks)
@@ -106,17 +109,20 @@ export function expedition({ seed, kind, choice }: Contract): Setup & { tiers: E
     return { id: 'enemy' + i, build }
   })
   const player =
-    choice === 0
+    existing ??
+    (choice === 0
       ? bellwater(seed, enemies)
-      : generateBuild(choice === 1 ? seed : (seed ^ 0xbf1377ad) >>> 0)
-  if (choice !== 0) nameAttacks(player.skills, player.seed)
-  const { left } = funding('Flexible Basic', player)
-  if (
-    left.general ||
-    player.skills.length !== 6 ||
-    player.skills.some((p) => p.points !== 100 || p.fn === 'Flaw')
-  )
-    throw Error('Invalid starter')
+      : generateBuild(choice === 1 ? seed : (seed ^ 0xbf1377ad) >>> 0))
+  if (!existing) {
+    if (choice !== 0) nameAttacks(player.skills, player.seed)
+    const { left } = funding('Flexible Basic', player)
+    if (
+      left.general ||
+      player.skills.length !== 6 ||
+      player.skills.some((p) => p.points !== 100 || p.fn === 'Flaw')
+    )
+      throw Error('Invalid starter')
+  }
   const objectives: Setup['objectives'] =
     kind === 'Beacon'
       ? [

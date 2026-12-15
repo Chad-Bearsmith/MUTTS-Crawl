@@ -37,8 +37,10 @@ export function Tip({ label, help, tag = false }: { label: string; help: string;
         ref={trigger}
         aria-describedby={id}
         className={tag ? 'tag' : 'skill-name'}
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') show()
+        // A new dialog can appear under a stationary pointer. Wait for
+        // actual movement so its first tooltip cannot cover a command.
+        onPointerMove={(e) => {
+          if (e.pointerType === 'mouse' && !box.current?.matches(':popover-open')) show()
         }}
         onPointerLeave={(e) => {
           if (e.pointerType === 'mouse') hide()

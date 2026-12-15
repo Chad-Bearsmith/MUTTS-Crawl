@@ -17,6 +17,7 @@ import { random } from '../random.ts'
 
 type Purpose = 'Skill' | 'Flaw' | 'Reward'
 export type Purchase = {
+  displayName?: string
   name: string
   purpose: Purpose
   points: number

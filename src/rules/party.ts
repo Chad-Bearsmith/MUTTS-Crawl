@@ -14,6 +14,7 @@ import { finishScene, refresh, type Unit } from './runtime.ts'
 
 import {
   fusionQuote,
+  liveAddition,
   ownedSkills,
   rewardTagged,
   offers,
@@ -28,6 +29,7 @@ export type Party = {
   field: Unit[]
   rng: number
   wealth: number
+  live?: boolean
   marks: Reference[]
   pending?: Improvement
   phase: 'play' | 'improve'
@@ -89,6 +91,9 @@ export function fromCombat(c: Combat, seed: number, wealth?: number) {
 export function fight(s: Party, spec: Omit<Setup, 'player'>, inputs: Input[]) {
   if (s.phase !== 'play' || s.pending || s.field[0].defeated) throw Error('Not ready for combat')
   const c = replayCombat({ ...spec, player: s.build }, inputs, s.field)
+  return settleFight(s, c)
+}
+export function settleFight(s: Party, c: Combat) {
   if (c.stage === 'dead') return { combat: c }
   if (c.stage !== 'objective' && c.stage !== 'won' && c.stage !== 'survived') return { combat: c }
   const next = structuredClone(s)
@@ -263,6 +268,7 @@ function offerUpgrade(s: Party, ref: Reference, gain: number, die?: number) {
   upgrade(structuredClone(s), {})
   if (p.fn === 'Universal') return
   s.pending.choices = offers(p, random(s, 2 ** 32), context(s.build), (b) => {
+    if (s.live && !liveAddition(p, b)) throw Error('Requires a different combat interface')
     const candidate = structuredClone(s)
     candidate.pending!.choices = [b]
     upgrade(candidate, { add: 0 })
@@ -517,4 +523,22 @@ export function rollReward(
     if (r.draw(rare.oneIn) === 0) return structuredClone(rare.award)
   }
   return structuredClone(r.pick(ordinary))
+}
+
+// Personal consequences award no BP. Independent Flaws are part of the
+// original funding and cannot be bought off through this operation.
+export function relieve(before: Party, name: string, partial = false) {
+  if (before.pending || before.phase !== 'play') throw Error('Finish Improvement first')
+  const next = structuredClone(before)
+  const p = next.build.skills.find((p) => p.name === name && p.fn === 'Flaw')
+  if (!p) throw Error('Choose a personal Flaw')
+  if (partial) {
+    Object.assign(
+      p,
+      compile(name, p.points - 5, p.bindings, { purpose: 'Flaw', context: context(next.build) })
+    )
+    sync(next)
+  } else discard(next, { name })
+  checkDependencies(before, next)
+  return next
 }

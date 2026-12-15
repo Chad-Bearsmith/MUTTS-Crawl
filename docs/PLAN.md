@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater supports [seeded encounters and the original duel](GUIDE.md). [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater supports [linked Journeys, seeded encounters and the original duel](GUIDE.md). [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Codex Plan · Milestone 4.5
 
@@ -41,6 +41,22 @@ These counts flag opening pressure, especially against a Boss. A character can s
 
 Boss seed 133 exposed a missing Bane reference for a generated Independent Flaw. Use the actual external Bane names during compilation. The regression suite covers this seed across all six scenarios and both ends of the 32-bit seed range.
 
+## Codex Plan · Milestone 6
+
+Carry one character through a seeded sequence of solo encounters, with explicit town visits and lasting consequences. Preserve the duel and group comparisons.
+
+- [x] Connect party state, single-Enemy battles, marks and Death or Consequence. Keep Damage until appropriate recovery.
+- [x] Offer Wealth, Tags and rare Skills. Implement shops, equipment, unrestricted Rest, Training, Upgrades, fusion, expensive Flaw removal, Objectives and optional evolution.
+- [x] Review the new town and inventory prototypes in three passes and send for designer review. Verify input, saves and offline play through actual linked encounters.
+- [x] Check linked runs, regressions and the production build.
+- **Publication gate.** Push the playtest to main, verify Actions and Pages, and report the published commit and live result in the Codex goal report. Stop before Milestone 7.
+
+### Milestone 6 playtest findings
+
+[Journey](GUIDE.md#journey) keeps its own replay. Capture a backup before replacing a run. The town and inventory prototypes await designer feedback. Reserve final balance decisions for Milestone 9.
+
+`node scripts/journeys.mjs 12 12` follows seeds 0–11 for 12 linked encounters each. It accepts Flaws, alternates road and town, chooses the first Upgrade, and replays each history to compare the final state. This deliberately simple policy won 54 of 144 encounters, including 35 of 36 Beacons, 9 of 36 Watches, 8 of 54 Skirmishes, 2 of 14 Elites and 0 of 4 Bosses. The policy usually deploys at the Beacon and spends both AP immediately. That makes the Beacon a much easier source of Wealth than fighting in this sample. Compare human play before changing the Objective or prices.
+
 ## Proposed milestones
 
 | Milestone | Playable result | Decision point |
@@ -52,7 +68,7 @@ Boss seed 133 exposed a missing Bane reference for a generated Independent Flaw.
 | 4 · MUTTS rules | Implement and test the full pinned SRD, including Tags, Banes and Boons. Keep Bellwater playable during integration. | Test, fix and review what fits Crawl. Get approval before excluding rules or changing them. Then reassess the UI and generated builds. |
 | 4.5 · Battle presentation and build review | [Bellwater production sample](VISUAL-REVIEW.md) with steady stances, formations, cosmetic variants and legible party commands. | Review the visual mock-up with the designer before implementing new designs. Verify a small cast in play before commissioning hundreds of creatures. Compare both starting generators. |
 | 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
-| 6 · Progression and evolution | Carry a build through linked fights, improve Skills and earn random rewards. Rare rewards can grant monsters as [Independent] Skills. | Integrate the approved town and fusion rules. Review evolution and how a survivor reaches town. |
+| 6 · Progression and evolution | Carry a build through linked fights, improve Skills and earn random rewards. Rare rewards can grant monsters as [Independent] Skills. | Playtest Bellwater recovery, fusion losses, evolution previews and the cost of overcoming Flaws. |
 | 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Decide run endings, retreat and what persists after Death. Test reward pacing and recovery over a run. |
 | 8 · Fantasy world | Travel between settlements, wilderness and dungeons. Customize appearance independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
 | 9 · Build and run refinement | Replay complete expeditions with different builds and viable routes. | Review BP allocation, Independent Skill tradeoffs, synergy, encounter difficulty, reward frequency and progression pacing together. |
@@ -160,7 +176,7 @@ The [designer decisions](../AGENTS.md#designer-decisions-for-crawl) settle Initi
 - **Death** ends the character's run after confirmation.
 - **Consequence** keeps the character and applies the displayed consequence once. Start with a seeded random Flaw suited to the encounter. Save the pending offer so reloading preserves the same choice.
 
-Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Flaw's Tags and Static Magnitude under normal creation rules. A Flaw gained during play grants **no additional BP**. Gaining a Flaw does not clear Defeated. The designer chose to end the sandbox duel and show the surviving build. No automatic rematch or recovery occurs. Future runs still need a recovery policy and a fallback when no supported Flaw fits.
+Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Flaw's Tags and Static Magnitude under normal creation rules. A Flaw gained during play grants **no additional BP**. Gaining a Flaw does not clear Defeated. The designer chose to end the sandbox duel and show the surviving build. No automatic rematch or recovery occurs. Journey returns survivors to town for a separate Rest. Rattled targets an Action or Reaction, with Hinder Initiative available if neither exists.
 
 **Milestone 2 · Independent Skills.** Builds can contain multiple Independent Skills. Each tracks its own Skill purchases, targeting, Damage, recovery and Reactions. Test shared AP, optional [Autonomous N], [Anchored] movement and a [Stationary], [Self-Directed] [Summon] with the [playtest seeds](GUIDE.md#independent-skills).
 

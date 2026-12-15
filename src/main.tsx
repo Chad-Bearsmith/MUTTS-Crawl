@@ -1,3 +1,4 @@
+import { JourneyView } from './journey/View.tsx'
 import { active, nameOf } from './rules/conditions.ts'
 import { Modal, Glyph } from './Modal.tsx'
 import { Encounters } from './encounters/Encounters.tsx'
@@ -1107,9 +1108,11 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     }
     return 'bellwater'
   })
-  const [explore, showEncounters] = useState(location.hash === '#encounters')
+  const [route, showEncounters] = useState(location.hash)
+  const explore = route === '#encounters' || route === '#journey'
+  const Mode = route === '#journey' ? JourneyView : Encounters
   useEffect(() => {
-    const navigate = () => showEncounters(location.hash === '#encounters')
+    const navigate = () => showEncounters(location.hash)
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
@@ -1246,7 +1249,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
   const appearances = useMemo(() => castArt(artSeed), [artSeed])
   if (explore)
     return (
-      <Encounters
+      <Mode
         exit={() => {
           location.hash = ''
           open(null)
@@ -1396,6 +1399,9 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                   }}
                 >
                   Encounters
+                </button>
+                <button className="gold" onClick={() => (location.hash = 'journey')}>
+                  Journey
                 </button>
                 <button onClick={() => open('sheet')}>Duel Skills</button>
                 <button onClick={() => open('status')}>Banes and Boons</button>

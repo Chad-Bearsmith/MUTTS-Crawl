@@ -145,3 +145,42 @@ export function offers(p: Purchase, seed: number, scope: Context, validate: (b: 
   }
   return choices
 }
+
+// Live solo encounters expose these choices. Leave options needing a
+// second target, extra command parameters or a GM to the full compiler.
+export function liveAddition(p: Purchase, b: Binding) {
+  if (b.id.startsWith('range.')) return !p.labels.includes('Self') && b.id !== 'range.self'
+  if (b.id === 'independent.autonomous-n') return b.n! <= 2
+  if (b.id === 'independent.self-directed') return p.labels.some((l) => l.startsWith('Autonomous '))
+  return [
+    'independent.detached',
+    'independent.reset',
+    'independent.summon',
+    'independent.revive',
+    'bane.blind',
+    'bane.immobile',
+    'bane.recurring-x',
+    'bane.hinder-x-function',
+    'bane.misfortune-x-function',
+    'bane.reduce-recover',
+    'bane.compel',
+    'boon.boost-x-function',
+    'boon.fortune-x-function',
+    'boon.regenerate',
+    'boon.reduce-bane',
+    'boon.boost-initiative',
+    'boon.amplify-recover',
+    'boon.reduce-fatigue',
+    'unique.shared',
+    'unique.lucky',
+    'unique.unerring',
+    'unique.undefendable',
+    'unique.unopposable',
+    'unique.unreactable',
+    'unique.unreducable',
+    'unique.innate',
+    'unique.deployment',
+    'unique.resuscitate',
+    'unique.delay',
+  ].includes(b.id)
+}
