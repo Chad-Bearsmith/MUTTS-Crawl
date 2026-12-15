@@ -4,6 +4,8 @@ import { figures } from '../src/creatures.ts'
 import {
   artwork,
   poseColumns,
+  pilotGrid,
+  pilotRect,
   poseRect,
   nativePixels,
   symbolColumns,
@@ -15,6 +17,8 @@ import {
 const sheets: Record<string, [keyof typeof nativePixels, number, number]> = {
   'src/assets/symbols.webp': ['icon', symbolColumns, Math.ceil(symbols.length / symbolColumns)],
   'src/assets/actors.webp': ['battle', poseColumns, 2],
+  'src/assets/bestiary.webp': ['battle', ...pilotGrid],
+  'src/assets/headshots.webp': ['portrait', ...pilotGrid],
   'src/assets/portraits.webp': ['portrait', Object.keys(artwork).length, 1],
   'src/assets/causeway.webp': ['battlefield', 1, 1],
   'src/assets/regions.webp': ['battlefield', 1, 3],
@@ -125,4 +129,47 @@ test('poses stay inside their footprint at the common anchor', async ({ page }) 
     }
   )
   expect(failures).toEqual([])
+})
+
+test('encounter poses and headshots have hard masks, matching occupied cells and a two-pixel stance margin', async ({
+  page,
+}) => {
+  for (const face of [false, true]) {
+    const url =
+      'data:image/webp;base64,' +
+      readFileSync('src/assets/' + (face ? 'headshots' : 'bestiary') + '.webp', 'base64')
+    const boxes = Array.from({ length: 12 }, (_, i) => pilotRect(i, face))
+    const cells = await page.evaluate(
+      async ({ url, boxes }) => {
+        const img = new Image()
+        img.src = url
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d')!
+        ctx.drawImage(img, 0, 0)
+        return boxes.map(([x, y, w, h]) => {
+          const rgba = ctx.getImageData(x, y, w, h).data
+          let bottom = -1,
+            partial = 0,
+            visible = 0
+          for (let i = 3; i < rgba.length; i += 4) {
+            if (!rgba[i]) continue
+            if (rgba[i] !== 255) partial++
+            visible++
+            bottom = Math.floor(i / 4 / w)
+          }
+          return { bottom, partial, visible }
+        })
+      },
+      { url, boxes }
+    )
+    for (const c of cells.slice(0, 11)) {
+      expect(c.partial).toBe(0)
+      expect(c.visible).toBeGreaterThan(300)
+      if (!face) expect(c.bottom).toBe(125)
+    }
+    expect(cells.at(-1)?.visible).toBe(0)
+  }
 })

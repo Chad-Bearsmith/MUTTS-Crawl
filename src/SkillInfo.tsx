@@ -8,7 +8,7 @@ import type { Skill, Passive, flaws } from './skills.ts'
 
 // Native popovers stay above the battlefield and inside a modal's top layer.
 // Reading a Skill or a Tag never dispatches a combat command.
-function Tip({ label, help, tag = false }: { label: string; help: string; tag?: boolean }) {
+export function Tip({ label, help, tag = false }: { label: string; help: string; tag?: boolean }) {
   const id = useId()
   const box = useRef<HTMLSpanElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)

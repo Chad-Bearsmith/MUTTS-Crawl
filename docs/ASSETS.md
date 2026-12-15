@@ -2,7 +2,13 @@
 
 **Approved production plan.** These minimums apply to the completed first fantasy setting. Use eight regions for budgeting until the world map is defined. Build small playable batches first. The [roadmap](PLAN.md#proposed-milestones) sets the order.
 
-Follow the [battle presentation conventions](VISUAL-REVIEW.md#milestone-45-production-conventions). Use clickable Skill names, ordered text Tags and 16×16 interface icons, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and four combat backgrounds. Bellwater Causeway, Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The Milestone 4.5 batch awaits designer review.
+Follow the [battle presentation conventions](VISUAL-REVIEW.md#milestone-45-production-conventions). Use clickable Skill names, ordered text Tags and 16×16 interface icons, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and four combat backgrounds. Bellwater Causeway, Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The duel remains available for comparison.
+
+## Encounter pilot
+
+The [cast](../src/encounters/cast.ts) has 12 bases. Bellcat, Courier, Gryphon, Scarab, Reed Fox and Rootling are shared. Lantern Frog and Belltower are Enemy-only, with Belltower reserved for the Boss. Clock Owl, Star Wisp, Tea Spirit and Snow Owl are Independent-only. Postmaster, Ibis Gryphon and Geode Scarab are additional drawings. Each of the 15 drawings has three palettes, giving 45 appearances. Appearance selection follows build construction and never consumes a combat roll.
+
+The encounter sheets use matching 4×3 grids with one transparent spare. The 512×384 stance sheet and 256×192 headshot sheet total 236,010 bytes compressed and 983,040 bytes of raw RGBA before browser copies. Reuse the same cropped image across palettes. See [review passes](VISUAL-REVIEW.md#milestone-5-encounter-pilot).
 
 ## Native Pixel Canvases
 

@@ -1,4 +1,6 @@
 import { active, nameOf } from './rules/conditions.ts'
+import { Modal, Glyph } from './Modal.tsx'
+import { Encounters } from './encounters/Encounters.tsx'
 import { Reference } from './Reference.tsx'
 import { createContext, useContext, useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
@@ -77,29 +79,6 @@ function Face({ id, size = 38 }: { id: Unit; size?: number }) {
   const art = useContext(Portraits)[id]
   if (!faces.has(art)) faces.set(art, sprite(art, 'face').toDataURL())
   return <img data-look={art} src={faces.get(art)} width={size} height={size} alt="" draggable={false} />
-}
-const paths = {
-  close: 'M5 5L19 19M5 19L19 5',
-  expand: 'M4 10V4H10 M14 4H20V10 M20 14V20H14 M10 20H4V14',
-  left: 'M15 5L8 12L15 19',
-  right: 'M9 5L16 12L9 19',
-  down: 'M5 9L12 16L19 9',
-}
-function Glyph({ id }: { id: keyof typeof paths }) {
-  return (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={paths[id]} />
-    </svg>
-  )
 }
 function damageLabel(a: State['actors'][number]) {
   return 'Damage Value ' + a.damage + ' / Defeat Threshold ' + threshold(a)
@@ -609,32 +588,6 @@ function Rules({ s }: { s: State }) {
 }
 type DialogName =
   'status' | 'menu' | 'party' | number | 'draft' | 'sheet' | 'book' | 'restart' | 'log' | 'death'
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => {
-    const el = dialog.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
-  return (
-    <dialog
-      ref={dialog}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-    >
-      <header>
-        <h2>{title}</h2>
-        <button aria-label="Close" onClick={close}>
-          <Glyph id="close" />
-        </button>
-      </header>
-      {children}
-    </dialog>
-  )
-}
 function Controls({
   s,
   source,
@@ -1154,6 +1107,12 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     }
     return 'bellwater'
   })
+  const [explore, showEncounters] = useState(location.hash === '#encounters')
+  useEffect(() => {
+    const navigate = () => showEncounters(location.hash === '#encounters')
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
   const [s, set] = useState(initial),
     [zone, select] = useState(initial.actors[1].zone === 2 ? 3 : 2),
     [modal, open] = useState<DialogName | null>(null)
@@ -1238,13 +1197,13 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
       })
   }, [s, blocked])
   useEffect(() => {
-    if (!cpu || modal) return
+    if (!cpu || modal || explore) return
     const timer = setTimeout(
       () => send(ai(s)),
       s.phase === 'deploy' ? 260 : s.phase === 'late' ? 350 : 850
     )
     return () => clearTimeout(timer)
-  }, [s, modal])
+  }, [s, modal, explore])
   useEffect(() => {
     if (location.protocol === 'file:' || !import.meta.env.PROD || !('serviceWorker' in navigator)) return
     navigator.serviceWorker
@@ -1271,8 +1230,34 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
     open(null)
     msg('')
   }
+  function changeRegion(choice: Region) {
+    setRegion(choice)
+    try {
+      localStorage.setItem('crawl-battlefield', choice)
+    } catch {
+      /* still available for this session */
+    }
+  }
+  function activateUpdate() {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true })
+    update?.postMessage('activate')
+  }
   const artSeed = s.builds && s.seed
   const appearances = useMemo(() => castArt(artSeed), [artSeed])
+  if (explore)
+    return (
+      <Encounters
+        exit={() => {
+          location.hash = ''
+          open(null)
+        }}
+        region={region}
+        scene={changeRegion}
+        update={update && !blocked && saved === s ? activateUpdate : undefined}
+        audio={audio}
+        toggle={toggle}
+      />
+    )
   const locked = s.phase === 'defeat'
   const valid = /^\d+$/.test(seed) && Number(seed) <= 4294967295
   return (
@@ -1322,7 +1307,14 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
               <>
                 <div className="deploy-face">
                   <Face id={0} />
-                  <b>Rowan</b>
+                  <button
+                    className="gold"
+                    onClick={() => {
+                      location.hash = 'encounters'
+                    }}
+                  >
+                    Encounters
+                  </button>
                 </div>
                 <Party
                   open={open}
@@ -1359,10 +1351,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
             onClick={async () => {
               try {
                 await saveRun(s)
-                navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
-                  once: true,
-                })
-                update.postMessage('activate')
+                activateUpdate()
               } catch {
                 warn('Save failed. Update postponed.')
               }
@@ -1400,6 +1389,14 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                 <p>
                   {regions[region]} · Seed {s.seed}
                 </p>
+                <button
+                  className="gold"
+                  onClick={() => {
+                    location.hash = 'encounters'
+                  }}
+                >
+                  Encounters
+                </button>
                 <button onClick={() => open('sheet')}>Duel Skills</button>
                 <button onClick={() => open('status')}>Banes and Boons</button>
                 {partyIds(s).length > 0 && s.phase !== 'deploy' && (
@@ -1547,13 +1544,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                     aria-label="Battlefield"
                     value={region}
                     onChange={(e) => {
-                      const choice = e.target.value as Region
-                      setRegion(choice)
-                      try {
-                        localStorage.setItem('crawl-battlefield', choice)
-                      } catch {
-                        /* still available for this session */
-                      }
+                      changeRegion(e.target.value as Region)
                     }}
                   >
                     {Object.entries(regions).map(([id, title]) => (

@@ -17,7 +17,7 @@ import type { Unit } from './runtime.ts'
 // The policy knows the field and its own costs. The engine alone decides
 // legality. Never roll speculatively or inspect the RNG during a preview.
 type Use = Extract<Input, { type: 'use' }>
-function choose(c: Combat, u: Unit, target: Unit, reaction: boolean) {
+export function choose(c: Combat, u: Unit, target: Unit, reaction: boolean) {
   let best: { cmd: Use; score: number } | undefined
   const frame = c.state.stack.at(-1)
   const before = !frame?.event.resolved

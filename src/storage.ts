@@ -48,13 +48,17 @@ async function db() {
     request.onsuccess = () => resolve(request.result)
   }))
 }
-export async function loadRun(): Promise<State | null> {
+export async function readSlot(key: string) {
   const d = await db()
   const saved = await new Promise<string | undefined>((resolve, reject) => {
-    const read = d.transaction('runs').objectStore('runs').get('current')
+    const read = d.transaction('runs').objectStore('runs').get(key)
     read.onsuccess = () => resolve(read.result)
     read.onerror = () => reject(read.error)
   })
+  return saved
+}
+export async function loadRun(): Promise<State | null> {
+  const saved = await readSlot('current')
   if (saved === undefined) return null
   // Only recognize retired local Bellwater saves. Corrupt or newer data
   // still uses the error path so autosave cannot overwrite it.
@@ -70,10 +74,13 @@ export async function loadRun(): Promise<State | null> {
   return readSave(saved)
 }
 export async function saveRun(s: State) {
+  return writeSlot('current', serialize(s))
+}
+export async function writeSlot(key: string, value: string) {
   const d = await db()
   return new Promise<void>((resolve, reject) => {
     const tx = d.transaction('runs', 'readwrite')
-    tx.objectStore('runs').put(serialize(s), 'current')
+    tx.objectStore('runs').put(value, key)
     tx.oncomplete = () => resolve()
     tx.onabort = () => reject(tx.error)
   })

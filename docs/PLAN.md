@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater currently supports a seeded duel with generated builds and current saves. [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater supports [seeded encounters and the original duel](GUIDE.md). [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Codex Plan · Milestone 4.5
 
@@ -11,7 +11,35 @@ Bellwater currently supports a seeded duel with generated builds and current sav
 - [x] Record the [headshot standard](ASSETS.md#headshot-standard) and prepare a separate clarity pass for the flagged art.
 - [x] Establish the [512×288 landscape layout, right side panel and 64×64 logical battle slot](ASSETS.md#native-pixel-canvases).
 - [x] Use double-density 128×128 frames and the original Bellwater poses. Build the Field Journal panel and clickable Skill names for the Pages playtest.
-- [ ] Review the 0.4.17 combat playtest with the designer before Milestone 5.
+- [x] Reviewed through 0.4.19. The designer authorized Milestone 5.
+
+## Codex Plan · Milestone 5
+
+Deliver reproducible group encounters through the full combat driver. Keep the duel as a regression case.
+
+- [x] Build seeded groups, Elite and Boss encounters and mechanical Combat Objectives. Verify funding, targeting, Initiative and legal AI.
+- [x] Expose deployment, Skills, player Reactions, Critical choices, movement, Independent Skills, Defeat and the Battle Log on desktop and phone. Support local replay and offline use.
+- [x] Review the Bellwater creature pilot in three passes. Compare the courier, gryphon, scarab, fox, root spirit, bell golem, teapot and owl with the existing cast. Keep art independent of rolls. Respect the new art review before publication.
+- [x] Simulate matched groups and starter choices. Record issues and remaining coverage without setting balance policy.
+- [x] Check the production build, original duel, touch input, saved decisions and offline resume in Chromium.
+- **Publication gate.** Push to main, verify the Pages deployment and replay the live build online and offline. Record the published commit and live result in the Codex goal report. Linked encounters remain in Milestone 6.
+
+### Milestone 5 playtest findings
+
+Run `node scripts/encounters.mjs 40` for seeds 1–40, three builds per seed, using the playable command list. The policy prioritizes the Beacon, reacts to a nonnegative incoming roll when possible, tries Recover above 55% Damage, takes the first available Attack against an Enemy and otherwise approaches. It always accepts a Flaw on Defeat. Each cell below counts fights out of 120. No creation budgets or combat rules were adjusted.
+
+| Encounter | All Enemies defeated | Objective completed | PC Defeated | No normal Action menu before Defeat |
+| --- | ---: | ---: | ---: | ---: |
+| Skirmish | 70 | — | 50 | 0 |
+| Patrol | 2 | — | 118 | 7 |
+| Elite | 14 | — | 106 | 12 |
+| Boss | 3 | — | 117 | 30 |
+| Beacon | 0 | 100 | 20 | 3 |
+| Watch | 2 | 5 | 113 | 4 |
+
+These counts flag opening pressure, especially against a Boss. A character can still have Reactions before their first Action menu. Across Patrols, 42 fights included a Recover attempt and only two included a basic move by the player. Eight parties had Independent Skills and the policy commanded one in three of those fights. This sample cannot establish the value of extra bodies or healing. Try seeds 3 and 133 manually, then compare again with run progression before tuning in Milestone 9. The Beacon costs, Watch deadline and group mixes are playtest scenarios.
+
+Boss seed 133 exposed a missing Bane reference for a generated Independent Flaw. Use the actual external Bane names during compilation. The regression suite covers this seed across all six scenarios and both ends of the 32-bit seed range.
 
 ## Proposed milestones
 

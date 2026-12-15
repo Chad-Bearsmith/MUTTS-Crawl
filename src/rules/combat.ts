@@ -401,8 +401,7 @@ function apply(c: Combat, a: Input) {
   }
   if (c.critical) {
     if (a.type !== 'critical') throw Error('Pending Critical decision')
-    use(c, c.critical.use, a)
-    return
+    return use(c, c.critical.use, a)
   }
   if (c.stage === 'deploy') {
     if (a.type !== 'deploy') throw Error('Deploy first')
@@ -502,13 +501,16 @@ function apply(c: Combat, a: Input) {
 }
 // Keep rejected commands atomic, including commands that select several
 // deployments, or resolve one of several simultaneous effects.
-export function stepCombat(current: Combat, input: Input) {
+export function reportStep(current: Combat, input: Input) {
   const next = structuredClone(current)
-  apply(next, structuredClone(input))
+  const result = apply(next, structuredClone(input))
   if (!next.offer && !finished(next)) advance(next)
   if (next.stage === 'turn' && !next.critical) settleCompel(next.state)
   reconcileRewards(next.player, next.state.field)
-  return next
+  return { next, result }
+}
+export function stepCombat(current: Combat, input: Input) {
+  return reportStep(current, input).next
 }
 export function replayCombat(spec: Setup, inputs: Input[], prior?: Unit[]) {
   return inputs.reduce(stepCombat, combat(spec, prior))

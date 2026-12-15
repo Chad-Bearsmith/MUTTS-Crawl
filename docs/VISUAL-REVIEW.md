@@ -1,5 +1,13 @@
 # Bellwater visual review
 
+## Milestone 5 encounter pilot
+
+The designer approved using the new drawings for playtesting after quality checks. This approval covers the pilot only.
+
+1. **Source and native sheets.** Reviewed the original drawings, native and enlarged stances, silhouette gaps, headshot crops and alignment with the existing cast. The eleven new poses occupy 78–128 pixels in width and 75–120 in height. Tests check hard alpha, a common bottom at row 125 and transparent spare cells.
+2. **Gameplay and palettes.** Compared all 45 stance and portrait pairs at 64 and 32 pixels. Checked seed 133 with six combatants, three sharing Zone II, on Riverside Plaza, Windmill Hills, Ember Foundry and Bellwater Causeway. Inspected the 320 px portrait layout and landscape controls. Corrected the targeting corners and verified selection through the Zone numeral. Defeated Independents remain dimmed.
+3. **Production and offline.** Checked the packaged sheets, offline Beacon replay, a subsequent Boss portrait and stance, the two-Independent party, region switching and save import. Chromium emulated phone sizes and touch. Physical-device and other browser checks remain open.
+
 ## Milestone 4.5 production conventions
 
 - Use one expressive, still battle stance per appearance. The reference is Rowan and the Lantern Frog against Bellwater at dusk. Keep silhouettes, shadows and feet stable between commands. Use a short forward step for every Attack. Show the result at the target with a number or MISS and a small recoil on Damage. Keep projectiles, trails and bursts out of attacks. Animate movement, Defend and Defeat separately. Keep scenery still between commands. Omit animated glints, drifting petals and other ambient overlays. Reduced motion holds poses and suppresses effects.
@@ -35,7 +43,7 @@ The separate review sheets show all eight redrawn poses, three simpler stages, t
 
 ### Native canvas review · 0.4.16
 
-**Local review candidate.** Use the [native canvas standard](ASSETS.md#native-pixel-canvases). This earlier hold on publishing was lifted for the Field Journal playtest. Milestone 5 remains on hold.
+**Local review candidate.** Use the [native canvas standard](ASSETS.md#native-pixel-canvases). This earlier hold on publishing was lifted for the Field Journal playtest. The designer subsequently authorized Milestone 5.
 
 1. **Source.** Compared the 16, 24 and 32 grids at the same display sizes. Use the approved 16×16 Boost Health, Move, Defend and Fire. The candidate also incorporates the revised Sound, Health, Bludgeoning, Piercing and Reduce Bane. Checked 35 cells at native and enlarged sizes. Converted eight battle poses and five portraits, including the two-wing stance shared by Pip and Dawn. Removed a one-pixel baseline shift by aligning after alpha cleanup.
 2. **Gameplay.** Inspected the 1280 px desktop, 360 px phone and seed 175 crowded 320 px formation. Seed 10, Build 3 exercises all three scenes. Geometry tests check the stance footprint, square pixels, icon dimensions, steady poses and 3× phone rotation. The smallest crowded sprites lose detail. Use the occupant portraits for identification.

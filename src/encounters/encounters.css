@@ -1,0 +1,198 @@
+.group-play {
+  position: relative;
+}
+.expedition .scenery:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#18113652, transparent 17%, transparent 38%, #140e2c34 74%, #180d3044);
+}
+.expedition .fighter {
+  width: 64rem;
+  height: 64rem;
+}
+.fighter > span,
+.fighter img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.fighter > span:before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 15%;
+  width: 70%;
+  height: 5rem;
+  background: #160f296b;
+  border-radius: 50%;
+}
+.fighter.acting:before {
+  content: '';
+  position: absolute;
+  top: -6rem;
+  left: 26rem;
+  border-top: 7rem solid var(--gold);
+  border-inline: 6rem solid transparent;
+  filter: drop-shadow(0 1rem #241428);
+}
+.fighter > strong {
+  position: absolute;
+  top: 0;
+  background: var(--book);
+  font-weight: 400;
+  color: var(--cream);
+  font-size: 19rem;
+  padding: 1rem 4rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fighter.strike .ally {
+    animation: stride 320ms ease-in-out;
+  }
+  .fighter.strike .enemy {
+    animation: stride 320ms ease-in-out reverse;
+    --step: -7rem;
+  }
+  .fighter.impact span {
+    animation: stride 220ms ease-in-out;
+    --step: 3rem;
+  }
+  @keyframes stride {
+    50% {
+      transform: translateX(var(--step, 7rem));
+    }
+  }
+}
+.expedition .ribbon span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.group-play .vitals .unit-name {
+  font-size: 13rem;
+  display: block;
+  line-height: 0.9;
+}
+.group-play .entry-card {
+  padding-inline: 3rem;
+}
+.group-play .vitals > span {
+  min-width: 0;
+}
+.group-play .turn-skill .skill-title {
+  overflow-wrap: anywhere;
+}
+.group-play .page .scout {
+  gap: 6rem;
+  background: var(--book);
+  padding-block: 5rem;
+}
+.group-play .page .brief {
+  font-size: 13rem;
+}
+.group-play .page .title {
+  line-height: 1.08;
+}
+.group-play .page .stepper {
+  min-height: 29rem;
+}
+.group-play .objective-strip,
+.group-play .beacon-task {
+  position: absolute;
+  top: 36rem;
+  bottom: auto;
+  left: 185rem;
+  transform: translateX(-50%);
+  font-size: 14rem;
+  min-height: 20rem;
+  padding: 2rem 8rem;
+  width: max-content;
+}
+.group-play .beacon-task {
+  top: 61rem;
+  background: var(--wine) !important;
+}
+.group-play .menu label {
+  font: 13rem/1 var(--face);
+  text-align: center;
+}
+.group-play .menu select {
+  width: 100%;
+  display: block;
+  font-size: 13rem;
+}
+.group-play .contracts {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.planning {
+  display: grid;
+  gap: 4rem;
+}
+.planning input {
+  width: 112rem;
+  display: inline-block;
+}
+.planning .seed-row {
+  justify-content: space-between;
+  gap: 5rem;
+}
+.planning .gold {
+  position: sticky;
+  top: 35rem;
+  z-index: 2;
+}
+.planning summary {
+  font-size: 16rem;
+}
+.roster > div {
+  display: flex;
+  gap: 3rem;
+  margin-bottom: 4rem;
+}
+.roster > div button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 6rem;
+}
+.roster small {
+  display: block;
+  color: var(--cream);
+  font-size: 12rem;
+}
+.record-sheet h3 {
+  gap: 6rem;
+}
+.encounter-log p {
+  border-bottom: 1px solid #b28058;
+  padding-block: 4rem;
+}
+.encounter-log p:first-child {
+  color: #872a2a;
+}
+@media (max-aspect-ratio: 13/10) {
+  .group-play .vitals .unit-name {
+    font-size: 16rem;
+  }
+  .group-play .unit-action {
+    min-width: 60rem;
+  }
+  .group-play .page .brief {
+    font-size: 17rem;
+  }
+  .group-play .page .scout img {
+    width: 48rem;
+    height: 48rem;
+  }
+  .group-play .contracts button {
+    min-height: 36rem;
+  }
+  .planning .gold {
+    top: 40rem;
+  }
+  .group-play .page .stepper {
+    font-size: 21rem;
+  }
+}

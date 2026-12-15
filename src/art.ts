@@ -1,18 +1,24 @@
-import { symbolRect, poseRect, faceRect, frogHead, type Icon } from './pixels.ts'
+import { symbolRect, poseRect, faceRect, frogHead, pilotRect, type Icon } from './pixels.ts'
 import iconsUrl from './assets/symbols.webp'
 import actorsUrl from './assets/actors.webp'
 import portraitsUrl from './assets/portraits.webp'
 import { creatures, figures, type ArtId } from './creatures.ts'
-
+import type { Look } from './encounters/cast.ts'
+import creaturesUrl from './assets/bestiary.webp'
+import headsUrl from './assets/headshots.webp'
 function sheet(url: string) {
   const image = new Image()
   image.src = url
   return image
 }
-const icons = sheet(iconsUrl),
+const pilot = sheet(creaturesUrl),
+  heads = sheet(headsUrl),
+  icons = sheet(iconsUrl),
   actors = sheet(actorsUrl),
   portraits = sheet(portraitsUrl)
-export const artReady = Promise.all([actors, portraits, icons].map((image) => image.decode()))
+export const artReady = Promise.all(
+  [actors, portraits, icons, pilot, heads].map((image) => image.decode())
+)
 
 type Rect = readonly [number, number, number, number]
 function cut(sheet: HTMLImageElement, [x, y, w, h]: Rect, hue = 0) {
@@ -36,4 +42,27 @@ export function sprite(id: ArtId, frame: number | 'face' = 0) {
 
 export function emblem(id: Icon) {
   return cut(icons, symbolRect(id))
+}
+
+const portraitsAndPoses = new Map<string, string>()
+export function portraitOrPose(look: Look, face: boolean) {
+  const { form } = look
+  const key = [form.original ?? form.cell, face].join('/')
+  if (!portraitsAndPoses.has(key)) {
+    const image = form.original
+      ? sprite(form.original, face ? 'face' : 0)
+      : cut(face ? heads : pilot, pilotRect(form.cell!, face))
+    // Draw originals on the same 128px registration grid as the new forms.
+    const size = face ? 64 : 128
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(
+      image,
+      Math.floor((size - image.width) / 2),
+      face || !form.original ? 0 : size - 2 - image.height
+    )
+    portraitsAndPoses.set(key, canvas.toDataURL())
+  }
+  return portraitsAndPoses.get(key)!
 }

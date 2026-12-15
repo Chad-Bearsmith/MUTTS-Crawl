@@ -5,7 +5,7 @@ import { quote, type Binding } from './rules/library.ts'
 import { banes, type Skill } from './skills.ts'
 
 type Roll = { pick: <T>(items: readonly T[]) => T; draw: (n: number) => number }
-type Context = { health: number; attack: Skill; foe: Skill[] }
+type Context = { health: number; attack: Skill; foe: { damage: Skill['damage']; list: string[] }[] }
 const allowed = [
   'bane.amplify-x',
   'bane.blind',
@@ -25,7 +25,7 @@ function options({ health, attack, foe }: Context) {
     { id: 'flaw-bane.hinder-x', x: attack.name },
   ]
   if (health >= 30) choices.push({ id: 'bane.recurring-x', x: attack.damage })
-  const bane = foe.flatMap((k) => k.list).find((t) => banes.includes(t))
+  const bane = foe.flatMap((k) => k.list).find((t) => banes.some((b) => b === t))
   if (bane && ['Blind', 'Hinder Attack'].includes(bane)) choices.push({ id: 'bane.amplify-bane' })
   return { damage, bane, choices }
 }

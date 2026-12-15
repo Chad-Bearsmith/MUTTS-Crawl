@@ -227,7 +227,11 @@ export function generateBuild(seed: number) {
 // a mob are deliberately absent. The dedicated Expertise pool stays unspent.
 export { enemyPackages, type EnemyPackage }
 export type Build = ReturnType<typeof generateBuild> & { characterPackage?: CharacterPackage }
-export function generateEnemy(seed: number, tier: EnemyPackage = 'Basic Foe'): Build {
+export function generateEnemy(
+  seed: number,
+  tier: EnemyPackage = 'Basic Foe',
+  nameSkills?: (skills: Purchase[], seed: number) => void
+): Build {
   if (!enemyPackages.includes(tier)) throw Error('Unknown Enemy package')
   const r = stream(seed),
     b = budget(tier)
@@ -243,6 +247,8 @@ export function generateEnemy(seed: number, tier: EnemyPackage = 'Basic Foe'): B
     r.draw(2 ** 32),
     required.map((p) => ({ ...p, points: b.limit }))
   )
+  // Name attacks before generating Flaws which can refer to the first one.
+  nameSkills?.(skills, seed)
   const flaws = enemyFlaws(r.draw(2 ** 32), b.flaws, {
     attack: skills[0].name,
     damage: lookup(element).label,

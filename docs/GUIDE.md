@@ -1,5 +1,24 @@
 # Field Journal sandbox guide
 
+## Procedural Encounters
+
+[Play Encounters](https://chad-bearsmith.github.io/MUTTS-Crawl/#encounters) or select **Encounters** in Bellwater. The first Patrol uses seed 3. Tap the Enemy portraits to scout the group before deploying. Choose **New Encounter** to enter a seed, change the encounter or compare three builds. Inspect a Skill name and its Tags before choosing **Start Encounter**. Build 1 uses Bellwater purchases. Builds 2 and 3 use the full rules generator. Changing builds keeps the same opposition.
+
+| Try | What to look for |
+| --- | --- |
+| Skirmish · Seed 0 · Build 2 | One Basic Foe. Deploy in Zone I and try Cloud Step for rolled movement. |
+| Patrol · Seed 133 · Build 1 | Three Basic Foes and two Independent Skills. Tap **Acting** to command Glim. Select a Zone numeral to see everyone there. |
+| Elite | A Basic Elite, sometimes joined by a Basic Foe. Check Flaws in **Menu → Combatants**. |
+| Boss · Seed 3 · Build 3 | Deploy in II. Compare passing and using Reed Guard against the initial Attack and Recurring Damage. |
+| Beacon · Seed 14 · Build 2 | Deploy in III. Spend 2 AP there to light the beacon. An eligible Independent Skill can contribute. |
+| Watch | Keep Enemies out of I through Round 5. A breach leaves defeating all Enemies as the way to win. |
+
+Tap a sprite or **Target** to aim. Tap the Skill name to change Actions, the total for details, and a Tag for its rule. **Move** also lists available Summon, withdrawal, release and Objective choices. Read the event before passing a Reaction. A new effect can open another window. **Battle Log** lists the most recent events first. The displayed fraction is Damage Value divided by Defeat Threshold.
+
+Each encounter stands alone. On Defeat, inspect the proposed Flaw before accepting it or confirming Death. **View Build** shows what survived. The encounter save is separate from the duel. Use **Menu** to export or import the current encounter. Wait for the gold diamond before reloading. The `encounters-v1` save replays the seed, encounter, build and choices. An unfinished encounter requires confirmation before replacement.
+
+## Bellwater Duel
+
 Choose a starting zone, then select **Deploy**. Check the bracketed distances on each attack. Moving one zone costs 1 AP. Ending a turn with AP left lets you Defend during the frog's turn. Open **Menu** for the Field Guide and **Restart and Saves**. Select the round number or the message at the bottom of the battlefield for the full Battle Log.
 
 The sandbox starts at seed 7. Initiative determines deployment order. No one has a Surprise turn in this encounter, so ordinary combat starts in Round 3. A surviving character keeps the chosen Flaw on the final build screen. Each new duel starts fresh.
@@ -59,6 +78,7 @@ Open the Vite server at `/MUTTS-Crawl/`. Development mode omits offline caching.
 ```sh
 npm run check
 npm test
+node scripts/encounters.mjs 40
 npm run build
 npx playwright install chromium
 npm run test:browser
@@ -69,13 +89,13 @@ Set `CHROMIUM_PATH` to use an installed Chromium. The browser suite uses the bui
 
 ## Installation and deployment
 
-Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. Only format 1, content revision 10 is supported. An outdated local save starts a fresh duel. Outdated imports are rejected. Drafts use `bellwater-5`. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
+Use HTTPS or localhost to install the PWA. Let the production page finish caching before disconnecting. Saves use IndexedDB on that origin. The seed and command history restore pending choices. The duel supports format 1, content revision 10. An outdated local save starts a fresh duel. Outdated imports are rejected. Drafts use `bellwater-5`. Skill Stunting is disabled in play. Incompatible versions and illegal commands are rejected. Export a backup before changing devices or origins.
 
 Work directly on `main`. Push each playtest to `main`. **Duel checks and Pages** runs the checks, builds the game and deploys only `dist/` to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) on a successful push to `main`. Pull requests run checks only. Verify the [workflow](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/workflows/pages.yml) and the live page. A waiting service worker offers a save and update action.
 
 ## Scope
 
-This is a single encounter. Generated Skills can impose Banes, grant Boons, Recover, remove a selected Bane, move, grant Passive benefits and react to Defend. [Oppose] before resolution can reduce the defender’s opposition. A late declaration cannot change an already resolved effect. See [rules coverage](RULES.md) for the current boundaries. Random rewards, Skill evolution and linked encounters remain future work. Rare rewards will include monsters represented by [Independent] Skills.
+Play one fight at a time. Generated Skills can impose Banes, grant Boons, Recover, remove a selected Bane, move, grant Passive benefits and react to Defend. [Oppose] before resolution can reduce the defender’s opposition. A late declaration cannot change an already resolved effect. See [rules coverage](RULES.md) for the current boundaries. Random rewards, Skill evolution and linked encounters remain future work. Rare rewards will include monsters represented by [Independent] Skills.
 
 - [Development plan](PLAN.md)
 - [Contributor instructions and pinned rules](../AGENTS.md)
@@ -83,4 +103,4 @@ This is a single encounter. Generated Skills can impose Banes, grant Boons, Reco
 
 ## Rules credit
 
-The [MUTTS rules](https://github.com/Chad-Bearsmith/MUTTS-Companion) by Chad Bearsmith are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). This game adapts a subset of those rules for a single-player duel.
+The [MUTTS rules](https://github.com/Chad-Bearsmith/MUTTS-Companion) by Chad Bearsmith are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). This game adapts a subset of those rules for single-player combat.

@@ -94,3 +94,15 @@ export function poseRect(
   const y = Math.floor(cell / poseColumns) * h + h - 2 - size.height
   return [x, y, size.width, size.height] as const
 }
+
+// Bellwater encounter pilot. The last cell of each sheet is unused.
+export const pilotGrid = [4, 3] as const
+export function pilotRect(index: number, face: boolean) {
+  const [width, height] = face ? nativePixels.portrait : nativePixels.battle
+  return [
+    (index % pilotGrid[0]) * width,
+    Math.floor(index / pilotGrid[0]) * height,
+    width,
+    height,
+  ] as const
+}
