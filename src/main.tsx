@@ -5,6 +5,7 @@ import '@fontsource/nunito-sans/latin-700.css'
 import './style.css'
 import './bellwater.css'
 import { JourneyView } from './journey/View.tsx'
+import { Display } from './Display.tsx'
 
 export function App() {
   const [update, ready] = useState<ServiceWorker>()
@@ -37,7 +38,7 @@ export function App() {
     update?.postMessage('activate')
   }
   return (
-    <>
+    <Display>
       <JourneyView
         audio={audio}
         toggle={(enabled) => {
@@ -51,6 +52,6 @@ export function App() {
         update={update ? activateUpdate : undefined}
       />
       {warning && <p role="alert">{warning}</p>}
-    </>
+    </Display>
   )
 }

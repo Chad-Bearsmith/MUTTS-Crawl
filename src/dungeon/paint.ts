@@ -1,3 +1,4 @@
+import { fieldWidth, fieldHeight, density } from '../pixels.ts'
 // Native pixel map. Screen position, lighting and animation have no mechanical effect.
 import { type Belfry, here, progress, room } from './explore.ts'
 import { X, Y, type Feature } from './layout.ts'
@@ -49,13 +50,15 @@ export function map(ctx: CanvasRenderingContext2D, d: Belfry) {
 }
 // Keep the exploration map readable without using battle poses as walkers.
 export function paint(ctx: CanvasRenderingContext2D, d: Belfry, dx: number, dy: number) {
+  ctx.setTransform(density, 0, 0, density, 0, 0)
+  ctx.imageSmoothingEnabled = false
   const f = progress(d),
     m = here(d),
     seen = new Set(f.seen)
-  const x = (p: number) => ctx.canvas.width / 2 + dx + 16 * (X(p) - X(d.pos))
-  const y = (p: number) => ctx.canvas.height / 2 + dy + 16 * (Y(p) - Y(d.pos))
+  const x = (p: number) => fieldWidth / 2 + dx + 16 * (X(p) - X(d.pos))
+  const y = (p: number) => fieldHeight / 2 + dy + 16 * (Y(p) - Y(d.pos))
   ctx.fillStyle = '#111327'
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  ctx.fillRect(0, 0, fieldWidth, fieldHeight)
   for (const p of seen) {
     ctx.fillStyle = !f.drained && m.flood.has(p) ? '#2799b1' : m.bridges.has(p) ? '#b98367' : '#777199'
     ctx.fillRect(x(p) - 8, y(p) - 8, 16, 16)
@@ -87,7 +90,7 @@ export function paint(ctx: CanvasRenderingContext2D, d: Belfry, dx: number, dy: 
   }
   for (const pos of f.positions) if (pos && seen.has(pos)) label(pos, '!', '#ff5971')
   ctx.fillStyle = '#241637'
-  ctx.fillRect(ctx.canvas.width / 2 - 6, ctx.canvas.height / 2 - 6, 12, 12)
+  ctx.fillRect(fieldWidth / 2 - 6, fieldHeight / 2 - 6, 12, 12)
   ctx.fillStyle = '#fffbee'
-  ctx.fillRect(ctx.canvas.width / 2 - 4, ctx.canvas.height / 2 - 4, 8, 8)
+  ctx.fillRect(fieldWidth / 2 - 4, fieldHeight / 2 - 4, 8, 8)
 }

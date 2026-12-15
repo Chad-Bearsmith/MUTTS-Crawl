@@ -15,3 +15,43 @@ export const nativePixels = {
   location: [480, 270],
   launcher: [48, 48],
 } as const
+
+export const density = 2
+export const fieldWidth = nativePixels.battlefield[0] / density
+export const fieldHeight = nativePixels.battlefield[1] / density
+export const zoneWidth = nativePixels.zone[0] / density
+
+// Round the usable bounds inward and the origin to a whole device pixel.
+// A smaller viewport must pause instead of dropping below native resolution.
+export function fitScreen(
+  width: number,
+  height: number,
+  dpr: number,
+  insets = { left: 0, right: 0, top: 0, bottom: 0 }
+) {
+  if (width <= height) return { blocked: 'portrait' } as const
+  const x = Math.ceil(insets.left * dpr),
+    y = Math.ceil(insets.top * dpr)
+  const w = Math.floor((width - insets.right) * dpr) - x
+  const h = Math.floor((height - insets.bottom) * dpr) - y
+  const [baseW, baseH] = nativePixels.screen
+  const scale = Math.floor(Math.min(w / baseW, h / baseH))
+  if (!Number.isFinite(scale) || scale < 1) return { blocked: 'size' } as const
+  return {
+    blocked: null,
+    scale,
+    left: x + Math.floor((w - baseW * scale) / 2),
+    top: y + Math.floor((h - baseH * scale) / 2),
+    unit: (density * scale) / dpr,
+  } as const
+}
+
+export function tileOffset(
+  px: number,
+  py: number,
+  box: { left: number; top: number; width: number; height: number }
+) {
+  const x = (((px - box.left) * fieldWidth) / box.width - fieldWidth / 2) / nativePixels.tile[0]
+  const y = (((py - box.top) * fieldHeight) / box.height - fieldHeight / 2) / nativePixels.tile[1]
+  return { x: Math.round(x) || 0, y: Math.round(y) || 0 }
+}

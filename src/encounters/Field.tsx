@@ -98,8 +98,8 @@ export function EncounterField({
               }
               aria-label={(deploying ? 'Inspect ' : 'Target ') + look.name}
               style={{
-                left: (pos.x - 32) / 3.7 + '%',
-                top: (pos.y - 62) / 2.88 + '%',
+                left: pos.x - 32 + 'rem',
+                top: pos.y - 62 + 'rem',
                 zIndex: Math.round(pos.y),
                 opacity: u.defeated ? 0.5 : 1,
               }}

@@ -1,5 +1,5 @@
 .town {
-  height: 288rem;
+  height: 270rem;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -97,18 +97,7 @@
   height: 64rem;
   width: 64rem;
 }
-@media (max-aspect-ratio: 13/10) {
-  .journey .page > button {
-    min-height: 41rem;
-    padding-left: 14rem;
-  }
-  .journey .page > .journal-card {
-    font-size: 20rem;
-  }
-  .journal-card small {
-    font-size: 16rem;
-  }
-}
+
 .journey-note {
   padding: 4rem 0;
   margin-top: auto;
@@ -116,21 +105,10 @@
   text-align: center;
   color: var(--book);
 }
-@media (max-aspect-ratio: 13/10) {
-  .journey .page > button {
-    flex-grow: 1;
-    max-height: 57rem;
-  }
-  .journey .page > .journal-card {
-    max-height: 62rem;
-  }
-}
 
-@media (min-aspect-ratio: 13/10) {
-  .journey .page:has(.journal-card) {
-    gap: 3rem;
-  }
-  .journey .page:has(.journal-card) > button:not(.journal-card) {
-    min-height: 28rem;
-  }
+.journey .page:has(.journal-card) {
+  gap: 3rem;
+}
+.journey .page:has(.journal-card) > button:not(.journal-card) {
+  min-height: 28rem;
 }

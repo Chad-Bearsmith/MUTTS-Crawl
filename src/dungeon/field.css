@@ -5,8 +5,8 @@
   --sea: #165965;
 }
 .atlas {
-  width: 370rem;
-  height: 288rem;
+  width: 340rem;
+  height: 270rem;
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -127,30 +127,7 @@
 .controls .camp:disabled {
   opacity: 0.6;
 }
-@media (max-aspect-ratio: 13/10) {
-  .controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto auto auto;
-    justify-items: center;
-    align-content: center;
-    gap: 5rem 0;
-    font-size: 17rem;
-  }
-  .pad {
-    grid-area: 1/1/5/2;
-    grid-template-columns: repeat(3, 54rem);
-    grid-template-rows: repeat(3, 54rem);
-  }
-  .map-button,
-  .controls .do {
-    width: 145rem;
-  }
-  .controls .do {
-    height: 42rem;
-    font-size: 20rem;
-  }
-}
+
 .notice:empty {
   display: none;
 }

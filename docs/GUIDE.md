@@ -31,7 +31,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The two Journey simulations use actual travel commands and compare replayed state. The second alternates between both dungeons. Standalone engine tests can still exercise group combat. The browser checks verify the absence of gameplay, assets and service workers. Previous interactive tests are kept as `*.legacy.ts` for revision when play resumes.
+The two Journey simulations use actual travel commands and compare replayed state. The second alternates between both dungeons. Standalone engine tests can still exercise group combat. The browser checks verify the absence of gameplay, assets and service workers. An isolated, in-memory layout also checks the landscape gate and exact framebuffer geometry without importing game content. Previous interactive tests are kept as `*.legacy.ts` for revision when play resumes.
 
 Actions verifies main. The Pages job requires a production service worker, which 8.5 omits. Restore offline packaging, notices and interactive browser coverage with the reviewed [art rebuild](ASSETS.md). See the [plan](PLAN.md) and [rules coverage](RULES.md).
 

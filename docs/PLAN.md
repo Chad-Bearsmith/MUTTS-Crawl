@@ -8,11 +8,12 @@
 - [x] Validate Journey creation, fixed identity, starting builds, inventory, town services and replay.
 - [x] Require overland travel to both towns, dungeons and solo fights. Keep Environmental Zones in combat only.
 - [x] Exercise seeded dungeon variants, fresh visits, Downtime, rewards and post-clear Training and Improvement.
+- [x] Apply the landscape-only 960×540 integer scaling standard. Verify a blank five-Zone layout, safe insets, blocked input and resume without including gameplay in the build.
 - [x] Check type safety, headless simulations and the absence of game assets or play routes in production.
 
-Local verification passed 207 headless tests, type checking, the production build and two Chromium checks. Twelve seeded Journeys replayed 48 wilderness encounters. A separate twelve replayed 144 dungeon visits, including 29 clears, 38 Downtime Scenes and 24 Recovery Skill uses. The simple policy lost all 16 Guardian fights and accepted Consequences. Recheck Guardian difficulty with player decisions before tuning. No balance changes were made from this sample.
+Local verification passed the headless suite, type checking, the production build and five Chromium checks. Twelve seeded Journeys replayed 48 wilderness encounters. A separate twelve replayed 144 dungeon visits, including 29 clears, 38 Downtime Scenes and 24 Recovery Skill uses. The simple policy lost all 16 Guardian fights and accepted Consequences. Recheck Guardian difficulty with player decisions before tuning. No balance changes were made from this sample.
 
-After 8.5, rebuild art from the [approved reference](visual/README.md) with designer review before integration. Defer the character model catalog, title, menus, landscape scaling, touch and offline playtesting until then.
+After 8.5, rebuild art from the [approved reference](visual/README.md) with designer review before integration. Defer the character model catalog, title, menus, device checks, touch and offline playtesting until then.
 
 Earlier milestones below are historical records. The 8.5 plan supersedes sandbox and wardrobe requirements.
 

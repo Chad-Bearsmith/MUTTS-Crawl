@@ -15,11 +15,10 @@
 .pad button:nth-child(5) {
   grid-area: 2/2;
 }
-@media (min-aspect-ratio: 13/10) {
-  .controls.travel .map-button {
-    width: 87rem;
-  }
-  .controls.travel .do {
-    height: 29rem;
-  }
+
+.controls.travel .map-button {
+  width: 87rem;
+}
+.controls.travel .do {
+  height: 29rem;
 }

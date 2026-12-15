@@ -1,3 +1,4 @@
+import { fieldWidth, fieldHeight, density } from '../pixels.ts'
 import { X, Y } from '../dungeon/layout.ts'
 import { available, type World, type MapData } from './region.ts'
 export function chart(ctx: CanvasRenderingContext2D, m: MapData, w: World) {
@@ -31,10 +32,12 @@ export function chart(ctx: CanvasRenderingContext2D, m: MapData, w: World) {
 }
 // Use the map's own colors until a new terrain and walker set is approved.
 export function draw(ctx: CanvasRenderingContext2D, m: MapData, w: World, dx: number, dy: number) {
-  const x = (p: number) => ctx.canvas.width / 2 + dx + 16 * (X(p) - X(w.pos))
-  const y = (p: number) => ctx.canvas.height / 2 + dy + 16 * (Y(p) - Y(w.pos))
+  ctx.setTransform(density, 0, 0, density, 0, 0)
+  ctx.imageSmoothingEnabled = false
+  const x = (p: number) => fieldWidth / 2 + dx + 16 * (X(p) - X(w.pos))
+  const y = (p: number) => fieldHeight / 2 + dy + 16 * (Y(p) - Y(w.pos))
   ctx.fillStyle = '#182135'
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  ctx.fillRect(0, 0, fieldWidth, fieldHeight)
   for (const p of m.land) {
     ctx.fillStyle = m.roads.has(p) ? '#c99b66' : '#4d7759'
     ctx.fillRect(x(p) - 8, y(p) - 8, 16, 16)

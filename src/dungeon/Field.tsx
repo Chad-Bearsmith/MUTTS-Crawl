@@ -1,3 +1,4 @@
+import { nativePixels, tileOffset } from '../pixels.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '../Modal.tsx'
 import { Figure } from '../encounters/Field.tsx'
@@ -198,6 +199,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
     window.addEventListener('keyup', release)
     window.addEventListener('blur', stop)
     return () => {
+      stop()
       clearInterval(timer)
       clearInterval(ai)
       window.removeEventListener('keydown', press)
@@ -219,16 +221,15 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
     <>
       <div className="atlas">
         <canvas
-          width="370"
-          height="288"
+          width={nativePixels.battlefield[0]}
+          height={nativePixels.battlefield[1]}
           className="level"
           ref={ref}
           aria-label={d.kiln ? 'Sunken Kiln' : 'Flooded Belfry'}
           onClick={(e) => {
             if (blocked) return
             const b = e.currentTarget.getBoundingClientRect()
-            const x = Math.round((((e.clientX - b.left) * 370) / b.width - 185) / 16),
-              y = Math.round((((e.clientY - b.top) * 288) / b.height - 144) / 16)
+            const { x, y } = tileOffset(e.clientX, e.clientY, b)
             const p = d.pos + at(x, y)
             const target = sites.find((s) => s.pos === p)
             if (target) return use(target.i)

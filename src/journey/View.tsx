@@ -68,6 +68,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
   const [warning, warn] = useState('')
   const [modal, open] = useState<Panel>()
   useEffect(() => {
+    if (loaded) return
     let active = true
     readSlot(slot)
       .then((data) => {
@@ -86,7 +87,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
     return () => {
       active = false
     }
-  }, [])
+  }, [loaded])
   useEffect(() => {
     if (!j || saved === j) return
     let active = true

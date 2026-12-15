@@ -1,9 +1,6 @@
 :root {
   color-scheme: dark;
-  --u: min(
-    calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 512),
-    calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 288)
-  );
+  --u: 2px;
   --gold: #ffce78;
   --paper: #f2d9a7;
   --ink: #392236;
@@ -30,12 +27,29 @@ body {
   place-items: center;
   background: radial-gradient(ellipse at center, #39263e, #0e0c18);
 }
+.game-window {
+  position: fixed;
+  left: var(--game-left);
+  top: var(--game-top);
+  width: 480rem;
+  height: 270rem;
+  overflow: hidden;
+}
+.game-window canvas,
+.game-window img {
+  image-rendering: pixelated;
+}
+.display-message {
+  font: 18px/1.4 system-ui;
+  text-align: center;
+}
 main {
   position: relative;
   display: grid;
-  width: 512rem;
-  height: 288rem;
-  grid-template-columns: 370rem 142rem;
+  width: 480rem;
+  height: 270rem;
+  grid-template-columns: 340rem 140rem;
+  grid-template-rows: 270rem;
   isolation: isolate;
   box-shadow:
     0 0 0 1rem #744037,
@@ -463,9 +477,9 @@ button:enabled:hover:not(
   inset: auto;
   z-index: 500;
   margin: 0;
-  max-height: 70dvh;
+  max-height: 189rem;
   overflow: auto;
-  width: min(94vw, 300rem);
+  width: 300rem;
   background: #321d31;
   color: #ffe9be;
   border: 2px solid var(--brass);
@@ -479,14 +493,19 @@ button:enabled:hover:not(
   color: var(--gold);
 }
 dialog {
+  inset: auto;
+  margin: 0;
+  left: calc(var(--game-left) + 240rem);
+  top: calc(var(--game-top) + 135rem);
+  transform: translate(-50%, -50%);
   padding: 0 9rem 9rem;
   border: 2rem solid var(--brass);
   box-shadow:
     0 0 0 2rem #211121,
     0 4rem 15rem #130c24aa;
-  max-width: 96vw;
+  max-width: 460rem;
   width: 344rem;
-  max-height: 94dvh;
+  max-height: 254rem;
   background: var(--paper);
   color: var(--ink);
   font: max(12px, 10rem)/1.35 var(--read);
@@ -626,7 +645,7 @@ summary {
   border: 0;
 }
 dialog:has(> .draft) {
-  width: 494rem;
+  width: 460rem;
   background: var(--book);
   color: var(--cream);
 }
@@ -719,116 +738,6 @@ main > p {
   font-size: max(13px, 11rem);
   background: var(--book);
 }
-@media (max-aspect-ratio: 13/10) {
-  :root {
-    --u: calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 370);
-  }
-  main {
-    width: 370rem;
-    height: auto;
-    grid-template-columns: 1fr;
-  }
-  .field {
-    height: 288rem;
-  }
-  aside {
-    height: max(288rem, calc(100dvh - 288rem));
-    max-height: 435rem;
-    grid-template-rows: 32rem 1fr;
-  }
-  .top button {
-    height: 30rem;
-    font-size: 21rem;
-  }
-  .top button:last-child {
-    width: 38rem;
-  }
-  .page {
-    font-size: 19rem;
-    gap: 5rem;
-  }
-  .page p {
-    font-size: 14rem;
-  }
-  :is(.page, dialog)
-    button:not(
-      .tag,
-      .skill-name,
-      .vitals,
-      .unit-action,
-      .skill-switch button,
-      .current-skill button,
-      .entry
-    ),
-  .file {
-    min-height: 36rem;
-    font-size: 19rem;
-  }
-  .generated-intro,
-  .choices {
-    grid-template-columns: 1fr 1fr;
-  }
-  .turn-page {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 77rem minmax(0, 1fr) 45rem;
-    gap: 3rem;
-  }
-  .turn-skill {
-    grid-column: 1/-1;
-    grid-template-rows: 40rem minmax(0, 1fr);
-  }
-  .skill-switch .skill-title,
-  .page .title,
-  .skill-switch button,
-  .deploy button.gold {
-    font-size: 22rem;
-  }
-  .vitals {
-    height: 46rem;
-  }
-  .vitals > span,
-  .focus-row,
-  .current-skill button,
-  .page .skill-info .tag,
-  .page .skill-name,
-  summary {
-    font-size: 18rem;
-  }
-  .focus-row {
-    height: 26rem;
-  }
-  .current-skill .tag,
-  .page .skill-info .tag {
-    min-height: 27rem;
-  }
-  .rolls {
-    grid-template-columns: 1fr;
-  }
-  .roll {
-    grid-template-rows: 30rem 25rem repeat(6, 36rem) 40rem;
-  }
-  .roll .entry,
-  .roll div {
-    font-size: 18rem;
-    line-height: 1.25;
-  }
-  .draft > .seed-row {
-    margin: 0;
-    z-index: 1;
-    justify-content: space-between;
-    height: auto;
-  }
-  dialog header button {
-    width: 38rem;
-  }
-  .page > .pair button {
-    font-size: 18rem;
-  }
-  .page .title small,
-  .page .inspect small {
-    font-size: 15rem;
-  }
-}
 
 .current-skill .tag {
   font-size: 13rem;
@@ -867,7 +776,7 @@ dialog header button {
   flex-shrink: 0;
 }
 dialog:has(> .draft) {
-  max-height: 96dvh;
+  max-height: 258rem;
 }
 dialog .skill-name,
 dialog .tag {
@@ -912,31 +821,7 @@ dialog .tag {
 .page .skill-info .tag {
   min-height: 13rem;
 }
-@media (max-aspect-ratio: 13/10) {
-  .turn-page {
-    grid-template-rows: 77rem minmax(0, 1fr) 45rem;
-  }
-  aside {
-    max-height: none;
-  }
-  .unit-action {
-    font-size: 17rem;
-  }
-  .current-skill .tag,
-  .page .skill-info .tag {
-    font-size: 18rem;
-    min-height: 28rem;
-  }
-  .current-skill .tag-line {
-    gap: 4rem;
-  }
-  .current-skill > button {
-    min-height: 32rem;
-  }
-  .use:disabled {
-    font-size: 16rem !important;
-  }
-}
+
 img[data-look] {
   object-fit: contain;
 }
@@ -956,13 +841,4 @@ img[data-look] {
 }
 .portrait-summary {
   display: none;
-}
-@media (max-aspect-ratio: 13/10) {
-  .page p.portrait-summary {
-    display: block;
-    text-align: left;
-    margin: 7rem 11rem 12rem;
-    padding-top: 6rem;
-    border-top: 1px solid #be8e58;
-  }
 }

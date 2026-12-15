@@ -113,22 +113,6 @@
 .group-play .page .stepper {
   min-height: 29rem;
 }
-.group-play .objective-strip,
-.group-play .beacon-task {
-  position: absolute;
-  top: 36rem;
-  bottom: auto;
-  left: 185rem;
-  transform: translateX(-50%);
-  font-size: 14rem;
-  min-height: 20rem;
-  padding: 2rem 8rem;
-  width: max-content;
-}
-.group-play .beacon-task {
-  top: 61rem;
-  background: var(--wine) !important;
-}
 .group-play .menu label {
   font: 13rem/1 var(--face);
   text-align: center;
@@ -189,39 +173,10 @@
 .encounter-log p:first-child {
   color: #872a2a;
 }
-@media (max-aspect-ratio: 13/10) {
-  .group-play .vitals .unit-name {
-    font-size: 16rem;
-  }
-  .group-play .unit-action {
-    min-width: 60rem;
-  }
-  .group-play .page .brief {
-    font-size: 17rem;
-  }
-  .group-play .page .scout img {
-    width: 48rem;
-    height: 48rem;
-  }
-  .group-play .contracts button {
-    min-height: 36rem;
-  }
-  .planning .gold {
-    top: 40rem;
-  }
-  .group-play .page .stepper {
-    font-size: 21rem;
-  }
-}
+
 .tower .columns small {
   white-space: nowrap;
 }
 .tower .mist {
   color: #a5ffef;
-}
-.tower .objective-strip {
-  top: 43rem;
-}
-.tower .beacon-task {
-  top: 66rem;
 }

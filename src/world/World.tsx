@@ -1,3 +1,4 @@
+import { nativePixels, tileOffset } from '../pixels.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from '../Modal.tsx'
 import { RecordSheet } from '../encounters/Info.tsx'
@@ -112,6 +113,7 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
     window.addEventListener('keyup', up)
     window.addEventListener('blur', stop)
     return () => {
+      stop()
       clearInterval(timer)
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
@@ -153,17 +155,13 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
         <canvas
           className="level"
           ref={ref}
-          width="370"
-          height="288"
+          width={nativePixels.battlefield[0]}
+          height={nativePixels.battlefield[1]}
           aria-label={m.name}
           onClick={(e) => {
             const box = e.currentTarget.getBoundingClientRect()
-            const pos =
-              w.pos +
-              at(
-                Math.round((((e.clientX - box.left) * 370) / box.width - 185) / 16),
-                Math.round((((e.clientY - box.top) * 288) / box.height - 144) / 16)
-              )
+            const { x, y } = tileOffset(e.clientX, e.clientY, box)
+            const pos = w.pos + at(x, y)
             const site = m.sites.find(
               (t, i) => available(w, m, i) && (t.pos === pos || t.pos === pos + 80)
             )

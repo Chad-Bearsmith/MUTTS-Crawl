@@ -1,7 +1,7 @@
 import { availableArt, castArt, creatures } from '../src/creatures.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { battlePixels, arrangeZone, formation, feet, type Positions } from '../src/formation.ts'
+import { arrangeZone, formation, feet, type Positions } from '../src/formation.ts'
 import type { Unit } from '../src/engine.ts'
 import { roster } from '../src/independent.ts'
 
@@ -25,8 +25,8 @@ test('all visible combatants have a distinct anchor inside their Combat Zone', (
       if (!slot) continue
       const { x, y, width, height } = slot
       assert.ok(width > 0 && height > 0)
-      assert.ok(y <= 260 && y - height >= 48)
-      assert.ok(Math.abs(x - (pos[key] - 0.5) * 74) + width / 2 <= 37)
+      assert.ok(y <= 246 && y - height >= 48)
+      assert.ok(Math.abs(x - (pos[key] - 0.5) * 68) + width / 2 <= 34)
       for (const other of ids.slice(0, i)) {
         const b = slots[other]
         if (!b) continue
@@ -60,18 +60,6 @@ test('the shared art pool is available to both sides and exclusive entries stay 
   assert.ok(skills.includes('cog') && !enemies.includes('cog'))
 })
 
-test('all device densities preserve square pixels and the same five zone spans', () => {
-  for (const cssWidth of [303.1875, 370, 420, 768, 836, 1148])
-    for (const dpr of [1, 1.25, 1.5, 2, 2.625, 3, 4]) {
-      const { width, height, zoom } = battlePixels(cssWidth, dpr)
-      assert.equal(width * 288, height * 370)
-      assert.equal(width / 370, zoom)
-      assert.equal(height / 288, zoom)
-      assert.equal(width % 370, 0)
-      assert.ok(Math.abs(width - Math.min(2220, cssWidth * dpr)) <= 185)
-    }
-})
-
 test('cosmetic casts replay, draw from both pools and never repeat an allied silhouette', () => {
   const sampled = new Set()
   for (let i = 0; i < 512; i++) {
@@ -97,10 +85,10 @@ test('cosmetic casts replay, draw from both pools and never repeat an allied sil
 test('eight layered figures keep their double-density size and distinct baselines', () => {
   const group = Array.from({ length: 8 }, (_, id) => ({
     id,
-    size: { width: 128, height: 122, airborne: false },
+    size: { width: 128, height: 128, airborne: false },
   }))
   const slots = [...arrangeZone(3, group).values()]
   assert.equal(new Set(slots.map((slot) => slot.y)).size, 8)
   for (const slot of slots)
-    assert.ok(slot.width === 64 && slot.height === 61 && slot.y <= 260 && slot.y >= 110)
+    assert.ok(slot.width === 64 && slot.height === 64 && slot.y <= 246 && slot.y >= 110)
 })
