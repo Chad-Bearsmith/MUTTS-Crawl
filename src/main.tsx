@@ -23,6 +23,7 @@ import {
   legal,
   ai,
   threshold,
+  damageRatio,
   defeated,
   retention,
   zones,
@@ -100,6 +101,9 @@ function Glyph({ id }: { id: keyof typeof paths }) {
     </svg>
   )
 }
+function damageLabel(a: State['actors'][number]) {
+  return 'Damage Value ' + a.damage + ' / Defeat Threshold ' + threshold(a)
+}
 function Conditions({ s, id }: { s: State; id: Unit }) {
   const a = getActor(s, id)
   const values = active(a.conditions).map(
@@ -123,8 +127,7 @@ function ZoneDetails({ s, zone }: { s: State; zone: number }) {
                 {typeof id !== 'string' && <strong>{unitName(s, id)} · </strong>}
                 {id === 1 ? 'Enemy' : id === 0 ? 'Player' : 'Independent Skill'}
                 <p>
-                  {defeated(a) ? 'Defeated' : shared ? 'Shares AP' : a.ap + ' AP'} ·{' '}
-                  {threshold(a) - a.damage}/{threshold(a)} remaining
+                  {defeated(a) ? 'Defeated' : shared ? 'Shares AP' : a.ap + ' AP'} · {damageLabel(a)}
                 </p>
                 <Conditions s={s} id={id} />
                 {typeof id === 'string' && (
@@ -230,7 +233,6 @@ function Party({
           const c = s.party[id]!,
             kit = independents[id],
             u = c.unit,
-            max = threshold(u),
             out = defeated(u)
           const mode = u.mode > 0 ? ' · ADV' : u.mode < 0 ? ' · DIS' : ''
           const status = c.removed ? 'Removed' : !c.deployed ? 'Withdrawn' : out ? 'Defeated' : null
@@ -240,7 +242,7 @@ function Party({
             <button
               key={id}
               aria-label={'Command ' + kit.name}
-              aria-description={zoneLabel + ', ' + (max - u.damage) + ' until Defeat. ' + balance}
+              aria-description={zoneLabel + ', ' + damageLabel(u) + '. ' + balance}
               aria-pressed={source === id}
               disabled={!choosing || !present(s, id) || out}
               onClick={() => choose(id)}
@@ -259,9 +261,8 @@ function Party({
                 </b>
                 <small>{balance}</small>
               </span>
-              <span className="hearts">
-                <Pixel id="heart" />
-                {max - u.damage}/{max}
+              <span className="damage" title={damageLabel(u)}>
+                Damage {damageRatio(u)}
               </span>
             </button>
           )
@@ -548,8 +549,8 @@ function Rules({ s }: { s: State }) {
         </p>
         <p>
           Negative Final Degrees fail. Zero succeeds for zero Damage unless the roll was a Critical
-          Failure. The hearts show how much Damage remains until Defeat. Defeat Threshold = Health × 3.
-          Choose Death or a lasting Flaw to end this sandbox duel.
+          Failure. The bar fills as Damage accumulates. The numbers show Damage Value / Defeat Threshold.
+          Defeat Threshold = Health × 3. Choose Death or a lasting Flaw to end this sandbox duel.
         </p>
       </details>
       <details>
@@ -976,39 +977,43 @@ function Controls({
       max = threshold(u),
       count = active(u.conditions).length
     const who = unitName(s, id)
+    const hasParty = partyIds(s).length > 0
+    const action = isTarget ? 'Choose Target' : hasParty ? 'Command Units' : 'Banes and Boons'
     return (
       <div className="entry-card">
         <button
           aria-label={'Inspect ' + who + ' Status'}
+          aria-description={damageLabel(u)}
+          title={damageLabel(u)}
           className="vitals"
           onClick={() => open('status')}
         >
           <Face id={id} />
           <span>
-            {who}
+            <span className="unit-name">{who}</span>
             <i>
-              <i style={{ width: (max ? 100 - (100 * u.damage) / max : 0) + '%' }} />
+              <i style={{ width: (max ? Math.min(100, (100 * u.damage) / max) : 0) + '%' }} />
             </i>
             <small>
-              <Pixel id="heart" />
-              {max - u.damage} / {max}
-              {count > 0 && <em title="Active Banes and Boons">{count} ◆</em>}
+              <span className="damage">Damage {damageRatio(u)}</span>
+              {count > 0 && <em title="Active Banes and Boons">{count}◆</em>}
             </small>
           </span>
         </button>
-        <button
-          className="focus-row"
-          ref={isTarget ? targetButton : undefined}
-          aria-label={
-            isTarget ? 'Choose Target' : partyIds(s).length ? 'Command Units' : 'Banes and Boons'
-          }
-          onClick={() => (isTarget ? pick(true) : open(partyIds(s).length ? 'party' : 'status'))}
-        >
-          <span>{isTarget ? 'Target' : partyIds(s).length ? 'Acting ▸' : 'Acting'}</span>
+        <div className="focus-row">
+          <button
+            className="unit-action"
+            ref={isTarget ? targetButton : undefined}
+            aria-label={action}
+            title={action}
+            onClick={() => (isTarget ? pick(true) : open(hasParty ? 'party' : 'status'))}
+          >
+            {isTarget ? 'Target' : 'Acting'} ▸
+          </button>
           <b>
             {isTarget ? '' : payer !== source ? 'Rowan ' : ''}◆ {isTarget ? u.ap : points} AP
           </b>
-        </button>
+        </div>
       </div>
     )
   }
@@ -1448,7 +1453,7 @@ function App({ initial, blocked }: { initial: State; blocked: boolean }) {
                         {unitName(s, id)} · {u.ap} AP
                       </h3>
                       <p>
-                        Damage Value {u.damage} / Defeat Threshold {threshold(u)}
+                        {damageLabel(u)}
                         {u.mode
                           ? ' · ' + (u.mode > 0 ? 'Advantage' : 'Disadvantage') + ' on next roll'
                           : ''}

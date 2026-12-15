@@ -1,12 +1,13 @@
-import { elements, type Region } from './bellwater.ts'
+import type { Region } from './bellwater.ts'
 import Phaser from 'phaser'
 import { castArt, figures, type ArtId } from './creatures.ts'
 import { battlePixels, formation, feet, type Positions } from './formation.ts'
-import type { Damage } from './skills.ts'
-import { sprite, emblem } from './art.ts'
+import { sprite } from './art.ts'
 import { roster } from './independent.ts'
 import { present, summons, getActor, defeated, type Unit, type State } from './engine.ts'
 import type { MutableRefObject } from 'react'
+
+const strikeDuration = 320
 
 export type Frame = { state: State; preview: number; source: Unit }
 export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Region) {
@@ -74,57 +75,6 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
           })
         }
     }
-    projectile(damage: Damage) {
-      if (this.textures.exists(damage)) return damage
-      this.textures.addCanvas(damage, emblem(damage))
-      return damage
-    }
-    cast(i: Unit, to: Unit, damage: Damage) {
-      const unit = this.units[i],
-        target = this.units[to]
-      this.poses.set(i, { frame: 1, until: this.time.now + 380 })
-      const x = target.x,
-        y = target.y - target.displayHeight * 0.45
-      const ink = elements[damage]
-      if (damage === 'Bludgeoning') {
-        const arc = this.add
-          .rectangle(x, y - 10, 4, 34, 0xfffadc)
-          .setAngle(45)
-          .setDepth(4)
-        this.tweens.add({
-          targets: arc,
-          y: y + 8,
-          alpha: 0,
-          duration: 210,
-          onComplete: () => arc.destroy(),
-        })
-        return
-      }
-      const direction = Math.sign(x - unit.x)
-      const launch = unit.x + direction * unit.displayWidth * 0.32
-      const start = unit.y - unit.displayHeight * 0.57
-      const bolt = this.add.image(launch, start, this.projectile(damage)).setDepth(5)
-      this.tweens.add({
-        targets: bolt,
-        x,
-        y,
-        duration: 225,
-        onUpdate: () => {
-          const spark = this.add
-            .rectangle(bolt.x, bolt.y, 6, 6, parseInt(ink.shade.slice(1), 16))
-            .setDepth(4)
-          this.tweens.add({
-            targets: spark,
-            scale: 0.1,
-            alpha: 0,
-            y: spark.y - 6,
-            duration: 145,
-            onComplete: () => spark.destroy(),
-          })
-        },
-        onComplete: () => bolt.destroy(),
-      })
-    }
     effect(i: Unit, kind: string, value?: number, fell = false) {
       const actor = this.units[i],
         x = actor.x
@@ -152,7 +102,7 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
       const hit = kind === 'hit' && value
       const top = Math.max(79, actor.y - actor.displayHeight * 0.75)
       const popup = this.add
-        .text(x, top, hit ? '−' + value : kind === 'miss' ? 'MISS' : '0', {
+        .text(x, top, hit ? String(value) : kind === 'miss' ? 'MISS' : '0', {
           fontFamily: '"Jersey 10"',
           fontSize: '17px',
           color: hit ? '#ffda83' : '#ffffff',
@@ -172,19 +122,6 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
       if (hit) {
         this.offset[i] = 6 * (figures[this.appearances[i]].facesLeft !== actor.flipX ? 1 : -1)
         if (fell) this.summon(i, false)
-        for (let j = 0; j < 10; j++) {
-          const shard = this.add
-            .rectangle(x, actor.y - actor.displayHeight * 0.4, 3, 2, j % 2 ? 0xffefaf : 0xff7034)
-            .setDepth(5)
-          this.tweens.add({
-            targets: shard,
-            x: x + Math.cos(j * 4) * 30,
-            y: actor.y - actor.displayHeight * 0.4 + Math.sin(j * 4) * 23,
-            alpha: 0,
-            duration: 360,
-            onComplete: () => shard.destroy(),
-          })
-        }
       }
     }
     summon(id: Unit, arriving: boolean) {
@@ -252,7 +189,8 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
         const scale = Math.min(slot.width / unit.width, slot.height / unit.height)
         // Only an actual game event can displace the fixed stance.
         const forward = left ? -1 : 1
-        const strike = pose === 1 && cue ? Math.sin((Math.PI * (cue.until - this.time.now)) / 380) : 0
+        const strike =
+          pose === 1 && cue ? Math.sin((Math.PI * (cue.until - this.time.now)) / strikeDuration) : 0
         const down = defeated(actor)
         unit.setScale(scale)
         unit.setPosition(x + forward * strike * 7, slot.y - leap)
@@ -290,13 +228,14 @@ export function mount(el: HTMLElement, view: MutableRefObject<Frame>, region: Re
         const change = summons(this.last).find((x) => x.cmd === cmd)
         if (s.phase === 'turn' && change) this.summon(change.id, present(s, change.id))
         const events = s.events.slice(this.last.events.length)
-        const launched = events.some((e) => e.attack)
+        const striking = events.some((e) => e.attack)
         for (const { side, kind, value, attack } of events) {
           if (side === null) continue
-          if (attack) this.cast(side, attack.target, attack.damage)
-          if (launched && (kind === 'hit' || kind === 'miss')) {
+          if (attack) this.poses.set(side, { frame: 1, until: this.time.now + strikeDuration })
+          // Match the result to the peak of the step. Reactions can resolve it later.
+          if (striking && (kind === 'hit' || kind === 'miss')) {
             const fell = defeated(getActor(s, side))
-            this.time.delayedCall(225, () => this.effect(side, kind, value, fell))
+            this.time.delayedCall(strikeDuration / 2, () => this.effect(side, kind, value, fell))
           } else if (kind !== 'guard' || (this.last.phase !== 'late' && !this.last.pending?.late))
             this.effect(side, kind, value)
         }

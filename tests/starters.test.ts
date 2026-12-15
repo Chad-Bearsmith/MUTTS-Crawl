@@ -139,5 +139,5 @@ test('SRD Regenerate · apply Static Magnitude at turn start, never exceed missi
   s.actors[0].damage = 3
   const t = step(s, 'end')
   assert.equal(t.actors[0].damage, 0)
-  assert.ok(t.events.some((e) => e.text === 'Regenerate · Damage Value reduced by 3'))
+  assert.ok(t.events.some((e) => e.text === 'Regenerate · Damage Value reduced by 3 · 0/165'))
 })

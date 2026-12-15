@@ -68,6 +68,13 @@ export const artwork = {
   glim: { poses: [7], face: 4 },
 }
 
+// Frame the sleeping eyes and chin directly from the native standing pose.
+export const frogHead = [
+  (artwork.frog.poses[0] % poseColumns) * nativePixels.battle[0] + 5,
+  Math.floor(artwork.frog.poses[0] / poseColumns) * nativePixels.battle[1] + 50,
+  ...nativePixels.portrait,
+] as const
+
 export function faceRect(family: keyof typeof artwork) {
   const [w, h] = nativePixels.portrait
   return [artwork[family].face * w, 0, w, h] as const

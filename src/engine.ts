@@ -122,6 +122,8 @@ function universal(a: Actor, name: 'Health' | 'Stamina') {
   )
 }
 export const threshold = (a: Actor) => universal(a, 'Health') * 3
+// Capture the totals at resolution so later recovery cannot change an earlier log entry.
+export const damageRatio = (a: Actor) => a.damage + '/' + threshold(a)
 export const retention = (a: Actor) => Math.ceil(universal(a, 'Stamina') / 10)
 export const defeated = (a: Actor) => a.defeated || a.damage >= threshold(a)
 export function updateThreshold(a: Actor) {
@@ -380,10 +382,14 @@ function recover(s: State, id: IndependentId) {
     c.removed = true
     log(s, id, 'Critical Failure · removed for this combat.')
   } else if (r.critical && r.degrees > 0) {
+    const before = c.unit.damage
     const healed = Math.max(0, r.degrees + adjustment(c.unit.conditions, 'Recover', 'Recover', true))
     c.unit.damage = Math.max(0, c.unit.damage - healed)
     c.unit.defeated = c.unit.damage >= threshold(c.unit)
-    log(s, id, c.unit.defeated ? 'Still Defeated.' : `Recovered · ${healed} Damage removed.`)
+    const outcome = c.unit.defeated
+      ? 'Still Defeated'
+      : `Recovered · ${before - c.unit.damage} Damage removed`
+    log(s, id, outcome + ' · ' + damageRatio(c.unit))
     grant(s, id)
   } else log(s, id, 'Still Defeated.')
   notifyFlaws(s, id, [
@@ -613,7 +619,7 @@ function recurring(s: State, id: IndependentId, label: string, initial: number) 
   log(
     s,
     id,
-    'Recurring ' + label + ' · ' + (success ? final + ' Damage' : 'no effect'),
+    'Recurring ' + label + ' · ' + (success ? final + ' Damage · ' + damageRatio(a) : 'no effect'),
     success ? 'hit' : 'miss',
     success ? final : 0
   )
@@ -626,7 +632,7 @@ function pulse(s: State, id: Unit, degrees: number) {
     Math.max(0, degrees + adjustment(a.conditions, 'Recover', 'Recover', true, false))
   )
   a.damage -= amount
-  if (amount) log(s, id, 'Regenerate · Damage Value reduced by ' + amount)
+  if (amount) log(s, id, 'Regenerate · Damage Value reduced by ' + amount + ' · ' + damageRatio(a))
 }
 function beginTurn(s: State) {
   s.actors[s.turn].freeDefenseUsed = false
@@ -740,7 +746,7 @@ function resolve(s: State) {
     log(
       s,
       p.target,
-      `${final} ${skillOf(s, a.side, a.skill).damage} Damage · ${b.damage}/${threshold(b)}`,
+      `${final} ${skillOf(s, a.side, a.skill).damage} Damage · ${damageRatio(b)}`,
       'hit',
       final
     )
@@ -877,7 +883,7 @@ function afterPayment(s: State, r: Roll) {
       const { final, success } = result(s, p, { kind: 'Recover' })
       const amount = success ? Math.min(a.damage, final) : 0
       a.damage -= amount
-      log(s, p.target, 'Recover · Damage Value reduced by ' + amount)
+      log(s, p.target, 'Recover · Damage Value reduced by ' + amount + ' · ' + damageRatio(a))
     } else {
       const selected = p.selected ?? 'Hinder Attack'
       const { final, success } = result(s, p, {

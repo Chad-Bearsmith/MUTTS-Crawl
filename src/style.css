@@ -220,7 +220,7 @@ dialog header,
     .skill-name,
     .tag,
     .vitals,
-    .focus-row,
+    .unit-action,
     .skill-switch button,
     .current-skill button,
     .entry
@@ -301,6 +301,7 @@ button:enabled:hover,
   gap: 2rem;
 }
 .entry-card {
+  -webkit-tap-highlight-color: transparent;
   background: var(--paper);
   padding: 2rem 4rem;
   box-shadow: inset 0 0 0 1px #bd824e;
@@ -335,7 +336,7 @@ button:enabled:hover,
 .vitals small {
   display: flex;
   align-items: center;
-  gap: 4rem;
+  gap: 2rem;
   font-size: 14rem;
 }
 .vitals em {
@@ -343,7 +344,8 @@ button:enabled:hover,
   background: var(--sea);
   color: var(--cream);
   margin-left: auto;
-  padding: 1rem 3rem;
+  padding: 1rem 2rem;
+  white-space: nowrap;
 }
 .focus-row {
   height: 16rem;
@@ -356,7 +358,6 @@ button:enabled:hover,
   color: #085254;
   font-weight: 400;
 }
-.focus-row span:before,
 .use:before,
 .roll .gold:before {
   content: '';
@@ -447,8 +448,6 @@ button:enabled:hover,
 .tag:focus-visible,
 .skill-name:focus-visible,
 .current-skill button:hover,
-.vitals:hover,
-.focus-row:hover,
 .entry:hover,
 .entry:focus-visible {
   background: var(--sea);
@@ -558,10 +557,11 @@ dialog > button,
 .payment {
   gap: 4rem;
 }
-.hearts {
-  display: flex;
-  align-items: center;
-  gap: 4rem;
+.damage {
+  white-space: nowrap;
+}
+.vitals .damage {
+  font-size: 12rem;
 }
 dialog .tag-line {
   justify-content: flex-start;
@@ -768,7 +768,7 @@ main > p {
       .tag,
       .skill-name,
       .vitals,
-      .focus-row,
+      .unit-action,
       .skill-switch button,
       .current-skill button,
       .entry
@@ -862,11 +862,22 @@ main > p {
   background: var(--book);
   font-size: 11rem;
 }
-.page .focus-row span {
+.unit-action {
+  color: inherit;
   font-size: 13rem;
+  height: 100%;
+  min-width: 46rem;
+  justify-content: flex-start;
 }
-.page .focus-row span:before {
-  background: #ac4325;
+.entry-card button:enabled:hover {
+  filter: none;
+}
+@media (hover: hover) {
+  .unit-action:hover,
+  .vitals:hover .unit-name {
+    text-decoration: underline;
+    text-underline-offset: 1rem;
+  }
 }
 dialog header button {
   flex-shrink: 0;
@@ -924,7 +935,7 @@ dialog .tag {
   aside {
     max-height: none;
   }
-  .page .focus-row span {
+  .unit-action {
     font-size: 17rem;
   }
   .current-skill .tag,

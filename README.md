@@ -1,6 +1,6 @@
 # MUTTS Crawl
 
-**Current Build** · `0.4.17` · Riverside Plaza
+**Current Build** · `0.4.18` · Riverside Plaza
 
 MUTTS Crawl is a single-player, classless, turn-based roguelite RPG powered by [MUTTS](https://github.com/Chad-Bearsmith/MUTTS-Companion).
 

@@ -1,4 +1,4 @@
-import { symbolRect, poseRect, faceRect, type Icon } from './pixels.ts'
+import { symbolRect, poseRect, faceRect, frogHead, type Icon } from './pixels.ts'
 import iconsUrl from './assets/symbols.webp'
 import actorsUrl from './assets/actors.webp'
 import portraitsUrl from './assets/portraits.webp'
@@ -28,9 +28,10 @@ function cut(sheet: HTMLImageElement, [x, y, w, h]: Rect, hue = 0) {
 
 export function sprite(id: ArtId, frame: number | 'face' = 0) {
   const { family, hue } = id === 'rowan' ? { family: 'rowan' as const, hue: 0 } : creatures[id]
-  return frame === 'face'
-    ? cut(portraits, faceRect(family), hue)
-    : cut(actors, poseRect(family, frame, figures[id].size), hue)
+  if (frame === 'face') {
+    return family === 'frog' ? cut(actors, frogHead, hue) : cut(portraits, faceRect(family), hue)
+  }
+  return cut(actors, poseRect(family, frame, figures[id].size), hue)
 }
 
 export function emblem(id: Icon) {

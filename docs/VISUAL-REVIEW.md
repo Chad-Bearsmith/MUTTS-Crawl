@@ -2,13 +2,19 @@
 
 ## Milestone 4.5 production conventions
 
-- Use one expressive, still battle stance per appearance. The reference is Rowan and the Lantern Frog against Bellwater at dusk. Keep silhouettes, shadows and feet stable between commands. Animate deliberate movement, attack, Defend, impact and Defeat. Keep water and petals on separate layers. Reduced motion holds poses and suppresses effects.
+- Use one expressive, still battle stance per appearance. The reference is Rowan and the Lantern Frog against Bellwater at dusk. Keep silhouettes, shadows and feet stable between commands. Use a short forward step for every Attack. Show the result at the target with a number or MISS and a small recoil on Damage. Keep projectiles, trails and bursts out of attacks. Animate movement, Defend and Defeat separately. Keep water and petals on separate layers. Reduced motion holds poses and suppresses effects.
 - Use the [approved 512×288 landscape layout](ASSETS.md#native-pixel-canvases) and 128×128 battle frames at two source pixels per logical unit. Test the full right panel, all five Zones, phone safe areas and rotation. Verify the same square pixel scale across foreground and background.
 - Use visible bounds for spacing. Stagger mixed sizes throughout each column and reposition before layering from back to front. Keep faces, identifying features and target indicators readable. Allow inspection of every occupant. Test six, seven and eight sprites together, including a full-size figure. These counts test readability and impose no mechanical limit.
 - Compare head size at a fixed standing height, then compare heights at similar proportions. Measure crown to soles separately from the full silhouette including hair, clothing and accessories. Keep size and position cosmetic.
 - Keep a creature ID, source rectangles for battle and portrait, preferred size, natural facing, availability and named cosmetic variants together. Shared appearances may appear on either side. Reserve Enemy-only and Independent-only entries where appropriate. Variants must keep identity across the scene, menus and reloads. Draw new silhouettes for anatomical changes. Test a small representative batch before scaling production.
 - For player customization, use the same boot anchor and facing for each pose. Align body, clothing, hair, scarf and accessories to each pose before compositing. Match colors and visible details in the portrait. A missing action pose falls back to the assembled stance with an effect. No layer implies a Skill, equipment slot or other mechanic. Full customization is planned for Milestone 8.
 - Keep portraits and rules labels separate from battle art. Reserve space for costs, ordered Tags, inspections and AP payer choices before ornament. Review keyboard focus, compact controls, long lists and touch access at every change.
+
+## Combat panel review · 0.4.18
+
+1. Compared four native 64×64 windows on the existing Lantern Frog stance at 20, 32, 64 and 180 px. The window starting at (5, 50) keeps both eyes, flowers and the cream chin in frame. Riverbell uses the same window with its own palette.
+2. Checked desktop, a 320 px phone and five occupants in one Zone. Separated the Acting and Target buttons from static AP. Limited hover feedback to the relevant label. Kept the condition count on one line so it clears the AP row.
+3. Used seed 20, Build 1 on the packaged game with touch and motion enabled. Verified a ranged Attack draws moving sprites without an icon in flight. Checked the target picker and confirmed that the portrait and 37/165 Damage after Regenerate survived an offline reload.
 
 ## Field Journal playtest · 0.4.17
 
