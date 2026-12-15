@@ -8,7 +8,7 @@ import { derive, distance } from './layout.ts'
 import { change, discover, gate, here, mist, move, progress, tick, travel } from './explore.ts'
 
 export type ExpeditionAct =
-  | { type: 'enter'; boss?: boolean; moon?: boolean }
+  | { type: 'enter'; boss?: boolean; moon?: boolean; kiln?: boolean }
   | { type: 'walk'; dir: number; count?: number }
   | { type: 'wait'; count?: number }
   | { type: 'useSite'; index: number; buy?: number }
@@ -19,14 +19,38 @@ export function opponent(j: Journey, i: number) {
     e = here(d).spawns[i]
   return startContract({ kind: e.kind, seed: e.seed, choice: j.choice }, j.party, j.looks, {
     mist: mist(d, e),
+    kiln: d.kiln,
   })
 }
 export function visit(j: Journey, a: ExpeditionAct) {
   if (a.type === 'enter') {
     if (j.place !== 'town' || j.party.field[0].defeated) throw Error('Depart from town after recovery')
-    j.dungeon = discover(j.seed, j.visits++, !!a.boss, !!a.moon)
+    if ([a.kiln, a.moon, a.boss].some((v) => v !== undefined && typeof v !== 'boolean'))
+      throw Error('Invalid dungeon option')
+    if (a.kiln && a.moon) throw Error('Choose one dungeon')
+    j.dungeon = discover(a.kiln ? derive(j.seed, 'kiln') : j.seed, j.visits++, !!a.boss, !!a.moon)
+    if (a.kiln) {
+      j.dungeon.kiln = true
+      const names = [
+        'Coaling Gate',
+        'Crucible',
+        'Tinder Room',
+        'Casting Pit',
+        'Brickworks',
+        'Glass Gallery',
+        'Ash Yard',
+        'Steam Baths',
+        'Molten Choir',
+        'Quenching Pool',
+        'Furnace Hall',
+        'Smelter',
+      ]
+      for (const m of j.dungeon.maps)
+        for (const r of m.rooms) r.name = names[(r.id + m.seed) % names.length]
+    }
+    j.world = { ...j.world, local: false }
     j.place = 'belfry'
-    j.message = 'Explore the Flooded Belfry.'
+    j.message = a.kiln ? 'Explore the Sunken Kiln.' : 'Explore the Flooded Belfry.'
     return
   }
   if (j.place !== 'belfry' || !j.dungeon) throw Error('Enter the Belfry first')
@@ -123,7 +147,7 @@ export function visit(j: Journey, a: ExpeditionAct) {
       if (d.complete) return back()
       d.complete = true
       f.unlocked = true
-      grant(30, 'Belfry complete · Town Lift ready')
+      grant(30, (d.kiln ? 'Kiln' : 'Belfry') + ' complete · Town Lift ready')
       return
     }
   }

@@ -1,0 +1,66 @@
+.destinations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+}
+.destinations button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.destinations small {
+  font-size: 13rem;
+  color: #ffe2a3;
+}
+.vista {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: url('../assets/vistas.webp') 0 0/100% 400%;
+  image-rendering: pixelated;
+}
+.town.hills:before {
+  background-image: url('../assets/regions.webp');
+  background-size: 100% 300%;
+  background-position: top;
+}
+.fitting,
+.fitting-part {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 4rem;
+  text-transform: capitalize;
+}
+.fitting {
+  background: #30233e;
+  padding: 5rem;
+}
+.fitting img {
+  width: 64rem;
+}
+.fitting img + img {
+  width: 96rem;
+}
+.fitting canvas {
+  width: 128rem;
+  image-rendering: pixelated;
+}
+.fitting-part > * {
+  flex: 1;
+}
+.fitting-part select {
+  font: inherit;
+  color: inherit;
+  background: #fff2cd;
+}
+.pad button:nth-child(5) {
+  grid-area: 2/2;
+}
+@media (min-aspect-ratio: 13/10) {
+  .controls.travel .map-button {
+    width: 87rem;
+  }
+  .controls.travel .do {
+    height: 29rem;
+  }
+}

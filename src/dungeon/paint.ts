@@ -1,7 +1,8 @@
 // Native pixel map. Screen position, lighting and animation have no mechanical effect.
 import { vaultGrid } from '../pixels.ts'
 import vaultUrl from '../assets/vault.webp'
-import stepsUrl from '../assets/steps.webp'
+import kilnUrl from '../assets/kiln.webp'
+import { stepImage } from '../world/dress.ts'
 import { portraitOrPose } from '../art.ts'
 import type { Look } from '../encounters/cast.ts'
 import { type Belfry, here, progress, room } from './explore.ts'
@@ -16,8 +17,8 @@ function image(url: string) {
   }
   return img
 }
-const sheet = image(vaultUrl),
-  walker = image(stepsUrl)
+const vault = image(vaultUrl),
+  kiln = image(kilnUrl)
 const icons: Record<Feature, number> = {
   exit: 61,
   down: 51,
@@ -71,15 +72,18 @@ export function paint(
   dx: number,
   dy: number,
   frame: number,
-  variant: boolean
+  variant: boolean,
+  style?: Look['style']
 ) {
+  const sheet = d.kiln ? kiln : vault,
+    walker = stepImage(d.facing, frame, style)
   const m = here(d),
     f = progress(d),
     seen = new Set(f.seen)
   ctx.imageSmoothingEnabled = false
   ctx.fillStyle = '#121025'
   ctx.fillRect(0, 0, 370, 288)
-  if (!sheet.naturalWidth || !walker.naturalWidth) return
+  if (!sheet.naturalWidth || !walker) return
   function tile(i: number, x: number, y: number) {
     ctx.drawImage(
       sheet,
@@ -218,7 +222,7 @@ export function paint(
   shadow(177, 136)
   ctx.save()
   if (variant) ctx.filter = 'hue-rotate(168deg)'
-  ctx.drawImage(walker, d.facing * 32, frame * 32, 32, 32, 169, 119, 32, 32)
+  ctx.drawImage(walker, 169, 119)
   ctx.restore()
   // When Rowan would obscure an object, lift its marker above the walker.
   if (overhead !== undefined) {

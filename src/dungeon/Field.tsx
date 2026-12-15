@@ -19,6 +19,7 @@ import {
   type Belfry,
 } from './explore.ts'
 import { at, directions, distance, path, X, Y } from './layout.ts'
+import { townName } from '../world/region.ts'
 import { map, paint } from './paint.ts'
 import './field.css'
 
@@ -84,7 +85,13 @@ export function Field({ j, send, paused, menu, party, downtime, saved, variant, 
     }
     if (
       (t.kind === 'exit' || label(d, i) === 'Town Lift') &&
-      !confirm('Return to Bellwater and secure ' + j.earnings + '¤? The dungeon resets on exit.')
+      !confirm(
+        'Return to ' +
+          townName(j.seed, j.world.town) +
+          ' and secure ' +
+          j.earnings +
+          '¤? The dungeon resets on exit.'
+      )
     )
       return
     show('')
@@ -127,13 +134,14 @@ export function Field({ j, send, paused, menu, party, downtime, saved, variant, 
         delta * (X(d.pos) - X(prev.pos)),
         delta * (Y(d.pos) - Y(prev.pos)),
         t < 0.85 ? 1 + ((X(d.pos) + Y(d.pos)) % 2) : 0,
-        variant
+        variant,
+        j.looks.player.style
       )
       if (t < 1 || performance.now() - start < 320) frame = requestAnimationFrame(render)
     }
     render()
     return () => cancelAnimationFrame(frame)
-  }, [d, looks, variant, m])
+  }, [d, looks, variant, m, j.looks.player.style])
   useEffect(() => {
     function step() {
       const { d, blocked, send } = live.current
@@ -225,7 +233,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, variant, 
           height="288"
           className="level"
           ref={ref}
-          aria-label="Flooded Belfry"
+          aria-label={d.kiln ? 'Sunken Kiln' : 'Flooded Belfry'}
           onClick={(e) => {
             if (blocked) return
             const b = e.currentTarget.getBoundingClientRect()
@@ -330,7 +338,11 @@ export function Field({ j, send, paused, menu, party, downtime, saved, variant, 
       </aside>
       {panel && (
         <Modal
-          title={panel === 'Map' ? 'Flooded Belfry · F' + (d.level + 1) : panel}
+          title={
+            panel === 'Map'
+              ? (d.kiln ? 'Sunken Kiln' : 'Flooded Belfry') + ' · F' + (d.level + 1)
+              : panel
+          }
           close={() => open(undefined)}
         >
           {panel === 'Map' ? (

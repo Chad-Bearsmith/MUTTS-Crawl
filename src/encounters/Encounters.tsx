@@ -374,8 +374,8 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
   const title = typeof modal === 'number' ? 'Combat Zone ' + roman[modal] : modal
   return (
     <main
-      className={s.belfry ? 'group-play tower' : 'group-play'}
-      data-region={region}
+      className={s.belfry?.kiln ? 'group-play tower kiln' : s.belfry ? 'group-play tower' : 'group-play'}
+      data-region={s.stage ?? region}
       onPointerDown={() => {
         if (audio) unlock()
       }}
@@ -640,7 +640,8 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
                   Battlefield{' '}
                   <select
                     aria-label="Battlefield"
-                    value={region}
+                    disabled={!!s.stage}
+                    value={s.stage ?? region}
                     onChange={(e) => scene(e.target.value as Region)}
                   >
                     {Object.entries(regions).map(([key, label]) => (

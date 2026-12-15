@@ -6,7 +6,8 @@ import { decision, member, type Decision } from './decisions.ts'
 import { expedition, roman, type Contract } from './generate.ts'
 
 export type Run = {
-  belfry?: { mist?: number }
+  stage?: import('../bellwater.ts').Region
+  belfry?: { mist?: number; kiln?: boolean }
   contract: Contract
   combat: Combat
   cast: Record<string, Look>
@@ -49,6 +50,7 @@ export function eventName(c: Combat) {
 export type Beat = {
   combat: Combat
   text: string
+  defend?: string
   attack?: string
   missed: string[]
   changes: Record<string, number>
@@ -67,6 +69,7 @@ function describe(
   const missed: string[] = []
   const changes: Record<string, number> = {}
   const used = cmd.type === 'use' ? cmd : prev.critical?.use
+  let defend: string | undefined
   let attack: string | undefined
   if (used) {
     const roll =
@@ -75,6 +78,7 @@ function describe(
     const tags =
       member(prev, used.id).catalog.find((i) => i.purchase.name === used.name)?.purchase.labels ?? []
     const target = used.choice.targets.map(who).join(', ')
+    if (tags.includes('Defend') && !next.critical) defend = used.id
     if (tags.includes('Attack') && !next.critical) attack = used.id
     const extra =
       cmd.type === 'critical'
@@ -157,7 +161,7 @@ function describe(
   for (const [i, g] of next.objectives.entries())
     if (g.status !== prev.objectives[i].status) lines.push(g.name + ' · ' + g.status)
   if (!lines.length) return
-  return { combat: next, text: lines.join('  /  '), attack, missed, changes }
+  return { combat: next, text: lines.join('  /  '), attack, defend, missed, changes }
 }
 
 // Only the index of a presented decision is stored. Rerun mandatory events and AI
@@ -189,6 +193,7 @@ export function play(run: Run, pick?: number, beats?: Beat[]): Run {
       log.push('R' + state.combat.state.time.round + ' · ' + beat.text)
       if (
         beat.attack ||
+        beat.defend ||
         beat.missed.length ||
         Object.keys(beat.changes).length ||
         cmd.type === 'move' ||

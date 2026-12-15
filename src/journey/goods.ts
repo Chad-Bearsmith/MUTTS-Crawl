@@ -70,7 +70,7 @@ const damage = tags
   .filter((t) => t.category === 'Damage' && t.contexts.includes('Skill'))
   .map((t) => t.id)
 const attack = (id: string) => ['function.action', 'effect.attack', id, 'range.any']
-export function stock(seed: number, wins: number) {
+export function stock(seed: number, wins: number, kiln = false) {
   const r = stream(roll(seed, wins, 0x91d3e127))
   const passive = r.pick([
     'boon.boost-initiative',
@@ -78,7 +78,7 @@ export function stock(seed: number, wins: number) {
     'boon.regenerate',
     'boon.fortune',
   ] as const)
-  const strike = r.pick(damage)
+  const strike = kiln ? 'damage.fire' : r.pick(damage)
   const tiers = stream(roll(seed, wins, 0x411acb63))
   const get = (icon: Ware, name: string, required: (string | { id: string; n: number })[]) => {
     const points =
@@ -209,7 +209,7 @@ export function bonus(s: Party, roll: ReturnType<typeof drop>): Bonus | undefine
   return { type: 'awardSkill', skill, independent: { skills: [p], flaws: [flaw] } }
 }
 export function partyArt(s: Party, seed: number, previous: Record<string, Look> = {}) {
-  const looks: Record<string, Look> = { player: appearance(hero, 0, true, 'Rowan') }
+  const looks: Record<string, Look> = { player: previous.player ?? appearance(hero, 0, true, 'Rowan') }
   const pool = forms.filter((f) => !f.variant && f.pool !== 'enemy')
   for (const u of s.field) {
     if (!u.body) continue

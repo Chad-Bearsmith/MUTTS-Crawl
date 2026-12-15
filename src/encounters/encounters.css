@@ -199,6 +199,9 @@
 main.tower.tower .scenery {
   background: url('../assets/belfry.webp') center / 100% 100%;
 }
+main.tower.kiln .scenery {
+  background-image: url('../assets/furnace.webp');
+}
 .tower .columns small {
   white-space: nowrap;
 }

@@ -1,3 +1,4 @@
+import { dress, keyOf, walkerReady } from './world/dress.ts'
 import { symbolRect, poseRect, faceRect, frogHead, pilotRect, type Icon } from './pixels.ts'
 import iconsUrl from './assets/symbols.webp'
 import actorsUrl from './assets/actors.webp'
@@ -16,9 +17,10 @@ const pilot = sheet(creaturesUrl),
   icons = sheet(iconsUrl),
   actors = sheet(actorsUrl),
   portraits = sheet(portraitsUrl)
-export const artReady = Promise.all(
-  [actors, portraits, icons, pilot, heads].map((image) => image.decode())
-)
+export const artReady = Promise.all([
+  walkerReady,
+  ...[actors, portraits, icons, pilot, heads].map((image) => image.decode()),
+])
 
 type Rect = readonly [number, number, number, number]
 function cut(sheet: HTMLImageElement, [x, y, w, h]: Rect, hue = 0) {
@@ -45,12 +47,12 @@ export function emblem(id: Icon) {
 }
 
 const portraitsAndPoses = new Map<string, string>()
-export function portraitOrPose(look: Look, face: boolean) {
+export function portraitOrPose(look: Look, face: boolean, frame = 0) {
   const { form } = look
-  const key = [form.original ?? form.cell, face].join('/')
+  const key = [form.original ?? form.cell, face, frame, keyOf(look.style)].join('/')
   if (!portraitsAndPoses.has(key)) {
     const image = form.original
-      ? sprite(form.original, face ? 'face' : 0)
+      ? sprite(form.original, face ? 'face' : frame)
       : cut(face ? heads : pilot, pilotRect(form.cell!, face))
     // Draw originals on the same 128px registration grid as the new forms.
     const size = face ? 64 : 128
@@ -62,6 +64,7 @@ export function portraitOrPose(look: Look, face: boolean) {
       Math.floor((size - image.width) / 2),
       face || !form.original ? 0 : size - 2 - image.height
     )
+    if (look.style) dress(ctx, look.style, frame)
     portraitsAndPoses.set(key, canvas.toDataURL())
   }
   return portraitsAndPoses.get(key)!

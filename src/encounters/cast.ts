@@ -53,7 +53,14 @@ export const forms: Form[] = [
     hues: [0, -100, 110],
   },
 ]
-export type Look = { form: Form; hue: number; name: string; flip: boolean; airborne: boolean }
+export type Look = {
+  style?: import('../world/style.ts').Style
+  form: Form
+  hue: number
+  name: string
+  flip: boolean
+  airborne: boolean
+}
 export function appearance(form: Form, palette: number, allied: boolean, name: string): Look {
   const old = form.original && figures[form.original]
   return {
@@ -72,7 +79,7 @@ export const hero: Form = {
   hues: [0],
 }
 export function cast(c: Combat, kind: Kind, allies?: Record<string, Look>) {
-  const result: Record<string, Look> = { player: appearance(hero, 0, true, 'Rowan') }
+  const result: Record<string, Look> = { player: allies?.player ?? appearance(hero, 0, true, 'Rowan') }
   const used = new Set<string>()
   // Select Enemy forms first so a player's Independent cannot reroll the group.
   for (const u of [...c.state.field].sort((a, b) => Number(a.allied) - Number(b.allied))) {

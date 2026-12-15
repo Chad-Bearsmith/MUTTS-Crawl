@@ -4,11 +4,19 @@ import { type Look } from './cast.ts'
 import type { Beat, Run } from './run.ts'
 import { zones, roman } from './generate.ts'
 
-export function Figure({ look, face = true }: { look: Look; face?: boolean }) {
+export function Figure({
+  look,
+  face = true,
+  frame = 0,
+}: {
+  look: Look
+  face?: boolean
+  frame?: number
+}) {
   return (
     <img
       data-look={look.form.family}
-      src={portraitOrPose(look, face)}
+      src={portraitOrPose(look, face, frame)}
       alt=""
       draggable={false}
       style={{
@@ -112,7 +120,11 @@ export function EncounterField({
               onClick={() => (deploying ? inspect(id) : aim(id))}
             >
               <span className={u.allied ? 'ally' : 'enemy'}>
-                <Figure look={look} face={false} />
+                <Figure
+                  look={look}
+                  face={false}
+                  frame={id === 'player' ? (beat?.attack === id ? 1 : beat?.defend === id ? 2 : 0) : 0}
+                />
               </span>
               <i />
               <i />

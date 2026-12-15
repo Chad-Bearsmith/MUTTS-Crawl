@@ -1,3 +1,5 @@
+import { home, townSeed, type World } from '../world/region.ts'
+import { travel, type TravelAct } from '../world/travel.ts'
 import { downtime, type Camp, type CampAct } from '../dungeon/downtime.ts'
 import { visit, finishVisit, type ExpeditionAct } from '../dungeon/expedition.ts'
 import type { Belfry } from '../dungeon/explore.ts'
@@ -25,6 +27,7 @@ import { finished } from '../rules/combat.ts'
 
 type Service = Extract<PartyCommand, { type: 'townRest' | 'improve' | 'upgrade' | 'fuse' | 'transfer' }>
 export type Act =
+  | TravelAct
   | CampAct
   | ExpeditionAct
   | Service
@@ -49,7 +52,8 @@ export type Journey = {
   training?: boolean
   attempts: number
   streak: number
-  place: 'town' | 'road' | 'dead' | 'belfry'
+  world: World
+  place: 'town' | 'world' | 'road' | 'dead' | 'belfry'
   earnings: number
   dungeon?: Belfry
   camp?: Camp
@@ -71,6 +75,7 @@ export function journey(seed: number, choice: Contract['choice']): Journey {
     party: s,
     looks: partyArt(s, seed),
     history: [],
+    world: home(),
     place: 'town',
     sold: [],
     earnings: 0,
@@ -80,7 +85,7 @@ export function journey(seed: number, choice: Contract['choice']): Journey {
     visits: 0,
     streak: 0,
     relief: 0,
-    message: 'Choose an encounter or visit the market.',
+    message: 'Explore Windmill Hills or walk around town.',
   }
 }
 export const routes: readonly Kind[] = ['Skirmish', 'Beacon', 'Watch', 'Elite', 'Boss']
@@ -97,6 +102,7 @@ export const removal = (points: number) => 10 * points
 export const trials = (points: number) => Math.ceil(points / 5)
 function survived(j: Journey, name: string) {
   delete j.dungeon
+  j.world = { ...j.world, local: false, fighting: undefined }
   j.party.wealth -= j.earnings
   const loss = j.earnings
   j.earnings = 0
@@ -122,7 +128,10 @@ function settle(j: Journey) {
     survived(j, battle.combat.offer!.name)
     return
   }
-  if (!inside) j.place = 'road'
+  if (j.place === 'world') {
+    const w = j.world
+    j.world = { ...w, cleared: [...w.cleared, w.fighting!], fighting: undefined }
+  } else if (!inside) j.place = 'road'
   const pay = payout(j)
   j.earnings += pay
   j.wins++
@@ -308,7 +317,18 @@ function act(j: Journey, a: Act) {
   )
     return visit(j, a)
   if (j.place === 'belfry') throw Error('Reach a town exit first')
+  if (
+    a.type === 'explore' ||
+    a.type === 'village' ||
+    a.type === 'plaza' ||
+    a.type === 'stride' ||
+    a.type === 'interact' ||
+    a.type === 'dress'
+  )
+    return travel(j, a)
+  if (j.place === 'world') throw Error('Return to town first')
   if (a.type === 'depart') {
+    if (j.world.local) j.world = { ...j.world, local: false }
     if (s.field[0].defeated) throw Error('Rest before departing')
     j.battle = scout(j, a.kind)
     j.attempts++
@@ -326,12 +346,12 @@ function act(j: Journey, a: Act) {
     case 'flaw':
       return flaw(j, a)
     case 'buy': {
-      const ware = stock(j.seed, j.wins)[a.index]
-      if (!Number.isInteger(a.index) || !ware || j.sold.includes(a.index))
+      const ware = stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town)[a.index]
+      if (!Number.isInteger(a.index) || !ware || j.sold.includes(a.index + 3 * j.world.town))
         throw Error('Unavailable item')
       const { price } = ware
       j.party = stepParty(s, { type: 'buyEquipment', price, skill: ware.skill })
-      j.sold = [...j.sold, a.index]
+      j.sold = [...j.sold, a.index + 3 * j.world.town]
       j.message = ware.skill.name + ' · −' + price + '¤'
       return
     }
@@ -360,9 +380,10 @@ export function advance(before: Journey, a: Act): Journey {
   const history = before.history.slice()
   const last = history.at(-1)
   const repeat =
+    (last?.type === 'stride' && a.type === 'stride' && last.dir === a.dir) ||
     (last?.type === 'wait' && a.type === 'wait') ||
     (last?.type === 'walk' && a.type === 'walk' && last.dir === a.dir)
-  if (repeat && (last.count ?? 1) + (a.count ?? 1) <= (a.type === 'walk' ? 80 : 120))
+  if (repeat && (last.count ?? 1) + (a.count ?? 1) <= (a.type === 'wait' ? 120 : 80))
     history[history.length - 1] = { ...last, count: (last.count ?? 1) + (a.count ?? 1) }
   else history.push(structuredClone(a))
   const j = { ...before, history }
@@ -381,7 +402,7 @@ export function restore(json: string) {
   const j = journey(data.seed, data.choice)
   let ticks = 0
   for (const a of data.history) {
-    if (a.type === 'walk' || a.type === 'wait') ticks += a.count ?? 1
+    if (a.type === 'stride' || a.type === 'walk' || a.type === 'wait') ticks += a.count ?? 1
     if (ticks > 500000) throw Error('Journey too long')
     const old = j.party
     act(j, a)

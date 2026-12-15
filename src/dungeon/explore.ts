@@ -24,6 +24,7 @@ type Progress = {
   clock: number
 }
 export type Belfry = {
+  kiln?: boolean
   moon: boolean
   cycle: number
   scenes: number

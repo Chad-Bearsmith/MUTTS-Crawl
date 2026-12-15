@@ -12,6 +12,9 @@ export const nativePixels = {
   launcher: [48, 48],
 } as const
 
+export const travelGrid = [8, 8] as const
+export const vistaGrid = [1, 4] as const
+export const residentsGrid = [4, 24] as const
 export const vaultGrid = [8, 11] as const
 export const stepsGrid = [4, 3] as const
 export const wareColumns = 4

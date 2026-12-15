@@ -4,6 +4,20 @@
 
 Follow the [battle presentation conventions](VISUAL-REVIEW.md#milestone-45-production-conventions). Use clickable Skill names, ordered text Tags and 16×16 interface icons, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and four combat backgrounds. Bellwater Causeway, Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The duel remains available for comparison.
 
+## Windmill Hills pilot
+
+One region now has two towns, two dungeon kits, four illustrated landmarks and six combat stages. This is a production test of the pipeline. Final art approval and the other regions remain open.
+
+| Sheet | Native grid and purpose |
+| --- | --- |
+| `hills.webp`, `village.webp` | Each packs 64 distinct 16×16 cells on an 8×8 grid. Ground, road, river and trees occupy rows 1–4. Each remaining group of four cells builds one landmark or house. |
+| `residents.webp` | Eight residents, each with one 4×3 block of 32×32 frames in north, east, south, west order. Residents currently stand at their places of work. |
+| `kiln.webp` | 88 cells on the same 8×11 grid and with the same interaction indices as the Belfry. Reuses the key, sluice and other shared symbols. |
+| `vistas.webp` | Four 480×270 scenes in one column for Moon Orchard, Lantern Weir, Westwind Mill and Glassmakers’ Arch. |
+| `furnace.webp` | One 370×288 stage for the Sunken Kiln. The two towns, hills and foundry routes reuse existing Bellwater scenery. |
+
+The [appearance prototype](../src/world/dress.ts) layers pixels on Rowan’s existing anchors. The broader silhouette uses a wider torso, flared coat and shoulder plates. The 2 silhouettes × 4 hair colors × 4 scarf dyes × 2 trims give 64 combinations with four preset starting points. These share Rowan’s face, hairstyle and movement. They do not count as 64 new bodies.
+
 ## Flooded Belfry pilot
 
 The first dungeon kit uses 64 source tiles and 24 alternates on the 8×11 grid in `vault.webp` (3,896 bytes). Each 16×16 cell draws paving, water, a bridge, masonry or a feature. The last three rows vary wet stone, foam and vines. `steps.webp` (1,002 bytes) holds 32×32 Rowan frames in north, east, south and west columns, with standing and two stride rows. Collision uses the tile at Rowan’s feet. Enemies reuse their battle appearance as map markers. The 370×288 stage in `belfry.webp` (173,928 bytes) keeps all five Zones on a level stone floor. See the [review](VISUAL-REVIEW.md#milestone-7-flooded-belfry).

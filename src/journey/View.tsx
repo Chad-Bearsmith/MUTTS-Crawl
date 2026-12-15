@@ -1,3 +1,6 @@
+import { WorldMap } from '../world/World.tsx'
+import { Appearance } from '../world/Appearance.tsx'
+import { townName } from '../world/region.ts'
 import { Field } from '../dungeon/Field.tsx'
 import { Records, useJournal } from '../dungeon/Journal.tsx'
 import { Downtime } from '../dungeon/Downtime.tsx'
@@ -122,6 +125,7 @@ function Depart({ j, send }: Screen) {
   )
 }
 const panels = {
+  Appearance,
   Depart: Depart,
   Rest,
   Training,
@@ -134,7 +138,13 @@ const panels = {
   Improvement: Improve,
 }
 type Panel =
-  keyof typeof panels | 'New Journey' | 'Journey Menu' | 'Party' | 'Flooded Belfry' | 'Discoveries'
+  | keyof typeof panels
+  | 'New Journey'
+  | 'Journey Menu'
+  | 'Party'
+  | 'Flooded Belfry'
+  | 'Sunken Kiln'
+  | 'Discoveries'
 function pendingPanel(j?: Journey): Panel | undefined {
   if (j?.camp) return 'Downtime'
   if (j?.training) return 'Training'
@@ -199,7 +209,7 @@ export function JourneyView(props: Props) {
     try {
       const next = advance(current.current!, a)
       current.current = next
-      if (props.audio && a.type !== 'walk' && a.type !== 'wait')
+      if (props.audio && a.type !== 'stride' && a.type !== 'walk' && a.type !== 'wait')
         chime(a.type === 'finish' || a.type === 'evolve' ? [392, 494, 587, 784] : [494, 659])
       set(next)
       open(pendingPanel(next))
@@ -264,6 +274,7 @@ export function JourneyView(props: Props) {
       />
     )
   const pending = pendingPanel(j)
+  const exploring = j && (j.place === 'world' || (j.place === 'town' && j.world.local))
   const road = j?.place === 'road',
     dead = j?.place === 'dead'
   const Content = modal && modal in panels ? panels[modal as keyof typeof panels] : undefined
@@ -277,7 +288,7 @@ export function JourneyView(props: Props) {
   }
   return (
     <main
-      className={j?.place === 'belfry' ? 'journey vault' : 'journey'}
+      className={exploring || j?.place === 'belfry' ? 'journey vault' : 'journey'}
       onPointerDown={() => {
         if (props.audio) unlock()
       }}
@@ -285,7 +296,16 @@ export function JourneyView(props: Props) {
         if (props.audio) unlock()
       }}
     >
-      {j?.place === 'belfry' && j.dungeon ? (
+      {exploring && j ? (
+        <WorldMap
+          j={j}
+          send={send}
+          saved={saved === j}
+          paused={!!pending || !!modal}
+          resume={pending ? { title: pending, open: () => open(pending) } : undefined}
+          open={open}
+        />
+      ) : j?.place === 'belfry' && j.dungeon ? (
         <Field
           j={j}
           send={send}
@@ -299,9 +319,11 @@ export function JourneyView(props: Props) {
         />
       ) : (
         <>
-          <div className={'town' + (road ? ' road' : '')}>
+          <div className={'town' + (road ? ' road' : j?.world.town ? ' hills' : '')}>
             <div className="place">
-              <span>{road ? 'Bellwater Causeway' : 'Bellwater'}</span>
+              <span>
+                {road ? 'Bellwater Causeway' : j ? townName(j.seed, j.world.town) : 'Bellwater'}
+              </span>
               <small>
                 {j
                   ? j.wins + (j.wins === 1 ? ' Victory · ' : ' Victories · ') + j.party.wealth + '¤'
@@ -357,6 +379,22 @@ export function JourneyView(props: Props) {
                     </>
                   ) : (
                     <>
+                      {!road && (
+                        <>
+                          <button
+                            className="gold"
+                            disabled={j.party.field[0].defeated}
+                            onClick={() => send({ type: 'explore' })}
+                          >
+                            <Icon id="compass" />
+                            Explore
+                          </button>
+                          <button onClick={() => send({ type: 'village' })}>
+                            <Icon id="lantern" />
+                            Walk Town
+                          </button>
+                        </>
+                      )}
                       {!road &&
                         action(
                           'Flooded Belfry',
@@ -386,6 +424,14 @@ export function JourneyView(props: Props) {
                       ) : (
                         <>
                           {action('Rest', 'bell')}
+                          {action('Appearance', 'mantle')}
+                          {action(
+                            'Sunken Kiln',
+                            'bell',
+                            'Sunken Kiln',
+                            false,
+                            j.party.field[0].defeated
+                          )}
                           {action('Market', 'purse')}
                           {action('Fusion', 'crystal')}
                           {action(
@@ -415,7 +461,7 @@ export function JourneyView(props: Props) {
         <Modal key={modal + '-' + j?.history.length} title={modal} close={() => open(undefined)}>
           {modal === 'Discoveries' ? (
             <Records journal={journal} />
-          ) : modal === 'Flooded Belfry' && j ? (
+          ) : (modal === 'Flooded Belfry' || modal === 'Sunken Kiln') && j ? (
             <>
               <h3>Expedition · {j.visits + 1}</h3>
               <p>
@@ -426,13 +472,22 @@ export function JourneyView(props: Props) {
                 Tap paths or use the arrows. Approach a marker to interact. You have three Downtime
                 Scenes across all floors. A Consequence forfeits unspent earnings.
               </p>
-              <button className="gold" onClick={() => send({ type: 'enter' })}>
+              <button
+                className="gold"
+                onClick={() => send({ type: 'enter', kiln: modal === 'Sunken Kiln' || undefined })}
+              >
                 Enter Dungeon
               </button>
-              <button onClick={() => send({ type: 'enter', boss: true })}>
+              <button
+                onClick={() =>
+                  send({ type: 'enter', kiln: modal === 'Sunken Kiln' || undefined, boss: true })
+                }
+              >
                 Guardian Challenge · Boss
               </button>
-              <button onClick={() => send({ type: 'enter', moon: true })}>Moonlit Belfry</button>
+              {modal !== 'Sunken Kiln' && (
+                <button onClick={() => send({ type: 'enter', moon: true })}>Moonlit Belfry</button>
+              )}
             </>
           ) : Content && j ? (
             <Content j={j} send={send} />

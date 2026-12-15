@@ -5,6 +5,7 @@ import { Figure } from '../encounters/Field.tsx'
 import { labelOf } from '../rules/bindings.ts'
 import { fusionQuote, rewardTagged, type Pair, type Reference } from '../rules/progression.ts'
 import { relieve, stepParty, trainingFee, type Party } from '../rules/party.ts'
+import { townSeed } from '../world/region.ts'
 import { inventory, item, resale, same, stock } from './goods.ts'
 import { removal, trials, trialKind, type Journey, type Act } from './journey.ts'
 export type Screen = { j: Journey; send: (a: Act) => void }
@@ -221,22 +222,24 @@ export function Market({ j, send }: Screen) {
         <Icon id="coins" />
         New Stock After Victory<small>{s.wealth}¤</small>
       </h3>
-      {stock(j.seed, j.wins).map(({ skill, icon, price }, index) => {
-        const sold = j.sold.includes(index)
-        const owned = s.build.skills.some((p) => p.name === skill.name)
-        return (
-          <div key={index} className="service">
-            <Skill p={skill} />
-            <button
-              disabled={sold || owned || s.wealth < price}
-              onClick={() => send({ type: 'buy', index })}
-            >
-              <Icon id={icon} />
-              {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
-            </button>
-          </div>
-        )
-      })}
+      {stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town).map(
+        ({ skill, icon, price }, index) => {
+          const sold = j.sold.includes(index + 3 * j.world.town)
+          const owned = s.build.skills.some((p) => p.name === skill.name)
+          return (
+            <div key={index} className="service">
+              <Skill p={skill} />
+              <button
+                disabled={sold || owned || s.wealth < price}
+                onClick={() => send({ type: 'buy', index })}
+              >
+                <Icon id={icon} />
+                {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
+              </button>
+            </div>
+          )
+        }
+      )}
       <h3>Owned Equipment</h3>
 
       {inventory(s)

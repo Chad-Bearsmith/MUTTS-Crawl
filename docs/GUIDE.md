@@ -2,7 +2,7 @@
 
 ## Journey
 
-[Play Journey](https://chad-bearsmith.github.io/MUTTS-Crawl/#journey) or select **Menu → Journey** from the duel. Choose **New Journey**, enter a seed or reroll and inspect three builds. Choose once for the run. Rowan starts in Bellwater with 100¤. Tap **Rowan · Party** for the party sheet. **Flooded Belfry** opens the dungeon. **Depart** previews the Enemy and Objective before you commit.
+[Play Journey](https://chad-bearsmith.github.io/MUTTS-Crawl/#journey) or select **Menu → Journey** from the duel. Choose **New Journey**, enter a seed or reroll and inspect three builds. Choose once for the run. Rowan starts in Bellwater with 100¤. Tap **Rowan · Party** for the party sheet. **Explore** opens the region. **Walk Town** opens the streets. The two dungeon buttons also let you start an expedition directly. **Depart** previews the Enemy and Objective before you commit.
 
 | Try with Build 1 | What to do |
 | --- | --- |
@@ -24,6 +24,16 @@
 **Death or Consequence.** Confirm Death to end the Journey. Accept the displayed Flaw to keep your build, banked Wealth and marks. You lose all unspent Wealth earned since leaving town, including road victories. You receive no payout or bonus BP. Rest separately. A 55 FP Flaw costs **550¤** to remove. Each 50¤ reduction buys down 5 FP until the minimum legal Magnitude. Alternatively, undertake the listed Beacon or Watch Objectives. Only completing the Objective counts. A separate 1% victory roll while carrying a personal Flaw grants a free removal. Independent funding Flaws stay with their owner. Prices and reward pacing are playtest values.
 
 **Saves.** Wait for the gold diamond. Use **Menu → Export Journey** for a backup. Import replays the seed, build and choices. Reopen pending Downtime, Rewards, Training, Improvement or Evolution from the side panel. Journey uses its own `journey-v3` slot. Encounters and Duel are separate. Older test formats are unsupported.
+
+## Windmill Hills
+
+Try **Seed 3 → Build 1 → Explore → Destinations → Cloverhill**. Rowan walks to the next town. Select its name to enter and secure unspent earnings. Try **Open Map → Oren** for the glassworkers’ market. **Town Menu** opens all services directly. Return to the hills with **Leave Town**.
+
+- Tap the ground to walk. Use the pad, arrow keys or WASD for manual control. The center square stops a route. Press **M** or tap the small map for destinations. Press **E** or use the action button when nearby.
+- Cross either bridge. Red flags mark four optional encounters. Inspect each Enemy before committing. Cleared flags stay cleared for that Journey. **Depart** still offers repeatable encounters in town.
+- Visit four scenic landmarks and choose **Record Visit** to log them under **Discoveries**. Records give no power or unlocks.
+- Choose **Appearance** in either town. Try Rowan, Mariner, Orchard or Twilight, edit the parts or randomize. **Keep** protects a part during randomization. **Save Appearance** updates the portrait, battle and walking views. All choices are cosmetic and available immediately.
+- The **Sunken Kiln** lies southeast. Its brass keys, quenching channels, Downtime and exit follow the same rules as the Belfry. The Town Lift or Town Exit takes you back to your last settlement.
 
 ## Flooded Belfry
 

@@ -90,6 +90,18 @@ Updated Skill Advancement, Scenes & Downtime and Wealth & Rewards in the offline
 
 `node scripts/journeys.mjs 12 12 belfry` replays 12 Journeys with 12 visits each. The policy fights the first Enemy on every visit and follows the shortest available paths to the required sites after victory. It cleared 44 of 144 visits and accepted Consequences on 100. It entered 26 Downtime Scenes and chose a Recovery Skill 15 times. It banked 1,760¤, spent 310¤ on Passive Training and 1,230¤ on 18 tonic purchases. The 12 parties ended with 1,420¤ combined including starting funds. This policy skips optional loot. Compare it with players who avoid combat or explore for treasure before tuning difficulty or prices in Milestone 9.
 
+## Codex Plan · Milestone 8
+
+Goal · Play a complete Bellwater region on a fresh Journey with no unlock requirements.
+
+- [x] Connect two walkable towns, wilderness, landmarks, visible encounters and both dungeons. Verify route reachability and safe returns across seeds.
+- [x] Integrate local services, eight residents, the second dungeon kit, four location scenes and the sixth battle stage.
+- [x] Test two player silhouettes and four editable presets across all views, independent of builds and rolls.
+- [x] Inspect native artwork, desktop, phone and crowded gameplay. Verify replay, transfers between devices, the release build and offline play.
+- **Publication gate.** Push to main, verify Actions and Pages online and offline, record the commit in the goal result and stop for review before Milestone 9.
+
+[Seed 3](GUIDE.md#windmill-hills) connects Bellwater to Cloverhill. Headless checks covered 256 regional seeds with both crossings, every stop and both town maps reachable. A second pass on seeds 0–127 walked to each town, retreated from both dungeons, then cleared the Kiln without fighting. All 256 retreats skipped Training and all 128 clears offered it and replayed identically. The pilot uses four one-time, optional wilderness encounters per Journey. Repeatable fights remain available through Depart. Landmark records carry no mechanical benefits. Review the incentive to explore, the value of direct shortcuts, the two-town loop and the [art prototypes](VISUAL-REVIEW.md#milestone-8--windmill-hills) before expanding the setting.
+
 ## Proposed milestones
 
 | Milestone | Playable result | Decision point |
@@ -103,7 +115,7 @@ Updated Skill Advancement, Scenes & Downtime and Wealth & Rewards in the offline
 | 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
 | 6 · Progression and evolution | Carry a build through linked fights, improve Skills and earn random rewards. Rare rewards can grant monsters as [Independent] Skills. | Playtest Bellwater recovery, fusion losses, evolution previews and the cost of overcoming Flaws. |
 | 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Review physical exits, persistent floors and permanent discoveries. Test reward pacing and recovery over a run. |
-| 8 · Fantasy world | Travel between settlements, wilderness and dungeons. Customize appearance independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
+| 8 · Fantasy world | Playable regional pilot. Explore Windmill Hills, visit two settlements and two dungeons, record landmarks and customize Rowan independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
 | 9 · Build and run refinement | Replay complete expeditions with different builds and viable routes. | Review BP allocation, Independent Skill tradeoffs, synergy, encounter difficulty, reward frequency and progression pacing together. |
 | 10 · First setting release | Play from a fresh install through a complete run on desktop and mobile, including offline play and updates. | Verify coverage, saves, accessibility, performance, art and audio. Review remaining gaps before release. |
 
@@ -215,6 +227,6 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 
 **Autonomous timing is approved.** Deployment grants no AP. The first grant occurs at the beginning of the owner’s first Surprise or normal turn.
 
-**Rest is approved.** Towns fully restore the party. Dungeons allow three Downtime Scenes, with Rest and Recovery Skills. Crawl omits Intervals and Fatigue from a missed Rest. The overworld and access to towns belong to later milestones.
+**Rest is approved.** Towns fully restore the party. Dungeons allow three Downtime Scenes, with Rest and Recovery Skills. Crawl omits Intervals and Fatigue from a missed Rest. Both settlements in Windmill Hills offer Rest.
 
 **Run proposal.** Connect settlements and wilderness to branching dungeon expeditions with hazards, environmental effects and optional objectives. Offer Wealth and Tags with rare Skill Rewards. Integrate town Training, Improvement, fusion and shops using the [approved rules](../AGENTS.md#designer-decisions-for-crawl). Review expedition length, shop prices and reward frequency through play. Consider carrying discoveries and cosmetics across runs. Decide retreat and persistence before building the run loop.

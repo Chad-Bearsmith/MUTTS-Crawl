@@ -1,5 +1,13 @@
 # Bellwater visual review
 
+## Milestone 8 · Windmill Hills
+
+Playtest review only. Ask the designer to assess the scale and style of the new map art and the two silhouettes before increasing the catalog.
+
+1. **Native and enlarged drawings.** Examined the terrain, hats, faces, houses, each landmark and the furnace. Moved fringes away from the eyes and added banks below the orchard and mill. Differentiated duplicate pine cells and the town mill from the landmark mill. Checked that every cell in each walking and tile sheet is distinct with hard alpha. Compared Rowan, Mariner, Orchard and Twilight in their three poses, headshots and directional walk previews. Replaced the broad shoulder band with a smaller plate that leaves the hands visible.
+2. **In play.** Inspected seed 3 at 1024×576, 667×375 and 320×680 in Chromium. Reworked map borders into continuous woods, differentiated the two streets and banks, and moved Town Menu into the control stack. Checked the five-occupant combat layout and the custom portrait and battle sprite at the Kiln. The new terrain and furnace are deliberately simpler than the painted Bellwater stage. Check whether that transition works in play.
+3. **Release package.** Tested a fresh mobile viewport, town service, offline river crossing, Moon Orchard and a reload in the Kiln. A screenshot revealed the Belfry background overriding the furnace. Fixed the CSS ordering, inspected the corrected scene and added an offline rendered-image and portrait regression. Verified an exported desktop Journey in a separate narrow touch profile. Hardware performance and physical device installation remain untested.
+
 ## Milestone 6 Journey prototypes
 
 The town and inventory are additional playtest art. The review sheet was sent to the designer. Final art approval remains open.

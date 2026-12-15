@@ -4,6 +4,9 @@ import { figures } from '../src/creatures.ts'
 import {
   artwork,
   vaultGrid,
+  travelGrid,
+  vistaGrid,
+  residentsGrid,
   stepsGrid,
   wareColumns,
   wares,
@@ -27,6 +30,12 @@ const sheets: Record<string, [keyof typeof nativePixels, number, number]> = {
   'src/assets/causeway.webp': ['battlefield', 1, 1],
   'src/assets/market.webp': ['battlefield', 1, 1],
   'src/assets/belfry.webp': ['battlefield', 1, 1],
+  'src/assets/hills.webp': ['tile', ...travelGrid],
+  'src/assets/village.webp': ['tile', ...travelGrid],
+  'src/assets/kiln.webp': ['tile', ...vaultGrid],
+  'src/assets/residents.webp': ['walker', ...residentsGrid],
+  'src/assets/furnace.webp': ['battlefield', 1, 1],
+  'src/assets/vistas.webp': ['location', ...vistaGrid],
   'src/assets/vault.webp': ['tile', ...vaultGrid],
   'src/assets/steps.webp': ['walker', ...stepsGrid],
   'src/assets/wares.webp': ['icon', wareColumns, wares.length / wareColumns],
@@ -208,8 +217,15 @@ test('Journey inventory · unique native drawings with binary masks', async ({ p
   for (const [i, c] of cells.entries()) expect(c.alpha, wares[i]).toEqual([0, 255])
 })
 
-test('Belfry · each tile and walking frame is distinct with hard alpha', async ({ page }) => {
-  for (const file of ['src/assets/vault.webp', 'src/assets/steps.webp']) {
+test('Exploration · each tile and walking frame is distinct with hard alpha', async ({ page }) => {
+  for (const file of [
+    'src/assets/vault.webp',
+    'src/assets/steps.webp',
+    'src/assets/residents.webp',
+    'src/assets/hills.webp',
+    'src/assets/village.webp',
+    'src/assets/kiln.webp',
+  ]) {
     const [kind, cols, rows] = sheets[file]
     const [w, h] = nativePixels[kind]
     const cells = await page.evaluate(
