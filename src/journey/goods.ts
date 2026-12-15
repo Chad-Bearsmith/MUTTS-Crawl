@@ -1,4 +1,3 @@
-import type { Ware } from '../pixels.ts'
 import { nameKey, skillName } from '../naming.ts'
 import { extend } from '../rules/build.ts'
 import { generateSkill, stream, type Purchase } from '../rules/construction.ts'
@@ -80,15 +79,18 @@ export function stock(seed: number, wins: number, kiln = false) {
   ] as const)
   const strike = kiln ? 'damage.fire' : r.pick(damage)
   const tiers = stream(roll(seed, wins, 0x411acb63))
-  const get = (icon: Ware, name: string, required: (string | { id: string; n: number })[]) => {
+  const get = (
+    category: 'tonic' | 'crook' | 'accessory',
+    name: string,
+    required: (string | { id: string; n: number })[]
+  ) => {
     const points =
-      icon === 'tonic'
+      category === 'tonic'
         ? tiers.pick([10, 25, 50])
-        : icon === 'crook'
+        : category === 'crook'
           ? tiers.pick([100, 125, 150])
           : tiers.pick([50, 75, 100])
     return {
-      icon,
       price: price(points),
       skill: generateSkill(r.draw(2 ** 32), {
         purpose: 'Reward',
@@ -98,16 +100,16 @@ export function stock(seed: number, wins: number, kiln = false) {
       }),
     }
   }
-  const [title, icon] = (
+  const title = (
     {
-      'boon.boost-initiative': ['Swiftwater Ring', 'ring'],
-      'boon.reduce-bane': ['Warding Mantle', 'mantle'],
-      'boon.regenerate': ['Bloom Pendant', 'pendant'],
-      'boon.fortune': ['Lucky Bracelet', 'bracelet'],
+      'boon.boost-initiative': 'Swiftwater Ring',
+      'boon.reduce-bane': 'Warding Mantle',
+      'boon.regenerate': 'Bloom Pendant',
+      'boon.fortune': 'Lucky Bracelet',
     } as const
   )[passive]
   return [
-    get(icon, title, ['function.passive', passive]),
+    get('accessory', title, ['function.passive', passive]),
     get('tonic', r.pick(['Dewdrop Tonic', 'Springwater Tonic', 'Rainfall Tonic']), [
       'function.action',
       'effect.recover',
@@ -208,14 +210,14 @@ export function bonus(s: Party, roll: ReturnType<typeof drop>): Bonus | undefine
   })
   return { type: 'awardSkill', skill, independent: { skills: [p], flaws: [flaw] } }
 }
-export function partyArt(s: Party, seed: number, previous: Record<string, Look> = {}) {
-  const looks: Record<string, Look> = { player: previous.player ?? appearance(hero, 0, true, 'Rowan') }
+export function partyLooks(s: Party, seed: number, previous: Record<string, Look> = {}) {
+  const looks: Record<string, Look> = { player: previous.player ?? appearance(hero, 0, 'Rowan') }
   const pool = forms.filter((f) => !f.variant && f.pool !== 'enemy')
   for (const u of s.field) {
     if (!u.body) continue
     const key = [...u.body.name].reduce((n, ch) => Math.imul(n, 31) + ch.charCodeAt(0), seed)
     const r = stream(key >>> 0)
-    looks[u.id] = previous[u.id] ?? appearance(r.pick(pool), r.draw(3), true, u.body.name)
+    looks[u.id] = previous[u.id] ?? appearance(r.pick(pool), r.draw(3), u.body.name)
   }
   return looks
 }
@@ -224,6 +226,6 @@ export function nextLook(before: Look) {
     (f) => f.family === before.form.family && !!f.variant !== !!before.form.variant
   )
   return form
-    ? appearance(form, 0, true, before.name)
-    : appearance(before.form, (before.form.hues.indexOf(before.hue) + 1) % 3, true, before.name)
+    ? appearance(form, 0, before.name)
+    : appearance(before.form, (before.palette + 1) % 3, before.name)
 }

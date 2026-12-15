@@ -31,7 +31,7 @@ test('SRD 33 Enemy Rules and R01 · each draft faces the same fully funded group
     }
 })
 
-test('Bellwater pilot · distinct pools, three more drawings, three palettes and independent cosmetics', () => {
+test('Crawl · logical families and evolution variants stay independent of draft choice', () => {
   const bases = forms.filter((f) => !f.variant)
   assert.equal(new Set(bases.map((f) => f.family)).size, 12)
   assert.deepEqual(
@@ -39,11 +39,8 @@ test('Bellwater pilot · distinct pools, three more drawings, three palettes and
     [6, 2, 4]
   )
   assert.equal(forms.length, 15)
-  assert.ok(forms.every((f) => new Set(f.hues).size === 3))
-  assert.deepEqual(
-    forms.flatMap((f) => f.cell ?? []),
-    Array.from({ length: 11 }, (_, i) => i)
-  )
+  for (const f of forms.filter((f) => f.variant))
+    assert.ok(bases.some((b) => b.family === f.family && b.pool === f.pool))
   for (const kind of kinds) {
     const a = startContract({ kind, seed: 133, choice: 0 })
     const b = startContract({ kind, seed: 133, choice: 1 })
@@ -74,23 +71,16 @@ function replay(r: Run) {
   assert.deepEqual(restored.log, r.log)
   return restored
 }
-test('SRD 33 Objectives and Independent Skills · finish the Beacon with separate AP pools', () => {
-  const r = deploy({ kind: 'Beacon', seed: 14, choice: 1 }, 3)
-  const tasks = r.next.options.filter((o) => o.cmd.type === 'task')
-  assert.equal(tasks.length, 2)
-  const child = r.combat.state.field.find((u) => u.owner)!
-  assert.equal(child.ap, 1)
-  const next = play(r, r.next.options.indexOf(tasks[1]))
-  assert.equal(next.combat.objectives[0].progress, 1)
-  assert.equal(member(next.combat, child.id).ap, 0)
-  assert.equal(member(next.combat, 'player').ap, member(r.combat, 'player').ap)
-  const done = play(
-    replay(next),
-    next.next.options.findIndex((o) => o.cmd.type === 'task')
-  )
-  assert.equal(done.combat.stage, 'objective')
-  assert.equal(replay(done).next.options.length, 0)
-  assert.throws(() => play(done, 0))
+test('Crawl produces no combat Objectives and rejects retired contracts', () => {
+  for (const kind of kinds) {
+    const run = startContract({ kind, seed: 14, choice: 1 })
+    assert.deepEqual(run.combat.objectives, [])
+    assert.ok(!run.next.options.some((o) => o.cmd.type === 'task'))
+  }
+  for (const kind of ['Beacon', 'Watch'])
+    assert.throws(() =>
+      importRun(JSON.stringify({ version: slot, kind, seed: 14, choice: 1, picks: [] }))
+    )
 })
 test('SRD 33 Deployment, Independent Skills, Skill Costs · every displayed action is legal and previews leave dice intact', () => {
   const r = deploy({ seed: 133, kind: 'Patrol', choice: 0 }, 2)

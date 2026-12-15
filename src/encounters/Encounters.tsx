@@ -1,54 +1,34 @@
-import { useEffect, useMemo, useState } from 'react'
-import { regions, type Region } from '../bellwater.ts'
-import { Pixel } from '../Pixel.tsx'
+import { useEffect, useState } from 'react'
+
 import { Modal } from '../Modal.tsx'
 import { Reference } from '../Reference.tsx'
-import { readSlot, writeSlot } from '../storage.ts'
+
 import { chime, unlock } from '../sound.ts'
 import { finished } from '../rules/combat.ts'
 import { active } from '../rules/conditions.ts'
-import { choices } from '../generation.ts'
-import { kinds, roman, type Contract, type Kind } from './generate.ts'
-import {
-  play,
-  eventName,
-  exportRun,
-  importRun,
-  slot,
-  startContract,
-  type Run,
-  type Beat,
-} from './run.ts'
+import { roman } from './generate.ts'
+import { play, eventName, type Run, type Beat } from './run.ts'
 import { member, type Option } from './decisions.ts'
 import { EncounterField, Figure } from './Field.tsx'
-import { RecordSheet, Goal, Skill, Tags } from './Info.tsx'
+import { RecordSheet, Skill, Tags } from './Info.tsx'
 import './encounters.css'
 
-const brief: Record<Kind, string> = {
-  Skirmish: 'Face one Basic Foe.',
-  Patrol: 'Face two or three Basic Foes.',
-  Elite: 'Face a Basic Elite, sometimes with a Basic Foe.',
-  Boss: 'Face a Basic Boss with its full Flaw budget.',
-  Beacon: 'Light the beacon by spending 2 AP in the marked Zone, or defeat every Enemy.',
-  Watch: 'Keep Enemies out of Zone I through Round 5. If they break through, defeat them all.',
-}
 type Dialog =
   | 'Field Journal'
   | 'Choose Target'
   | 'Battle Log'
-  | 'New Encounter'
   | 'Acting'
   | 'Action Skills'
   | 'Move'
   | 'Field Guide'
   | 'Combatants'
-  | 'Objective'
+  | 'Turn Order'
   | 'Skill Details'
   | 'Skill Options'
   | 'Choose Deployment'
   | number
 export type Props = {
-  link?: {
+  link: {
     run: Run
     earnings: number
     saved: boolean
@@ -56,76 +36,9 @@ export type Props = {
     finish: () => void
     tools: React.ReactNode
   }
-  exit: () => void
-  region: Region
-  scene: (v: Region) => void
   update?: () => void
   audio: boolean
   toggle: (v: boolean) => void
-}
-function Planning({ initial, launch }: { initial: Contract; launch: (run: Run) => void }) {
-  const [seed, setSeed] = useState(String(initial.seed))
-  const [kind, setKind] = useState(initial.kind)
-  const [choice, setChoice] = useState(initial.choice)
-  const valid = /^\d+$/.test(seed) && Number(seed) <= 0xffffffff
-  const run = useMemo(
-    () => (valid ? startContract({ seed: Number(seed), kind, choice }) : null),
-    [seed, kind, choice, valid]
-  )
-  return (
-    <div className="planning">
-      <div className="seed-row">
-        <label>
-          Seed{' '}
-          <input
-            aria-label="Encounter Seed"
-            inputMode="numeric"
-            value={seed}
-            onChange={(e) => setSeed(e.target.value)}
-          />
-        </label>
-        <button onClick={() => setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))}>
-          Reroll
-        </button>
-      </div>
-      <div className="contracts">
-        {kinds.map((k) => (
-          <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {k}
-          </button>
-        ))}
-      </div>
-      <p>{brief[kind]}</p>
-      {run ? (
-        <>
-          <div className="contracts">
-            {choices.map((i) => (
-              <button key={i} aria-pressed={i === choice} onClick={() => setChoice(i)}>
-                Build {i + 1}
-              </button>
-            ))}
-          </div>
-          <button className="gold" onClick={() => launch(run)}>
-            Start Encounter
-          </button>
-          <h3>Starting Skills · 600 BP</h3>
-          {run.combat.player.skills.map((p) => (
-            <Skill key={p.name} p={p} />
-          ))}
-          {run.combat.state.field.slice(1).map((u) => (
-            <details key={u.id}>
-              <summary>
-                {run.cast[u.id].name} · {run.tiers[u.id] ?? 'Independent Skill'}
-              </summary>
-              <RecordSheet run={run} id={u.id} />
-            </details>
-          ))}
-        </>
-      ) : (
-        <p role="alert">Enter a seed from 0 to 4294967295.</p>
-      )}
-    </div>
-  )
 }
 function cost(run: Run, o: Option) {
   const cmd = o.cmd
@@ -144,53 +57,23 @@ function user(o: Option) {
   return 'id' in o.cmd ? o.cmd.id : 'player'
 }
 
-export function Encounters({ region, scene, update, exit, audio, toggle, link }: Props) {
-  const [run, setRun] = useState<Run | undefined>(link?.run)
+export function Encounters({ update, audio, toggle, link }: Props) {
+  const run = link.run
   const [modal, open] = useState<Dialog | null>(null)
   const [detail, inspect] = useState('')
   const [history, queue] = useState<Beat[]>([])
-  const [warning, warn] = useState('')
-  const [saved, setSaved] = useState<Run>()
   const [zone, deploy] = useState(2)
-  const [focus, control] = useState('player')
-  const [target, aim] = useState('')
-  const [selected, change] = useState('')
+  const [focus, control] = useState(run.lastAction?.id ?? 'player')
+  const [target, aim] = useState(run.lastAction?.target ?? '')
+  const [selected, change] = useState(run.lastAction?.name ?? '')
   const beat = history[0]
   const busy = !!beat
-  useEffect(() => {
-    if (link) {
-      reset(link.run)
-      return
-    }
-    let mounted = true
-    readSlot(slot)
-      .then((data) => {
-        if (mounted)
-          reset(data ? importRun(data) : startContract({ kind: 'Patrol', choice: 0, seed: 3 }))
-      })
-      .catch(() => {
-        if (mounted) {
-          warn('Unable to restore the encounter. Start a new one or import a save.')
-          setRun(startContract({ kind: 'Skirmish', seed: 3, choice: 0 }))
-        }
-      })
-    return () => {
-      mounted = false
-    }
-  }, [])
-  useEffect(() => {
-    if (link || !run || warning) return
-    writeSlot(slot, exportRun(run))
-      .then(() => setSaved(run))
-      .catch(() => warn('Could not save. Export your encounter from the menu.'))
-  }, [run, warning])
   useEffect(() => {
     if (!beat || modal || detail) return
     if (audio) chime(beat.attack ? [392, 262] : Object.keys(beat.changes).length ? [124] : [330])
     const timer = setTimeout(() => queue((rest) => rest.slice(1)), beat.attack ? 330 : 390)
     return () => clearTimeout(timer)
   }, [beat, modal, detail])
-  if (!run) return <p role="status">Opening Field Journal…</p>
   const s = run,
     c = s.combat,
     field = c.state.field
@@ -224,8 +107,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
   const preview = choice?.cmd.type === 'deploy' ? choice.cmd.zone : undefined
   const deployments = places.filter((o) => o.cmd.type === 'deploy' && o.cmd.zone === preview)
   const moves = options.filter((o) => o.cmd.type === 'move' && user(o) === unit.id)
-  const special = options.filter((o) => ['release', 'task', 'summon'].includes(o.cmd.type))
-  const tasks = special.filter((o) => o.cmd.type === 'task' && user(o) === unit.id)
+  const special = options.filter((o) => ['release', 'summon'].includes(o.cmd.type))
   const end = options.find((o) => o.cmd.type === 'end')
   const view = beat?.combat ?? c
   const actor = busy ? (beat.attack ?? view.state.time.active) : reaction ? user(options[0]) : unit.id
@@ -233,22 +115,11 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
     open(null)
     inspect('')
   }
-  function reset(r: Run) {
-    close()
-    queue([])
-    setRun(r)
-    deploy(2)
-    control(r.lastAction?.id ?? 'player')
-    aim(r.lastAction?.target ?? '')
-    change(r.lastAction?.name ?? '')
-    warn('')
-  }
   function send(o: Option) {
     if (busy) return
     const beats: Beat[] = []
     const r = play(s, options.indexOf(o), beats)
-    setRun(r)
-    link?.change(r)
+    link.change(r)
     close()
     if (o.cmd.type === 'end' || o.cmd.type === 'deploy') {
       control('player')
@@ -263,14 +134,6 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
       if (autoSelf) change(skills.find((p) => p.labels.includes('Attack'))?.name ?? '')
       close()
     } else inspect(id)
-  }
-  function start(r: Run) {
-    if (
-      !s.picks.length ||
-      finished(c) ||
-      confirm('Replace this encounter? Your duel stays saved separately.')
-    )
-      reset(r)
   }
   function rotate(by: number) {
     change(skills[(skills.indexOf(k) + by + skills.length) % skills.length].name)
@@ -369,13 +232,13 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
       </div>
     )
   }
-  const goal = c.objectives[0]
+
   const current = beat?.text ?? s.log.at(-1)
   const title = typeof modal === 'number' ? 'Combat Zone ' + roman[modal] : modal
   return (
     <main
       className={s.belfry?.kiln ? 'group-play tower kiln' : s.belfry ? 'group-play tower' : 'group-play'}
-      data-region={s.stage ?? region}
+      data-region={s.stage ?? 'bellwater'}
       onPointerDown={() => {
         if (audio) unlock()
       }}
@@ -398,13 +261,9 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
       <aside aria-label="Encounter Controls">
         <div className="top">
           <button onClick={() => open('Battle Log')} aria-label="Battle Log">
-            <Pixel id="scroll" />
             Round {view.state.time.round}
           </button>
-          <i
-            title={(link ? link.saved : saved === s) ? 'Saved Locally' : 'Saving Encounter'}
-            className="saved"
-          />
+          <i title={link.saved ? 'Saved Locally' : 'Saving Encounter'} className="saved" />
           <button aria-label="Menu" onClick={() => open('Field Journal')}>
             ☰
           </button>
@@ -418,18 +277,13 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
             </div>
           ) : deployment ? (
             <>
-              <button className="gold" onClick={() => open(link ? 'Objective' : 'New Encounter')}>
-                {s.contract.kind} · {link ? s.tiers.enemy0 : 'Seed ' + s.contract.seed} ▸
-              </button>
+              <h3>{s.tiers.enemy0}</h3>
               <button className="scout" onClick={() => open('Combatants')} aria-label="Scout Enemies">
                 {enemies.map((u) => (
                   <Figure look={cast[u.id]} key={u.id} />
                 ))}
               </button>
-              <button className="brief" onClick={() => open('Objective')}>
-                <Goal run={s} />
-              </button>
-              <button onClick={() => inspect('player')}>Build {s.contract.choice + 1} · Skills</button>
+              <button onClick={() => inspect('player')}>{cast.player.name} · Skills</button>
               <div className="stepper">
                 <button
                   aria-label="Previous Zone"
@@ -461,11 +315,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
               >
                 Deploy
               </button>
-              {link ? (
-                <button onClick={() => open('Field Journal')}>Journey Menu</button>
-              ) : (
-                <button onClick={() => open('New Encounter')}>New Encounter</button>
-              )}
+              <button onClick={() => open('Field Journal')}>Menu</button>
             </>
           ) : finished(c) ? (
             <>
@@ -473,40 +323,28 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
                 {
                   {
                     won: 'Victory',
-                    objective: 'Objective Complete',
+
                     dead: 'Death',
                     survived: 'Survived',
-                  }[c.stage as 'won' | 'objective' | 'dead' | 'survived']
+                  }[c.stage as 'won' | 'dead' | 'survived']
                 }
               </div>
               <p>
                 {c.stage === 'survived'
                   ? c.offer?.name + ' · ' + c.offer?.labels.join(' · ')
-                  : c.stage === 'objective'
-                    ? goal?.name
-                    : c.stage === 'won'
-                      ? 'All Enemies Defeated.'
-                      : 'The run has ended.'}
+                  : c.stage === 'won'
+                    ? 'All Enemies Defeated.'
+                    : 'The run has ended.'}
               </p>
               <button onClick={() => inspect('player')}>View Build</button>
               <button onClick={() => open('Battle Log')}>View Battle Log</button>
-              {link ? (
-                <button className="gold" onClick={link.finish}>
-                  {c.stage === 'dead'
-                    ? 'End Journey'
-                    : c.stage === 'survived'
-                      ? 'Return to Town'
-                      : 'Collect Rewards'}
-                </button>
-              ) : (
-                <>
-                  {' '}
-                  <button className="gold" onClick={() => open('New Encounter')}>
-                    New Encounter
-                  </button>
-                  <button onClick={exit}>Return to Duel</button>
-                </>
-              )}
+              <button className="gold" onClick={link.finish}>
+                {c.stage === 'dead'
+                  ? 'End Journey'
+                  : c.stage === 'survived'
+                    ? 'Return to Town'
+                    : 'Collect Rewards'}
+              </button>
             </>
           ) : next.title === 'Your Turn' && k && end ? (
             <div className="turn-page">
@@ -604,107 +442,23 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
           )}
         </div>
       </aside>
-      {goal && !busy && !finished(c) && (
-        <button className="objective-strip" onClick={() => open('Objective')}>
-          <Goal run={s} />
-        </button>
-      )}
-      {tasks.length > 0 && !busy && (
-        <button
-          className="beacon-task"
-          onClick={() => (tasks.length > 1 ? open('Move') : send(tasks[0]))}
-        >
-          Light the Beacon · 1 AP
-        </button>
-      )}
-      {warning && <p role="alert">{warning}</p>}
       {modal && title && (
         <Modal key={title} title={title} close={close}>
           {modal === 'Field Journal' ? (
             <div className="menu">
-              <p>
-                {s.contract.kind} · Seed {s.contract.seed} · Build {s.contract.choice + 1}
-              </p>
               <button onClick={() => open('Combatants')}>Combatants</button>
-              <button onClick={() => open('Objective')}>Objective</button>
+              <button onClick={() => open('Turn Order')}>Turn Order</button>
               <button onClick={() => open('Battle Log')}>Battle Log</button>
               <button onClick={() => open('Field Guide')}>Field Guide</button>
               {update && (
-                <button disabled={(link ? !link.saved : saved !== s) || busy} onClick={update}>
+                <button disabled={!link.saved || busy} onClick={update}>
                   Save &amp; Update
                 </button>
               )}
               <button onClick={() => toggle(!audio)}>{audio ? 'Mute Sound' : 'Enable Sound'}</button>
-              {!s.belfry ? (
-                <label>
-                  Battlefield{' '}
-                  <select
-                    aria-label="Battlefield"
-                    disabled={!!s.stage}
-                    value={s.stage ?? region}
-                    onChange={(e) => scene(e.target.value as Region)}
-                  >
-                    {Object.entries(regions).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : (
-                <p>
-                  Flooded Belfry ·{' '}
-                  {s.belfry.mist
-                    ? 'Mist · Magnitude 5 [Blind] · Zone ' + roman[s.belfry.mist]
-                    : 'Drained'}
-                </p>
-              )}
-              {link ? (
-                link.tools
-              ) : (
-                <>
-                  <button className="gold" onClick={() => (location.hash = 'journey')}>
-                    Journey
-                  </button>
-                  <button
-                    onClick={() => {
-                      const a = document.createElement('a')
-                      a.href = URL.createObjectURL(
-                        new Blob([exportRun(s)], { type: 'application/json' })
-                      )
-                      a.download = 'encounter-' + s.contract.seed + '.json'
-                      a.click()
-                      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-                    }}
-                  >
-                    Export Encounter
-                  </button>
-                  <label className="file">
-                    Import Encounter
-                    <input
-                      type="file"
-                      accept=".json"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0]
-                        if (file)
-                          try {
-                            if (file.size > 75000) throw Error()
-                            start(importRun(await file.text()))
-                          } catch {
-                            alert('Invalid encounter. The current save is unchanged.')
-                          }
-                      }}
-                    />
-                  </label>
-                  <button className="gold" onClick={() => open('New Encounter')}>
-                    New Encounter
-                  </button>
-                </>
-              )}
-              <button onClick={exit}>Return to Duel</button>
+              {s.belfry?.mist && <p>Mist · Magnitude 5 [Blind] · Zone {roman[s.belfry.mist]}</p>}
+              {link.tools}
             </div>
-          ) : modal === 'New Encounter' ? (
-            <Planning initial={s.contract} launch={start} />
           ) : modal === 'Field Guide' ? (
             <Reference />
           ) : modal === 'Combatants' ? (
@@ -756,14 +510,8 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
             </>
           ) : modal === 'Skill Options' ? (
             <div className="menu">{applicable.map(option)}</div>
-          ) : modal === 'Objective' ? (
+          ) : modal === 'Turn Order' ? (
             <>
-              <h3>
-                <Goal run={s} />
-              </h3>
-              <p>{brief[s.contract.kind]}</p>
-              {goal && <p>Defeating all Enemies also ends combat.</p>}
-              <p>Turn Order</p>
               {list(
                 c.order.map((o) => member(c, o.id)),
                 'inspect'

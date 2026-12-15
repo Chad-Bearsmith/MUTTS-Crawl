@@ -2,18 +2,15 @@
 import { at, derive, directions, X, Y, distance, path } from '../dungeon/layout.ts'
 import { stream } from '../rules/construction.ts'
 import { placeName } from '../settingNames.ts'
-import type { Kind } from '../encounters/generate.ts'
+import type { SoloKind } from '../encounters/generate.ts'
 import type { Region } from '../bellwater.ts'
 
 export type Town = 0 | 1
-export type Service = 'Market' | 'Rest' | 'Fusion' | 'Appearance'
 type Stop = { pos: number; name: string; story: string } & (
   | { type: 'town'; id: Town }
   | { type: 'dungeon'; kiln: boolean }
   | { type: 'vista'; id: number }
-  | { type: 'enemy'; kind: Kind; stage: Region }
-  | { type: 'resident'; id: number; service: Service }
-  | { type: 'gate' }
+  | { type: 'enemy'; kind: SoloKind; stage: Region }
 )
 export type MapData = {
   width: number
@@ -25,7 +22,6 @@ export type MapData = {
   roads: Set<number>
   water: Set<number>
   trees: Set<number>
-  houses: number[]
 }
 export const hillName = (seed: number) =>
   placeName(seed, 'mill town', 'grassland', {
@@ -48,7 +44,6 @@ function grid(seed: number, name: string, width: number, height: number): MapDat
     roads: new Set(),
     water: new Set(),
     trees: new Set(),
-    houses: [],
   }
 }
 function road(m: MapData, a: number, b: number) {
@@ -160,7 +155,7 @@ export function valley(seed: number) {
     road(m, [sw, a, ne, b][id], pos)
     m.sites.push({ type: 'vista', id, pos, name: sights[id][0], story: sights[id][1] })
   })
-  const kinds: Kind[] = ['Skirmish', 'Watch', 'Beacon', 'Elite']
+  const kinds: SoloKind[] = ['Skirmish', 'Skirmish', 'Skirmish', 'Elite']
   const stages: Region[] = ['bellwater', 'causeway', 'meadow', 'forge']
   ;[at(left + 3, south - 1), at(23, north + 2), at(38, north - 2), at(right + 3, south + 2)].forEach(
     (pos, i) => {
@@ -178,46 +173,8 @@ export function valley(seed: number) {
   )
   return plant(m)
 }
-const locals = [
-  ['Mira', 'The river brings us good timber. For glass, try the market across the river.'],
-  ['Fen', 'Sleep as long as you like. For the Belfry, head north from town.'],
-  ['Brin', 'I can join two Skills. Take care which one you give up.'],
-  ['Pella', 'Even a red scarf can feel new with a little indigo.'],
-  ['Oren', 'Our crooks are fired in the Sunken Kiln. The way in lies south of town.'],
-  ['Juniper', 'The mill keeps odd hours. I keep the beds ready.'],
-  ['Clove', 'You can fuse Skills here too. The smith in Bellwater taught me.'],
-  ['Nessa', 'I dye cloth with fruit from Moon Orchard. You’ll find it on the southwest bank.'],
-]
-export function village(seed: number, id: Town) {
-  const m = grid(derive(seed, 'town' + id), townName(seed, id), 27, 19)
-  const gate = at(13, 16)
-  m.sites.push({ type: 'gate', pos: gate, name: 'Town Gate', story: 'Windmill Hills' })
-  road(m, gate, at(13, 3))
-  for (const y of id ? [7, 14] : [6, 13]) {
-    road(m, at(3, y), at(23, y))
-    for (const x of id ? (y === 7 ? [5, 18] : [8, 21]) : [6, 20]) {
-      const i = m.houses.length,
-        person = id * 4 + i,
-        pos = at(x, y)
-      m.houses.push(pos - 160)
-      for (let dx = -2; dx <= 2; dx++) for (let dy = -4; dy <= -2; dy++) m.land.delete(pos + at(dx, dy))
-      const [name, story] = locals[person]
-      m.sites.push({
-        type: 'resident',
-        pos,
-        id: person,
-        service: (['Market', 'Rest', 'Fusion', 'Appearance'] as const)[i],
-        name,
-        story,
-      })
-    }
-  }
-  for (let y = 0; y < m.height; y++) for (const x of id ? [0, 1] : [25, 26]) m.water.add(at(x, y))
-  return plant(m)
-}
 export type World = {
   town: Town
-  local: boolean
   pos: number
   facing: number
   cleared: number[]
@@ -226,7 +183,6 @@ export type World = {
 }
 export const home = (): World => ({
   town: 0,
-  local: false,
   pos: at(13, 15),
   facing: 0,
   cleared: [],

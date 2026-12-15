@@ -1,11 +1,3 @@
-.ware {
-  display: inline-block;
-  width: 16rem;
-  height: 16rem;
-  background: url('../assets/wares.webp') 0 0 /64rem 64rem no-repeat;
-  image-rendering: pixelated;
-  flex-shrink: 0;
-}
 .town {
   height: 288rem;
   position: relative;
@@ -14,17 +6,7 @@
   align-items: center;
   justify-content: space-between;
   isolation: isolate;
-}
-.town:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: url('../assets/market.webp') center / 100% 100%;
-  image-rendering: pixelated;
-}
-.town.road:before {
-  background-image: url('../assets/causeway.webp');
+  background: var(--ink);
 }
 .place,
 .dispatch {
@@ -57,13 +39,6 @@
   bottom: 36rem;
   display: flex;
   max-width: 100%;
-}
-.procession img {
-  width: 64rem;
-  height: 64rem;
-  min-width: 0;
-  object-fit: contain;
-  filter: drop-shadow(0 2rem #28172977);
 }
 .journey .page {
   gap: 5rem;

@@ -15,6 +15,10 @@ SHA-256 `0a3e5b4255ee19c9282eb5b4d13ce447100fd0217f07d8cc8a727690538a88c2`
 
 Follow the [asset review process](../ASSETS.md#native-pixel-canvases). Inspect native and enlarged art, desktop and phone mock-ups, and crowded formations. Get designer review of new assets before integrating them. Verify the packaged game separately.
 
+## Approved layout
+
+The [landscape standard](../ASSETS.md#native-pixel-canvases) uses 960×540 with integer scaling. The following measurements used the earlier 512×288 logical layout to evaluate sprite detail. Only the Twin Flames launcher survived the subsequent retirement of runtime artwork.
+
 ## Battle resolution study · mock-ups only
 
 The sheet contains eight figures about 406–423 raster pixels tall. Measuring the spacing of high-contrast transitions separately on both axes gives a dominant repeat of roughly 4.0 raster pixels. That suggests about 101–105 drawn rows per figure. This is an estimate of the visual scale. The sheet has local irregularities and no exact shared pixel grid.

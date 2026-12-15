@@ -1,16 +1,9 @@
-import { clearBelfry } from '../scripts/belfry.ts'
+import { pick } from '../scripts/policy.ts'
+import { area, challenge } from '../src/world/travel.ts'
+import { clearBelfry, visitSite, enterDungeon } from '../scripts/belfry.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  advance,
-  journey,
-  restore,
-  encode,
-  routes,
-  scout,
-  type Journey,
-  type Act,
-} from '../src/journey/journey.ts'
+import { advance, journey, restore, encode, type Journey, type Act } from '../src/journey/journey.ts'
 import { bonus, drop, inventory, item, resale, stock } from '../src/journey/goods.ts'
 import { stepParty } from '../src/rules/party.ts'
 import { quote } from '../src/rules/library.ts'
@@ -24,20 +17,28 @@ function run(seed: number) {
     assert.deepEqual(next, { ...j, history: next.history })
     j = next
   }
+  function engage() {
+    const m = area(j)
+    const available = m.sites.flatMap((s, i) =>
+      s.type === 'enemy' && !j.world.cleared.includes(i) ? [i] : []
+    )
+    const index = available.find((i) => m.sites[i].name === 'Skirmish') ?? available[0]
+    const preview = challenge(j, index)
+    j = visitSite(j, index)
+    assert.deepEqual(j.battle, preview)
+    assert.equal(Object.keys(preview.tiers).length, 1)
+  }
   function battle(lose = false) {
-    send({ type: 'depart', kind: lose ? 'Skirmish' : 'Beacon' })
+    engage()
     while (!finished(j.battle!.combat) && j.battle!.combat.stage !== 'defeat') {
       const {
         combat: c,
         next: { options: os },
       } = j.battle!
-      const goal = c.objectives[0]
-      const o =
-        os.find((o) => o.cmd.type === 'deploy' && goal?.kind === 'task' && o.cmd.zone === goal.zone) ??
-        os.find((o) => o.cmd.type === 'task') ??
-        os.find((o) => o.cmd.type === 'pass') ??
-        os.find((o) => o.cmd.type === 'end') ??
-        os[0]
+      assert.deepEqual(c.objectives, [])
+      const o = lose
+        ? (os.find((o) => o.cmd.type === 'pass') ?? os.find((o) => o.cmd.type === 'end') ?? os[0])
+        : pick(j.battle!)
       assert.ok(j.battle!.picks.length < 120)
       send({ type: 'pick', index: os.indexOf(o) })
     }
@@ -46,7 +47,13 @@ function run(seed: number) {
     send,
     again,
     clear() {
+      j = enterDungeon(j)
+      if (j.dungeon!.goal === 'seal') j = advance(j, { type: 'useSite', index: 0 })
       j = clearBelfry(j)
+    },
+    engage,
+    home() {
+      j = visitSite(j, 0)
     },
     battle,
     get state() {
@@ -54,25 +61,26 @@ function run(seed: number) {
     },
   }
 }
-test('Journey · every solo route is available before the first victory', () => {
-  const fresh = journey(0, 0)
-  assert.deepEqual(routes, ['Skirmish', 'Beacon', 'Watch', 'Elite', 'Boss'])
-  for (const kind of routes) {
-    const preview = scout(fresh, kind)
-    const fight = advance(fresh, { type: 'depart', kind })
-    assert.equal(Object.keys(preview.tiers).length, 1)
-    assert.deepEqual(fight.battle, preview)
-    assert.deepEqual(restore(encode(fight)), fight)
-  }
+test('Journey · retired commands, malformed identities and invalid drafts fail replay', () => {
+  const data = JSON.parse(encode(journey(0, 0)))
+  for (const type of ['depart', 'enter', 'return', 'dress', 'walkTown'])
+    assert.throws(() => restore(JSON.stringify({ ...data, history: [{ type }] })))
+  for (const identity of [
+    undefined,
+    null,
+    {},
+    { name: ' ', model: 'Rowan' },
+    { name: 'Fern', model: 'unknown' },
+  ])
+    assert.throws(() => restore(JSON.stringify({ ...data, identity })))
+  assert.throws(() => restore(JSON.stringify({ ...data, choice: 3 })))
 })
 test('Journey · linked solo payouts, stable scouting, uninterrupted replay', () => {
   const r = run(0)
-  assert.throws(() => r.send({ type: 'depart', kind: 'Patrol' }))
   for (const amount of [10, 15, 20, 20]) {
     const before = r.state
-    assert.deepEqual(scout(before, 'Beacon'), scout(before, 'Beacon'))
     r.battle()
-    assert.equal(r.state.battle!.combat.stage, 'objective')
+    assert.equal(r.state.battle!.combat.stage, 'won')
     assert.throws(() => r.send({ type: 'townRest' }))
     r.send({ type: 'finish' })
     assert.throws(() => r.send({ type: 'finish' }))
@@ -80,11 +88,11 @@ test('Journey · linked solo payouts, stable scouting, uninterrupted replay', ()
     if (r.state.offer) r.send({ type: 'reward', accept: false })
     r.again()
   }
-  r.send({ type: 'return' })
+  r.home()
   assert.equal(r.state.streak, 0)
 })
 test('Journey · a Consequence preserves Damage and marks, requires Rest, and grants no Wealth', () => {
-  const r = run(0)
+  const r = run(1)
   r.battle(true)
   r.again()
   const prior = r.state
@@ -97,22 +105,23 @@ test('Journey · a Consequence preserves Damage and marks, requires Rest, and gr
   assert.equal(r.state.party.wealth, 100)
   assert.ok(r.state.party.field[0].defeated)
   assert.ok(r.state.party.marks.length)
-  assert.throws(() => r.send({ type: 'depart', kind: 'Skirmish' }))
+  assert.throws(() => r.send({ type: 'explore' }))
   const name = flaw.name
   assert.throws(() => r.send({ type: 'flaw', name, method: 'remove' }))
   r.send({ type: 'flaw', name, method: 'reduce' })
   assert.equal(item(r.state.party, { name }).magnitude, 9)
   assert.equal(r.state.party.wealth, 50)
   assert.equal(r.state.party.field[0].conditions.find((c) => c.origin === name)?.magnitude, 9)
-  r.send({ type: 'flaw', name, method: 'objective' })
-  assert.equal(r.state.objective?.remaining, 10)
+  const data = JSON.parse(encode(r.state))
+  data.history.push({ type: 'flaw', name, method: 'objective' })
+  assert.throws(() => restore(JSON.stringify(data)), /Invalid Flaw option/)
+  assert.throws(() => r.send({ type: 'flaw', name, method: 'reward' }), /No relief/)
   const s = r.state
   const paid = advance(
     { ...s, party: { ...s.party, wealth: 500 } },
     { type: 'flaw', name, method: 'remove' }
   )
   assert.equal(paid.party.wealth, 0)
-  assert.equal(paid.objective, undefined)
   assert.ok(!paid.party.field[0].conditions.some((c) => c.origin === name))
   const free = advance({ ...s, relief: 1 }, { type: 'flaw', name, method: 'reward' })
   assert.equal(free.relief, 0)
@@ -144,7 +153,7 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
   r.again()
   assert.equal(r.state.offer?.type, 'awardSkill')
   r.send({ type: 'reward', accept: true })
-  r.send({ type: 'return' })
+  r.home()
   r.clear()
   r.send({ type: 'training', train: [] })
   while (r.state.party.marks.length) {
@@ -216,7 +225,7 @@ test('Journey · Tag Rewards cover BP, evolution is optional, and rolled additio
     t.send({ type: 'evolve', accept: true })
     assert.equal(item(t.state.party, skill).displayName, title)
     t.send({ type: 'townRest' })
-    t.send({ type: 'depart', kind: 'Skirmish' })
+    t.engage()
     assert.equal(t.state.battle!.cast['player/' + name].form.name, form)
     t.again()
   }
@@ -256,26 +265,4 @@ test('Journey · seeded Reward distribution and legal funded purchases', () => {
   assert.ok(tally.Independent > 190 && tally.Independent < 310, JSON.stringify(tally))
   assert.ok(tally.Tag > 9500 && tally.Tag < 10500)
   assert.ok(tally.Skill > 2000 && tally.Skill < 2500)
-})
-test('Journey · a completed Objective can remove the selected Flaw without touching Independent funding', () => {
-  const r = run(0)
-  r.battle(true)
-  r.send({ type: 'pick', index: 1 })
-  r.send({ type: 'finish' })
-  r.send({ type: 'townRest' })
-  assert.ok(r.state.party.marks.length)
-  assert.throws(() => r.send({ type: 'improve', skill: r.state.party.marks[0] }))
-  r.battle()
-  assert.equal(r.state.battle!.combat.stage, 'objective')
-  const before = { ...r.state, objective: { kind: 'Beacon', name: 'Rattled', remaining: 1 } as const }
-  const after = advance(before, { type: 'finish' })
-  assert.equal(after.objective, undefined)
-  assert.equal(after.party.wealth, 110)
-  assert.ok(!after.party.build.skills.some((p) => p.fn === 'Flaw'))
-  const other = advance(
-    { ...before, objective: { ...before.objective, kind: 'Watch' } },
-    { type: 'finish' }
-  )
-  assert.equal(other.objective!.remaining, 1)
-  assert.ok(other.party.build.skills.some((p) => p.fn === 'Flaw'))
 })

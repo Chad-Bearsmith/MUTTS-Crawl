@@ -1,4 +1,3 @@
-import { wares, wareColumns, type Ware } from '../pixels.ts'
 import { useState } from 'react'
 import { Skill } from '../encounters/Info.tsx'
 import { Figure } from '../encounters/Field.tsx'
@@ -7,20 +6,8 @@ import { fusionQuote, rewardTagged, type Pair, type Reference } from '../rules/p
 import { relieve, stepParty, trainingFee, type Party } from '../rules/party.ts'
 import { townSeed } from '../world/region.ts'
 import { inventory, item, resale, same, stock } from './goods.ts'
-import { removal, trials, trialKind, type Journey, type Act } from './journey.ts'
+import { removal, type Journey, type Act } from './journey.ts'
 export type Screen = { j: Journey; send: (a: Act) => void }
-export function Icon({ id }: { id: Ware }) {
-  const i = wares.indexOf(id)
-  return (
-    <i
-      className="ware"
-      aria-hidden="true"
-      style={{
-        backgroundPosition: -(i % wareColumns) * 16 + 'rem ' + -Math.floor(i / wareColumns) * 16 + 'rem',
-      }}
-    />
-  )
-}
 function attempt<T>(fn: () => T) {
   try {
     return { value: fn() }
@@ -31,19 +18,31 @@ function attempt<T>(fn: () => T) {
 function owner(ref: Reference) {
   return ref.independent ? ref.independent + ' · ' : ''
 }
-export function Sheet({ s }: { s: Party }) {
+export function Sheet({
+  s,
+  name = 'Character',
+  view = 'all',
+}: {
+  s: Party
+  name?: string
+  view?: 'all' | 'Skills' | 'Equipment'
+}) {
   return (
     <>
       {s.field.map((u) => (
         <section key={u.id}>
           <h3>
-            {u.body?.displayName ?? u.body?.name ?? 'Rowan'}
+            {u.body?.displayName ?? u.body?.name ?? name}
             <small>
               Damage {u.damage} / {u.threshold}
             </small>
           </h3>
           {inventory(s)
-            .filter((i) => i.ref.independent === u.body?.name)
+            .filter(
+              (i) =>
+                i.ref.independent === u.body?.name &&
+                (view === 'all' || i.p.labels.includes('Transferable') === (view === 'Equipment'))
+            )
             .map(({ p, ref }) => (
               <div key={p.name}>
                 <Skill p={p} />
@@ -54,11 +53,10 @@ export function Sheet({ s }: { s: Party }) {
                 )}
               </div>
             ))}
-          {s.build.independent
-            .find((i) => i.ownerSkill === u.body?.name)
-            ?.flaws.map((p) => (
-              <Skill key={p.name} p={p} />
-            ))}
+          {view === 'all' &&
+            s.build.independent
+              .find((i) => i.ownerSkill === u.body?.name)
+              ?.flaws.map((p) => <Skill key={p.name} p={p} />)}
         </section>
       ))}
     </>
@@ -83,7 +81,6 @@ export function Training({ j: { party: s }, send }: Screen) {
   return (
     <>
       <h3>
-        <Icon id="bell" />
         Dungeon Cleared <small>{s.wealth}¤ Available</small>
       </h3>
       <p>
@@ -219,27 +216,23 @@ export function Market({ j, send }: Screen) {
   return (
     <>
       <h3>
-        <Icon id="coins" />
         New Stock After Victory<small>{s.wealth}¤</small>
       </h3>
-      {stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town).map(
-        ({ skill, icon, price }, index) => {
-          const sold = j.sold.includes(index + 3 * j.world.town)
-          const owned = s.build.skills.some((p) => p.name === skill.name)
-          return (
-            <div key={index} className="service">
-              <Skill p={skill} />
-              <button
-                disabled={sold || owned || s.wealth < price}
-                onClick={() => send({ type: 'buy', index })}
-              >
-                <Icon id={icon} />
-                {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
-              </button>
-            </div>
-          )
-        }
-      )}
+      {stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town).map(({ skill, price }, index) => {
+        const sold = j.sold.includes(index + 3 * j.world.town)
+        const owned = s.build.skills.some((p) => p.name === skill.name)
+        return (
+          <div key={index} className="service">
+            <Skill p={skill} />
+            <button
+              disabled={sold || owned || s.wealth < price}
+              onClick={() => send({ type: 'buy', index })}
+            >
+              {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
+            </button>
+          </div>
+        )
+      })}
       <h3>Owned Equipment</h3>
 
       {inventory(s)
@@ -249,7 +242,7 @@ export function Market({ j, send }: Screen) {
           return (
             <div key={i} className="service">
               <b>
-                {ref.independent ?? 'Rowan'}
+                {ref.independent ?? j.identity.name}
                 {remaining !== undefined ? ' · ' + remaining + ' Uses Remaining' : ''}
               </b>
               <Skill p={p} />
@@ -269,7 +262,7 @@ export function Market({ j, send }: Screen) {
                       key={u.id}
                       onClick={() => send({ type: 'transfer', from, to: u.id, name: p.name })}
                     >
-                      Give to {u.body?.name ?? 'Rowan'}
+                      Give to {u.body?.name ?? j.identity.name}
                     </button>
                   ))}
               </div>
@@ -424,24 +417,22 @@ export function Flaws({ j, send }: Screen) {
   return (
     <>
       <p>
-        Personal Flaws persist through Rest. Each 5 FP reduction costs {removal(5)}¤. You can also
-        complete Objectives or find rare relief Rewards. Independent Skills keep their own Flaws.
+        Personal Flaws persist through Rest. Each 5 FP reduction costs {removal(5)}¤. You can also use
+        rare relief Rewards. Independent Skills keep their own Flaws.
       </p>
       <h3>Wealth · {s.wealth}¤</h3>
       {!flaws.length && <h3>No Personal Flaws</h3>}
       {flaws.map((p) => {
         const weakened = attempt(() => item(relieve(s, p.name, true), { name: p.name })).value
         const cost = removal(p.points)
-        function spend(method: 'reduce' | 'remove' | 'objective' | 'reward') {
+        function spend(method: 'reduce' | 'remove' | 'reward') {
           if (
             confirm(
               (method === 'reduce'
                 ? 'Spend ' + removal(5) + '¤ to weaken '
                 : method === 'remove'
                   ? 'Spend ' + cost + '¤ to remove '
-                  : method === 'reward'
-                    ? 'Spend a relief Reward on '
-                    : 'Begin Objectives for ') +
+                  : 'Spend a relief Reward on ') +
                 p.name +
                 '?'
             )
@@ -459,17 +450,6 @@ export function Flaws({ j, send }: Screen) {
             <button disabled={s.wealth < cost} onClick={() => spend('remove')}>
               Remove · {cost}¤
             </button>
-            {!j.objective ? (
-              <button onClick={() => spend('objective')}>
-                Overcome Through {trials(p.points)} {trialKind(j)} Objectives
-              </button>
-            ) : (
-              j.objective.name === p.name && (
-                <h3>
-                  {j.objective.kind} · {j.objective.remaining} Remaining
-                </h3>
-              )
-            )}
             {j.relief > 0 && (
               <button onClick={() => spend('reward')}>Use Relief Reward · {j.relief} Left</button>
             )}
@@ -484,10 +464,7 @@ export function Prize({ j, send }: Screen) {
   const s = j.party
   return (
     <>
-      <h3>
-        <Icon id="chest" />
-        {j.message}
-      </h3>
+      <h3>{j.message}</h3>
       {a.type === 'awardSkill' ? (
         <>
           <Skill p={a.skill} />
@@ -519,10 +496,7 @@ export function Evolve({ j, send }: Screen) {
   const before = j.looks['player/' + ref.name]
   return (
     <>
-      <h3>
-        <Icon id="crystal" />
-        Gained [{tag}]
-      </h3>
+      <h3>Gained [{tag}]</h3>
       <Skill p={p} />
       <p>
         Keep your current appearance and name or adopt the new one. Both choices keep the Tag, BP and all

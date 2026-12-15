@@ -1,6 +1,20 @@
 # MUTTS Crawl development plan
 
-Bellwater supports [the Flooded Belfry, linked Journeys, seeded encounters and the original duel](GUIDE.md). [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+## Codex Plan · Milestone 8.5 — One Journey
+
+8.5 is intentionally unplayable. Finish the data first. Produce only a static status notice and leave the previous Pages playtest untouched.
+
+- [x] Remove standalone entry points, combat Objectives and Objective-based Flaw relief.
+- [x] Validate Journey creation, fixed identity, starting builds, inventory, town services and replay.
+- [x] Require overland travel to both towns, dungeons and solo fights. Keep Environmental Zones in combat only.
+- [x] Exercise seeded dungeon variants, fresh visits, Downtime, rewards and post-clear Training and Improvement.
+- [x] Check type safety, headless simulations and the absence of game assets or play routes in production.
+
+Local verification passed 207 headless tests, type checking, the production build and two Chromium checks. Twelve seeded Journeys replayed 48 wilderness encounters. A separate twelve replayed 144 dungeon visits, including 29 clears, 38 Downtime Scenes and 24 Recovery Skill uses. The simple policy lost all 16 Guardian fights and accepted Consequences. Recheck Guardian difficulty with player decisions before tuning. No balance changes were made from this sample.
+
+After 8.5, rebuild art from the [approved reference](visual/README.md) with designer review before integration. Defer the character model catalog, title, menus, landscape scaling, touch and offline playtesting until then.
+
+Earlier milestones below are historical records. The 8.5 plan supersedes sandbox and wardrobe requirements.
 
 ## Codex Plan · Milestone 4.5
 

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '../Modal.tsx'
 import { Figure } from '../encounters/Field.tsx'
-import { Goal, RecordSheet, Skill } from '../encounters/Info.tsx'
+import { RecordSheet, Skill } from '../encounters/Info.tsx'
 import { roman } from '../encounters/generate.ts'
 import { stock } from '../journey/goods.ts'
 import type { Screen } from '../journey/Services.tsx'
@@ -36,9 +36,8 @@ type Props = Screen & {
   downtime: () => void
   party: () => void
   saved: boolean
-  variant: boolean
 }
-export function Field({ j, send, paused, menu, party, downtime, saved, variant, resume }: Props) {
+export function Field({ j, send, paused, menu, party, downtime, saved, resume }: Props) {
   const d = j.dungeon!,
     m = here(d),
     f = progress(d)
@@ -127,21 +126,12 @@ export function Field({ j, send, paused, menu, party, downtime, saved, variant, 
     function render() {
       const t = walking ? Math.min(1, (performance.now() - start) / 133) : 1
       const delta = Math.round((1 - t) * 16)
-      paint(
-        ctx,
-        d,
-        looks,
-        delta * (X(d.pos) - X(prev.pos)),
-        delta * (Y(d.pos) - Y(prev.pos)),
-        t < 0.85 ? 1 + ((X(d.pos) + Y(d.pos)) % 2) : 0,
-        variant,
-        j.looks.player.style
-      )
+      paint(ctx, d, delta * (X(d.pos) - X(prev.pos)), delta * (Y(d.pos) - Y(prev.pos)))
       if (t < 1 || performance.now() - start < 320) frame = requestAnimationFrame(render)
     }
     render()
     return () => cancelAnimationFrame(frame)
-  }, [d, looks, variant, m, j.looks.player.style])
+  }, [d, m])
   useEffect(() => {
     function step() {
       const { d, blocked, send } = live.current
@@ -354,8 +344,8 @@ export function Field({ j, send, paused, menu, party, downtime, saved, variant, 
                 {f.key ? 'Key Found' : 'Find the brass key on this floor.'}
               </p>
               <p>
-                White · Rowan. Green · Exit or stairs. Red · Enemy. Gold · Treasure, key or Objective.
-                Blue · Sluice wheel. Violet · Trader.
+                White · {j.looks.player.name}. Green · Exit or stairs. Red · Enemy. Gold · Treasure, key
+                or Objective. Blue · Sluice wheel. Violet · Trader.
               </p>
               <p>
                 Tap a path or use the direction pad, arrows or WASD. Approach an object and press E or
@@ -393,7 +383,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, variant, 
                 {looks[focus].name} · {run.tiers.enemy0}
               </h3>
               <p>
-                {m.spawns[focus].mood} · <Goal run={run} />
+                {m.spawns[focus].mood} · {run.tiers.enemy0}
               </p>
               {run.belfry?.mist && (
                 <p>

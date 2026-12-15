@@ -2,26 +2,23 @@ import { derive, directions } from '../dungeon/layout.ts'
 import { visit } from '../dungeon/expedition.ts'
 import { startContract } from '../encounters/run.ts'
 import type { Journey } from '../journey/journey.ts'
-import { valley, village, near, townName, type MapData } from './region.ts'
-import { validStyle, type Style } from './style.ts'
-
+import { valley, near, type MapData } from './region.ts'
 export type TravelAct =
-  | { type: 'explore' | 'village' | 'plaza' }
+  | { type: 'explore' }
   | { type: 'stride'; dir: number; count?: number }
-  | { type: 'interact'; index: number; boss?: boolean; moon?: boolean }
-  | { type: 'dress'; style: Style }
+  | { type: 'interact'; index: number }
 const cache = new Map<string, MapData>()
 export function area(j: Journey) {
-  const key = j.seed + '/' + (j.place === 'world' ? 'valley' : j.world.town)
+  const key = String(j.seed)
   if (!cache.has(key)) {
     if (cache.size >= 6) cache.clear()
-    cache.set(key, j.place === 'world' ? valley(j.seed) : village(j.seed, j.world.town))
+    cache.set(key, valley(j.seed))
   }
   return cache.get(key)!
 }
 export function challenge(j: Journey, i: number) {
   const s = area(j).sites[i]
-  if (s.type !== 'enemy') throw Error('Unknown Enemy')
+  if (s?.type !== 'enemy') throw Error('Unknown Enemy')
   const run = startContract(
     { seed: derive(j.seed, 'trail/' + i), choice: j.choice, kind: s.kind },
     j.party,
@@ -33,27 +30,16 @@ export function challenge(j: Journey, i: number) {
 export function travel(j: Journey, a: TravelAct) {
   if (j.place !== 'town' && j.place !== 'world') throw Error('Return to town first')
   const w = (j.world = { ...j.world })
-  if (a.type === 'dress') {
-    if (j.place !== 'town' || !validStyle(a.style)) throw Error('Choose a valid appearance in town')
-    j.looks = { ...j.looks, player: { ...j.looks.player, style: { ...a.style } } }
-    j.message = 'Appearance saved.'
-    return
-  }
   const m = area(j)
-  if (a.type === 'explore' || a.type === 'village' || a.type === 'plaza') {
-    if (j.place !== 'town') throw Error('Return to town first')
-    if (a.type === 'explore' && j.party.field[0].defeated) throw Error('Rest before departing')
-    w.local = a.type === 'village'
-    if (a.type === 'explore') j.place = 'world'
-    w.pos = area(j).sites[a.type === 'explore' ? w.town : 0].pos + (a.type === 'explore' ? 80 : -80)
+  if (a.type === 'explore') {
+    if (j.place !== 'town' || j.party.field[0].defeated) throw Error('Rest before departing')
+    j.place = 'world'
+    w.pos = m.sites[w.town].pos + 80
     w.facing = 0
-    j.message =
-      a.type === 'plaza'
-        ? 'Welcome to ' + townName(j.seed, w.town) + '.'
-        : 'Tap a destination or open the map.'
+    j.message = 'Exploring Windmill Hills.'
     return
   }
-  if (j.place === 'town' && !w.local) throw Error('Open the map first')
+  if (j.place !== 'world') throw Error('Leave town first')
   if (a.type === 'stride') {
     const n = a.count ?? 1
     if (!Number.isInteger(a.dir) || !directions[a.dir] || !Number.isInteger(n) || n < 1 || n > 80)
@@ -73,17 +59,11 @@ export function travel(j: Journey, a: TravelAct) {
   switch (s.type) {
     case 'town':
       w.town = s.id
-      w.local = true
       j.place = 'town'
-      w.pos = area(j).sites[0].pos - 80
       w.facing = 0
       j.message = 'Welcome to ' + s.name + ' · ' + j.earnings + '¤ secured.'
       j.streak = j.earnings = 0
       return
-    case 'gate':
-      return travel(j, { type: 'explore' })
-    case 'resident':
-      throw Error('Choose a town service')
     case 'vista':
       if (!w.found.includes(s.id)) w.found = [...w.found, s.id]
       j.message = 'Recorded · ' + s.name
@@ -94,7 +74,7 @@ export function travel(j: Journey, a: TravelAct) {
       j.attempts++
       return
     case 'dungeon':
-      j.place = 'town'
-      return visit(j, { type: 'enter', kiln: s.kiln, boss: a.boss, moon: a.moon })
+      if ('boss' in a || 'moon' in a || 'kiln' in a) throw Error('Invalid dungeon options')
+      return visit(j, { type: 'enter', kiln: s.kiln })
   }
 }

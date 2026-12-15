@@ -2,7 +2,7 @@
 // This deliberately simple policy probes legality and timing, not ideal play.
 import { startContract, play, importRun, exportRun } from '../src/encounters/run.ts'
 import { kinds } from '../src/encounters/generate.ts'
-import { pick } from './policy.mjs'
+import { pick } from './policy.ts'
 
 const count = Number(process.argv[2] ?? 40)
 if (!Number.isInteger(count) || count < 1) throw Error('Expected a positive sample size')
@@ -11,7 +11,6 @@ function trial(contract) {
   const key = contract.kind + ' ' + (contract.choice + 1)
   const row = (records[key] ??= {
     won: 0,
-    objective: 0,
     survived: 0,
     independent: 0,
     commanded: 0,

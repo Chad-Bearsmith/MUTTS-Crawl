@@ -7,9 +7,8 @@ import type { Belfry } from '../dungeon/explore.ts'
 import { party, stepParty, settleFight, relieve, type Party, type PartyCommand } from '../rules/party.ts'
 import type { Reference } from '../rules/progression.ts'
 import { labelOf } from '../rules/bindings.ts'
-import { stream } from '../rules/construction.ts'
-import { expedition, type Contract, type Kind } from '../encounters/generate.ts'
-import { play, startContract, type Run } from '../encounters/run.ts'
+import { expedition, type Contract } from '../encounters/generate.ts'
+import { play, type Run } from '../encounters/run.ts'
 import type { Look } from '../encounters/cast.ts'
 import {
   bonus,
@@ -17,7 +16,7 @@ import {
   drop,
   item,
   nextLook,
-  partyArt,
+  partyLooks,
   resale,
   roll,
   stock,
@@ -32,17 +31,17 @@ export type Act =
   | ExpeditionAct
   | Service
   | Extract<PartyCommand, { type: 'training' }>
-  | { type: 'depart'; kind: Kind }
   | { type: 'pick'; index: number }
-  | { type: 'finish' | 'return' }
+  | { type: 'finish' }
   | { type: 'reward' | 'evolve'; accept: boolean }
   | { type: 'buy'; index: number }
   | { type: 'resell'; skill: Reference }
-  | { type: 'flaw'; name: string; method: 'reduce' | 'remove' | 'objective' | 'reward' }
+  | { type: 'flaw'; name: string; method: 'reduce' | 'remove' | 'reward' }
 type Evolution = { ref: Reference; tag: string; title: string; appearance?: Look }
 export type Journey = {
   seed: number
   choice: Contract['choice']
+  readonly identity: Identity
   history: Act[]
   party: Party
   looks: Record<string, Look>
@@ -53,7 +52,7 @@ export type Journey = {
   attempts: number
   streak: number
   world: World
-  place: 'town' | 'world' | 'road' | 'dead' | 'belfry'
+  place: 'town' | 'world' | 'dead' | 'belfry'
   earnings: number
   dungeon?: Belfry
   camp?: Camp
@@ -62,18 +61,56 @@ export type Journey = {
   battle?: Run
   offer?: Bonus
   evolution?: Evolution
-  objective?: { name: string; kind: 'Beacon' | 'Watch'; remaining: number }
   relief: number
 }
-export function journey(seed: number, choice: Contract['choice']): Journey {
+// Stable creation keys follow the eight approved designs in reading order.
+// No frame, image or mechanical profile is associated with these keys.
+export const models = [
+  'Rowan',
+  'design-02',
+  'design-03',
+  'design-04',
+  'design-05',
+  'design-06',
+  'design-07',
+  'design-08',
+] as const
+export type Identity = Readonly<{ name: string; model: string }>
+export const defaultHero: Identity = { name: 'Rowan', model: 'Rowan' }
+export function journey(
+  seed: number,
+  choice: Contract['choice'],
+  identity: Identity = defaultHero
+): Journey {
+  if (
+    !Number.isInteger(seed) ||
+    seed < 0 ||
+    seed > 0xffffffff ||
+    typeof identity?.name !== 'string' ||
+    !identity.name.trim() ||
+    identity.name.length > 20 ||
+    /[\x00-\x1f]/.test(identity.name) ||
+    typeof identity.model !== 'string' ||
+    !models.some((model) => model === identity.model)
+  )
+    throw Error('Invalid character')
+
   const b = expedition({ seed, choice, kind: 'Skirmish' }).player
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
+  const looks = partyLooks(s, seed)
+  looks.player = {
+    ...looks.player,
+    form: { ...looks.player.form, family: identity.model.toLowerCase(), name: identity.model },
+    name: identity.name.trim(),
+  }
+
   return {
     seed,
     choice,
     party: s,
-    looks: partyArt(s, seed),
+    identity: Object.freeze({ name: looks.player.name, model: identity.model }),
+    looks,
     history: [],
     world: home(),
     place: 'town',
@@ -85,24 +122,14 @@ export function journey(seed: number, choice: Contract['choice']): Journey {
     visits: 0,
     streak: 0,
     relief: 0,
-    message: 'Explore Windmill Hills or walk around town.',
+    message: 'Leave town to explore Windmill Hills.',
   }
-}
-export const routes: readonly Kind[] = ['Skirmish', 'Beacon', 'Watch', 'Elite', 'Boss']
-export function scout(j: Journey, kind: Kind) {
-  if (!routes.includes(kind)) throw Error('Unavailable encounter')
-  return startContract(
-    { seed: roll(j.seed, j.attempts, 0xa7f6d34d), choice: j.choice, kind },
-    j.party,
-    j.looks
-  )
 }
 export const payout = (j: Journey) => Math.min(20, 10 + j.streak * 5)
 export const removal = (points: number) => 10 * points
-export const trials = (points: number) => Math.ceil(points / 5)
 function survived(j: Journey, name: string) {
   delete j.dungeon
-  j.world = { ...j.world, local: false, fighting: undefined }
+  j.world = { ...j.world, fighting: undefined }
   j.party.wealth -= j.earnings
   const loss = j.earnings
   j.earnings = 0
@@ -118,7 +145,7 @@ function settle(j: Journey) {
   if (!s) {
     delete j.dungeon
     j.place = 'dead'
-    j.message = 'Rowan fell in battle. This Journey has ended.'
+    j.message = j.identity.name + ' fell in battle. This Journey has ended.'
     return
   }
   j.party = s
@@ -131,7 +158,7 @@ function settle(j: Journey) {
   if (j.place === 'world') {
     const w = j.world
     j.world = { ...w, cleared: [...w.cleared, w.fighting!], fighting: undefined }
-  } else if (!inside) j.place = 'road'
+  }
   const pay = payout(j)
   j.earnings += pay
   j.wins++
@@ -140,19 +167,6 @@ function settle(j: Journey) {
   if (battle.contract.kind === 'Elite') j.elites++
   j.party = stepParty(s, { type: 'awardWealth', amount: pay })
   j.message = 'Victory · +' + pay + '¤'
-  const goal = j.objective
-  if (
-    goal &&
-    goal.kind === battle.contract.kind &&
-    battle.combat.objectives.some((g) => g.status === 'completed')
-  ) {
-    j.objective = { ...goal, remaining: goal.remaining - 1 }
-    if (!j.objective.remaining) {
-      j.party = relieve(j.party, goal.name)
-      j.message += ' · Overcame ' + goal.name
-      delete j.objective
-    } else j.message += ' · ' + goal.kind + ' × ' + j.objective.remaining + ' left'
-  }
   const table = drop(j.seed, j.wins)
   if (table.relief && j.party.build.skills.some((p) => p.fn === 'Flaw')) {
     j.relief++
@@ -216,19 +230,9 @@ function evolve(j: Journey, ref: Reference, tag: string) {
     appearance,
   }
 }
-export function trialKind(j: Journey) {
-  return stream(roll(j.seed, j.attempts, 0x3519b849)).pick(['Beacon', 'Watch'] as const)
-}
 function flaw(j: Journey, a: Extract<Act, { type: 'flaw' }>) {
   const p = j.party.build.skills.find((p) => p.name === a.name && p.fn === 'Flaw')
   if (!p) throw Error('Choose a personal Flaw')
-  if (a.method === 'objective') {
-    if (j.objective) throw Error('Complete your current Objective first')
-    const kind = trialKind(j)
-    j.objective = { name: p.name, kind, remaining: trials(p.points) }
-    j.message = 'Complete ' + trials(p.points) + ' ' + kind + ' Objectives for ' + p.name + '.'
-    return
-  }
   const partial = a.method === 'reduce'
   const cost = a.method === 'reward' ? 0 : removal(partial ? 5 : p.points)
   if (!cost && j.relief <= 0) throw Error('No relief Reward')
@@ -236,13 +240,12 @@ function flaw(j: Journey, a: Extract<Act, { type: 'flaw' }>) {
   j.party = relieve(j.party, p.name, partial)
   j.party.wealth -= cost
   if (!cost) j.relief--
-  if (!partial && j.objective?.name === p.name) delete j.objective
   j.message = p.name + (partial ? ' weakened' : ' removed') + ' · −' + cost + '¤'
 }
 function act(j: Journey, a: Act) {
   if ((a.type === 'reward' || a.type === 'evolve') && typeof a.accept !== 'boolean')
     throw Error('Expected decision')
-  if (a.type === 'flaw' && !['reward', 'objective', 'remove', 'reduce'].includes(a.method))
+  if (a.type === 'flaw' && !['reward', 'remove', 'reduce'].includes(a.method))
     throw Error('Invalid Flaw option')
   if (j.place === 'dead') throw Error('Journey ended')
   if (j.training) {
@@ -308,40 +311,11 @@ function act(j: Journey, a: Act) {
     return
   }
   if (j.camp) throw Error('Finish Downtime first')
-  if (
-    a.type === 'enter' ||
-    a.type === 'walk' ||
-    a.type === 'wait' ||
-    a.type === 'useSite' ||
-    a.type === 'engage'
-  )
+  if (a.type === 'walk' || a.type === 'wait' || a.type === 'useSite' || a.type === 'engage')
     return visit(j, a)
   if (j.place === 'belfry') throw Error('Reach a town exit first')
-  if (
-    a.type === 'explore' ||
-    a.type === 'village' ||
-    a.type === 'plaza' ||
-    a.type === 'stride' ||
-    a.type === 'interact' ||
-    a.type === 'dress'
-  )
-    return travel(j, a)
+  if (a.type === 'explore' || a.type === 'stride' || a.type === 'interact') return travel(j, a)
   if (j.place === 'world') throw Error('Return to town first')
-  if (a.type === 'depart') {
-    if (j.world.local) j.world = { ...j.world, local: false }
-    if (s.field[0].defeated) throw Error('Rest before departing')
-    j.battle = scout(j, a.kind)
-    j.attempts++
-    return
-  }
-  if (j.place === 'road') {
-    if (a.type !== 'return') throw Error('Return to town first')
-    j.place = 'town'
-    j.streak = 0
-    j.earnings = 0
-    j.message = 'Welcome back. Rest to recover. Marks carry over until a dungeon clear.'
-    return
-  }
   switch (a.type) {
     case 'flaw':
       return flaw(j, a)
@@ -388,25 +362,30 @@ export function advance(before: Journey, a: Act): Journey {
   else history.push(structuredClone(a))
   const j = { ...before, history }
   act(j, a)
-  if (j.party !== before.party) j.looks = partyArt(j.party, j.seed, j.looks)
+  if (j.party !== before.party) j.looks = partyLooks(j.party, j.seed, j.looks)
   return j
 }
-export const slot = 'journey-v3'
-export function encode({ seed, choice, history }: Journey) {
-  return JSON.stringify({ version: slot, seed, choice, history })
+export const slot = 'journey-v4'
+export function encode({ seed, choice, identity, history }: Journey) {
+  return JSON.stringify({ version: slot, seed, choice, identity, history })
 }
 export function restore(json: string) {
   const data = JSON.parse(json)
-  if (data?.version !== slot || !Array.isArray(data.history) || data.history.length > 50000)
+  if (
+    data?.version !== slot ||
+    !data.identity ||
+    !Array.isArray(data.history) ||
+    data.history.length > 50000
+  )
     throw Error('Invalid Journey')
-  const j = journey(data.seed, data.choice)
+  const j = journey(data.seed, data.choice, data.identity)
   let ticks = 0
   for (const a of data.history) {
     if (a.type === 'stride' || a.type === 'walk' || a.type === 'wait') ticks += a.count ?? 1
     if (ticks > 500000) throw Error('Journey too long')
     const old = j.party
     act(j, a)
-    if (j.party !== old) j.looks = partyArt(j.party, j.seed, j.looks)
+    if (j.party !== old) j.looks = partyLooks(j.party, j.seed, j.looks)
   }
   j.history = data.history
   return j

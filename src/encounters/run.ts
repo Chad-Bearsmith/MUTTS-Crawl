@@ -24,8 +24,6 @@ export function begin(
   belfry?: Run['belfry']
 ): Run {
   const spec = expedition(contract, prior?.build)
-  if (belfry)
-    for (const goal of spec.objectives ?? []) if (goal.kind === 'protect') goal.name = 'Guard the Sluice'
   if (belfry?.mist)
     spec.environments = {
       Mist: {
@@ -158,8 +156,7 @@ function describe(
         lines.push(name + ' · ' + nameOf(x) + ' · Magnitude ' + x.magnitude)
     }
   }
-  for (const [i, g] of next.objectives.entries())
-    if (g.status !== prev.objectives[i].status) lines.push(g.name + ' · ' + g.status)
+
   if (!lines.length) return
   return { combat: next, text: lines.join('  /  '), attack, defend, missed, changes }
 }

@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { valley, village, route, near, townSeed } from '../src/world/region.ts'
+import { valley, route, near, townSeed } from '../src/world/region.ts'
 import { area } from '../src/world/travel.ts'
-import { presets } from '../src/world/style.ts'
+import { pick } from '../scripts/policy.ts'
 import { directions, distance } from '../src/dungeon/layout.ts'
-import { journey, advance, restore, encode, scout, type Journey } from '../src/journey/journey.ts'
+import { discoverEntries, empty } from '../src/journey/discoveries.ts'
+import { models, journey, advance, restore, encode, type Journey } from '../src/journey/journey.ts'
 import { stock } from '../src/journey/goods.ts'
-import { clearBelfry } from '../scripts/belfry.ts'
+import { clearBelfry, enterDungeon, visitSite } from '../scripts/belfry.ts'
 import { finished } from '../src/rules/combat.ts'
 
 function approach(j: Journey, index: number) {
@@ -22,7 +23,15 @@ function visit(j: Journey, index: number) {
 test('Both banks, two bridges and all destinations are reachable without fighting', () => {
   for (let i = 0; i < 256; i++) {
     const seed = Math.imul(16843009, i) >>> 0
-    for (const m of [valley(seed), village(seed, 0), village(seed, 1)]) {
+    {
+      const m = valley(seed)
+      assert.deepEqual(
+        m.sites
+          .filter((s) => s.type === 'enemy')
+          .map((s) => s.kind)
+          .sort(),
+        ['Elite', 'Skirmish', 'Skirmish', 'Skirmish']
+      )
       const from = m.sites[0].pos
       const connected = new Set([from])
       for (const p of connected) for (const d of directions) if (m.land.has(p + d)) connected.add(p + d)
@@ -38,23 +47,18 @@ test('Both banks, two bridges and all destinations are reachable without fightin
     }
   }
 })
-test('All presets change only presentation and persist through Rest, travel, combat and replay', () => {
-  const j = journey(15, 1)
-  const expected = scout(j, 'Beacon')
-  for (const style of Object.values(presets)) {
-    let x = advance(j, { type: 'dress', style })
-    x = advance(x, { type: 'townRest' })
-    const battle = scout(x, 'Beacon')
-    assert.deepEqual(battle.combat, expected.combat)
-    assert.deepEqual(battle.cast.player.style, style)
-    assert.deepEqual(battle.cast.enemy0, expected.cast.enemy0)
-    x = visit(advance(x, { type: 'explore' }), 1)
-    assert.equal(x.world.town, 1)
-    assert.equal(x.place, 'town')
-    assert.deepEqual(restore(encode(x)), x)
-    assert.deepEqual(x.looks.player.style, style)
-  }
-  assert.throws(() => advance(j, { type: 'dress', style: { ...presets.Rowan, hair: 10 } }))
+test('Retired wardrobe options cannot be set at creation or through save replay', () => {
+  const original = journey(15, 1)
+  assert.throws(() => journey(15, 1, { name: 'Rowan', model: 'Mariner' }))
+  const data = JSON.parse(encode(original))
+  data.history.push({ type: 'dress', style: { hair: 0, body: 1, dye: 2, trim: 0 } })
+  assert.throws(() => restore(JSON.stringify(data)))
+  const renamed = journey(15, 1, { name: 'Fern', model: 'Rowan' })
+  const reach = (j: Journey) => visit(advance(advance(j, { type: 'townRest' }), { type: 'explore' }), 1)
+  const x = reach(renamed)
+  assert.equal(x.world.town, 1)
+  assert.deepEqual(x.party, reach(original).party)
+  assert.equal(restore(encode(x)).looks.player.name, 'Fern')
 })
 test('Travel commands validate distance and movement, never roll hidden combat, persist sights and town markets', () => {
   const j = journey(18, 0)
@@ -63,7 +67,7 @@ test('Travel commands validate distance and movement, never roll hidden combat, 
   assert.throws(() => advance(start, { type: 'stride', dir: 0, count: 80 }))
   assert.throws(() => advance(start, { type: 'stride', dir: -1 }))
   assert.throws(() => advance(start, { type: 'townRest' }))
-  assert.throws(() => advance(start, { type: 'enter' }))
+  assert.throws(() => advance(start, { type: 'enter' } as never))
   assert.throws(() => advance(start, { type: 'buy', index: 1 }))
   let x = visit(start, 4)
   x = visit(x, 4)
@@ -82,12 +86,15 @@ test('The Kiln uses a distinct layout, resets on departure and grants Training o
   const j = journey(34, 0)
   let x = visit(advance(j, { type: 'explore' }), 3)
   assert.ok(x.dungeon?.kiln)
-  assert.notEqual(x.dungeon.maps[0].seed, advance(j, { type: 'enter' }).dungeon!.maps[0].seed)
+  assert.notEqual(
+    x.dungeon.maps[0].seed,
+    visit(advance(j, { type: 'explore' }), 2).dungeon!.maps[0].seed
+  )
   assert.deepEqual(restore(encode(x)), x)
   const back = advance(x, { type: 'useSite', index: 0 })
   assert.ok(!back.training && !back.dungeon)
   assert.notEqual(
-    advance(back, { type: 'enter', kiln: true }).dungeon?.maps[0].seed,
+    visit(advance(back, { type: 'explore' }), 3).dungeon?.maps[0].seed,
     x.dungeon.maps[0].seed
   )
   x = clearBelfry(x)
@@ -95,32 +102,24 @@ test('The Kiln uses a distinct layout, resets on departure and grants Training o
   assert.equal(x.earnings, 0)
   assert.deepEqual(restore(encode(x)), x)
 })
-test('An optional wilderness Beacon resolves once, stays cleared and banks earnings in either town', () => {
+test('An optional wilderness Skirmish resolves once, stays cleared and banks earnings in either town', () => {
   let j = advance(journey(2, 0), { type: 'explore' })
-  const index = area(j).sites.findIndex((s) => s.name === 'Beacon')
+  const index = area(j).sites.findIndex((s) => s.name === 'Skirmish')
   j = visit(j, index)
   assert.equal(Object.keys(j.battle!.tiers).length, 1)
   assert.ok(j.battle!.stage)
   assert.deepEqual(restore(encode(j)), j)
   while (!finished(j.battle!.combat)) {
-    const {
-      combat: c,
-      next: { options: os },
-    } = j.battle!
+    const os = j.battle!.next.options
     assert.ok(j.battle!.picks.length < 100)
-    const goal = c.objectives[0]
-    const o =
-      os.find((o) => o.cmd.type === 'deploy' && goal.kind === 'task' && o.cmd.zone === goal.zone) ??
-      os.find((o) => o.cmd.type === 'task') ??
-      os.find((o) => o.cmd.type === 'pass') ??
-      os.find((o) => o.cmd.type === 'end') ??
-      os[0]
+    const o = pick(j.battle!)
     j = advance(j, { type: 'pick', index: os.indexOf(o) })
   }
   j = advance(j, { type: 'finish' })
   if (j.offer) j = advance(j, { type: 'reward', accept: false })
   assert.equal(j.place, 'world')
   assert.equal(j.earnings, 10)
+  assert.ok(discoverEntries(empty, j).achievements.includes('First Victory'))
   assert.throws(() => advance(j, { type: 'interact', index }))
   for (const i of [0, 1]) {
     const back = visit(j, i)
@@ -129,4 +128,43 @@ test('An optional wilderness Beacon resolves once, stays cleared and banks earni
     assert.deepEqual(back.world.cleared, [index])
     assert.deepEqual(restore(encode(back)), back)
   }
+})
+
+test('Creation keys preserve identity across combat and replay without changing the rolls', () => {
+  const original = journey(3, 0)
+  const index = area(original).sites.findIndex((s) => s.type === 'enemy')
+  const control = visitSite(original, index)
+  assert.equal(new Set(models).size, 8)
+  for (const model of models) {
+    const character = journey(3, 0, { name: ' Fern ', model })
+    const away = visitSite(character, index)
+    assert.deepEqual(away.party, original.party)
+    assert.deepEqual(away.battle!.combat, control.battle!.combat)
+    assert.equal(away.battle!.cast.player.name, 'Fern')
+    assert.equal(away.battle!.cast.player.form.name, model)
+    const saved = restore(encode(away))
+    assert.deepEqual(saved, away)
+    assert.deepEqual(saved.identity, { name: 'Fern', model })
+  }
+})
+
+test('Wilderness and dungeon discoveries are repeatable records and grant no unlocks', () => {
+  const fresh = journey(2, 0)
+  const sight = visitSite(fresh, 4)
+  const encounter = visitSite(
+    sight,
+    area(sight).sites.findIndex((s) => s.type === 'enemy')
+  )
+  const before = encode(encounter)
+  const journal = discoverEntries(empty, encounter)
+  assert.ok(journal.achievements.includes(area(sight).sites[4].name))
+  assert.deepEqual(journal.creatures, [encounter.battle!.cast.enemy0.form.name])
+  assert.ok(journal.tags.length)
+  assert.deepEqual(discoverEntries(journal, restore(before)), journal)
+  assert.equal(encode(encounter), before)
+  const inside = enterDungeon(sight)
+  const more = discoverEntries(journal, inside)
+  assert.ok(more.rooms.length)
+  assert.deepEqual(more.creatures, journal.creatures)
+  assert.deepEqual(inside.party, fresh.party)
 })

@@ -1,6 +1,6 @@
 {
   "name": "mutts-crawl",
-  "version": "0.8.0",
+  "version": "0.8.5",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,27 +10,25 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "test": "node --test --test-isolation=none tests/*.test.ts",
-    "build": "vite build && node scripts/cache.mjs",
-    "portable": "npm run build && node scripts/portable.mjs",
+    "build": "vite build",
     "preview": "vite preview",
-    "test:browser": "node scripts/portable.mjs && playwright test",
+    "test:browser": "playwright test",
     "generate": "node scripts/generate.mjs",
     "simulate": "node scripts/simulate.mjs"
   },
   "dependencies": {
-    "phaser": "3.90.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
     "@fontsource/jersey-10": "^5.2.0",
-    "@fontsource/nunito-sans": "^5.2.0"
+    "@fontsource/nunito-sans": "^5.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "typescript": "~5.9.3",
+    "@playwright/test": "^1.56.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "vite": "8.4.2",
-    "@playwright/test": "^1.56.0",
-    "prettier": "^3.6.0"
+    "prettier": "^3.6.0",
+    "typescript": "~5.9.3",
+    "vite": "8.4.2"
   }
 }

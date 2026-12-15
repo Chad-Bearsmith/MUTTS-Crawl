@@ -5,8 +5,6 @@ const licenses = [
   'react/LICENSE',
   'react-dom/LICENSE',
   'scheduler/LICENSE',
-  'phaser/LICENSE.md',
-  'eventemitter3/LICENSE',
   '@fontsource/jersey-10/LICENSE',
   '@fontsource/nunito-sans/LICENSE',
 ]

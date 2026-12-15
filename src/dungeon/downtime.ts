@@ -193,7 +193,7 @@ export function downtime(j: Journey, a: CampAct) {
     delete j.dungeon
     if (a.choice === 'death') {
       j.place = 'dead'
-      j.message = 'Rowan fell during Downtime. This Journey has ended.'
+      j.message = j.identity.name + ' fell during Downtime. This Journey has ended.'
       return
     }
     takeConsequence(s, c.offer)

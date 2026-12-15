@@ -1,7 +1,7 @@
 // Bellwater · Flooded Belfry. Positions are tile indices in a fixed stride.
 // The room graph, contents and appearance have independent random streams.
 import { stream } from '../rules/construction.ts'
-import type { Kind } from '../encounters/generate.ts'
+import type { SoloKind } from '../encounters/generate.ts'
 
 export const stride = 80
 export const directions = [-stride, 1, stride, -1]
@@ -25,7 +25,7 @@ export type Spawn = {
   home: number
   seed: number
   mood: Mood
-  kind: Kind
+  kind: SoloKind
   guardian: boolean
 }
 export type Level = {
@@ -145,9 +145,9 @@ export function floor(root: number, index: number, final?: 'bell' | 'relic' | 's
   const n = 2 + foes.draw(Math.min(4, homes.length - 1))
   function spawn(home: number, guardian = false) {
     const mood = guardian ? 'Stationary' : foes.pick(moods)
-    const kind: Kind = guardian
+    const kind: SoloKind = guardian
       ? 'Boss'
-      : foes.pick(['Skirmish', 'Skirmish', 'Skirmish', 'Watch', 'Beacon', 'Elite'] as const)
+      : foes.pick(['Skirmish', 'Skirmish', 'Skirmish', 'Skirmish', 'Skirmish', 'Elite'] as const)
     spawns.push({
       home,
       pos: home + at(2, 1),

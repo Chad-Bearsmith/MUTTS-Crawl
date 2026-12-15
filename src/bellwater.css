@@ -29,19 +29,7 @@ main[data-region='causeway'] {
   height: 100% !important;
 }
 .scenery {
-  background: url('./assets/causeway.webp') center / 100% 100%;
-  image-rendering: pixelated;
-}
-main:not([data-region='bellwater']) .scenery {
-  background-image: url('./assets/regions.webp');
-  background-size: 100% 300%;
-  background-position: center top;
-}
-[data-region='forge'] .scenery {
-  background-position: center !important;
-}
-[data-region='causeway'] .scenery {
-  background-position: center bottom !important;
+  background: var(--ink);
 }
 .scenery canvas {
   background: linear-gradient(#18113652, transparent 17%, transparent 38%, #140e2c34 74%, #180d3044);
@@ -99,6 +87,14 @@ main:not([data-region='bellwater']) .scenery {
   width: 64rem;
   height: 64rem;
   position: absolute;
+}
+.unit-hit {
+  gap: 0;
+  padding: 0;
+}
+.unit-hit > i {
+  position: absolute;
+  pointer-events: none;
 }
 .unit-hit:is(.reticle, :hover) i {
   position: absolute;

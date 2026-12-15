@@ -1,3 +1,5 @@
+import { enterDungeon } from '../scripts/belfry.ts'
+import { pick } from '../scripts/policy.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { journey, advance, encode, restore, type Journey, type Act } from '../src/journey/journey.ts'
@@ -18,7 +20,7 @@ import { opponent } from '../src/dungeon/expedition.ts'
 test('Belfry · every floor has a dry route through all rooms and back, including before unlocking', () => {
   const found = new Set<string>()
   for (let i = 0; i < 256; i++) {
-    const d = discover(i, i % 3, i % 5 === 0, i % 7 === 0)
+    const d = discover(i, i % 3, i % 7 === 0)
     found.add(d.goal)
     assert.ok(d.depth >= 1 && d.depth <= 3)
     for (let level = 0; level < d.depth; level++) {
@@ -51,15 +53,19 @@ test('Belfry · every floor has a dry route through all rooms and back, includin
   assert.deepEqual(found, new Set([...moods, 'seal', 'relic', 'bell']))
 })
 
-test('Belfry · a new character can choose the Guardian or Moonlit variant immediately', () => {
-  const fresh = journey(3, 0)
-  const guarded = advance(fresh, { type: 'enter', boss: true })
+test('Belfry · seed determines Guardian and Moonlit visits from the first Journey', () => {
+  const guarded = enterDungeon(journey(0, 0))
   assert.equal(guarded.dungeon!.goal, 'seal')
   assert.ok(guarded.dungeon!.maps.at(-1)!.spawns.some((e) => e.guardian && e.kind === 'Boss'))
   assert.deepEqual(restore(encode(guarded)), guarded)
-  const moonlit = advance(fresh, { type: 'enter', moon: true })
+  const moonlit = enterDungeon(journey(3, 0))
   assert.ok(moonlit.dungeon!.moon)
   assert.deepEqual(restore(encode(moonlit)), moonlit)
+  for (const key of ['kiln', 'moon', 'boss']) {
+    const saved = JSON.parse(encode(moonlit))
+    saved.history.at(-1)[key] = true
+    assert.throws(() => restore(JSON.stringify(saved)), /Invalid dungeon options/)
+  }
 })
 
 function play(seed: number) {
@@ -67,7 +73,10 @@ function play(seed: number) {
   function send(a: Act) {
     j = advance(j, a)
   }
-  send({ type: 'enter' })
+  function enter() {
+    j = enterDungeon(j)
+  }
+  enter()
   function approach(p: number) {
     const d = j.dungeon!
     const steps = path(d.pos, p, (q) => walkable(d, q) && (q === p || occupant(d, q) < 0))
@@ -82,7 +91,7 @@ function play(seed: number) {
   function replay() {
     assert.deepEqual(restore(encode(j)), j)
   }
-  function fight(i: number) {
+  function fight(i: number, lose = false) {
     approach(progress(j.dungeon!).positions[i])
     send({ type: 'engage', index: i })
     assert.equal(Object.keys(j.battle!.tiers).length, 1)
@@ -93,18 +102,16 @@ function play(seed: number) {
         next: { options: os },
         picks,
       } = j.battle!
-      const g = c.objectives[0]
-      const o =
-        os.find((o) => o.cmd.type === 'deploy' && g?.kind === 'task' && o.cmd.zone === g.zone) ??
-        os.find((o) => o.cmd.type === 'task') ??
-        os.find((o) => o.cmd.type === 'pass') ??
-        os.find((o) => o.cmd.type === 'end') ??
-        os[0]
+      assert.deepEqual(c.objectives, [])
+      const o = lose
+        ? (os.find((o) => o.cmd.type === 'pass') ?? os.find((o) => o.cmd.type === 'end') ?? os[0])
+        : pick(j.battle!)
       assert.ok(picks.length < 120)
       send({ type: 'pick', index: os.indexOf(o) })
     }
   }
   return {
+    enter,
     send,
     use,
     replay,
@@ -123,9 +130,9 @@ function play(seed: number) {
 }
 
 test('Belfry · a three-floor Journey, gated descent, backtracking, lift and fresh visit', () => {
-  const r = play(1)
+  const r = play(4)
   assert.equal(r.d.depth, 3)
-  assert.throws(() => r.send({ type: 'return' }))
+  assert.throws(() => r.send({ type: 'explore' }))
   assert.throws(() => r.send({ type: 'townRest' }))
   assert.throws(() => r.send({ type: 'useSite', index: 2 }))
   assert.throws(() => r.send({ type: 'engage', index: 0 }))
@@ -157,19 +164,20 @@ test('Belfry · a three-floor Journey, gated descent, backtracking, lift and fre
   assert.equal(r.j.dungeon, undefined)
   assert.ok(r.j.training)
   r.replay()
-  assert.throws(() => r.send({ type: 'enter' }))
+  assert.throws(() => r.enter())
   r.send({ type: 'training', train: [] })
   assert.throws(() => r.send({ type: 'training', train: [] }))
-  r.send({ type: 'enter', moon: true })
-  assert.ok(!r.d.complete && r.d.moon && r.d.cycle === 1)
+  r.enter()
+  assert.ok(!r.d.complete && r.d.cycle === 1)
   r.replay()
 })
 test('Belfry · replay walking, secrets, loot and a relic without a Boss', () => {
-  const r = play(3)
+  const r = play(20)
   const before = encode(r.j)
-  r.send({ type: 'walk', dir: 2, count: 12 })
+  const initial = r.d.pos
+  r.approach(here(r.d).sites[3].pos)
   r.send({ type: 'wait', count: 33 })
-  assert.equal(restore(before).dungeon!.pos, 784)
+  assert.equal(restore(before).dungeon!.pos, initial)
   r.replay()
   assert.ok(opponent(r.j, 0).belfry?.mist)
   r.use(3)
@@ -183,14 +191,14 @@ test('Belfry · replay walking, secrets, loot and a relic without a Boss', () =>
   r.use(1)
   assert.equal(r.j.place, 'town')
   r.send({ type: 'training', train: [] })
-  r.send({ type: 'enter' })
+  r.enter()
   assert.ok(!r.d.complete && !r.f.drained && !r.f.taken.length)
   r.replay()
 })
 test('Belfry · a victory clears only the engaged Enemy and the trader spends earnings first', () => {
   const r = play(0)
   r.fight(1)
-  assert.equal(r.j.battle!.combat.stage, 'objective')
+  assert.equal(r.j.battle!.combat.stage, 'won')
   r.send({ type: 'finish' })
   assert.deepEqual(r.f.cleared, [1])
   assert.throws(() => r.send({ type: 'engage', index: 1 }))
@@ -200,18 +208,18 @@ test('Belfry · a victory clears only the engaged Enemy and the trader spends ea
   assert.equal(r.j.party.wealth, 60)
   assert.throws(() => r.use(7, 1))
   r.use(0)
-  r.send({ type: 'enter' })
+  r.enter()
   assert.ok(r.f.positions.every(Boolean))
   assert.deepEqual(r.f.sold, [])
   r.replay()
 })
 test('Belfry · Consequence forfeits the balance, keeps earned Skills and resets the dungeon', () => {
-  const r = play(3)
+  const r = play(20)
   r.use(7)
   r.use(2)
   r.use(1)
   const wallet = r.j.party.wealth - r.j.earnings
-  r.fight(0)
+  r.fight(0, true)
   assert.equal(r.j.battle!.combat.stage, 'defeat')
   r.replay()
   r.send({ type: 'pick', index: 1 })
@@ -221,6 +229,6 @@ test('Belfry · Consequence forfeits the balance, keeps earned Skills and resets
   assert.equal(r.j.earnings, 0)
   assert.equal(r.j.party.build.skills.length, 8)
   assert.ok(!r.j.dungeon && !r.j.training)
-  assert.throws(() => r.send({ type: 'enter' }))
+  assert.throws(() => r.enter())
   r.replay()
 })

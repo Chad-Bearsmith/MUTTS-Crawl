@@ -1,4 +1,4 @@
-name: Duel checks and Pages
+name: Journey checks and Pages
 on:
   push:
   pull_request:
@@ -10,6 +10,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    outputs:
+      playable: ${{ steps.release.outputs.playable }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,12 +24,16 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      # 8.5 intentionally builds only a notice. Preserve the last published playtest.
+      - id: release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && hashFiles('dist/sw.js') != ''
+        run: echo "playable=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
-        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main'
+        if: steps.release.outputs.playable == 'true'
         with:
           path: dist
   deploy:
-    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main'
+    if: needs.verify.outputs.playable == 'true'
     needs: verify
     runs-on: ubuntu-latest
     permissions:

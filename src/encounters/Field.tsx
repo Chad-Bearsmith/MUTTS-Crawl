@@ -1,29 +1,19 @@
 import { arrangeZone } from '../formation.ts'
-import { portraitOrPose } from '../art.ts'
 import { type Look } from './cast.ts'
 import type { Beat, Run } from './run.ts'
 import { zones, roman } from './generate.ts'
 
-export function Figure({
-  look,
-  face = true,
-  frame = 0,
-}: {
-  look: Look
-  face?: boolean
-  frame?: number
-}) {
+// Text keeps each participant identifiable while replacement drawings await review.
+export function Figure({ look, face = true }: { look: Look; face?: boolean }) {
+  const initials = look.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join('')
   return (
-    <img
-      data-look={look.form.family}
-      src={portraitOrPose(look, face, frame)}
-      alt=""
-      draggable={false}
-      style={{
-        filter: look.hue ? 'hue-rotate(' + look.hue + 'deg)' : undefined,
-        transform: look.flip ? 'scaleX(-1)' : undefined,
-      }}
-    />
+    <span className={face ? 'initials' : 'unit-label'} title={look.name} aria-hidden="true">
+      {face ? initials : look.name}
+    </span>
   )
 }
 
@@ -52,8 +42,6 @@ export function EncounterField({
 }) {
   const c = beat?.combat ?? run.combat
   const { field } = c.state
-  const goal = c.objectives.find((g) => g.status === 'open')
-  const objective = goal && 'zone' in goal ? goal.zone : 0
   const deploying = c.stage === 'deploy' && !beat
   const eligible = run.next.options.flatMap((o) => (o.cmd.type === 'deploy' ? [o.cmd.zone] : []))
   const slots = zones.map((z) => {
@@ -64,7 +52,7 @@ export function EncounterField({
       z,
       occupants.map((u) => ({
         id: u.id,
-        size: { width: 128, height: 128, airborne: run.cast[u.id].airborne },
+        size: { width: 128, height: 128, airborne: !!run.cast[u.id].form.airborne },
       }))
     )
   })
@@ -82,9 +70,8 @@ export function EncounterField({
             onClick={() => (deploying ? deploy(z) : inspectZone(z))}
           >
             <b>{roman[z]}</b>
-            {(slots[i].size > 1 || objective === z || run.belfry?.mist === z) && (
+            {(slots[i].size > 1 || run.belfry?.mist === z) && (
               <small>
-                {objective === z ? '◆ ' : ''}
                 {slots[i].size > 1 ? slots[i].size : ''}
                 {run.belfry?.mist === z && <span className="mist"> [Blind] 5</span>}
               </small>
@@ -120,11 +107,7 @@ export function EncounterField({
               onClick={() => (deploying ? inspect(id) : aim(id))}
             >
               <span className={u.allied ? 'ally' : 'enemy'}>
-                <Figure
-                  look={look}
-                  face={false}
-                  frame={id === 'player' ? (beat?.attack === id ? 1 : beat?.defend === id ? 2 : 0) : 0}
-                />
+                <Figure look={look} face={false} />
               </span>
               <i />
               <i />

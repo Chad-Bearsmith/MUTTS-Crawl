@@ -1,7 +1,8 @@
-import { pick } from './policy.mjs'
+import { pick } from './policy.ts'
 import { journey, advance, encode, restore } from '../src/journey/journey.ts'
 import { stock, inventory } from '../src/journey/goods.ts'
-import { clearBelfry, approach } from './belfry.ts'
+import { area } from '../src/world/travel.ts'
+import { clearBelfry, approach, enterDungeon, visitSite } from './belfry.ts'
 import { progress } from '../src/dungeon/explore.ts'
 import { recovery, options } from '../src/dungeon/downtime.ts'
 import { deepStrictEqual } from 'node:assert'
@@ -14,40 +15,43 @@ let earnings = 0,
   gearCost = 0,
   wealth = 0
 const bump = (k) => (sums[k] = (sums[k] ?? 0) + 1)
+function resolve(j) {
+  const send = (a) => (j = advance(j, a))
+  if (Object.keys(j.battle.tiers).length !== 1 || j.battle.combat.objectives.length)
+    throw Error('Unexpected encounter')
+  while (j.battle.next.options.length) {
+    if (j.battle.picks.length >= 500) throw Error('Command limit')
+    send({ type: 'pick', index: j.battle.next.options.indexOf(pick(j.battle)) })
+  }
+  bump(j.battle.contract.kind + ' ' + j.battle.combat.stage)
+  send({ type: 'finish' })
+  if (j.offer) {
+    bump(j.offer.type)
+    send({ type: 'reward', accept: true })
+  }
+  if (j.evolution) send({ type: 'evolve', accept: true })
+  return j
+}
 for (let seed = 0; seed < count; seed++) {
   let j = journey(seed, seed % 3)
   const send = (a) => (j = advance(j, a))
   try {
     for (let n = 0; n < length; n++) {
-      const kind =
-        n % 5 === 0
-          ? 'Beacon'
-          : n % 5 === 1
-            ? 'Watch'
-            : n % 5 === 3 && j.wins >= 3
-              ? 'Elite'
-              : n % 5 === 4 && j.elites
-                ? 'Boss'
-                : 'Skirmish'
       if (dungeons) {
-        send({ type: 'enter' })
+        j = enterDungeon(j, n % 2 === 1)
         j = approach(j, progress(j.dungeon).positions[0])
         send({ type: 'engage', index: 0 })
-      } else send({ type: 'depart', kind })
-      while (j.battle.next.options.length) {
-        if (j.battle.picks.length >= 500) throw Error('Command limit')
-        send({ type: 'pick', index: j.battle.next.options.indexOf(pick(j.battle)) })
+      } else {
+        const index = area(j).sites.findIndex(
+          (s, i) => s.type === 'enemy' && !j.world.cleared.includes(i)
+        )
+        if (index < 0) break
+        j = visitSite(j, index)
       }
-      bump(j.battle.contract.kind + ' ' + j.battle.combat.stage)
-      send({ type: 'finish' })
-      if (j.offer) {
-        bump(j.offer.type)
-        send({ type: 'reward', accept: true })
-      }
-      if (j.evolution) send({ type: 'evolve', accept: true })
-      if (j.place === 'road') {
-        if (n % 3 === 0) continue
-        send({ type: 'return' })
+      j = resolve(j)
+      if (j.place === 'world') {
+        earnings += j.earnings
+        j = visitSite(j, 0)
       }
       if (j.dungeon) {
         if (j.party.field.some((u) => u.damage)) {
@@ -72,8 +76,11 @@ for (let seed = 0; seed < count; seed++) {
           }
         }
         if (j.dungeon) {
-          earnings += j.earnings + 30
-          j = clearBelfry(j)
+          const banked = j.party.wealth - j.earnings
+          j = clearBelfry(j, resolve)
+          if (j.training) earnings += j.party.wealth - banked
+        }
+        if (j.training) {
           bump('clears')
           const pool = inventory(j.party).filter(
             ({ p, ref }) =>
@@ -122,7 +129,7 @@ for (let seed = 0; seed < count; seed++) {
 }
 console.log(
   count,
-  'Journeys ×',
+  'Journeys × up to',
   length,
   dungeons ? 'dungeon attempts, replayed' : 'encounters, replayed',
   sums,

@@ -1,4 +1,4 @@
-// SRD 33 Character Creation, Enemy Rules and Combat Objectives.
+// SRD 33 Character Creation, Enemy Rules.
 // The seed fixes opposition independently of draft choice or artwork.
 import { generate, rolledSkills, type Choice } from '../generation.ts'
 import { binding } from '../skills.ts'
@@ -12,8 +12,9 @@ import { budget } from '../rules/creation.ts'
 import type { Setup } from '../rules/combat.ts'
 import { damageOf, nameKey, skillName } from '../naming.ts'
 
-export const kinds = ['Skirmish', 'Patrol', 'Elite', 'Boss', 'Beacon', 'Watch'] as const
+export const kinds = ['Skirmish', 'Patrol', 'Elite', 'Boss'] as const
 export type Kind = (typeof kinds)[number]
+export type SoloKind = Exclude<Kind, 'Patrol'>
 export type Contract = { seed: number; choice: Choice; kind: Kind }
 export const zones = [1, 2, 3, 4, 5]
 export const roman = ['—', 'I', 'II', 'III', 'IV', 'V']
@@ -88,8 +89,9 @@ export function expedition(
 ): Setup & { tiers: EnemyPackage[] } {
   const r = stream(seed)
   if (!kinds.includes(kind) || ![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
+  if (existing && kind === 'Patrol') throw Error('A Journey faces one Enemy at a time')
   const tiers: EnemyPackage[] =
-    kind === 'Skirmish' || (existing && (kind === 'Watch' || kind === 'Beacon'))
+    kind === 'Skirmish'
       ? ['Basic Foe']
       : kind === 'Boss'
         ? ['Basic Boss']
@@ -123,29 +125,5 @@ export function expedition(
     )
       throw Error('Invalid starter')
   }
-  const objectives: Setup['objectives'] =
-    kind === 'Beacon'
-      ? [
-          {
-            kind: 'task',
-            name: 'Light the Beacon',
-            zone: r.pick([1, 3, 5]),
-            points: 2,
-            allied: true,
-            endsCombat: true,
-          },
-        ]
-      : kind === 'Watch'
-        ? [
-            {
-              kind: 'protect',
-              name: 'Guard the Mill',
-              zone: 1,
-              throughRound: 5,
-              allied: true,
-              endsCombat: true,
-            },
-          ]
-        : []
-  return { seed, tiers, player, enemies, objectives }
+  return { seed, tiers, player, enemies }
 }

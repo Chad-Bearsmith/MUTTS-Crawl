@@ -74,10 +74,6 @@ canvas {
   image-rendering: pixelated;
   user-select: none;
 }
-svg {
-  width: 14rem;
-  height: 14rem;
-}
 p,
 h2,
 h3 {
@@ -125,11 +121,6 @@ dialog header,
 .top button:last-child {
   width: 21rem;
   font: 14rem sans-serif;
-}
-.top img,
-.page img[data-icon] {
-  width: 16rem;
-  height: 16rem;
 }
 .saved {
   width: 4rem;
@@ -540,10 +531,6 @@ dialog h3 small {
 dialog img[data-look] {
   width: 30rem;
   height: 30rem;
-}
-dialog img[data-icon] {
-  width: 16rem;
-  height: 16rem;
 }
 dialog button:not(.tag, .skill-name) {
   font-size: max(16px, 14rem);

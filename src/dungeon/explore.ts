@@ -38,9 +38,8 @@ export type Belfry = {
   complete: boolean
   opponent?: number
 }
-export function discover(seed: number, cycle: number, boss = false, moon = false): Belfry {
-  const { root, depth, goal: rolled } = design(moon ? derive(seed, 'moonlit') : seed, cycle)
-  const goal = boss ? 'seal' : rolled === 'seal' ? 'bell' : rolled
+export function discover(seed: number, cycle: number, moon = false): Belfry {
+  const { root, depth, goal } = design(moon ? derive(seed, 'moonlit') : seed, cycle)
   const maps = Array.from({ length: depth }, (_, i) =>
     floor(root, i, i === depth - 1 ? goal : undefined)
   )

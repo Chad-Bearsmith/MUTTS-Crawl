@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from '../Modal.tsx'
-import { Goal, RecordSheet } from '../encounters/Info.tsx'
+import { RecordSheet } from '../encounters/Info.tsx'
 import { Figure } from '../encounters/Field.tsx'
 import { at, X, Y, directions, distance } from '../dungeon/layout.ts'
 import type { Screen } from '../journey/Services.tsx'
 import { payout } from '../journey/journey.ts'
-import { available, route, near, type Service } from './region.ts'
+import { available, route, near } from './region.ts'
 import { area, challenge } from './travel.ts'
 import { chart, draw } from './paint.ts'
 import './world.css'
@@ -14,7 +14,7 @@ type Props = Screen & {
   paused: boolean
   saved: boolean
   resume?: { title: string; open: () => void }
-  open: (p: Service | 'Journey Menu' | 'Party') => void
+  open: (p: 'Journey Menu' | 'Party') => void
 }
 const names = ['North', 'East', 'South', 'West']
 export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
@@ -123,9 +123,7 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
     prev.current = w
     const start = performance.now()
     const moving =
-      old.local === w.local &&
-      distance(old.pos, w.pos) === 1 &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
+      distance(old.pos, w.pos) === 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches
     chart(mini.current!.getContext('2d')!, m, w)
     let id = 0
     const render = () => {
@@ -135,21 +133,19 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
         ref.current!.getContext('2d')!,
         m,
         w,
-        j.looks.player.style,
         d * (X(w.pos) - X(old.pos)),
-        d * (Y(w.pos) - Y(old.pos)),
-        d ? 1 + ((X(w.pos) + Y(w.pos)) % 2) : 0
+        d * (Y(w.pos) - Y(old.pos))
       )
       if (d || time < 350) id = requestAnimationFrame(render)
     }
     render()
     return () => cancelAnimationFrame(id)
-  }, [m, w, j.looks.player.style])
+  }, [m, w])
   const run = panel === 'Site' && s?.type === 'enemy' ? challenge(j, index) : undefined
-  const label = s?.type === 'resident' ? s.name + ' · ' + s.service : s?.name
-  function act(boss = false, moon = false) {
+  const label = s?.name
+  function act() {
     set(undefined)
-    send({ type: 'interact', index, boss, moon })
+    send({ type: 'interact', index })
   }
   return (
     <>
@@ -196,13 +192,7 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
           >
             <canvas ref={mini} className="chart" width="120" height="76" />
           </button>
-          {w.local ? (
-            <button className="do camp" disabled={paused} onClick={() => send({ type: 'plaza' })}>
-              Town Menu
-            </button>
-          ) : (
-            <div className="risk">{j.earnings}¤ at Risk</div>
-          )}
+          <div className="risk">{j.earnings}¤ at Risk</div>
           <div className="pad" inert={locked}>
             {names.map((n, i) => (
               <button
@@ -227,15 +217,11 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
               ■
             </button>
           </div>
-          <button
-            className="do camp"
-            disabled={paused || (w.local && j.party.field[0].defeated)}
-            onClick={() => (w.local ? send({ type: 'explore' }) : set('Map'))}
-          >
-            {w.local ? 'Leave Town' : 'Destinations'}
+          <button className="do camp" disabled={paused} onClick={() => set('Map')}>
+            Destinations
           </button>
           <button className="do" onClick={resume?.open ?? inspect}>
-            {resume?.title ?? (s?.type === 'resident' ? 'Talk · ' + s.name : (label ?? 'Map'))}
+            {resume?.title ?? label ?? 'Map'}
           </button>
         </div>
       </aside>
@@ -253,11 +239,7 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
                     available(w, m, i) && (
                       <button key={i} onClick={() => go(t.pos)}>
                         {t.name}
-                        {t.type === 'resident'
-                          ? ' · ' + t.service
-                          : t.type === 'vista' && w.found.includes(t.id)
-                            ? ' ✓'
-                            : ''}
+                        {t.type === 'vista' && w.found.includes(t.id) ? ' ✓' : ''}
                         <small>
                           {distance(w.pos, t.pos) <= 1
                             ? 'Nearby'
@@ -271,21 +253,8 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
           ) : (
             s && (
               <>
-                {s.type === 'vista' && (
-                  <div className="vista" style={{ backgroundPositionY: (s.id * 100) / 3 + '%' }} />
-                )}
                 <p>{s.story}</p>
-                {s.type === 'resident' ? (
-                  <button
-                    className="gold"
-                    onClick={() => {
-                      set(undefined)
-                      open(s.service)
-                    }}
-                  >
-                    {s.service}
-                  </button>
-                ) : s.type === 'dungeon' ? (
+                {s.type === 'dungeon' ? (
                   <>
                     <p>
                       Find each brass key and complete the objective. Three Downtime Scenes per
@@ -294,8 +263,6 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
                     <button className="gold" onClick={() => act()}>
                       Enter Dungeon
                     </button>
-                    <button onClick={() => act(true)}>Guardian Challenge · Boss</button>
-                    {!s.kiln && <button onClick={() => act(false, true)}>Moonlit Belfry</button>}
                   </>
                 ) : run ? (
                   <>
@@ -303,7 +270,7 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
                       <Figure look={run.cast.enemy0} />
                       {run.cast.enemy0.name} · {run.tiers.enemy0}
                     </h3>
-                    <Goal run={run} />
+
                     <button className="gold" onClick={() => act()}>
                       Begin {s.name} · Win {payout(j)}¤
                     </button>
@@ -315,14 +282,10 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
                 ) : (
                   <button
                     className="gold"
-                    disabled={s.type === 'gate' && j.party.field[0].defeated}
+
                     onClick={() => act()}
                   >
-                    {s.type === 'vista'
-                      ? 'Record Visit'
-                      : s.type === 'gate'
-                        ? 'Leave Town'
-                        : 'Enter Town · Secure ' + j.earnings + '¤'}
+                    {s.type === 'vista' ? 'Record Visit' : 'Enter Town · Secure ' + j.earnings + '¤'}
                   </button>
                 )}
               </>

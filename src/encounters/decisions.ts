@@ -161,11 +161,6 @@ function actions(c: Combat) {
         const cmd: Input = { type: 'move', id, zone, payer }
         if (legal(c, cmd)) options.push({ cmd, label: 'Move · ' + roman[zone] })
       }
-      for (const g of c.objectives)
-        if (g.kind === 'task' && g.status === 'open' && g.zone === u.zone) {
-          const cmd: Input = { type: 'task', name: g.name, id, payer }
-          if (legal(c, cmd)) options.push({ cmd, label: g.name })
-        }
     }
   }
   if (deployment && !options.length) return automatic({ type: 'end' })
@@ -187,20 +182,6 @@ function enemyTurn(c: Combat, actor: Unit): Input {
   const target = targets[0]
   if (!target || !actor.ap) return { type: 'end' }
   const selected = choose(c, actor, target, false)
-  const watch = c.objectives.find((g) => g.kind === 'protect' && g.status === 'open')
-  if (
-    watch?.kind === 'protect' &&
-    actor.id === 'enemy0' &&
-    actor.zone !== watch.zone &&
-    !active(actor.conditions).some((b) => b.label === 'Immobile')
-  ) {
-    const move: Input = {
-      type: 'move',
-      id: actor.id,
-      zone: actor.zone + Math.sign(watch.zone - actor.zone),
-    }
-    if (legal(c, move)) return move
-  }
   const gap = Math.abs(actor.zone - target.zone)
   if (
     gap > 1 &&
@@ -265,7 +246,7 @@ export function decision(c: Combat): Decision {
           title: 'Critical Failure',
           options: [
             { cmd: { type: 'critical', effect: 'own' }, label: 'Lose Own AP' },
-            { cmd: { type: 'critical', effect: 'owner' }, label: 'Lose Rowan’s AP' },
+            { cmd: { type: 'critical', effect: 'owner' }, label: 'Lose the Owner’s AP' },
           ],
         }
   }

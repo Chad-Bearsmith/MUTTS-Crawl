@@ -23,7 +23,8 @@ export function Downtime({ j, send }: Screen) {
         </p>
         {s.field.map((u) => (
           <p key={u.id}>
-            {memberName(u)} · Damage Value {u.damage} / {u.threshold}
+            {u.id === 'player' ? j.identity.name : memberName(u)} · Damage Value {u.damage} /{' '}
+            {u.threshold}
           </p>
         ))}
         <button className="gold" onClick={() => send({ type: 'beginCamp' })}>
@@ -92,7 +93,7 @@ export function Downtime({ j, send }: Screen) {
           <summary>Marked for Improvement</summary>
           {s.marks.map((m) => (
             <p key={JSON.stringify(m)}>
-              {m.independent ?? 'Rowan'} · {m.name}
+              {m.independent ?? j.identity.name} · {m.name}
             </p>
           ))}
         </details>
@@ -103,7 +104,7 @@ export function Downtime({ j, send }: Screen) {
         return (
           <section key={actor}>
             <h3>
-              {memberName(u)}{' '}
+              {u.id === 'player' ? j.identity.name : memberName(u)}{' '}
               <small>
                 Damage Value {u.damage} / {u.threshold}
               </small>
@@ -156,7 +157,9 @@ export function Downtime({ j, send }: Screen) {
                   {!groups.length && <p>No eligible wounded target or requirements unmet.</p>}
                   {groups.map((targets) => {
                     const names = targets
-                      .map((id) => memberName(s.field.find((v) => v.id === id)!))
+                      .map((id) =>
+                        id === 'player' ? j.identity.name : memberName(s.field.find((v) => v.id === id)!)
+                      )
                       .join(', ')
                     return (
                       <button

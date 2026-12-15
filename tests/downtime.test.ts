@@ -8,13 +8,13 @@ import { options } from '../src/dungeon/downtime.ts'
 import { generateSkill } from '../src/rules/construction.ts'
 import { party, stepParty } from '../src/rules/party.ts'
 import { type Binding } from '../src/rules/library.ts'
-import { clearBelfry } from '../scripts/belfry.ts'
+import { clearBelfry, enterDungeon } from '../scripts/belfry.ts'
 const begin = { type: 'beginCamp' } as const,
   end = { type: 'endCamp' } as const
 const rest = { type: 'activity', actor: 'player' } as const
 const cast = { ...rest, skill: 'Spring', targets: ['player'] }
 function camp(required: (Binding | string)[] = [], damage = 20, rng = 65, points = 100) {
-  let j = advance(journey(3, 0), { type: 'enter' })
+  let j = enterDungeon(journey(3, 0))
   if (required.length)
     j.party.build.skills.push(
       generateSkill(0, { name: 'Spring', points, required, context: { boons: ['Hidden'] } })
@@ -24,7 +24,7 @@ function camp(required: (Binding | string)[] = [], damage = 20, rng = 65, points
   return advance(j, begin)
 }
 test('Belfry · three scenes follow the floor, never the room, with per-member activity locks', () => {
-  let j = advance(journey(3, 0), { type: 'enter' })
+  let j = enterDungeon(journey(3, 0))
   for (let i = 0; i < 3; i++) {
     j = advance(j, begin)
     assert.throws(() => advance(j, begin))
@@ -42,7 +42,7 @@ test('Belfry · three scenes follow the floor, never the room, with per-member a
   assert.throws(() => advance(j, begin))
   j = advance(j, { type: 'useSite', index: 0 })
   assert.ok(!j.training && !j.dungeon)
-  j = advance(j, { type: 'enter' })
+  j = enterDungeon(j)
   assert.equal(j.dungeon!.scenes, 0)
   assert.deepEqual(restore(encode(j)), j)
 })
@@ -143,7 +143,7 @@ test('Passive Regenerate · recheck the current threshold at scene end and pay A
   assert.equal(advance(on, end).party.field[0].damage, 0)
 })
 test('N Uses · a tonic needs a wound, spends exactly one use, never marks, and changes resale', () => {
-  const j = advance(advance(advance(journey(0, 0), { type: 'buy', index: 1 }), { type: 'enter' }), begin)
+  const j = advance(enterDungeon(advance(journey(0, 0), { type: 'buy', index: 1 })), begin)
   const name = stock(0, 0)[1].skill.name
   const a = { ...cast, skill: name }
   assert.throws(() => advance(j, a))
@@ -161,7 +161,7 @@ test('Wealth · progressive equipment pricing, and a single Universal fee and Im
     [10, 25, 50, 100, 125, 150, 151, 200, 201].map(price),
     [20, 50, 100, 200, 450, 700, 750, 3200, 3450]
   )
-  const j = clearBelfry(journey(1, 0))
+  const j = clearBelfry(journey(4, 0))
   assert.throws(() => advance(j, { type: 'townRest' }))
   const train = [{ name: 'Stamina' }, { name: 'Health' }]
   assert.throws(() => advance(j, { type: 'training', train }))

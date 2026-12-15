@@ -1,7 +1,19 @@
 // Test driver. Follow real movement and gate rules, with no saved-state shortcuts.
 import { advance, type Journey } from '../src/journey/journey.ts'
-import { here, occupant, walkable } from '../src/dungeon/explore.ts'
+import { here, occupant, progress, walkable } from '../src/dungeon/explore.ts'
 import { directions, path } from '../src/dungeon/layout.ts'
+import { route } from '../src/world/region.ts'
+import { area } from '../src/world/travel.ts'
+export function visitSite(j: Journey, index: number) {
+  if (j.place === 'town') j = advance(j, { type: 'explore' })
+  const m = area(j)
+  for (const p of route(m, j.world.pos, m.sites[index].pos).slice(0, -1))
+    j = advance(j, { type: 'stride', dir: directions.indexOf(p - j.world.pos) })
+  return advance(j, { type: 'interact', index })
+}
+export function enterDungeon(j: Journey, kiln = false) {
+  return visitSite(j, kiln ? 3 : 2)
+}
 export function approach(j: Journey, p: number) {
   const d = j.dungeon!
   const steps = path(d.pos, p, (q) => walkable(d, q) && (q === p || occupant(d, q) < 0))
@@ -10,8 +22,8 @@ export function approach(j: Journey, p: number) {
     j = advance(j, { type: 'walk', dir: directions.indexOf(q - j.dungeon!.pos) })
   return j
 }
-export function clearBelfry(j: Journey) {
-  if (!j.dungeon) j = advance(j, { type: 'enter' })
+export function clearBelfry(j: Journey, fight?: (battle: Journey) => Journey) {
+  if (!j.dungeon) j = enterDungeon(j)
   function use(index: number) {
     j = approach(j, here(j.dungeon!).sites[index].pos)
     j = advance(j, { type: 'useSite', index })
@@ -20,6 +32,15 @@ export function clearBelfry(j: Journey) {
     const d = j.dungeon!
     use(2)
     if (d.goal === 'bell' && d.level === d.depth - 1) use(3)
+    if (d.goal === 'seal' && d.level === d.depth - 1) {
+      const index = here(d).spawns.findIndex((e) => e.guardian)
+      const pos = progress(d).positions[index]
+      if (pos) {
+        if (!fight) throw Error('Guardian requires a combat policy')
+        j = fight(advance(approach(j, pos), { type: 'engage', index }))
+        if (!j.dungeon) return j
+      }
+    }
     use(1)
   }
   use(1)

@@ -8,7 +8,6 @@ import { derive, distance } from './layout.ts'
 import { change, discover, gate, here, mist, move, progress, tick, travel } from './explore.ts'
 
 export type ExpeditionAct =
-  | { type: 'enter'; boss?: boolean; moon?: boolean; kiln?: boolean }
   | { type: 'walk'; dir: number; count?: number }
   | { type: 'wait'; count?: number }
   | { type: 'useSite'; index: number; buy?: number }
@@ -22,13 +21,12 @@ export function opponent(j: Journey, i: number) {
     kiln: d.kiln,
   })
 }
-export function visit(j: Journey, a: ExpeditionAct) {
+export function visit(j: Journey, a: ExpeditionAct | { type: 'enter'; kiln: boolean }) {
   if (a.type === 'enter') {
-    if (j.place !== 'town' || j.party.field[0].defeated) throw Error('Depart from town after recovery')
-    if ([a.kiln, a.moon, a.boss].some((v) => v !== undefined && typeof v !== 'boolean'))
-      throw Error('Invalid dungeon option')
-    if (a.kiln && a.moon) throw Error('Choose one dungeon')
-    j.dungeon = discover(a.kiln ? derive(j.seed, 'kiln') : j.seed, j.visits++, !!a.boss, !!a.moon)
+    if (j.place !== 'world' || j.party.field[0].defeated) throw Error('Reach the entrance first')
+    const seed = a.kiln ? derive(j.seed, 'kiln') : j.seed
+    const moon = !a.kiln && derive(seed, 'moon/' + j.visits) % 4 === 0
+    j.dungeon = discover(seed, j.visits++, moon)
     if (a.kiln) {
       j.dungeon.kiln = true
       const names = [
@@ -48,9 +46,12 @@ export function visit(j: Journey, a: ExpeditionAct) {
       for (const m of j.dungeon.maps)
         for (const r of m.rooms) r.name = names[(r.id + m.seed) % names.length]
     }
-    j.world = { ...j.world, local: false }
     j.place = 'belfry'
-    j.message = a.kiln ? 'Explore the Sunken Kiln.' : 'Explore the Flooded Belfry.'
+    j.message = a.kiln
+      ? 'Explore the Sunken Kiln.'
+      : moon
+        ? 'Moonlight fills the Belfry.'
+        : 'Explore the Flooded Belfry.'
     return
   }
   if (j.place !== 'belfry' || !j.dungeon) throw Error('Enter the Belfry first')
