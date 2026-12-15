@@ -13,7 +13,9 @@
 
 Local verification passed the headless suite, type checking, the production build and five Chromium checks. Twelve seeded Journeys replayed 48 wilderness encounters. A separate twelve replayed 144 dungeon visits, including 29 clears, 38 Downtime Scenes and 24 Recovery Skill uses. The simple policy lost all 16 Guardian fights and accepted Consequences. Recheck Guardian difficulty with player decisions before tuning. No balance changes were made from this sample.
 
-After 8.5, use the [eight official native sprites](visual/README.md) as the baseline for the entire visual rebuild with designer review before integration. Defer the character model catalog, title, menus, device checks, touch and offline playtesting until then.
+## Codex Plan · Asset Rebuild
+
+The [batch plan](ASSET-REBUILD.md) follows 8.5. Start with two complete character studies alongside the [official native sprites](visual/README.md). Obtain explicit approval for each batch before integration. Restore a complete Journey for playtesting before expanding the catalog. Track decisions in the [review log](VISUAL-REVIEW.md#asset-rebuild-batches).
 
 **DO NOT USE older assets from the milestones below.** Only the current Twin Flames launcher is exempt. Earlier milestones below are historical records. The 8.5 plan supersedes sandbox and wardrobe requirements.
 
@@ -131,6 +133,8 @@ Goal · Play a complete Bellwater region on a fresh Journey with no unlock requi
 | 6 · Progression and evolution | Carry a build through linked fights, improve Skills and earn random rewards. Rare rewards can grant monsters as [Independent] Skills. | Playtest Bellwater recovery, fusion losses, evolution previews and the cost of overcoming Flaws. |
 | 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Review physical exits, persistent floors and permanent discoveries. Test reward pacing and recovery over a run. |
 | 8 · Fantasy world | Playable regional pilot. Explore Windmill Hills, visit two settlements and two dungeons, record landmarks and customize Rowan independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
+| 8.5 · One Journey | Headless Journey data and landscape layout checks. Keep gameplay and assets out of the build. | Preserve the previous Pages playtest. |
+| Asset rebuild | Restore one complete playable Journey with reviewed assets, then grow the catalog through release. | [Review every batch](ASSET-REBUILD.md) before integration. |
 | 9 · Build and run refinement | Replay complete expeditions with different builds and viable routes. | Review BP allocation, Independent Skill tradeoffs, synergy, encounter difficulty, reward frequency and progression pacing together. |
 | 10 · First setting release | Play from a fresh install through a complete run on desktop and mobile, including offline play and updates. | Verify coverage, saves, accessibility, performance, art and audio. Review remaining gaps before release. |
 
@@ -160,7 +164,7 @@ Use seed 133, first Bellwater draft, to inspect two Independent Skills with two 
 
 ## First setting · Kitchen-sink JRPG fantasy
 
-Use the [procedural generation and naming rules](GENERATION.md) for builds, encounters, rewards and world design. Validate each layer as it becomes playable. Follow the [approved asset plan](ASSETS.md) for milestone batches, the editable player catalog and the 768 creature bases split equally across shared, Enemy-only and Independent Skill-only designs.
+Use the [procedural generation and naming rules](GENERATION.md) for builds, encounters, rewards and world design. Validate each layer as it becomes playable. Follow the [approved asset plan](ASSETS.md) for milestone batches, the fixed player model catalog and the 768 creature bases split equally across shared, Enemy-only and Independent Skill-only designs.
 
 Give each place a familiar purpose and a strange way of fulfilling it. A town hires lantern frogs as streetlights. A railway runs on bottled thunderstorms. Leave room for quiet discoveries and real danger alongside the absurdity.
 
@@ -206,7 +210,7 @@ Use these fixtures to test generic composition. No action handler should depend 
 
 ### Art and controls
 
-Use the [approved Bellwater direction](VISUAL-REVIEW.md). Distribute Rowan, Enemies and Independent Skills throughout the five full-height Combat Zones. Keep positions within each span purely visual. Give the player a way to inspect every occupant, even when sprites are small. Pair original bell tones and reed sounds with visible outcomes. Keep cosmetic variants independent of builds.
+Use the [official native sprite standard](visual/README.md). Distribute Rowan, Enemies and Independent Skills throughout the five full-height Combat Zones. Keep positions within each span purely visual. Give the player a way to inspect every occupant, even when sprites are small. Pair original bell tones and reed sounds with visible outcomes. Keep cosmetic variants independent of builds.
 
 Show AP, Damage Value, turn and valid targets first. Reveal roll arithmetic, Tag text and disabled-action reasons on demand. Keep commands reachable in the right side panel on landscape phones. Use labels and shapes alongside color.
 

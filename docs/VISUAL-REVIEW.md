@@ -8,6 +8,14 @@ The designer approved [these eight reconstructions](visual/README.md) as the sty
 2. **Layout** — Checked static five-Zone formations with eight figures layered in one Zone. Live desktop and phone gameplay checks remain pending the playable rebuild.
 3. **Files** — Verified all 34,132 opaque pixels against their mapped source regions, binary transparency and exact agreement between individual frames and the native sheet. The 8.5 build remains a notice. Offline gameplay checks are pending.
 
+## Asset Rebuild Batches
+
+Follow the [batch review process](ASSET-REBUILD.md#approval-for-every-batch). Use one entry per submission. Link the file list and hashes, three check results, designer decision and any approved subset. Keep superseded revisions marked. Record game verification and publication separately.
+
+| Batch | Scope | Review files and checks | Designer decision | Integration |
+| --- | --- | --- | --- | --- |
+| 01 | Rowan and design-03, battle stances, headshots and walkers | Planned | Pending | Blocked until approved |
+
 ## Historical Playtest Reviews · DO NOT USE Older Assets
 
 The entries below describe retired artwork and earlier gameplay. Use the official sprites above for current decisions.

@@ -4,7 +4,7 @@
 
 Use the [official native sprite sheet](visual/source-grid-128/characters.png) as the style and quality baseline for **all** MUTTS Crawl artwork. Read the [visual standard](visual/README.md) before starting a batch. Compare every asset category and variant against these eight exact reconstructions at its intended display size. This approval supersedes earlier conversions and studies. Keep the references out of the runtime bundle. New artwork requires designer review before integration.
 
-**Approved production plan.** These minimums apply to the completed first fantasy setting. Use eight regions for budgeting until the world map is defined. Build small playable batches first. The [roadmap](PLAN.md#proposed-milestones) sets the order.
+**Approved production targets.** The minimums below apply to the completed first fantasy setting. Budget for eight regions until the world map is defined. Follow the [batch plan and approval process](ASSET-REBUILD.md) for the rebuild.
 
 ## Current inventory
 
@@ -34,7 +34,7 @@ Use these **fixed source cells** for originals, variants, recolors, animation fr
 
 Draw on the native grid. Keep integer coordinates, nearest-neighbor enlargement and hard transparent edges on icons and battle silhouettes. Never smooth an icon, squeeze axes independently, or let a crop cut through visible pixels. Scale both axes uniformly. Use integer scaling only. Reposition or layer sprites in crowded Zones without changing their size. A browser or OS may still map a CSS pixel to a fractional device pixel.
 
-Register cell dimensions and atlas indexing in [pixels.ts](../src/pixels.ts). Pack complete cells with lossless artwork, leave unused cells transparent and register every production sheet in [the asset checks](../tests/assets.spec.ts). Review at 1× and enlarged, then check real desktop, 320 px phone, dense phone and crowded layouts. Finally verify the built game offline, launcher masks and scene changes. Record all three passes and request review before publishing replacement art.
+Pack complete cells with lossless artwork and leave unused cells transparent. Complete the [three review passes and obtain designer approval](ASSET-REBUILD.md#approval-for-every-batch) before integration. Then register cell dimensions and atlas indexing in [pixels.ts](../src/pixels.ts) and every production sheet in [the asset checks](../tests/assets.spec.ts). Verify the packaged game on desktop and landscape phones, including crowded layouts, offline use, launcher masks and scene changes.
 
 ### Battle Sprite Review
 
@@ -87,7 +87,7 @@ Select a complete character model, variant and palette at creation. Keep the cho
 
 Use the same saved appearance choices for battle, portrait and exploration. Align head, hands and feet per pose. Check each design in a still stance, attack, Defend, portrait and three walk frames in each of four directions. NPCs need the map views. Combat-capable NPCs also need battle art. Keep cosmetic layers independent of [Transferable] Skills and all mechanical choices.
 
-**Why this approach?** A fixed catalog is faster to author but limits personal identity. A modular editor makes every additional part a compatibility task. Prototype two bodies and four presets first. Restrict incompatible pairings explicitly and test hats against hair, long coats against legs and every frame against the ground line. Store component IDs and palette choices locally. Never render an entire catalog of combinations in advance.
+Review complete models as units. Check hats against hair, coats against legs and each walking frame against the ground line. Persist the chosen model, variant and palette across all views for the Journey. Keep the catalog available at creation without unlocks or a modular editor.
 
 ### Icons, Interface and Effects
 
@@ -123,6 +123,6 @@ Separate scenic location views from playable battle stages. Keep all five Combat
 
 ## Production Order and Checks
 
-For each batch, write a short regional brief, sketch silhouettes, prepare original art, register stable IDs, then review it in generated scenes. Record family, pool, variant, palette, portrait, footprint, anchor, region and file size. Test appearance persistence across menus and reloads. Keep cosmetic randomness separate from generation and combat. Follow the [generation rules](GENERATION.md) and the [visual checks](VISUAL-REVIEW.md).
+For each batch, write a short regional brief, sketch silhouettes, prepare original work and review it in isolated scenes. Use stable IDs to match approved files to the game. Record family, pool, variant, palette, portrait, footprint, anchor, region and file size. Test appearance persistence across menus and reloads. Keep cosmetic randomness separate from generation and combat. Follow the [generation rules](GENERATION.md) and the [visual checks](VISUAL-REVIEW.md).
 
 Record compressed bytes and decoded texture memory separately. Keep palette masks and small color tables where practical. Load only needed scenes into memory and keep required assets available offline. Divide the measured production time and bytes by approved bases, then project the cost of the remaining catalog before scaling up production.

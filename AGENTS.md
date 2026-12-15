@@ -6,6 +6,8 @@ Develop only in [MUTTS-Crawl](https://github.com/Chad-Bearsmith/MUTTS-Crawl). Ke
 
 ## Asset approval
 
+Follow the [asset rebuild plan](docs/ASSET-REBUILD.md). Submit each numbered revision for explicit designer review before integration, including variants, recolors, animation and audio. Record the exact approved files and any exceptions in the [review log](docs/VISUAL-REVIEW.md#asset-rebuild-batches). Only the approved revision may enter the game.
+
 - The [eight Source Grid 128 sprites](docs/visual/README.md) are the only active style and quality references for all visual work. The fully approved Twin Flames PWA icon and its current exports are the sole surviving older artwork, for launcher use only.
 - **DO NOT USE any other older assets.** This overrides historical approvals. Never restore, ship, edit, trace, recolor or use retired files as references, including earlier conversions, old game builds and scratch exports. Follow the [retirement record](docs/visual/retired-do-not-use/README.md). The archived illustration is for source verification only.
 
@@ -68,7 +70,7 @@ Use a separate Codex plan for each requested milestone. Track its goal, work in 
 
 Follow the [native pixel canvas standard](docs/ASSETS.md#native-pixel-canvases). Design for landscape only at 480×270 logical units, rendered at integer multiples of 960×540 physical pixels. Pause gameplay and input in portrait, square windows or when the available physical pixels cannot fit one native frame. Respect safe insets and center on whole device pixels. Reserve 340×270 for five 68×270 Zones and 140×270 for the panel. Use 128×128 battle frames in 64×64 logical slots. Keep all five Combat Zones visible and preserve sprite scale in crowds. Use clickable Skill names and ordered Tags. Do not use Skill icons. Compare each batch against the official native sprites. Preserve the references unchanged in documentation. Get explicit designer approval before integrating any new art. Future in-game icons use a single 16×16 master. Register all sheets, preserve anchors and validate at actual display sizes.
 
-Run at least three documented review passes on every asset batch before approval. Inspect the source at native and enlarged sizes for legibility, silhouettes, distinctive shapes, palette and technical defects. Compare actual desktop, narrow phone and crowded gameplay with the approved direction. Check the packaged result, including offline reuse, scaling and masks where relevant. Rework failures and recheck affected passes. Keep designer approval distinct from automated checks.
+Run at least three documented review passes on every asset batch before approval. Inspect the source at native and enlarged sizes for legibility, silhouettes, distinctive shapes, palette and technical defects. Use isolated desktop, landscape phone and crowded scene previews before integration. Verify exported files separately. After approval, check actual gameplay and the packaged result, including offline reuse, scaling and masks where relevant. Rework failures and recheck affected passes. Keep designer approval distinct from automated checks.
 
 Work directly on `main` in MUTTS-Crawl. Do not create other branches. Push every playtest to `main` and publish it to [GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/). Verify the Actions result and the live build. Deploy only production files.
 
