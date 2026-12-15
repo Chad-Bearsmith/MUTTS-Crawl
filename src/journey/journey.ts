@@ -1,3 +1,5 @@
+import { visit, finishVisit, type ExpeditionAct } from '../dungeon/expedition.ts'
+import type { Belfry } from '../dungeon/explore.ts'
 // Journey policy lives outside the SRD engine. A save contains choices only.
 import { party, stepParty, settleFight, relieve, type Party, type PartyCommand } from '../rules/party.ts'
 import type { Reference } from '../rules/progression.ts'
@@ -23,6 +25,7 @@ import { finished } from '../rules/combat.ts'
 
 type Service = Extract<PartyCommand, { type: 'townRest' | 'improve' | 'upgrade' | 'fuse' | 'transfer' }>
 export type Act =
+  | ExpeditionAct
   | Service
   | { type: 'depart'; kind: Kind }
   | { type: 'pick'; index: number }
@@ -42,7 +45,9 @@ export type Journey = {
   elites: number
   attempts: number
   streak: number
-  place: 'town' | 'road' | 'dead'
+  place: 'town' | 'road' | 'dead' | 'belfry'
+  earnings: number
+  dungeon?: Belfry
   sold: number[]
   message: string
   battle?: Run
@@ -63,6 +68,7 @@ export function journey(seed: number, choice: Contract['choice']): Journey {
     history: [],
     place: 'town',
     sold: [],
+    earnings: 0,
     wins: 0,
     elites: 0,
     attempts: 0,
@@ -99,14 +105,20 @@ function settle(j: Journey) {
     return
   }
   j.party = s
+  const inside = j.place === 'belfry'
+  if (inside) finishVisit(j, battle.combat.stage !== 'survived')
   if (battle.combat.stage === 'survived') {
+    j.party.wealth -= j.earnings
+    const loss = j.earnings
+    j.earnings = 0
     j.place = 'town'
     j.streak = 0
-    j.message = 'Survived · ' + battle.combat.offer!.name + ' gained. Rest before leaving.'
+    j.message = 'Survived · ' + battle.combat.offer!.name + ' · Lost ' + loss + '¤. Rest before leaving.'
     return
   }
-  j.place = 'road'
+  if (!inside) j.place = 'road'
   const pay = payout(j)
+  j.earnings += pay
   j.wins++
   j.streak++
   j.sold = []
@@ -260,6 +272,15 @@ function act(j: Journey, a: Act) {
     }
     return
   }
+  if (
+    a.type === 'enter' ||
+    a.type === 'walk' ||
+    a.type === 'wait' ||
+    a.type === 'useSite' ||
+    a.type === 'engage'
+  )
+    return visit(j, a)
+  if (j.place === 'belfry') throw Error('Reach a town exit first')
   if (a.type === 'depart') {
     if (s.field[0].defeated) throw Error('Rest before departing')
     j.battle = scout(j, a.kind)
@@ -270,6 +291,7 @@ function act(j: Journey, a: Act) {
     if (a.type !== 'return') throw Error('Return to town first')
     j.place = 'town'
     j.streak = 0
+    j.earnings = 0
     j.message = 'Welcome back. Rest to recover and Improve.'
     return
   }
@@ -309,12 +331,20 @@ function act(j: Journey, a: Act) {
   }
 }
 export function advance(before: Journey, a: Act): Journey {
-  const j = { ...before, history: [...before.history, structuredClone(a)] }
+  const history = before.history.slice()
+  const last = history.at(-1)
+  const repeat =
+    (last?.type === 'wait' && a.type === 'wait') ||
+    (last?.type === 'walk' && a.type === 'walk' && last.dir === a.dir)
+  if (repeat && (last.count ?? 1) + (a.count ?? 1) <= (a.type === 'walk' ? 80 : 120))
+    history[history.length - 1] = { ...last, count: (last.count ?? 1) + (a.count ?? 1) }
+  else history.push(structuredClone(a))
+  const j = { ...before, history }
   act(j, a)
   if (j.party !== before.party) j.looks = partyArt(j.party, j.seed, j.looks)
   return j
 }
-export const slot = 'journey-v1'
+export const slot = 'journey-v2'
 export function encode({ seed, choice, history }: Journey) {
   return JSON.stringify({ version: slot, seed, choice, history })
 }
@@ -323,9 +353,13 @@ export function restore(json: string) {
   if (data?.version !== slot || !Array.isArray(data.history) || data.history.length > 50000)
     throw Error('Invalid Journey')
   const j = journey(data.seed, data.choice)
+  let ticks = 0
   for (const a of data.history) {
+    if (a.type === 'walk' || a.type === 'wait') ticks += a.count ?? 1
+    if (ticks > 500000) throw Error('Journey too long')
+    const old = j.party
     act(j, a)
-    if (!j.battle) j.looks = partyArt(j.party, j.seed, j.looks)
+    if (j.party !== old) j.looks = partyArt(j.party, j.seed, j.looks)
   }
   j.history = data.history
   return j

@@ -150,3 +150,12 @@
     max-height: 62rem;
   }
 }
+
+@media (min-aspect-ratio: 13/10) {
+  .journey .page:has(.journal-card) {
+    gap: 3rem;
+  }
+  .journey .page:has(.journal-card) > button:not(.journal-card) {
+    min-height: 28rem;
+  }
+}

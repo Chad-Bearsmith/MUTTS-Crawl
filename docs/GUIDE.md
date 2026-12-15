@@ -2,7 +2,7 @@
 
 ## Journey
 
-[Play Journey](https://chad-bearsmith.github.io/MUTTS-Crawl/#journey) or select **Menu → Journey** from the duel. Choose **New Journey**, enter a seed or reroll and inspect three builds. Choose once for the run. Rowan starts in Bellwater with 100¤. Tap **Rowan · Party** for the party sheet. **Depart** previews the Enemy and Objective before you commit.
+[Play Journey](https://chad-bearsmith.github.io/MUTTS-Crawl/#journey) or select **Menu → Journey** from the duel. Choose **New Journey**, enter a seed or reroll and inspect three builds. Choose once for the run. Rowan starts in Bellwater with 100¤. Tap **Rowan · Party** for the party sheet. **Flooded Belfry** opens the dungeon. **Depart** previews the Enemy and Objective before you commit.
 
 | Try with Build 1 | What to do |
 | --- | --- |
@@ -19,9 +19,19 @@
 
 **Market.** Stock changes after victory. Equipment costs 20¤. Sell it for 10¤ at full Uses, less after use, or transfer it between holders. Equipment and limited-use Rewards have [No Improvement].
 
-**Death or Consequence.** Confirm Death to end the Journey. Accept the displayed Flaw to keep your build, prior earnings and marks. You receive no payout or bonus BP. Rest separately. A 55 FP Flaw costs **550¤** to remove. Each 50¤ reduction buys down 5 FP until the minimum legal Magnitude. Alternatively, undertake the listed Beacon or Watch Objectives. Only completing the Objective counts. A separate 1% victory roll while carrying a personal Flaw grants a free removal. Independent funding Flaws stay with their owner. Prices and reward pacing are playtest values.
+**Death or Consequence.** Confirm Death to end the Journey. Accept the displayed Flaw to keep your build, banked Wealth and marks. You lose all unspent Wealth earned since leaving town, including road victories. You receive no payout or bonus BP. Rest separately. A 55 FP Flaw costs **550¤** to remove. Each 50¤ reduction buys down 5 FP until the minimum legal Magnitude. Alternatively, undertake the listed Beacon or Watch Objectives. Only completing the Objective counts. A separate 1% victory roll while carrying a personal Flaw grants a free removal. Independent funding Flaws stay with their owner. Prices and reward pacing are playtest values.
 
-**Saves.** Wait for the gold diamond. Use **Menu → Export Journey** for a backup. Import replays the seed, build and choices. Reopen a pending Reward, Improvement or Evolution from the side panel. Journey uses its own `journey-v1` slot. Encounters and Duel are separate. Older test formats are unsupported.
+**Saves.** Wait for the gold diamond. Use **Menu → Export Journey** for a backup. Import replays the seed, build and choices. Reopen a pending Reward, Improvement or Evolution from the side panel. Journey uses its own `journey-v2` slot. Encounters and Duel are separate. Older test formats are unsupported.
+
+## Flooded Belfry
+
+Try **New Journey → Seed 3 → Build 1 → Flooded Belfry → Enter Dungeon** for one floor. Walk south to the sluice wheel, then head west for the key and the relic. Try seed 1 for three floors and a bell, or seed 16 for a Watch in the mist.
+
+- **Explore** with arrows, WASD, the direction pad or a tap on a visible route. Press **M** or tap the map to see the Objective, legend and discovered landmarks. Menus pause exploration.
+- **Interact** with **E** or the action button beside an object. Look for cracked stones, treasure and a Ferry Trader. Each floor has a brass key. Use the sluice wheel to open a flooded shortcut and clear the mist. Ringing a bell requires draining its floor.
+- **Scout** nearby Enemies before engaging. You can walk away. One Combat Zone on an undrained floor applies [Blind] at Magnitude 5. The marker shows which Zone before deployment. A guarded dungeon becomes available after an Elite victory.
+- **Return** by climbing to the green Town Exit. The final Objective pays 30¤ once and opens a Town Lift at the same spot. Purchases spend at-risk earnings first. Reach town to secure what remains. A Consequence keeps the opened treasure, equipment, marks and dungeon progress, including cleared encounters.
+- **Revisit** the same floors from the entrance. After completion, you can choose to regenerate a fresh dungeon. **Menu → Discoveries** tracks rooms, Tags, the Bestiary and achievements. Draining a floor unlocks Tideglass colors for Rowan on the map. Completing the Belfry unlocks a moonlit variant. Discoveries stay on this device across Journeys and Death. Journey exports include the dungeon and character only.
 
 ## Procedural Encounters
 

@@ -196,3 +196,18 @@
     font-size: 21rem;
   }
 }
+main.tower.tower .scenery {
+  background: url('../assets/belfry.webp') center / 100% 100%;
+}
+.tower .columns small {
+  white-space: nowrap;
+}
+.tower .mist {
+  color: #a5ffef;
+}
+.tower .objective-strip {
+  top: 43rem;
+}
+.tower .beacon-task {
+  top: 66rem;
+}

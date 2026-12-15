@@ -1,6 +1,6 @@
 # MUTTS Crawl development plan
 
-Bellwater supports [linked Journeys, seeded encounters and the original duel](GUIDE.md). [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
+Bellwater supports [the Flooded Belfry, linked Journeys, seeded encounters and the original duel](GUIDE.md). [Milestone 3.5](VISUAL-REVIEW.md) established the current presentation. [Milestone 4](RULES.md) covers the headless rules and approved Crawl adaptations. Milestone 4.5 established the Bellwater presentation and reviewed starting builds. Bellwater still exposes a subset of the headless mechanics. Keep the duel as a fast way to reproduce rules and generation problems as the game grows.
 
 ## Codex Plan · Milestone 4.5
 
@@ -57,6 +57,21 @@ Carry one character through a seeded sequence of solo encounters, with explicit 
 
 `node scripts/journeys.mjs 12 12` follows seeds 0–11 for 12 linked encounters each. It accepts Flaws, alternates road and town, chooses the first Upgrade, and replays each history to compare the final state. This deliberately simple policy won 54 of 144 encounters, including 35 of 36 Beacons, 9 of 36 Watches, 8 of 54 Skirmishes, 2 of 14 Elites and 0 of 4 Bosses. The policy usually deploys at the Beacon and spends both AP immediately. That makes the Beacon a much easier source of Wealth than fighting in this sample. Compare human play before changing the Objective or prices.
 
+## Codex Plan · Milestone 7
+
+Deliver the Flooded Belfry from Bellwater. Leave the overworld for Milestone 8.
+
+- [x] Generate seeded connected floors and validate paths, locks, secrets and return routes.
+- [x] Implement four-direction movement, camera, collision, pause, touch and progressive mapping.
+- [x] Author and review a 64-cell dungeon kit plus 24 alternates, a walker and matching stage.
+- [x] Integrate visible Enemy behavior, scouting, solo combat and Environmental Zones.
+- [x] Add treasure, merchants, shortcuts and varied Objectives.
+- [x] Preserve the dungeon across visits, resolve earnings, record discoveries and unlocks.
+- [x] Test replay, offline transitions, desktop and mobile.
+- **Publication gate.** Publish to main and verify the Actions build, Pages and offline replay. Report the deployed commit in the goal result. Stop before Milestone 8.
+
+[Playtest routes](GUIDE.md#flooded-belfry) cover the relic, bell and a Watch in the mist. Seeded checks covered 256 dungeons, 512 floors and 4,542 rooms. All sampled floors had a dry route to each room and interactive object before draining. Review whether the shortcuts, treasure and option to avoid fights offer enough reason to explore. Reserve payout and difficulty tuning for Milestone 9.
+
 ## Proposed milestones
 
 | Milestone | Playable result | Decision point |
@@ -69,7 +84,7 @@ Carry one character through a seeded sequence of solo encounters, with explicit 
 | 4.5 · Battle presentation and build review | [Bellwater production sample](VISUAL-REVIEW.md) with steady stances, formations, cosmetic variants and legible party commands. | Review the visual mock-up with the designer before implementing new designs. Verify a small cast in play before commissioning hundreds of creatures. Compare both starting generators. |
 | 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
 | 6 · Progression and evolution | Carry a build through linked fights, improve Skills and earn random rewards. Rare rewards can grant monsters as [Independent] Skills. | Playtest Bellwater recovery, fusion losses, evolution previews and the cost of overcoming Flaws. |
-| 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Decide run endings, retreat and what persists after Death. Test reward pacing and recovery over a run. |
+| 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Review physical exits, persistent floors and permanent discoveries. Test reward pacing and recovery over a run. |
 | 8 · Fantasy world | Travel between settlements, wilderness and dungeons. Customize appearance independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
 | 9 · Build and run refinement | Replay complete expeditions with different builds and viable routes. | Review BP allocation, Independent Skill tradeoffs, synergy, encounter difficulty, reward frequency and progression pacing together. |
 | 10 · First setting release | Play from a fresh install through a complete run on desktop and mobile, including offline play and updates. | Verify coverage, saves, accessibility, performance, art and audio. Review remaining gaps before release. |

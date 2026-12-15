@@ -74,10 +74,11 @@ export function EncounterField({
             onClick={() => (deploying ? deploy(z) : inspectZone(z))}
           >
             <b>{roman[z]}</b>
-            {(slots[i].size > 1 || objective === z) && (
+            {(slots[i].size > 1 || objective === z || run.belfry?.mist === z) && (
               <small>
                 {objective === z ? '◆ ' : ''}
                 {slots[i].size > 1 ? slots[i].size : ''}
+                {run.belfry?.mist === z && <span className="mist"> [Blind] 5</span>}
               </small>
             )}
           </button>

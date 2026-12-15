@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test'
 import { figures } from '../src/creatures.ts'
 import {
   artwork,
+  vaultGrid,
+  stepsGrid,
   wareColumns,
   wares,
   poseColumns,
@@ -24,6 +26,9 @@ const sheets: Record<string, [keyof typeof nativePixels, number, number]> = {
   'src/assets/portraits.webp': ['portrait', Object.keys(artwork).length, 1],
   'src/assets/causeway.webp': ['battlefield', 1, 1],
   'src/assets/market.webp': ['battlefield', 1, 1],
+  'src/assets/belfry.webp': ['battlefield', 1, 1],
+  'src/assets/vault.webp': ['tile', ...vaultGrid],
+  'src/assets/steps.webp': ['walker', ...stepsGrid],
   'src/assets/wares.webp': ['icon', wareColumns, wares.length / wareColumns],
   'src/assets/regions.webp': ['battlefield', 1, 3],
   'public/favicon.png': ['launcher', 1, 1],
@@ -201,4 +206,36 @@ test('Journey inventory · unique native drawings with binary masks', async ({ p
   expect(new Set(wares).size).toBe(16)
   expect(new Set(cells.map((c) => c.src)).size).toBe(16)
   for (const [i, c] of cells.entries()) expect(c.alpha, wares[i]).toEqual([0, 255])
+})
+
+test('Belfry · each tile and walking frame is distinct with hard alpha', async ({ page }) => {
+  for (const file of ['src/assets/vault.webp', 'src/assets/steps.webp']) {
+    const [kind, cols, rows] = sheets[file]
+    const [w, h] = nativePixels[kind]
+    const cells = await page.evaluate(
+      async ({ src, w, h }) => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')!
+        const all = new Set<string>()
+        for (let y = 0; y < img.height; y += h)
+          for (let x = 0; x < img.width; x += w) {
+            ctx.clearRect(0, 0, w, h)
+            ctx.drawImage(img, -x, -y)
+            const bytes = ctx.getImageData(0, 0, w, h).data
+            const alpha = bytes.filter((_, i) => i % 4 === 3)
+            if (!alpha.includes(255) || alpha.some((a) => a !== 0 && a !== 255))
+              throw Error('Mask at ' + x + ',' + y)
+            all.add(bytes.join(','))
+          }
+        return all.size
+      },
+      { src: 'data:image/webp;base64,' + readFileSync(file, 'base64'), w, h }
+    )
+    expect(cells, file).toBe(cols * rows)
+  }
 })

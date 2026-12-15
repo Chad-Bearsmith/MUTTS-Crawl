@@ -1,5 +1,8 @@
+import { Field } from '../dungeon/Field.tsx'
+import { Records, useJournal } from '../dungeon/Journal.tsx'
+import { mission } from '../dungeon/explore.ts'
 import type { Ware } from '../pixels.ts'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import { Modal } from '../Modal.tsx'
 import { choices, type Choice } from '../generation.ts'
 import { readSlot, writeSlot } from '../storage.ts'
@@ -131,11 +134,16 @@ const panels = {
   Evolution: Evolve,
   Improvement: Improve,
 }
-type Panel = keyof typeof panels | 'New Journey' | 'Journey Menu' | 'Party'
+type Panel =
+  keyof typeof panels | 'New Journey' | 'Journey Menu' | 'Party' | 'Flooded Belfry' | 'Discoveries'
 export function JourneyView(props: Props) {
   const [revision, replace] = useState(0)
   const [loaded, ready] = useState(false)
   const [j, set] = useState<Journey>()
+  // Keyboard, touch and roaming commands can land in the same React batch.
+  const current = useRef(j)
+  current.current = j
+  const journal = useJournal(j)
   const [saved, record] = useState<Journey>()
   const [warning, warn] = useState('')
   const [modal, open] = useState<Panel>()
@@ -183,8 +191,9 @@ export function JourneyView(props: Props) {
   }
   function send(a: Act) {
     try {
-      const next = advance(j!, a)
-      if (props.audio)
+      const next = advance(current.current!, a)
+      current.current = next
+      if (props.audio && a.type !== 'walk' && a.type !== 'wait')
         chime(a.type === 'finish' || a.type === 'evolve' ? [392, 494, 587, 784] : [494, 659])
       set(next)
       open(
@@ -243,6 +252,7 @@ export function JourneyView(props: Props) {
         key={revision}
         link={{
           run: j.battle,
+          earnings: j.earnings,
           saved: saved === j,
           tools,
           change: (battle) =>
@@ -275,7 +285,7 @@ export function JourneyView(props: Props) {
   }
   return (
     <main
-      className="journey"
+      className={j?.place === 'belfry' ? 'journey vault' : 'journey'}
       onPointerDown={() => {
         if (props.audio) unlock()
       }}
@@ -283,116 +293,197 @@ export function JourneyView(props: Props) {
         if (props.audio) unlock()
       }}
     >
-      <div className={'town' + (road ? ' road' : '')}>
-        <div className="place">
-          <span>{road ? 'Bellwater Causeway' : 'Bellwater'}</span>
-          <small>
-            {j
-              ? j.wins + (j.wins === 1 ? ' Victory · ' : ' Victories · ') + j.party.wealth + '¤'
-              : 'MUTTS Crawl'}
-          </small>
-        </div>
-        <div className="procession">
-          {j?.party.field.map((u) => (
-            <Figure key={u.id} look={j.looks[u.id]} face={false} />
-          ))}
-        </div>
-        <div className="dispatch" role="status">
-          {warning || j?.message || 'Choose a build and set out from Bellwater.'}
-        </div>
-      </div>
-      <aside aria-label="Journey Controls">
-        <div className="top">
-          <button onClick={() => open('Journey Menu')}>Journey</button>
-          {j && <i className="saved" title={saved === j ? 'Saved Locally' : 'Saving Journey'} />}
-          <button aria-label="Menu" onClick={() => open('Journey Menu')}>
-            ☰
-          </button>
-        </div>
-        <div className="page">
-          {!j || dead ? (
-            <>
-              <h3>{dead ? 'Journey Ended' : 'A New Journey'}</h3>
-              <p>
-                Face one Enemy at a time. Keep your gains and Damage between fights. Return to town to
-                Rest, Train and trade.
-              </p>
-              {action('New Journey', 'compass', 'New Journey', true)}
-              {j && action('Party', 'ledger', 'Final Build')}
-              {action('Journey Menu', 'purse', 'Saves & Options')}
-              <button onClick={() => (location.hash = 'encounters')}>Encounters</button>
-              <button onClick={props.exit}>Return to Duel</button>
-            </>
-          ) : (
-            <>
-              <button className="journal-card" onClick={() => open('Party')}>
-                <Figure look={j.looks.player} />
-                <span>
-                  Rowan · Party
-                  <small>
-                    Damage {j.party.field[0].damage} / {j.party.field[0].threshold}
-                  </small>
-                </span>
+      {j?.place === 'belfry' && j.dungeon ? (
+        <Field
+          j={j}
+          send={send}
+          menu={() => open('Journey Menu')}
+          party={() => open('Party')}
+          paused={!!modal || !!pending}
+          resume={pending ? { title: pending, open: () => open(pending) } : undefined}
+          variant={journal.book.variant}
+          saved={saved === j}
+        />
+      ) : (
+        <>
+          <div className={'town' + (road ? ' road' : '')}>
+            <div className="place">
+              <span>{road ? 'Bellwater Causeway' : 'Bellwater'}</span>
+              <small>
+                {j
+                  ? j.wins + (j.wins === 1 ? ' Victory · ' : ' Victories · ') + j.party.wealth + '¤'
+                  : 'MUTTS Crawl'}
+              </small>
+            </div>
+            <div className="procession">
+              {j?.party.field.map((u) => (
+                <Figure key={u.id} look={j.looks[u.id]} face={false} />
+              ))}
+            </div>
+            <div className="dispatch" role="status">
+              {warning || j?.message || 'Choose a build and set out from Bellwater.'}
+            </div>
+          </div>
+          <aside aria-label="Journey Controls">
+            <div className="top">
+              <button onClick={() => open('Journey Menu')}>Journey</button>
+              {j && <i className="saved" title={saved === j ? 'Saved Locally' : 'Saving Journey'} />}
+              <button aria-label="Menu" onClick={() => open('Journey Menu')}>
+                ☰
               </button>
-              {pending ? (
+            </div>
+            <div className="page">
+              {!j || dead ? (
                 <>
-                  {action(pending, 'crystal', pending, true)}
-                  <p>Finish this choice before continuing.</p>
+                  <h3>{dead ? 'Journey Ended' : 'A New Journey'}</h3>
+                  <p>
+                    Face one Enemy at a time. Keep your gains and Damage between fights. Return to town
+                    to Rest, Train and trade.
+                  </p>
+                  {action('New Journey', 'compass', 'New Journey', true)}
+                  {j && action('Party', 'ledger', 'Final Build')}
+                  {action('Journey Menu', 'purse', 'Saves & Options')}
+                  <button onClick={() => (location.hash = 'encounters')}>Encounters</button>
+                  <button onClick={props.exit}>Return to Duel</button>
                 </>
               ) : (
                 <>
-                  {action(
-                    'Depart',
-                    'compass',
-                    road ? 'Continue' : 'Depart',
-                    true,
-                    j.party.field[0].defeated
-                  )}
-                  {road ? (
+                  <button className="journal-card" onClick={() => open('Party')}>
+                    <Figure look={j.looks.player} />
+                    <span>
+                      Rowan · Party
+                      <small>
+                        Damage {j.party.field[0].damage} / {j.party.field[0].threshold}
+                      </small>
+                    </span>
+                  </button>
+                  {pending ? (
                     <>
-                      <p>
-                        Next victory · {payout(j)}¤. Returning resets the payout to 10¤. Keep all
-                        earnings.
-                      </p>
-                      <button onClick={() => send({ type: 'return' })}>
-                        <Icon id="lantern" />
-                        Return to Town
-                      </button>
+                      {action(pending, 'crystal', pending, true)}
+                      <p>Finish this choice before continuing.</p>
                     </>
                   ) : (
                     <>
+                      {!road &&
+                        action(
+                          'Flooded Belfry',
+                          'bell',
+                          j.dungeon ? 'Revisit Belfry' : 'Flooded Belfry',
+                          true,
+                          j.party.field[0].defeated
+                        )}
                       {action(
-                        'Rest & Train',
-                        'bell',
-                        'Rest & Train' + (j.party.marks.length ? ' · ' + j.party.marks.length : '')
+                        'Depart',
+                        'compass',
+                        road ? 'Continue' : 'Depart',
+                        true,
+                        j.party.field[0].defeated
                       )}
-                      {action('Market', 'purse')}
-                      {action('Fusion', 'crystal')}
-                      {action(
-                        'Flaws',
-                        'bloom',
-                        'Flaws · ' + j.party.build.skills.filter((p) => p.fn === 'Flaw').length
+                      {road ? (
+                        <>
+                          <p>
+                            Next victory · {payout(j)}¤. Returning resets the payout to 10¤. Keep all
+                            earnings.
+                          </p>
+                          <button onClick={() => send({ type: 'return' })}>
+                            <Icon id="lantern" />
+                            Return to Town
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {action(
+                            'Rest & Train',
+                            'bell',
+                            'Rest & Train' + (j.party.marks.length ? ' · ' + j.party.marks.length : '')
+                          )}
+                          {action('Market', 'purse')}
+                          {action('Fusion', 'crystal')}
+                          {action(
+                            'Flaws',
+                            'bloom',
+                            'Flaws · ' + j.party.build.skills.filter((p) => p.fn === 'Flaw').length
+                          )}
+                        </>
                       )}
                     </>
                   )}
+                  <div className="journey-note">
+                    {j.objective
+                      ? j.objective.kind + ' · ' + j.objective.remaining + ' Remaining'
+                      : j.wins < 3
+                        ? 'Elite · ' + j.wins + ' / 3 Wins'
+                        : j.elites
+                          ? 'Boss Available'
+                          : 'Elite Available'}
+                  </div>
                 </>
               )}
-              <div className="journey-note">
-                {j.objective
-                  ? j.objective.kind + ' · ' + j.objective.remaining + ' Remaining'
-                  : j.wins < 3
-                    ? 'Elite · ' + j.wins + ' / 3 Wins'
-                    : j.elites
-                      ? 'Boss Available'
-                      : 'Elite Available'}
-              </div>
-            </>
-          )}
-        </div>
-      </aside>
+            </div>
+          </aside>
+        </>
+      )}
+
       {modal && (
         <Modal key={modal + '-' + j?.history.length} title={modal} close={() => open(undefined)}>
-          {Content && j ? (
+          {modal === 'Discoveries' ? (
+            <Records journal={journal} />
+          ) : modal === 'Flooded Belfry' && j ? (
+            <>
+              <h3>
+                Expedition · {j.dungeon ? (j.dungeon.complete ? 'Completed' : 'Active') : 'Undiscovered'}
+              </h3>
+              <p>
+                {j.dungeon
+                  ? mission[j.dungeon.goal]
+                  : 'Explore the submerged bell tower. Find each floor’s brass key and open the way forward.'}
+              </p>
+              <p>
+                Tap paths or use the arrows. Approach a marker to interact. Exit through the green
+                doorway to secure your earnings. A Consequence forfeits unspent earnings.
+              </p>
+              <button className="gold" onClick={() => send({ type: 'enter' })}>
+                {j.dungeon ? 'Revisit Dungeon' : 'Enter Dungeon'}
+              </button>
+              {(!j.dungeon || j.dungeon.complete) && (
+                <>
+                  {j.dungeon && (
+                    <button
+                      onClick={() => {
+                        if (confirm('Replace the completed Belfry with a fresh dungeon?'))
+                          send({ type: 'enter', renew: true })
+                      }}
+                    >
+                      Regenerate Dungeon
+                    </button>
+                  )}
+                  {j.elites > 0 && (
+                    <button
+                      onClick={() => {
+                        if (
+                          !j.dungeon ||
+                          confirm('Replace the completed Belfry with a guarded dungeon?')
+                        )
+                          send({ type: 'enter', renew: !!j.dungeon, boss: true })
+                      }}
+                    >
+                      Guardian Challenge · Boss
+                    </button>
+                  )}
+                  {journal.book.achievements.includes('Bell Keeper') && (
+                    <button
+                      onClick={() => {
+                        if (!j.dungeon || confirm('Replace the completed Belfry with a Moonlit Belfry?'))
+                          send({ type: 'enter', renew: !!j.dungeon, moon: true })
+                      }}
+                    >
+                      Moonlit Belfry
+                    </button>
+                  )}
+                </>
+              )}
+            </>
+          ) : Content && j ? (
             <Content j={j} send={send} />
           ) : modal === 'Party' && j ? (
             <Sheet s={j.party} />
@@ -406,6 +497,7 @@ export function JourneyView(props: Props) {
                 </p>
               )}
               {tools}
+              <button onClick={() => open('Discoveries')}>Discoveries</button>
               {action('New Journey', 'compass')}
               <button onClick={() => props.toggle(!props.audio)}>
                 {props.audio ? 'Mute Sound' : 'Enable Sound'}

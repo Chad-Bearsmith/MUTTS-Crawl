@@ -50,6 +50,7 @@ type Dialog =
 export type Props = {
   link?: {
     run: Run
+    earnings: number
     saved: boolean
     change: (run: Run) => void
     finish: () => void
@@ -373,7 +374,7 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
   const title = typeof modal === 'number' ? 'Combat Zone ' + roman[modal] : modal
   return (
     <main
-      className="group-play"
+      className={s.belfry ? 'group-play tower' : 'group-play'}
       data-region={region}
       onPointerDown={() => {
         if (audio) unlock()
@@ -586,7 +587,9 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
                 <>
                   <p>
                     Accept the Flaw to survive.{' '}
-                    {link ? 'Lose this payout and return to town.' : 'The encounter ends.'}
+                    {link
+                      ? 'Lose ' + link.earnings + '¤ in earnings and return to town.'
+                      : 'The encounter ends.'}
                   </p>
                   <Skill p={c.offer} />
                 </>
@@ -632,20 +635,29 @@ export function Encounters({ region, scene, update, exit, audio, toggle, link }:
                 </button>
               )}
               <button onClick={() => toggle(!audio)}>{audio ? 'Mute Sound' : 'Enable Sound'}</button>
-              <label>
-                Battlefield{' '}
-                <select
-                  aria-label="Battlefield"
-                  value={region}
-                  onChange={(e) => scene(e.target.value as Region)}
-                >
-                  {Object.entries(regions).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {!s.belfry ? (
+                <label>
+                  Battlefield{' '}
+                  <select
+                    aria-label="Battlefield"
+                    value={region}
+                    onChange={(e) => scene(e.target.value as Region)}
+                  >
+                    {Object.entries(regions).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p>
+                  Flooded Belfry ·{' '}
+                  {s.belfry.mist
+                    ? 'Mist · Magnitude 5 [Blind] · Zone ' + roman[s.belfry.mist]
+                    : 'Drained'}
+                </p>
+              )}
               {link ? (
                 link.tools
               ) : (

@@ -4,6 +4,10 @@
 
 Follow the [battle presentation conventions](VISUAL-REVIEW.md#milestone-45-production-conventions). Use clickable Skill names, ordered text Tags and 16×16 interface icons, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and four combat backgrounds. Bellwater Causeway, Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The duel remains available for comparison.
 
+## Flooded Belfry pilot
+
+The first dungeon kit uses 64 source tiles and 24 alternates on the 8×11 grid in `vault.webp` (3,896 bytes). Each 16×16 cell draws paving, water, a bridge, masonry or a feature. The last three rows vary wet stone, foam and vines. `steps.webp` (1,002 bytes) holds 32×32 Rowan frames in north, east, south and west columns, with standing and two stride rows. Collision uses the tile at Rowan’s feet. Enemies reuse their battle appearance as map markers. The 370×288 stage in `belfry.webp` (173,928 bytes) keeps all five Zones on a level stone floor. See the [review](VISUAL-REVIEW.md#milestone-7-flooded-belfry).
+
 ## Journey pilot
 
 Bellwater’s sunset market uses a warm town view, flowering trees and a clear foreground for the party. The left panel uses the 370×288 battlefield footprint. `market.webp` is 230,432 bytes, 426,240 decoded RGBA bytes. `wares.webp` packs sixteen original 16×16 menu, equipment and Reward drawings on a 4×4 grid, 1,190 bytes, 16,384 decoded. See `wares` in [pixels.ts](../src/pixels.ts) for cell order. The existing creature pilot provides persistent appearances, alternate forms and palettes for evolution. No additional creature bases count toward the first setting.

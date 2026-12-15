@@ -1,0 +1,197 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { journey, advance, encode, restore, type Journey, type Act } from '../src/journey/journey.ts'
+import { discover, here, progress, gate, walkable, occupant, tick } from '../src/dungeon/explore.ts'
+import { directions, path, moods } from '../src/dungeon/layout.ts'
+import { finished } from '../src/rules/combat.ts'
+import { opponent } from '../src/dungeon/expedition.ts'
+
+test('Belfry · every floor has a dry route through all rooms and back, including before unlocking', () => {
+  const found = new Set<string>()
+  for (let i = 0; i < 256; i++) {
+    const d = discover(i, i % 3, i % 5 === 0, i % 7 === 0)
+    found.add(d.goal)
+    assert.ok(d.depth >= 1 && d.depth <= 3)
+    for (let level = 0; level < d.depth; level++) {
+      d.level = level
+      const m = here(d),
+        f = progress(d)
+      d.pos = m.start + 80
+      assert.equal(m.flood.size, 9)
+      assert.equal(new Set(m.rooms.map((r) => r.name)).size, m.rooms.length)
+      const reachable = new Set([d.pos])
+      for (const p of reachable)
+        for (const dir of directions) {
+          const q = p + dir
+          if (walkable(d, q) && occupant(d, q) < 0) reachable.add(q)
+        }
+      for (const p of [...m.rooms.map((r) => r.center), ...m.sites.map((t) => t.pos), m.end + 80])
+        assert.ok(reachable.has(p), 'Seed ' + i + ' tile ' + p)
+      for (const p of m.flood) assert.ok(!reachable.has(p))
+      for (const e of m.spawns) found.add(e.mood)
+      for (let count = 0; count < 10; count++) tick(d)
+      assert.equal(new Set(f.positions).size, m.spawns.length)
+      for (const p of f.positions)
+        assert.ok(walkable(d, p) && !m.sites.some((t) => t.pos === p) && d.pos !== p)
+      f.drained = true
+      for (const p of m.flood) assert.ok(walkable(d, p))
+    }
+  }
+  assert.deepEqual(found, new Set([...moods, 'seal', 'relic', 'bell']))
+})
+
+function play(seed: number) {
+  let j = journey(seed, 0)
+  function send(a: Act) {
+    j = advance(j, a)
+  }
+  send({ type: 'enter' })
+  function approach(p: number) {
+    const d = j.dungeon!
+    const steps = path(d.pos, p, (q) => walkable(d, q) && (q === p || occupant(d, q) < 0))
+    assert.ok(steps.length || d.pos === p)
+    for (const q of steps.slice(0, -1))
+      send({ type: 'walk', dir: directions.indexOf(q - j.dungeon!.pos) })
+  }
+  function use(index: number, buy?: number) {
+    approach(here(j.dungeon!).sites[index].pos)
+    send(buy === undefined ? { type: 'useSite', index } : { type: 'useSite', index, buy })
+  }
+  function replay() {
+    assert.deepEqual(restore(encode(j)), j)
+  }
+  function fight(i: number) {
+    approach(progress(j.dungeon!).positions[i])
+    send({ type: 'engage', index: i })
+    assert.equal(Object.keys(j.battle!.tiers).length, 1)
+    replay()
+    while (!finished(j.battle!.combat) && j.battle!.combat.stage !== 'defeat') {
+      const {
+        combat: c,
+        next: { options: os },
+        picks,
+      } = j.battle!
+      const g = c.objectives[0]
+      const o =
+        os.find((o) => o.cmd.type === 'deploy' && g?.kind === 'task' && o.cmd.zone === g.zone) ??
+        os.find((o) => o.cmd.type === 'task') ??
+        os.find((o) => o.cmd.type === 'pass') ??
+        os.find((o) => o.cmd.type === 'end') ??
+        os[0]
+      assert.ok(picks.length < 120)
+      send({ type: 'pick', index: os.indexOf(o) })
+    }
+  }
+  return {
+    send,
+    use,
+    replay,
+    approach,
+    fight,
+    get j() {
+      return j
+    },
+    get d() {
+      return j.dungeon!
+    },
+    get f() {
+      return progress(j.dungeon!)
+    },
+  }
+}
+
+test('Belfry · a three-floor Journey, gated descent, exit, revisit, lift and voluntary regeneration', () => {
+  const r = play(1)
+  assert.equal(r.d.depth, 3)
+  assert.throws(() => r.send({ type: 'return' }))
+  assert.throws(() => r.send({ type: 'townRest' }))
+  assert.throws(() => r.send({ type: 'useSite', index: 2 }))
+  assert.throws(() => r.send({ type: 'engage', index: 0 }))
+  assert.throws(() => r.use(1), /brass key/)
+  r.use(2)
+  r.use(1)
+  r.use(3)
+  r.use(0)
+  r.use(0)
+  assert.equal(r.j.place, 'town')
+  assert.throws(() => r.send({ type: 'enter', renew: true }))
+  r.send({ type: 'enter' })
+  assert.ok(r.f.unlocked)
+  r.use(1)
+  assert.ok(r.f.drained)
+  r.use(2)
+  r.use(1)
+  r.use(2)
+  assert.match(gate(r.d), /Drain/)
+  r.use(3)
+  r.use(1)
+  assert.ok(r.d.complete)
+  assert.equal(r.j.earnings, 30)
+  r.replay()
+  r.use(1)
+  assert.equal(r.j.place, 'town')
+  assert.equal(r.j.earnings, 0)
+  assert.equal(r.j.party.wealth, 130)
+  r.send({ type: 'enter', renew: true, moon: true })
+  assert.ok(!r.d.complete && r.d.moon && r.d.cycle === 1)
+  r.replay()
+})
+test('Belfry · replay walking, secrets, loot and a relic without a Boss', () => {
+  const r = play(3)
+  const before = encode(r.j)
+  r.send({ type: 'walk', dir: 2, count: 12 })
+  r.send({ type: 'wait', count: 33 })
+  assert.equal(restore(before).dungeon!.pos, 784)
+  r.replay()
+  assert.ok(opponent(r.j, 0).belfry?.mist)
+  r.use(3)
+  assert.ok(!opponent(r.j, 0).belfry?.mist)
+  r.use(7)
+  assert.equal(r.j.party.build.skills.length, 7)
+  assert.throws(() => r.use(7))
+  r.use(6)
+  r.use(2)
+  r.use(1)
+  r.use(1)
+  assert.equal(r.j.place, 'town')
+  r.send({ type: 'enter' })
+  assert.ok(r.d.complete && r.f.drained && r.f.taken.length === 3)
+  r.replay()
+})
+test('Belfry · a victory clears only the engaged Enemy and the trader spends earnings first', () => {
+  const r = play(0)
+  r.fight(1)
+  assert.equal(r.j.battle!.combat.stage, 'objective')
+  r.send({ type: 'finish' })
+  assert.deepEqual(r.f.cleared, [1])
+  assert.throws(() => r.send({ type: 'engage', index: 1 }))
+  assert.equal(r.j.earnings, 10)
+  r.use(7, 0)
+  assert.equal(r.j.earnings, 0)
+  assert.equal(r.j.party.wealth, 90)
+  assert.throws(() => r.use(7, 0))
+  r.use(0)
+  r.send({ type: 'enter' })
+  assert.equal(r.f.positions[1], 0)
+  assert.deepEqual(r.f.sold, [0])
+  r.replay()
+})
+test('Belfry · Consequence forfeits the balance, keeps earned Skills and progress, and leaves the Enemy', () => {
+  const r = play(3)
+  r.use(7)
+  r.use(2)
+  r.use(1)
+  const wallet = r.j.party.wealth - r.j.earnings
+  r.fight(0)
+  assert.equal(r.j.battle!.combat.stage, 'defeat')
+  r.replay()
+  r.send({ type: 'pick', index: 1 })
+  r.send({ type: 'finish' })
+  assert.equal(r.j.place, 'town')
+  assert.equal(r.j.party.wealth, wallet)
+  assert.equal(r.j.earnings, 0)
+  assert.equal(r.j.party.build.skills.length, 8)
+  assert.ok(r.f.positions[0] && r.f.key && r.d.complete)
+  assert.throws(() => r.send({ type: 'enter' }))
+  r.replay()
+})

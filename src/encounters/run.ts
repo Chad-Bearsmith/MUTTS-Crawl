@@ -6,6 +6,7 @@ import { decision, member, type Decision } from './decisions.ts'
 import { expedition, roman, type Contract } from './generate.ts'
 
 export type Run = {
+  belfry?: { mist?: number }
   contract: Contract
   combat: Combat
   cast: Record<string, Look>
@@ -15,13 +16,26 @@ export type Run = {
   log: string[]
   next: Decision
 }
-export function begin(contract: Contract, prior?: Party, allies?: Record<string, Look>): Run {
+export function begin(
+  contract: Contract,
+  prior?: Party,
+  allies?: Record<string, Look>,
+  belfry?: Run['belfry']
+): Run {
   const spec = expedition(contract, prior?.build)
+  if (belfry?.mist)
+    spec.environments = {
+      Mist: {
+        zones: [belfry.mist],
+        interactable: false,
+        effects: [{ kind: 'Bane', label: 'Blind', magnitude: 5 }],
+      },
+    }
   const c = combat(spec, prior?.field),
     art = cast(c, contract.kind, allies)
   const tiers = Object.fromEntries(spec.enemies.map((e, i) => [e.id, spec.tiers[i]]))
   const log = c.order.map((o) => art[o.id].name + ' · Initiative ' + o.score)
-  return { contract, combat: c, cast: art, tiers, picks: [], log, next: decision(c) }
+  return { belfry, contract, combat: c, cast: art, tiers, picks: [], log, next: decision(c) }
 }
 export function eventName(c: Combat) {
   const frame = c.state.stack.at(-1)
@@ -187,8 +201,13 @@ export function play(run: Run, pick?: number, beats?: Beat[]): Run {
   }
   throw Error('Automatic command limit at seed ' + run.contract.seed)
 }
-export function startContract(contract: Contract, prior?: Party, allies?: Record<string, Look>) {
-  const run = begin(contract, prior, allies)
+export function startContract(
+  contract: Contract,
+  prior?: Party,
+  allies?: Record<string, Look>,
+  belfry?: Run['belfry']
+) {
+  const run = begin(contract, prior, allies, belfry)
   return run.next.auto ? play(run) : run
 }
 export const slot = 'encounters-v2'

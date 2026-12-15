@@ -12,6 +12,8 @@ export const nativePixels = {
   launcher: [48, 48],
 } as const
 
+export const vaultGrid = [8, 11] as const
+export const stepsGrid = [4, 3] as const
 export const wareColumns = 4
 export const wares = [
   'purse',

@@ -101,6 +101,14 @@ Use Option A’s classic side-on JRPG composition. At Bellwater, Rowan’s brigh
 
 Chromium viewport checks covered 1280×720, 1366×768, 768×1024, 390×844 and 320×680. Playwright covered touch emulation, mouse, keyboard, targeting, offline play and replay. Physical-device comfort, other browser engines, screen reader use and listening quality remain unverified.
 
+## Milestone 7 Flooded Belfry
+
+1. **Source review.** Inspected the sheet, enlarged strides and original battle stage. Checked every cell for duplicates, blank cells and partial alpha. All 88 tile drawings and 12 walker frames are distinct within their sheets.
+2. **In play.** Compared the 512×288 entry, 1024×576 combat, 844×390 relic and 320×680 phone views in Chromium. Lifted obscured object markers over Rowan, aligned planks across each bridge, reduced repetition in paving and let notices clear. Rechecked the entry and the route west from the wheel.
+3. **Packaged build.** Reloaded offline, recovered the relic and took the lift, then imported a Watch and scouted it. Seed 16 puts the Objective, two allies and mist in Zone I. Combined the markers into one line above the Objective strip. Checked the revised deployment screen and the phone layout. Automated touch checks include a 2× phone.
+
+Playtest art remains open for designer feedback. Physical phones and other browser engines still need review.
+
 ## Later presentation reviews
 
 Review reward comparison and evolution feedback at Milestone 6, navigation and hazards at 7, world cohesion and customization at 8, accessibility and full-run pacing at 9, then animation, audio, performance and release polish at 10. Continue to fix usability problems between reviews.
