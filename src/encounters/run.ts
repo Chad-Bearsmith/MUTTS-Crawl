@@ -23,6 +23,9 @@ export function begin(
   belfry?: Run['belfry']
 ): Run {
   const spec = expedition(contract, prior?.build)
+  if (belfry)
+    for (const goal of spec.objectives ?? [])
+      if (goal.kind === 'protect') goal.name = 'Guard the Sluice'
   if (belfry?.mist)
     spec.environments = {
       Mist: {

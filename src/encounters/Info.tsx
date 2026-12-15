@@ -136,7 +136,8 @@ export function RecordSheet({ run, id }: { run: Run; id: string }) {
 export function Goal({ run }: { run: Run }) {
   const g = run.combat.objectives[0]
   if (!g || !('zone' in g)) return <>Defeat All Enemies</>
-  if (g.status === 'failed') return <>Mill Breached · Defeat All Enemies</>
+  if (g.status === 'failed')
+    return <>{run.belfry ? 'Sluice' : 'Mill'} Breached · Defeat All Enemies</>
   if (g.status === 'completed') return <>{g.name} · Complete</>
   return g.kind === 'task' ? (
     <>

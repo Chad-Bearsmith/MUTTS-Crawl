@@ -104,4 +104,5 @@ test('Belfry · import a stationary encounter, inspect Mist, back away, deploy a
   await p.reload()
   await expect(p.locator('.tower .mist')).toBeVisible()
   await expect(button(p, 'Deploy')).toHaveCount(0)
+  await expect(p.locator('.objective-strip')).toContainText('Sluice Breached')
 })
