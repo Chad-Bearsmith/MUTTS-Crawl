@@ -86,16 +86,12 @@ function Depart({ j, send }: Screen) {
   return (
     <>
       <div className="picks">
-        {routes(j).map((k) => (
+        {routes.map((k) => (
           <button key={k} aria-pressed={k === kind} onClick={() => choose(k)}>
             {k}
           </button>
         ))}
       </div>
-      <p>
-        {j.wins < 3 ? 'Elite opens after three victories. ' : ''}
-        {!j.elites ? 'Defeat an Elite to unlock Boss.' : ''}
-      </p>
       <h3>
         <Figure look={run.cast.enemy0} />
         {run.cast.enemy0.name}
@@ -411,11 +407,9 @@ export function JourneyView(props: Props) {
                   <div className="journey-note">
                     {j.objective
                       ? j.objective.kind + ' · ' + j.objective.remaining + ' Remaining'
-                      : j.wins < 3
-                        ? 'Elite · ' + j.wins + ' / 3 Wins'
-                        : j.elites
-                          ? 'Boss Available'
-                          : 'Elite Available'}
+                      : road
+                        ? j.earnings + '¤ at Risk'
+                        : 'Seed ' + j.seed + ' · Build ' + (j.choice + 1)}
                   </div>
                 </>
               )}
@@ -457,29 +451,22 @@ export function JourneyView(props: Props) {
                       Regenerate Dungeon
                     </button>
                   )}
-                  {j.elites > 0 && (
-                    <button
-                      onClick={() => {
-                        if (
-                          !j.dungeon ||
-                          confirm('Replace the completed Belfry with a guarded dungeon?')
-                        )
-                          send({ type: 'enter', renew: !!j.dungeon, boss: true })
-                      }}
-                    >
-                      Guardian Challenge · Boss
-                    </button>
-                  )}
-                  {journal.book.achievements.includes('Bell Keeper') && (
-                    <button
-                      onClick={() => {
-                        if (!j.dungeon || confirm('Replace the completed Belfry with a Moonlit Belfry?'))
-                          send({ type: 'enter', renew: !!j.dungeon, moon: true })
-                      }}
-                    >
-                      Moonlit Belfry
-                    </button>
-                  )}
+                  <button
+                    onClick={() => {
+                      if (!j.dungeon || confirm('Replace the completed Belfry with a guarded dungeon?'))
+                        send({ type: 'enter', renew: !!j.dungeon, boss: true })
+                    }}
+                  >
+                    Guardian Challenge · Boss
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (!j.dungeon || confirm('Replace the completed Belfry with a Moonlit Belfry?'))
+                        send({ type: 'enter', renew: !!j.dungeon, moon: true })
+                    }}
+                  >
+                    Moonlit Belfry
+                  </button>
                 </>
               )}
             </>

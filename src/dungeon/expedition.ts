@@ -25,7 +25,6 @@ export function visit(j: Journey, a: ExpeditionAct) {
   if (a.type === 'enter') {
     if (j.place !== 'town' || j.party.field[0].defeated) throw Error('Depart from town after recovery')
     if (a.renew && !j.dungeon?.complete) throw Error('Complete the Belfry first')
-    if (a.boss && !j.elites) throw Error('Win an Elite encounter first')
     const d = (j.dungeon =
       !j.dungeon || a.renew
         ? discover(j.seed, (j.dungeon?.cycle ?? -1) + 1, !!a.boss, !!a.moon)

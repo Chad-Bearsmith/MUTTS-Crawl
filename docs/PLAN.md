@@ -66,8 +66,9 @@ Deliver the Flooded Belfry from Bellwater. Leave the overworld for Milestone 8.
 - [x] Author and review a 64-cell dungeon kit plus 24 alternates, a walker and matching stage.
 - [x] Integrate visible Enemy behavior, scouting, solo combat and Environmental Zones.
 - [x] Add treasure, merchants, shortcuts and varied Objectives.
-- [x] Preserve the dungeon across visits, resolve earnings, record discoveries and unlocks.
+- [x] Preserve the dungeon across visits, resolve earnings, record discoveries and achievements.
 - [x] Test replay, offline transitions, desktop and mobile.
+- [x] 0.7.1 · Remove achievement and victory requirements from all content and cosmetics. Check a fresh profile and confirm records persist.
 - **Publication gate.** Publish to main and verify the Actions build, Pages and offline replay. Report the deployed commit in the goal result. Stop before Milestone 8.
 
 [Playtest routes](GUIDE.md#flooded-belfry) cover the relic, bell and a Watch in the mist. Seeded checks covered 256 dungeons, 512 floors and 4,542 rooms. All sampled floors had a dry route to each room and interactive object before draining. Review whether the shortcuts, treasure and option to avoid fights offer enough reason to explore. Reserve payout and difficulty tuning for Milestone 9.

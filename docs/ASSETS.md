@@ -83,7 +83,7 @@ Deliver a battle stance and matching portrait for all 960 drawn forms. Keep stil
 
 ### Players and NPCs
 
-**Use a customizable player with an editable preset catalog.** Offer Choose, Randomize and Customize at the same step. Every preset opens in the editor. Randomize can start from any approved preset and vary unlocked features. Allow players to keep the parts they like. Keep Rowan available as a recognizable choice.
+**Use a customizable player with an editable preset catalog.** Offer Choose, Randomize and Customize at the same step. Every preset opens in the editor. Randomize can start from any approved preset and vary any feature. Allow players to keep the parts they like. Keep Rowan available as a recognizable choice.
 
 | Asset | Base minimum | Additional work | Result |
 | --- | ---: | --- | --- |

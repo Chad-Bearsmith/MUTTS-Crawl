@@ -11,6 +11,31 @@ async function start(p: Page) {
   await button(p, 'Enter Dungeon').click()
   await expect(button(p, 'Town Exit')).toBeVisible()
 }
+test('Journey · a fresh profile can use Tideglass, pick any solo tier and enter a Moonlit Belfry', async ({
+  page: p,
+}) => {
+  const click = (name: string) => button(p, name).click()
+  await p.goto('./#journey')
+  await click('Menu')
+  await click('Discoveries')
+  await expect(p.locator('dialog')).toContainText('Explore the Belfry to earn achievements.')
+  await click('Tideglass Colors · Off')
+  await expect(button(p, 'Tideglass Colors · On')).toBeVisible()
+  await click('Close')
+  await click('New Journey')
+  await p.getByLabel('Journey Seed').fill('3')
+  await click('Start Journey')
+  await click('Depart')
+  for (const kind of ['Elite', 'Boss']) {
+    await click(kind)
+    await expect(p.locator('dialog')).toContainText('Basic ' + kind)
+  }
+  await click('Close')
+  await click('Flooded Belfry')
+  await expect(button(p, 'Guardian Challenge · Boss')).toBeEnabled()
+  await click('Moonlit Belfry')
+  await expect(button(p, 'Town Exit')).toBeVisible()
+})
 test('Belfry · touch, keyboard, pause, offline map, physical return and permanent discoveries', async ({
   browser,
   baseURL,
@@ -53,6 +78,7 @@ test('Belfry · touch, keyboard, pause, offline map, physical return and permane
     await tap('Close')
     await tap('Menu')
     await tap('Discoveries')
+    await expect(p.locator('dialog')).toContainText('Waterwright')
     await tap('Tideglass Colors · Off')
     await tap('Close')
     await tap('Menu')

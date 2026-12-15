@@ -11,7 +11,7 @@
 | Seed 53 · Evolution | Rest & Train → Pip → Rest & Train → Roll. Select [Detached]. Compare Total and Defeat Threshold before confirming. Choose the Courier or Postmaster appearance. Seed 129 with Cog and [Reset] previews the Geode Scarab. |
 | Seed 0 · Consequence | Choose Skirmish, pass Reactions and end turns until Defeat. Accept Rattled. Check the Flaws menu, then Rest before departing again. |
 
-**On the Road.** Each win pays 10¤, then 15¤, then 20¤ per victory until you return. Damage, marks, equipment Uses and Flaws carry over subject to scene rules. Returning keeps your earnings. A lone Elite unlocks after three victories, a lone Boss after an Elite victory. Both are optional.
+**On the Road.** Each win pays 10¤, then 15¤, then 20¤ per victory until you return. Damage, marks, equipment Uses and Flaws carry over subject to scene rules. Returning keeps your earnings. All five solo encounters are available immediately, including Elite and Boss. Scout before committing.
 
 **Rewards.** Each win rolls a 20% Tag opportunity, 4.5% ordinary Skill or 0.5% Independent Skill. The other 75% give Wealth alone. Unavailable additions are skipped. You can decline a bonus. A Tag Reward grants the absolute Tag cost in BP. An Upgrade uses the Skill’s own BP. Adding a Tag can offer a related name and, for an Independent, a different appearance. This choice has no additional mechanical effect.
 
@@ -29,9 +29,9 @@ Try **New Journey → Seed 3 → Build 1 → Flooded Belfry → Enter Dungeon** 
 
 - **Explore** with arrows, WASD, the direction pad or a tap on a visible route. Press **M** or tap the map to see the Objective, legend and discovered landmarks. Menus pause exploration.
 - **Interact** with **E** or the action button beside an object. Look for cracked stones, treasure and a Ferry Trader. Each floor has a brass key. Use the sluice wheel to open a flooded shortcut and clear the mist. Ringing a bell requires draining its floor.
-- **Scout** nearby Enemies before engaging. You can walk away. One Combat Zone on an undrained floor applies [Blind] at Magnitude 5. The marker shows which Zone before deployment. A guarded dungeon becomes available after an Elite victory.
+- **Scout** nearby Enemies before engaging. You can walk away. One Combat Zone on an undrained floor applies [Blind] at Magnitude 5. The marker shows which Zone before deployment. Choose Guardian Challenge when creating a Belfry to face a Boss on the last floor.
 - **Return** by climbing to the green Town Exit. The final Objective pays 30¤ once and opens a Town Lift at the same spot. Purchases spend at-risk earnings first. Reach town to secure what remains. A Consequence keeps the opened treasure, equipment, marks and dungeon progress, including cleared encounters.
-- **Revisit** the same floors from the entrance. After completion, you can choose to regenerate a fresh dungeon. **Menu → Discoveries** tracks rooms, Tags, the Bestiary and achievements. Draining a floor unlocks Tideglass colors for Rowan on the map. Completing the Belfry unlocks a moonlit variant. Discoveries stay on this device across Journeys and Death. Journey exports include the dungeon and character only.
+- **Revisit** the same floors from the entrance. After completion, you can choose to regenerate a fresh dungeon. **Menu → Discoveries** tracks rooms, Tags, the Bestiary and achievements. Achievements record milestones only. Toggle Tideglass Colors for Rowan on the map under **Menu → Discoveries** at any time. Moonlit Belfry is an option whenever you create a dungeon, including the first one. Discoveries stay on this device across Journeys and Death. Journey exports include the dungeon and character only.
 
 ## Procedural Encounters
 

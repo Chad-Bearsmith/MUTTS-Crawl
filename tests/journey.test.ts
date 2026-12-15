@@ -50,9 +50,19 @@ function run(seed: number) {
     },
   }
 }
-test('Journey · linked solo payouts, stable scouting, tier gates, uninterrupted replay', () => {
+test('Journey · every solo route is available before the first victory', () => {
+  const fresh = journey(0, 0)
+  assert.deepEqual(routes, ['Skirmish', 'Beacon', 'Watch', 'Elite', 'Boss'])
+  for (const kind of routes) {
+    const preview = scout(fresh, kind)
+    const fight = advance(fresh, { type: 'depart', kind })
+    assert.equal(Object.keys(preview.tiers).length, 1)
+    assert.deepEqual(fight.battle, preview)
+    assert.deepEqual(restore(encode(fight)), fight)
+  }
+})
+test('Journey · linked solo payouts, stable scouting, uninterrupted replay', () => {
   const r = run(0)
-  assert.throws(() => r.send({ type: 'depart', kind: 'Elite' }))
   assert.throws(() => r.send({ type: 'depart', kind: 'Patrol' }))
   for (const amount of [10, 15, 20, 20]) {
     const before = r.state
@@ -65,12 +75,6 @@ test('Journey · linked solo payouts, stable scouting, tier gates, uninterrupted
     assert.equal(r.state.party.wealth, before.party.wealth + amount)
     if (r.state.offer) r.send({ type: 'reward', accept: false })
     r.again()
-  }
-  assert.ok(routes(r.state).includes('Elite'))
-  assert.ok(!routes(r.state).includes('Boss'))
-  for (const kind of routes({ ...r.state, elites: 1 })) {
-    const b = scout({ ...r.state, elites: 1 }, kind)
-    assert.equal(Object.keys(b.tiers).length, 1)
   }
   r.send({ type: 'return' })
   assert.equal(r.state.streak, 0)

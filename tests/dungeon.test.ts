@@ -40,6 +40,17 @@ test('Belfry · every floor has a dry route through all rooms and back, includin
   assert.deepEqual(found, new Set([...moods, 'seal', 'relic', 'bell']))
 })
 
+test('Belfry · a new character can choose the Guardian or Moonlit variant immediately', () => {
+  const fresh = journey(3, 0)
+  const guarded = advance(fresh, { type: 'enter', boss: true })
+  assert.equal(guarded.dungeon!.goal, 'seal')
+  assert.ok(guarded.dungeon!.maps.at(-1)!.spawns.some((e) => e.guardian && e.kind === 'Boss'))
+  assert.deepEqual(restore(encode(guarded)), guarded)
+  const moonlit = advance(fresh, { type: 'enter', moon: true })
+  assert.ok(moonlit.dungeon!.moon)
+  assert.deepEqual(restore(encode(moonlit)), moonlit)
+})
+
 function play(seed: number) {
   let j = journey(seed, 0)
   function send(a: Act) {

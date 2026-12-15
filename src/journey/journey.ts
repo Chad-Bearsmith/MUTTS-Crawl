@@ -77,14 +77,9 @@ export function journey(seed: number, choice: Contract['choice']): Journey {
     message: 'Choose an encounter or visit the market.',
   }
 }
-export function routes(j: Journey): Kind[] {
-  const kinds: Kind[] = ['Skirmish', 'Beacon', 'Watch']
-  if (j.wins >= 3) kinds.push('Elite')
-  if (j.elites) kinds.push('Boss')
-  return kinds
-}
+export const routes: readonly Kind[] = ['Skirmish', 'Beacon', 'Watch', 'Elite', 'Boss']
 export function scout(j: Journey, kind: Kind) {
-  if (!routes(j).includes(kind)) throw Error('Unavailable encounter')
+  if (!routes.includes(kind)) throw Error('Unavailable encounter')
   return startContract(
     { seed: roll(j.seed, j.attempts, 0xa7f6d34d), choice: j.choice, kind },
     j.party,

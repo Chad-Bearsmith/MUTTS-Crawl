@@ -71,18 +71,10 @@ export function Records({ journal }: { journal: ReturnType<typeof useJournal> })
       </p>
       {error && <p role="alert">Unable to save discoveries on this device.</p>}
       <p>{book.achievements.join(' · ') || 'Explore the Belfry to earn achievements.'}</p>
-      {book.achievements.includes('Waterwright') ? (
-        <button aria-pressed={book.variant} onClick={toggle}>
-          Tideglass Colors · {book.variant ? 'On' : 'Off'}
-        </button>
-      ) : (
-        <p>Drain a floor to unlock Tideglass colors for Rowan.</p>
-      )}
-      <p>
-        {book.achievements.includes('Bell Keeper')
-          ? 'Moonlit Belfry unlocked. Choose it when creating a new Belfry.'
-          : 'Complete the Belfry to unlock the Moonlit Belfry.'}
-      </p>
+      <button aria-pressed={book.variant} onClick={toggle}>
+        Tideglass Colors · {book.variant ? 'On' : 'Off'}
+      </button>
+      <p>Change Rowan’s colors on the dungeon map.</p>
       <details>
         <summary>Rooms · {book.rooms.length}</summary>
         {book.rooms.join(' · ')}
