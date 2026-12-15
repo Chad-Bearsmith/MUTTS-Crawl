@@ -1,5 +1,9 @@
 # First Setting Asset Plan
 
+## Permanent visual reference
+
+Use the designer-approved [eight-character sheet](visual/approved-eight.png) as the primary style reference for **all** MUTTS Crawl artwork. See the [visual standard and resolution study](visual/README.md) before starting an asset batch. This direction supersedes any conflicting earlier studies. The sheet lives in documentation and must stay out of the runtime bundle. New assets require designer review before integration.
+
 **Approved production plan.** These minimums apply to the completed first fantasy setting. Use eight regions for budgeting until the world map is defined. Build small playable batches first. The [roadmap](PLAN.md#proposed-milestones) sets the order.
 
 Follow the [battle presentation conventions](VISUAL-REVIEW.md#milestone-45-production-conventions). Use clickable Skill names, ordered text Tags and 16×16 interface icons, the selected 48×48 Twin Flames dungeon entrance for the PWA, and region-specific window palettes. The current duel has one player design, four creature bases with eight appearances, and four combat backgrounds. Bellwater Causeway, Windmill Hills and Ember Foundry are selectable visual settings for the same encounter. The duel remains available for comparison.
