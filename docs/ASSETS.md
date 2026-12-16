@@ -8,7 +8,7 @@ Use the [official native sprite sheet](visual/source-grid-128/characters.png) as
 
 ## Current inventory
 
-**DO NOT USE any older assets.** See the [retirement record](visual/retired-do-not-use/README.md). The sole exception is the fully approved Twin Flames PWA icon. The favicon (48×48) and install exports (192×192 and 512×512) represent one launcher design. All 18 former game sheets are retired, including the interface and inventory icons, poses, headshots, walkers, terrain, locations and battlefields. These count toward none of the production targets below. Do not resize, recolor or ship the retired assets. Historical reviews and prototype counts describe previous builds only.
+**DO NOT USE any older assets.** See the [retirement record](visual/retired-do-not-use/README.md). All 18 former game sheets are retired, including the interface and inventory icons, poses, headshots, walkers, terrain, locations and battlefields. These count toward none of the production targets below. Do not resize, recolor or ship the retired assets. Historical reviews and prototype counts describe previous builds only.
 
 Milestone 8.5 has no playable client or substitute artwork. Keep even the launcher exports out of its build. Keep the permanent reference in documentation. Review every new asset batch with the designer before integration.
 
@@ -30,7 +30,8 @@ Use these **fixed source cells** for originals, variants, recolors, animation fr
 | Local impact frames / ambient details | 96×96 / 16×16 | Center individual impacts. Composite larger effects from layers. Procedural particles use the scene grid. |
 | Combat background and matching overlays | 680×540 | Align the full-height scene with the five fixed Zones. Keep the side panel separate. |
 | Location illustration | 480×270 | 16:9. Protect the subject in narrow layouts and separate the UI. |
-| Twin Flames launcher | 48×48 | Favicon is the native master. The 192 and 512 px install files are platform exports. Check the maskable safe area. |
+| PWA launcher | 48×48 | [B · Full Title](visual/approved/launcher-01/B-Full-Title.png) supplies the 192 and 512 px nearest-neighbor install exports. Check the maskable safe area. |
+| Browser favicon | 16×16 | Use the approved [01 · Golden M](visual/approved/favicon-01/01-Golden-M.png) at native size. |
 
 Draw on the native grid. Keep integer coordinates, nearest-neighbor enlargement and hard transparent edges on icons and battle silhouettes. Never smooth an icon, squeeze axes independently, or let a crop cut through visible pixels. Scale both axes uniformly. Use integer scaling only. Reposition or layer sprites in crowded Zones without changing their size. A browser or OS may still map a CSS pixel to a fractional device pixel.
 
@@ -99,7 +100,7 @@ Review complete models as units. Check hats against hair, coats against legs and
 | Interface frames | 1 coordinated set | 8 regional treatments. Keep typography, layout, focus and danger cues stable |
 | Combat effects | 32 sequences | 10 Damage, 8 support, 6 Reaction and 8 movement or outcome effects. Reuse timing and vary color only when meaningful |
 | Ambient effects | 12 loops | 2 treatments per loop, 24 looks across wind, water, embers and other local details |
-| App identity | 1 launcher master and 1 wordmark | Generate favicon, install sizes and masks from the master. Check the smallest exports separately |
+| App identity | 1 launcher master, 1 wordmark and 1 favicon | Check install sizes and masks against the launcher master. Review the native 16×16 favicon separately. |
 
 Use clickable Skill names and ordered bracketed Tags throughout the game. Reserve icons for interface controls, resources and effects. A broader mechanical catalog can require more art. These are coverage floors, never limits. Avoid adding counts across categories that reuse art.
 

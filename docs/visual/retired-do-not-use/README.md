@@ -1,6 +1,6 @@
 # DO NOT USE — Retired Assets
 
-Every asset predating the [official native sprite references](../README.md) is retired. The sole exception is the fully approved Twin Flames PWA icon and its current favicon and install exports. That exception applies only to the launcher.
+Every asset predating the [official native sprite references](../README.md) is retired. This includes the Twin Flames favicon and both launcher exports.
 
 This includes the original large design sheet, rejected 128×128 conversions, all prior gameplay sheets, UI, icons, portraits, walkers, backgrounds, audio, generated studies, mock-ups, variants, recolors, screenshots and playable builds. This applies wherever a copy lives, including Git history, old links, downloads and local work folders. Earlier approvals or instructions to reuse those assets have expired.
 

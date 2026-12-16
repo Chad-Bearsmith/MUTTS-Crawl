@@ -4,7 +4,7 @@
 
 ## Approval for Every Batch
 
-Use the [eight official sprites](visual/README.md) as the sole visual baseline. The existing Twin Flames PWA icon is fully approved for launcher use. [All other older assets are retired](visual/retired-do-not-use/README.md). Read current game data for names, mechanics and coverage only. Create original artwork and sound.
+Use the [eight official sprites](visual/README.md) as the sole visual baseline. Use [B · Full Title](VISUAL-REVIEW.md#launcher-study-01) for the PWA launcher and [01 · Golden M](VISUAL-REVIEW.md#favicon-study-01) for the browser favicon. [All older assets are retired](visual/retired-do-not-use/README.md). Read current game data for names, mechanics and coverage only. Create original artwork and sound.
 
 1. **Define the batch.** Assign a number and revision, list the exact items, views, palettes, intended uses and dependencies. Work outside game imports, public files, caches and deployment. Use isolated previews. A concept review approves direction only.
 2. **Check the source.** Compare with the official sprites at 1× and an equal integer enlargement. Inspect silhouettes, eyes, mouths, anatomy, props, shading, transparency, seams and anchors. For audio, check the original recording or synthesis, dynamics and loop points.

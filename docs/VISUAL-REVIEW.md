@@ -15,6 +15,24 @@ Follow the [batch review process](ASSET-REBUILD.md#approval-for-every-batch). Us
 | Batch | Scope | Review files and checks | Designer decision | Integration |
 | --- | --- | --- | --- | --- |
 | 01 | Rowan and design-03, battle stances, headshots and walkers | Planned | Pending | Blocked until approved |
+| Launcher Study 01 | The Crossing · Full Title · Star & M | [Comparison and checks](#launcher-study-01) | Designer approved B · Full Title | PWA launcher only |
+| Favicon Study 01 | Golden M · Winged Star · The Crossing | [Comparison and checks](#favicon-study-01) | Designer approved 01 · Golden M | Browser favicon only |
+
+### Launcher Study 01
+
+The designer approved [B · Full Title](visual/approved/launcher-01/B-Full-Title.png) for the PWA launcher. The master and 192 px export match the [original review files](visual/crossing-launcher-01.sha256). Verified the 192 and 512 px install exports against the 48×48 master pixel by pixel. Both stay outside the Milestone 8.5 build. The former Twin Flames install exports are retired.
+
+1. **Artwork** — Drew the three candidates at 48×48. Checked the approved title, eight characters and four environments. Refined the staff, scarf, skyline, spacing and gold initial for small sizes.
+2. **Context** — Compared square, round and rounded views in Chromium, including a safe-area crop and light and dark backgrounds. A retains the scene, B loses legibility at tab sizes and C retains the clearest initial. Physical launcher behavior remains untested.
+3. **Files** — Rebuilt the three masters from the extracted archive. Checked 22 PNGs, six exact enlargements, both reference scales, the approved title and all four comparison columns. Verified the original 32 file hashes.
+
+### Favicon Study 01
+
+The designer approved [01 · Golden M](visual/approved/favicon-01/01-Golden-M.png) as the 16×16 browser favicon. `public/favicon.png` matches `native/01-Golden-M.png` in `Favicon-Study-01.zip` byte for byte ([file hashes](visual/favicon-study-01.sha256)). Twin Flames is fully retired. The two PWA install files remain unchanged.
+
+1. **Artwork** — Drew 01 Golden M, 02 Winged Star and 03 The Crossing on individual 16×16 grids with colors from Full Title. Compared them with the title screen and eight official sprites in `context.png`.
+2. **Context** — Verified each drawing in light and dark tab mock-ups and at 12× in offline Chromium at 1× and 2× display density. Golden M reads most clearly at tab size. Physical device checks remain open.
+3. **Files** — Rebuilt all three candidates from the extracted archive, checked transparency, palette and exact 2× and 12× copies, and verified all 22 file hashes. The favicon stays outside the Milestone 8.5 build.
 
 ## Historical Playtest Reviews · DO NOT USE Older Assets
 

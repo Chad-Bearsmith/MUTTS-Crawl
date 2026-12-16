@@ -8,8 +8,8 @@ Develop only in [MUTTS-Crawl](https://github.com/Chad-Bearsmith/MUTTS-Crawl). Ke
 
 Follow the [asset rebuild plan](docs/ASSET-REBUILD.md). Submit each numbered revision for explicit designer review before integration, including variants, recolors, animation and audio. Record the exact approved files and any exceptions in the [review log](docs/VISUAL-REVIEW.md#asset-rebuild-batches). Only the approved revision may enter the game.
 
-- The [eight Source Grid 128 sprites](docs/visual/README.md) are the only active style and quality references for all visual work. The fully approved Twin Flames PWA icon and its current exports are the sole surviving older artwork, for launcher use only.
-- **DO NOT USE any other older assets.** This overrides historical approvals. Never restore, ship, edit, trace, recolor or use retired files as references, including earlier conversions, old game builds and scratch exports. Follow the [retirement record](docs/visual/retired-do-not-use/README.md). The archived illustration is for source verification only.
+- The [eight Source Grid 128 sprites](docs/visual/README.md) are the only active style and quality references for all visual work. Use [B · Full Title](docs/visual/approved/launcher-01/B-Full-Title.png) for the PWA launcher and [01 · Golden M](docs/visual/approved/favicon-01/01-Golden-M.png) for the 16×16 browser favicon.
+- **DO NOT USE any older assets.** This overrides historical approvals. Never restore, ship, edit, trace, recolor or use retired files as references, including earlier conversions, old game builds and scratch exports. Follow the [retirement record](docs/visual/retired-do-not-use/README.md). The archived illustration is for source verification only.
 
 ## Rules authority and baseline
 

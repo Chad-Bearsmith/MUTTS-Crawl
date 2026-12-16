@@ -17,7 +17,7 @@ Local verification passed the headless suite, type checking, the production buil
 
 The [batch plan](ASSET-REBUILD.md) follows 8.5. Start with two complete character studies alongside the [official native sprites](visual/README.md). Obtain explicit approval for each batch before integration. Restore a complete Journey for playtesting before expanding the catalog. Track decisions in the [review log](VISUAL-REVIEW.md#asset-rebuild-batches).
 
-**DO NOT USE older assets from the milestones below.** Only the current Twin Flames launcher is exempt. Earlier milestones below are historical records. The 8.5 plan supersedes sandbox and wardrobe requirements.
+**DO NOT USE older assets from the milestones below.** Earlier milestones below are historical records. The 8.5 plan supersedes sandbox and wardrobe requirements.
 
 ## Codex Plan · Milestone 4.5
 
