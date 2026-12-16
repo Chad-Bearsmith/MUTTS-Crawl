@@ -34,6 +34,8 @@ The designer approved [01 · Golden M](visual/approved/favicon-01/01-Golden-M.pn
 2. **Context** — Verified each drawing in light and dark tab mock-ups and at 12× in offline Chromium at 1× and 2× display density. Golden M reads most clearly at tab size. Physical device checks remain open.
 3. **Files** — Rebuilt all three candidates from the extracted archive, checked transparency, palette and exact 2× and 12× copies, and verified all 22 file hashes. The favicon stays outside the Milestone 8.5 build.
 
+**Pages verification** — [Published the approved icons](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/49933250394) over the live Milestone 8 playtest (`a02c9d6`). The only changes were the three PNGs, their links in the page and manifest, and the offline cache (`8dc56d7ecf37e015`). Verified Save & Update locally. On Pages, checked every file against the tested release and confirmed the game and all icon requests loaded online and offline in Chromium. Physical home screen behavior remains untested.
+
 ## Historical Playtest Reviews · DO NOT USE Older Assets
 
 The entries below describe retired artwork and earlier gameplay. Use the official sprites above for current decisions.
