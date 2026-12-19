@@ -1,6 +1,6 @@
 import { Skill } from '../encounters/Info.tsx'
 import { regenerates } from '../rules/party.ts'
-import type { Screen } from '../journey/Services.tsx'
+import { Controls, type Screen } from '../journey/Services.tsx'
 import { limited, memberName, options, recovery, scenes } from './downtime.ts'
 import { canRest, recoveryChoices } from './activityChoices.ts'
 
@@ -28,9 +28,11 @@ export function Downtime({ j, send }: Screen) {
             {u.threshold}
           </p>
         ))}
-        <button className="gold" onClick={() => send({ type: 'beginCamp' })}>
-          Begin Downtime Scene
-        </button>
+        <Controls>
+          <button className="gold" onClick={() => send({ type: 'beginCamp' })}>
+            Begin Downtime Scene
+          </button>
+        </Controls>
       </>
     )
   const log = (
@@ -57,16 +59,18 @@ export function Downtime({ j, send }: Screen) {
           Accept this Flaw, forfeit {j.earnings}¤ and return to town to Rest. Death ends the Journey.
         </p>
         <Skill p={c.offer} />
-        <button className="gold" onClick={() => send({ type: 'campDefeat', choice: 'consequence' })}>
-          Accept Consequence
-        </button>
-        <button
-          onClick={() => {
-            if (confirm('End this Journey permanently?')) send({ type: 'campDefeat', choice: 'death' })
-          }}
-        >
-          Death
-        </button>
+        <Controls>
+          <button className="gold" onClick={() => send({ type: 'campDefeat', choice: 'consequence' })}>
+            Accept Consequence
+          </button>
+          <button
+            onClick={() => {
+              if (confirm('End this Journey permanently?')) send({ type: 'campDefeat', choice: 'death' })
+            }}
+          >
+            Death
+          </button>
+        </Controls>
       </>
     )
   if (c.critical) {
@@ -77,14 +81,16 @@ export function Downtime({ j, send }: Screen) {
         <p>
           Rolled {c.critical.die} · {c.critical.degrees} Degrees of Success
         </p>
-        {double && (
-          <button onClick={() => send({ type: 'campCritical', choice: 'double' })}>
-            Double Degrees
+        <Controls>
+          {double && (
+            <button onClick={() => send({ type: 'campCritical', choice: 'double' })}>
+              Double Degrees
+            </button>
+          )}
+          <button onClick={() => send({ type: 'campCritical', choice: 'flair' })}>
+            Advantage on Next Skill Roll
           </button>
-        )}
-        <button onClick={() => send({ type: 'campCritical', choice: 'flair' })}>
-          Advantage on Next Skill Roll
-        </button>
+        </Controls>
       </>
     )
   }
@@ -193,18 +199,20 @@ export function Downtime({ j, send }: Screen) {
           </section>
         )
       })}
-      <button
-        className="gold"
-        onClick={() => {
-          if (
-            s.field.every((u) => u.id in c.used) ||
-            confirm('End the scene and skip any unused activities?')
-          )
-            send({ type: 'endCamp' })
-        }}
-      >
-        End Scene
-      </button>
+      <Controls>
+        <button
+          className="gold"
+          onClick={() => {
+            if (
+              s.field.every((u) => u.id in c.used) ||
+              confirm('End the scene and skip any unused activities?')
+            )
+              send({ type: 'endCamp' })
+          }}
+        >
+          End Scene
+        </button>
+      </Controls>
     </>
   )
 }

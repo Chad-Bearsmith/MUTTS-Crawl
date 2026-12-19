@@ -1,41 +1,34 @@
-import { cssColor, panelPalette, statusColors } from '../../scripts/sprites/palette.ts'
-import { drawCompactPortrait } from '../../scripts/sprites/portrait.ts'
+import { cssColor, panelPalette } from '../../scripts/sprites/palette.ts'
 import { X, Y } from '../dungeon/layout.ts'
 import { here, progress, room } from '../dungeon/explore.ts'
 import { area } from '../world/travel.ts'
 import { terrain } from './valley.ts'
 import { px, py } from './navigation.ts'
 import type { Journey } from '../journey/journey.ts'
-import { figures } from './masters.ts'
 import { body, title } from './type.js'
-import type { load } from './scene.ts'
 
 type Face = Record<string, { rows: number[]; w: number }>
+// The last two rows of a hit area hold the button shadow.
 export const buttons = [
-  [8, 167, 124, 20],
-  [9, 191, 46, 31],
-  [9, 228, 46, 31],
-  [85, 191, 22, 20],
-  [109, 215, 22, 20],
-  [85, 239, 22, 20],
-  [61, 215, 22, 20],
-  [85, 215, 22, 20],
+  [8, 166, 124, 24],
+  [8, 190, 48, 34],
+  [8, 227, 48, 34],
+  [84, 190, 24, 24],
+  [108, 214, 24, 24],
+  [84, 238, 24, 24],
+  [60, 214, 24, 24],
+  [84, 214, 24, 24],
 ]
 export const actions = ['Party', 'Menu', 'North', 'East', 'South', 'West', 'Stop']
-export function panel(
-  c: CanvasRenderingContext2D,
-  j: Journey,
-  art: Awaited<ReturnType<typeof load>>,
-  action: string
-) {
+export function panel(c: CanvasRenderingContext2D, j: Journey, action: string) {
   const d = j.dungeon,
     theme = d ? (d.kiln ? 'Sunken-Kiln' : 'Flooded-Belfry') : 'Windmill-Hills'
-  const { primary, secondary, edge, jewels, backing } = panelPalette(theme)
+  const { primary, secondary, edge, backing } = panelPalette(theme)
   const gold = 0xffcc7a,
     cream = 0xffefd1,
     ink = 0x160e20
   c.imageSmoothingEnabled = false
-  c.drawImage(art.images.leather, 0, 0, 280, 540)
+  c.clearRect(0, 0, 280, 540)
   c.save()
   c.scale(2, 2)
   function rect(x: number, y: number, w: number, h: number, color: number) {
@@ -77,39 +70,14 @@ export function panel(
       }
     }
   }
-  for (const x of [3, 134]) {
-    rect(x, 1, 3, 268, ink)
-    rect(x + 1, 2, 1, 266, edge[3])
-    for (let y = 4; y < 267; y += 5) rect(x + 1, y, 1, 2, edge[1])
-  }
-  for (const y of [1, 24, 266]) {
-    rect(4, y, 132, 3, ink)
-    rect(4, y + 1, 132, 1, edge[4])
-    for (const x of [5, 134]) gem(x, y + 1, 3, jewels[1])
-  }
-  text(theme.replaceAll('-', ' '), 70, 8, gold, true)
-  const u = j.party.field[0]
-  const [, sx, sy] = figures[j.identity.model]
-  c.setTransform(1, 0, 0, 1, 0, 0)
-  drawCompactPortrait(c, art.images.player, 54, theme, { x: 18, sx, sy })
-  c.scale(2, 2)
-  text(j.identity.name, 49, 30, cream, true, 80, 0)
-  box(49, 42, 81, 8, ink, 0x4c2b43)
-  rect(50, 43, Math.min(79, Math.round((79 * u.damage) / u.threshold)), 6, 0xca5458)
-  text(u.damage + ' / ' + u.threshold, 90, 53, cream, false, 80)
-  box(8, 64, 124, 14, ink, backing[0])
-  const wealth = String(j.party.wealth)
-  text(
-    u.damage ? 'Wounded' : 'Not Wounded',
-    12,
-    67,
-    u.damage ? statusColors.wounded : statusColors.healthy,
-    false,
-    62,
-    0
-  )
-  text(wealth + (wealth.length > 3 ? '' : ' Wealth'), 128, 67, statusColors.wealth, false, 54, 1)
-  box(8, 82, 124, 81, edge[4], backing[0])
+  box(8, 82, 124, 82, ink, edge[4])
+  box(9, 83, 122, 80, edge[3], ink)
+  rect(10, 84, 120, 78, backing[0])
+  // Keep dots and flags at the map boundary inside the frame.
+  c.save()
+  c.beginPath()
+  c.rect(10, 85, 120, 76)
+  c.clip()
   if (d) {
     const m = here(d),
       f = progress(d),
@@ -156,14 +124,18 @@ export function panel(
     })
     gem(10 + Math.round(px(j.world.foot!) / 32), 85 + Math.round(py(j.world.foot!) / 32), 4, cream)
   }
-  buttons.forEach(([x, y, w, h], i) => {
+  c.restore()
+  for (const x of [10, 129]) for (const y of [85, 160]) gem(x, y, 3, edge[4])
+  buttons.forEach(([x, y, w, height], i) => {
+    const h = height - 2
+    box(x + 1, y + 2, w - 2, h, ink, ink)
     const p = i ? secondary : primary
     box(x, y, w, h, ink, p[0])
     box(x + 1, y + 1, w - 2, h - 2, i ? edge[2] : edge[4], p[2])
     rect(x + 3, y + 2, w - 6, 1, p[4])
     rect(x + 3, y + h - 3, w - 6, 1, p[1])
-    if (i <= 2) text(i ? actions[i - 1] : action, x + w / 2, y + (i ? 12 : 5), cream, !i, w - 9)
-    else if (i === 7) rect(x + 7, y + 6, 8, 8, 0xffac82)
+    if (i <= 2) text(i ? actions[i - 1] : action, x + w / 2, y + (i ? 12 : 6), cream, !i, w - 9)
+    else if (i === 7) rect(x + 8, y + 7, 8, 8, 0xffac82)
     else {
       c.save()
       c.translate(x + w / 2, y + h / 2)

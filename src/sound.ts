@@ -15,6 +15,36 @@ const files = new Map(
   Object.entries(recordings).map(([key, url]) => [key.split('/').pop()!.slice(3, -4), url])
 )
 let ctx: AudioContext | undefined
+export type Channel = 'music' | 'effects'
+function readLevel(channel: Channel) {
+  try {
+    const value = localStorage.getItem('volume.' + channel)
+    if (value && /^\d{1,3}$/.test(value) && Number(value) <= 100) return Number(value)
+  } catch {
+    // The mixer also works with storage disabled.
+  }
+  return 100
+}
+const levels = { music: readLevel('music'), effects: readLevel('effects') }
+let buses: Record<Channel, GainNode> | undefined
+export const volume = (channel: Channel) => levels[channel]
+export function setVolume(channel: Channel, percent: number) {
+  if (!Number.isFinite(percent)) return
+  const value = Math.max(0, Math.min(100, Math.round(percent)))
+  levels[channel] = value
+  if (buses && ctx) {
+    // A short ramp avoids clicks and keeps the loop at the current bar.
+    const gain = buses[channel].gain
+    gain.cancelScheduledValues(ctx.currentTime)
+    gain.setValueAtTime(gain.value, ctx.currentTime)
+    gain.linearRampToValueAtTime(value / 100, ctx.currentTime + 0.015)
+  }
+  try {
+    localStorage.setItem('volume.' + channel, String(value))
+  } catch {
+    // Session only.
+  }
+}
 const decoded = new Map<string, Promise<AudioBuffer>>()
 let playing: AudioBufferSourceNode[] = []
 let current: Loop | undefined,
@@ -23,6 +53,13 @@ export function unlock() {
   if (!window.AudioContext || document.hidden) return
   try {
     ctx ??= new AudioContext()
+    if (!buses) {
+      buses = { music: ctx.createGain(), effects: ctx.createGain() }
+      for (const channel of ['music', 'effects'] as const) {
+        buses[channel].gain.value = levels[channel] / 100
+        buses[channel].connect(ctx.destination)
+      }
+    }
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
   } catch {
     /* Sound is optional. */
@@ -50,20 +87,20 @@ async function track(name: Loop | Intro | Cue) {
   }
   return decoded.get(name)!
 }
-function start(b: AudioBuffer, when: number, loop: boolean, level: number) {
+function start(b: AudioBuffer, when: number, loop: boolean, level: number, channel: Channel) {
   const node = ctx!.createBufferSource(),
     volume = ctx!.createGain()
   node.loop = loop
   node.buffer = b
   volume.gain.value = level
-  node.connect(volume).connect(ctx!.destination)
+  node.connect(volume).connect(buses![channel])
   node.start(when)
   return node
 }
 export function pulse(name: Cue) {
   if (ctx)
     void track(name)
-      .then((b) => start(b, ctx!.currentTime, false, 0.52))
+      .then((b) => start(b, ctx!.currentTime, false, 0.52, 'effects'))
       .catch(() => {})
 }
 export function scene(j?: Journey): Loop | undefined {
@@ -123,7 +160,7 @@ export async function music(loop?: Loop, intro?: Intro) {
     if (request !== revision) return
     const now = ctx.currentTime
     if (lead) {
-      const node = start(lead, now, false, 0.44)
+      const node = start(lead, now, false, 0.44, 'music')
       if (intro === 'To-Arms') playing.push(node)
       else {
         ending = node
@@ -134,7 +171,9 @@ export async function music(loop?: Loop, intro?: Intro) {
       }
     }
     if (main)
-      playing.push(start(main, Math.max(after, now + (intro === 'To-Arms' ? 1.125 : 0)), true, 0.44))
+      playing.push(
+        start(main, Math.max(after, now + (intro === 'To-Arms' ? 1.125 : 0)), true, 0.44, 'music')
+      )
   } catch {
     if (request === revision) current = undefined
   }

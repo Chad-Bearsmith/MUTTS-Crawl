@@ -4,7 +4,7 @@ import { journey, models, type Journey } from './journey.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { Modal } from '../Modal.tsx'
 import { Skill } from '../encounters/Info.tsx'
-import { Header, Person, Label, Rail } from './Art.tsx'
+import { Header, Person, Label, Rail, StackedLabel } from './Art.tsx'
 import { library, newKey, storeJourney, download, forget, parseSave, type Entry } from './saves.ts'
 import { useEffect } from 'react'
 
@@ -37,8 +37,8 @@ export function Draft({ start, cancel }: { start: (j: Journey) => void; cancel: 
   const selected = builds[pick]
   function skill(j: Journey, p: Purchase) {
     return (
-      <button key={p.name} onClick={() => show({ p, j })}>
-        <Label max={step === 2 ? 94 : 130}>{p.name}</Label>
+      <button key={p.name} aria-label={p.name} onClick={() => show({ p, j })}>
+        <StackedLabel max={step === 2 ? 94 : 129}>{p.name}</StackedLabel>
       </button>
     )
   }
@@ -83,7 +83,7 @@ export function Draft({ start, cancel }: { start: (j: Journey) => void; cancel: 
                   aria-pressed={model === page * 8 + i}
                   onClick={() => select(page * 8 + i)}
                 >
-                  <Person id={id} x={74} y={128} />
+                  <Person id={id} x={74} y={136} />
                 </button>
               ))}
             </div>

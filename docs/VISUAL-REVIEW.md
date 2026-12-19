@@ -1,5 +1,13 @@
 # Visual Review
 
+## Playable UI corrections and mixer
+
+The designer approved the Settings mixer and playtest fixes for release. The subsequent alignment audit applies the [approved Revision 2 spacing](visual/review/ui-v2/plan.md) to the live interface. The art, audio recordings and save format are unchanged. The Settings controls are in [View.tsx](../src/journey/View.tsx), [play.css](../src/journey/play.css) and [sound.ts](../src/sound.ts).
+
+1. **Placement** — Compared the original Pages build against the visible inner edges of the leather. Its opening sat two native pixels to the right of the controls. Keep the lining aligned to the centered opening at x = 696–943, including the map, combat and town. Keep 16 native pixels on either side of each full row, the portrait artwork at x = 702 and the status ink eight pixels inside the strip. Center bitmap ink independently of its shadow.
+2. **Coverage** — Captured 106 states per profile on the production build, including all seven palettes, long names, scrolled lists, both towns, travel, combat decisions, results, recovery and progression. Checked 57 cards per profile. All 84 unobscured panel samples at 1× had matched seams across the 458 tested rows. Checked controls in the two long combat dialogs after scrolling each one into view. Target corners extend two pixels beyond their sprite on purpose.
+3. **Playback** — The [browser checks](../tests/interface.spec.ts) cover stable title selection, the single Crossing traveler, independent mixer settings and mute, silent blocked steps, scene controls, and painted alignment at native output and on an emulated landscape phone. Lay out the 960×540 game before scaling it as a unit. Check top-layer dialogs and tips separately. Hardware and other browser engines remain outside this test.
+
 ## Playable Review 01
 
 The designer approved this combined interface for release to main and Pages with [Bestiary headshots](visual/approved/playable-01/Bestiary-Headshots.png) and [pagination](visual/approved/playable-01/Bestiary-More.png). The [approved file list](visual/approved/playable-01/SHA256SUMS) covers 17 native captures. The name-only study is superseded. The captures document the decisions. Runtime draws the panels and text over the approved masters.

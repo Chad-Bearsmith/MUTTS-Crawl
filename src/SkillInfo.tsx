@@ -18,17 +18,23 @@ export function Tip({ label, help, tag = false }: { label: string; help: string;
   function show() {
     const el = box.current!
     const r = trigger.current!.getBoundingClientRect()
+    const frame = trigger.current!.closest('.game-window')?.getBoundingClientRect()
+    const scale = frame ? frame.width / 960 : 1
+    const left = (frame?.left ?? 0) + 8
+    const right = (frame?.right ?? innerWidth) - 8
+    const bottom = (frame?.bottom ?? innerHeight) - 6
+    const header = trigger.current!.closest('dialog')?.querySelector('header')
+    const head = Math.max((frame?.top ?? 0) + 6, (header?.getBoundingClientRect().bottom ?? 0) + 2)
     document.querySelectorAll<HTMLElement>('.tip:popover-open').forEach((other) => {
       if (other !== el) other.hidePopover()
     })
+    el.style.maxWidth = (right - left) / scale + 'px'
+    el.style.maxHeight = `min(189rem, ${(bottom - head) / scale}px)`
     el.showPopover()
-    el.style.left =
-      Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - el.offsetWidth / 2)) +
-      'px'
-    const head =
-      trigger.current!.closest('dialog')?.querySelector('header')?.getBoundingClientRect().bottom ?? 0
-    const top = r.top > el.offsetHeight + head + 8 ? r.top - el.offsetHeight - 5 : r.bottom + 5
-    el.style.top = Math.max(head + 2, 6, Math.min(innerHeight - el.offsetHeight - 6, top)) + 'px'
+    const { width, height } = el.getBoundingClientRect()
+    el.style.left = Math.max(left, Math.min(right - width, r.left + (r.width - width) / 2)) + 'px'
+    const top = r.top - height - 5 >= head ? r.top - height - 5 : r.bottom + 5
+    el.style.top = Math.max(head, Math.min(bottom - height, top)) + 'px'
   }
   return (
     <>

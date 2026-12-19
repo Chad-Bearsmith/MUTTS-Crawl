@@ -96,7 +96,9 @@ export function PartyView({ j, close }: { j: Journey; close: () => void }) {
           {s.build.universal.map((p) => (
             <button key={p.name} onClick={() => inspect(p)}>
               <Label>{p.name}</Label>
-              <b>{p.total}</b>
+              <b>
+                <Label big>{String(p.total)}</Label>
+              </b>
             </button>
           ))}
         </div>

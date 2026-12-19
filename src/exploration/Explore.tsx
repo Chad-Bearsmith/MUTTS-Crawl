@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Rail, Header } from '../journey/Art.tsx'
 import { Modal } from '../Modal.tsx'
 import type { Screen } from '../journey/Services.tsx'
 import { here, progress, mission, gate } from '../dungeon/explore.ts'
@@ -85,7 +86,7 @@ export function Explore(props: Options) {
   useLayoutEffect(() => {
     live.current = { j, locked, send, interact, journal, popup, open }
     if (locked) stop()
-    if (art) panel(bar.current!.getContext('2d')!, j, art, action)
+    if (art) panel(bar.current!.getContext('2d')!, j, action)
   })
   useLayoutEffect(() => {
     setReady(false)
@@ -236,7 +237,7 @@ export function Explore(props: Options) {
   }
   return (
     <>
-      <div className="explore-field">
+      <div className="explore-field" inert={props.paused}>
         <canvas
           width="680"
           height="540"
@@ -264,7 +265,10 @@ export function Explore(props: Options) {
           </div>
         )}
       </div>
-      <div className="explore-panel">
+      <div className="explore-panel" inert={props.paused}>
+        <Rail heading={d ? (d.kiln ? 'Sunken Kiln' : 'Flooded Belfry') : 'Windmill Hills'}>
+          <Header j={j} />
+        </Rail>
         <canvas width="280" height="540" ref={bar} aria-hidden="true" />
         <button className="map-hit" aria-label={d ? 'Journal' : 'Map'} onClick={journal} />
         {buttons.map(([x, y, w, h], i) => (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { Modal } from '../Modal.tsx'
-import { Label } from '../journey/Art.tsx'
+import { Label, StackedLabel, Vitals } from '../journey/Art.tsx'
 
 import { pulse, unlock } from '../sound.ts'
 import { finished } from '../rules/combat.ts'
@@ -13,6 +13,30 @@ import { EncounterField, Figure } from './Field.tsx'
 import { RecordSheet, Skill, Tags } from './Info.tsx'
 import './encounters.css'
 
+// Seven-cell role markers from the approved UI v2 combat strip.
+function RoleMark({ target = false }: { target?: boolean }) {
+  const rows = target
+    ? ['1112111', '1122211', '1223321', '2233322', '1443341', '1144411', '1114111']
+    : ['1112111', '1123211', '1243321', '2333552', '1255621', '1126211', '1112111']
+  const colors = target
+    ? ['#ffad7a', '#461932', '#fc7053']
+    : ['#160e20', '#88ede0', '#e9ffe2', '#5dc4b6', '#439f96']
+  return (
+    <svg aria-hidden viewBox="0 0 7 7" shapeRendering="crispEdges">
+      {colors.map((fill, index) => (
+        <path
+          key={fill}
+          fill={fill}
+          d={rows
+            .flatMap((row, y) =>
+              [...row].map((n, x) => (+n === index + 2 ? 'M' + x + ' ' + y + 'h1v1h-1z' : ''))
+            )
+            .join('')}
+        />
+      ))}
+    </svg>
+  )
+}
 type Dialog =
   | 'Journey Menu'
   | 'Choose Target'
@@ -157,41 +181,30 @@ export function Encounters({ audio, link }: Props) {
     const u = member(c, id),
       count = active(u.conditions).length
     return (
-      <div className="entry-card">
+      <div className={'status-card battle-card' + (asTarget ? ' target-card' : '')}>
         <button
-          className="vitals"
+          className="card-face"
           onClick={() => inspect(id)}
           aria-label={'Inspect ' + cast[id].name}
           aria-description={'Damage Value ' + u.damage + ' / Defeat Threshold ' + u.threshold}
         >
           <Figure look={cast[id]} enemy={!u.allied} />
-          <span>
-            <span className="unit-name">
-              <Label max={80} big>
-                {cast[id].name}
-              </Label>
-            </span>
-            <i>
-              <i style={{ width: Math.min(100, (100 * u.damage) / (u.threshold || 1)) + '%' }} />
-            </i>
-            <small>
-              <span className="damage">
-                <Label>{u.damage + ' / ' + u.threshold}</Label>
-              </span>
-              {count > 0 && <em aria-label={count + ' active effects'}>{count}</em>}
-            </small>
+          <Vitals name={cast[id].name} damage={u.damage} threshold={u.threshold} effects={count} />
+        </button>
+        <button
+          className="balance"
+          aria-label={asTarget ? 'Choose Target' : 'Command Units'}
+          onClick={() => open(asTarget ? 'Choose Target' : 'Acting')}
+        >
+          <span className="role-label">
+            <RoleMark target={asTarget} />
+            <Label>{(asTarget ? 'Target' : 'Acting') + ' · ' + roman[u.zone]}</Label>
+          </span>
+          <span className="ap-value">
+            <RoleMark />
+            <Label>{u.ap + ' AP'}</Label>
           </span>
         </button>
-        <div className="focus-row">
-          <button
-            className="unit-action"
-            aria-label={asTarget ? 'Choose Target' : 'Command Units'}
-            onClick={() => open(asTarget ? 'Choose Target' : 'Acting')}
-          >
-            {asTarget ? 'Target' : 'Acting'} · {roman[u.zone]} ▸
-          </button>
-          <b>◆ {u.ap} AP</b>
-        </div>
       </div>
     )
   }
@@ -295,7 +308,7 @@ export function Encounters({ audio, link }: Props) {
       <aside aria-label="Encounter Controls">
         <div className="top">
           <button onClick={() => open('Battle Log')} aria-label="Battle Log">
-            Battle Log · Round {view.state.time.round}
+            <Label max={90}>{'Battle Log · Round ' + view.state.time.round}</Label>
           </button>
           <i title={link.saved ? 'Saved Locally' : 'Saving Encounter'} className="saved" />
           <button aria-label="Menu" onClick={() => open('Journey Menu')}>
@@ -401,7 +414,7 @@ export function Encounters({ audio, link }: Props) {
                     onClick={() => open('Action Skills')}
                     aria-label="Action Skills"
                   >
-                    {k.displayName ?? k.name}
+                    <StackedLabel max={74}>{k.displayName ?? k.name}</StackedLabel>
                   </button>
                   <button aria-label="Next Skill" disabled={skills.length < 2} onClick={() => rotate(1)}>
                     ▸

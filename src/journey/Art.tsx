@@ -206,29 +206,81 @@ export function Rail({ heading, children }: { heading: string; children: ReactNo
     </section>
   )
 }
+// The compact card reserves the same two lines, meter and balance in every scene.
+function splitLabel(name: string, max: number) {
+  const chars = Array.from(name)
+  const width = (part: string[]) =>
+    part.reduce((n, ch) => n + ((body as Face)[ch]?.w ?? Infinity) + 1, 0)
+  if (width(chars) <= max) return [name]
+  let i = chars.length - 1
+  while (i > 0 && width(chars.slice(0, i)) > max) i--
+  const space = chars.lastIndexOf(' ', i)
+  if (space > 0 && width(chars.slice(space + 1)) <= max) i = space
+  const tail = chars.slice(i).join('').trimStart()
+  if (!i || width([...tail]) > max) return [name]
+  return [chars.slice(0, i).join(''), tail]
+}
+
+export function StackedLabel({
+  children,
+  max,
+  big = false,
+}: {
+  children: string
+  max: number
+  big?: boolean
+}) {
+  const lines = splitLabel(children, max)
+  return (
+    <strong className={'stacked' + (lines.length > 1 ? ' wrapped' : '')} aria-label={children}>
+      {lines.map((line, i) => (
+        <Label key={i} big={big && lines.length === 1} max={max}>
+          {line}
+        </Label>
+      ))}
+    </strong>
+  )
+}
+
+export function Vitals({
+  name,
+  damage,
+  threshold,
+  effects = 0,
+}: {
+  name: string
+  damage: number
+  threshold: number
+  effects?: number
+}) {
+  return (
+    <span className="card-stats">
+      <StackedLabel max={80} big>
+        {name}
+      </StackedLabel>
+      <span className="meter">
+        <i style={{ width: Math.min(100, (damage * 100) / (threshold || 1)) + '%' }} />
+      </span>
+      <span className="card-total">
+        <Label>{damage + ' / ' + threshold}</Label>
+        {effects > 0 && <em aria-label={effects + ' active effects'}>{effects}</em>}
+      </span>
+    </span>
+  )
+}
+
 export function Header({ j }: { j: Journey }) {
   const u = j.party.field[0]
+  const state = u.defeated ? 'danger' : u.damage ? 'hurt' : 'healthy'
   return (
     <div className="status-card">
-      <Portrait id={j.identity.model} />
-      <div className="vitals">
-        <strong>
-          <Label big max={80}>
-            {j.identity.name}
-          </Label>
-        </strong>
-        <div className="meter">
-          <i style={{ width: Math.min(100, (u.damage * 100) / u.threshold) + '%' }} />
-        </div>
-        <Label>{u.damage + ' / ' + u.threshold}</Label>
+      <div className="card-face">
+        <Portrait id={j.identity.model} />
+        <Vitals name={j.identity.name} damage={u.damage} threshold={u.threshold} />
       </div>
-      <div className="balance">
-        <span className={u.defeated ? 'danger' : u.damage ? 'hurt' : ''}>
-          <Label max={61}>{u.defeated ? 'Defeated' : u.damage ? 'Wounded' : 'Not Wounded'}</Label>
-        </span>
-        <span>
-          <Label max={55}>{j.party.wealth + (j.party.wealth < 1000 ? ' Wealth' : '')}</Label>
-        </span>
+      <div className={'balance ' + state}>
+        <Label max={62}>{u.defeated ? 'Defeated' : u.damage ? 'Wounded' : 'Not Wounded'}</Label>
+        <Label max={53}>{j.party.wealth + (j.party.wealth < 1000 ? ' Wealth' : '')}</Label>
       </div>
     </div>
   )

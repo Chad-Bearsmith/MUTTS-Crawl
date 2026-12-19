@@ -64,7 +64,6 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
     const pos = w.pos + directions[dir]
     if (!m.land.has(pos)) {
       stop()
-      show('Path blocked.')
       return
     }
     show('')

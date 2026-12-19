@@ -29,7 +29,9 @@ export function Display({ children }: { children: ReactNode }) {
         bottom: parseFloat(style.paddingBottom),
       })
       if (!next.blocked) {
-        root.style.setProperty('--u', next.unit + 'px')
+        // Lay out once at native resolution. A fractional rem would snap
+        // adjacent images to different CSS pixels before the device scale.
+        root.style.setProperty('--game-scale', String(next.scale / dpr))
         root.style.setProperty('--game-left', next.left / dpr + (viewport?.offsetLeft ?? 0) + 'px')
         root.style.setProperty('--game-top', next.top / dpr + (viewport?.offsetTop ?? 0) + 'px')
       }
@@ -50,7 +52,7 @@ export function Display({ children }: { children: ReactNode }) {
       window.visualViewport?.removeEventListener('resize', measure)
       window.visualViewport?.removeEventListener('scroll', measure)
       resolution.removeEventListener('change', measure)
-      for (const prop of ['--u', '--game-left', '--game-top']) root.style.removeProperty(prop)
+      for (const prop of ['--game-scale', '--game-left', '--game-top']) root.style.removeProperty(prop)
     }
   }, [])
   if (!frame) return null

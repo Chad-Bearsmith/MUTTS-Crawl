@@ -38,9 +38,22 @@ function pendingPanel(j?: Journey): Panel | undefined {
 }
 
 import { useEffect, useLayoutEffect, useState, useRef } from 'react'
-import { music, scene, transition, unlock, pauseAudio, pulse, silence } from '../sound.ts'
+import {
+  music,
+  scene,
+  transition,
+  unlock,
+  pauseAudio,
+  pulse,
+  silence,
+  volume,
+  setVolume,
+  type Channel,
+} from '../sound.ts'
+import { foot, grid } from '../exploration/scene.ts'
+import { pass, step } from '../exploration/navigation.ts'
 import { advance, payout, encode, type Journey, type Act } from './journey.ts'
-import { Frame, Person, Label, Stage, Header, Rail, Portrait } from './Art.tsx'
+import { Frame, Label, Stage, Header, Rail, Portrait } from './Art.tsx'
 import { Draft, Saves } from './Creation.tsx'
 import { PartyView } from './Party.tsx'
 import { download, newKey, storeJourney } from './saves.ts'
@@ -76,6 +89,71 @@ function Bestiary({ creatures, drawings, error }: ReturnType<typeof useBestiary>
   )
 }
 type Menu = Panel | 'Settings' | 'Manage Saves' | 'Continue'
+
+const titleChoices = ['New Journey', 'Continue', 'Manage Saves', 'Settings'] as const
+type TitleChoice = (typeof titleChoices)[number]
+
+function TitleMenu({ open }: { open: (choice: TitleChoice) => void }) {
+  const [selected, select] = useState<TitleChoice>('New Journey')
+  return (
+    <nav>
+      {titleChoices.map((choice) => (
+        <button
+          key={choice}
+          className={selected === choice ? 'selected' : undefined}
+          onFocus={() => select(choice)}
+          onPointerMove={() => select(choice)}
+          onPointerDown={() => select(choice)}
+          onClick={() => open(choice)}
+        >
+          <Label big>{choice}</Label>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+function VolumeControl({
+  channel,
+  enabled,
+  toggle,
+}: {
+  channel: Channel
+  enabled: boolean
+  toggle: () => void
+}) {
+  const [level, change] = useState(() => volume(channel))
+  const name = channel === 'music' ? 'Music' : 'Sound Effects'
+  return (
+    <div className="mix">
+      <button aria-pressed={enabled} onClick={toggle}>
+        <Label>{name}</Label>
+        <Label>{enabled ? 'On' : 'Off'}</Label>
+      </button>
+      <label>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          aria-label={name + ' Volume'}
+          aria-valuetext={level + '%'}
+          value={level}
+          style={{ '--level': level + '%' } as React.CSSProperties}
+          onChange={(e) => {
+            const next = e.currentTarget.valueAsNumber
+            setVolume(channel, next)
+            change(next)
+          }}
+          onPointerUp={() => {
+            if (channel === 'effects' && enabled) pulse('Selection')
+          }}
+        />
+        <span>{level}%</span>
+      </label>
+    </div>
+  )
+}
+
 export function JourneyView(props: Omit<Props, 'link'>) {
   const [commands, slot] = useState<HTMLDivElement | null>(null)
   const [j, set] = useState<Journey>(),
@@ -200,13 +278,18 @@ export function JourneyView(props: Omit<Props, 'link'>) {
   }
   function send(a: Act) {
     try {
-      const before = live.current!,
-        next = advance(before, a)
+      const before = live.current!
+      // Another input or a patrolling Enemy may have changed the map since
+      // the last rendered frame. Ignore an obstructed step before recording it.
+      if ((a.type === 'stride' || a.type === 'walk') && !pass(grid(before), foot(before) + step[a.dir]))
+        return
+      const next = advance(before, a)
       change(next)
       if (
         next.message !== before.message &&
         !pendingPanel(next) &&
         !next.battle &&
+        next.place !== 'dead' &&
         !['stride', 'walk', 'wait', 'explore'].includes(a.type)
       )
         notify(next.message.replaceAll('¤', ' Wealth'))
@@ -240,8 +323,10 @@ export function JourneyView(props: Omit<Props, 'link'>) {
   )
   const settings = (
     <>
-      <button
-        onClick={() => {
+      <VolumeControl
+        channel="music"
+        enabled={score}
+        toggle={() => {
           enable(!score)
           try {
             localStorage.setItem('music', score ? 'off' : 'on')
@@ -254,12 +339,8 @@ export function JourneyView(props: Omit<Props, 'link'>) {
             void music(scene(j))
           }
         }}
-      >
-        Music · {score ? 'On' : 'Off'}
-      </button>
-      <button onClick={() => props.toggle(!props.audio)}>
-        Sound Effects · {props.audio ? 'On' : 'Off'}
-      </button>
+      />
+      <VolumeControl channel="effects" enabled={props.audio} toggle={() => props.toggle(!props.audio)} />
       {document.fullscreenEnabled && (
         <button
           onClick={() =>
@@ -405,16 +486,11 @@ export function JourneyView(props: Omit<Props, 'link'>) {
             <Draft start={start} cancel={close} />
           ) : (
             <main className="crossing">
-              <Person id="Rowan" x={292} y={399} />
+              {/* The approved Crossing already includes Rowan on the bridge. */}
               {!menu && (
                 <>
                   <img src={logo} alt="MUTTS Crawl" />
-                  <nav>
-                    {btn('New Journey')}
-                    {btn('Continue')}
-                    {btn('Manage Saves')}
-                    {btn('Settings')}
-                  </nav>
+                  <TitleMenu open={open} />
                 </>
               )}
             </main>

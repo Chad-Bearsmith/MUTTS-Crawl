@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  --u: 2px;
+  --game-scale: 1;
   --gold: #ffce78;
   --paper: #f2d9a7;
   --ink: #392236;
@@ -11,7 +11,7 @@
   --brass: #d99b54;
   --face: 'Jersey 10', monospace;
   --read: 'Nunito Sans', sans-serif;
-  font: var(--u)/1.35 var(--read);
+  font: 2px/1.35 var(--read);
   background: #130e1e;
   color: var(--cream);
 }
@@ -26,6 +26,14 @@ body {
     env(safe-area-inset-left, 0px);
   place-items: center;
   background: radial-gradient(ellipse at center, #39263e, #0e0c18);
+}
+/* Modal dialogs and open popovers paint in the browser's top layer,
+   outside the transform of the game window. Give each one the same scale. */
+.game-window,
+dialog,
+.tip {
+  transform-origin: top left;
+  transform: scale(var(--game-scale));
 }
 .game-window {
   position: fixed;
@@ -225,6 +233,8 @@ dialog header,
     .skill-name,
     .tag,
     .vitals,
+    .card-face,
+    .balance,
     .unit-action,
     .skill-switch button,
     .current-skill button,
@@ -263,12 +273,13 @@ main > button {
   opacity: 0.75;
 }
 button:enabled:hover:not(
+    .crossing button,
     .skill-name,
     .tag,
     .entry,
     .skill-title,
     .current-skill > button,
-    .entry-card button
+    .battle-card button
   ),
 .file:hover {
   filter: brightness(1.15);
@@ -495,9 +506,9 @@ button:enabled:hover:not(
 dialog {
   inset: auto;
   margin: 0;
-  left: calc(var(--game-left) + 240rem);
-  top: calc(var(--game-top) + 135rem);
-  transform: translate(-50%, -50%);
+  left: calc(var(--game-left) + 240rem * var(--game-scale));
+  top: calc(var(--game-top) + 135rem * var(--game-scale));
+  transform: scale(var(--game-scale)) translate(-50%, -50%);
   padding: 0 9rem 9rem;
   border: 2rem solid var(--brass);
   box-shadow:

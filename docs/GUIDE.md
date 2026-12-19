@@ -6,7 +6,7 @@
 
 Choose New Journey, choose a character and enter a name. Open Rolled Builds and select a Skill name to inspect its Tags. Choose one of three builds and select Begin Journey to create a separate save. Each build starts with six 100 BP Skills plus Universal Skills. All [72 models](visual/README.md#shared-character-roster) are available immediately. Your choice stays with this Journey.
 
-Walk with the arrow keys, WASD, the direction pad or taps on open ground. Tap a site to approach it. Space, E or Enter interacts nearby. A fresh Space dismisses a message. M opens the map or Journal. Esc opens the Journey Menu. On a touch screen, tap the small map to read the Journal even beside a door. Choose Downtime there. The landscape view needs at least 960 × 540 physical pixels after safe insets.
+Walk with the arrow keys, WASD, the direction pad or taps on open ground. Tap a site to approach it. Movement stops quietly at obstacles. Space, E or Enter interacts nearby. A fresh Space dismisses a message. M opens the map or Journal. Esc opens the Journey Menu. On a touch screen, tap the small map to read the Journal even beside a door. Choose Downtime there. The landscape view needs at least 960 × 540 physical pixels after safe insets.
 
 In combat, deploy, choose a Skill and select a legal target. Move and End Turn are in the side panel. Check the Battle Log for rolls, Damage Value and ongoing effects. The Journey Menu includes the Bestiary. Each encountered form gets one headshot and name across local Journeys. There are no entry details, counts or unlocks.
 
@@ -14,7 +14,7 @@ In combat, deploy, choose a Skill and select a legal target. Move and End Turn a
 
 Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Exports use `journey-v10` and include the seed, generator revision, draft, identity and decisions. Earlier saves are incompatible. Browser storage belongs to this device and site. Export a copy before clearing it.
 
-The first visit downloads the complete game for offline use, including music. Allow about 75 MB of free storage. Keep the page open until installation finishes. Settings controls music, effects, fullscreen where supported and installation of waiting updates.
+The first visit downloads the complete game for offline use, including music. Allow about 75 MB of free storage. Keep the page open until installation finishes. In Settings, adjust Music and Sound Effects independently from 0% to 100%. Each starts at the original mix level. Use the On/Off buttons to mute either channel without losing its setting. These preferences apply to every Journey on the device. Settings also offers fullscreen where supported and installation of waiting updates.
 
 ## Journey
 
