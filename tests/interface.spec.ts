@@ -55,6 +55,15 @@ test('mixer changes the two audio buses independently and keeps levels across mu
     const create = AudioContext.prototype.createGain
     AudioContext.prototype.createGain = function () {
       const gain = create.call(this)
+      // Feed each bus a looping silent sample. Otherwise Chromium may stop
+      // rendering the bus mid-ramp between short title-menu sounds.
+      if (gains.length < 2) {
+        const source = this.createBufferSource()
+        source.buffer = this.createBuffer(1, 128, this.sampleRate)
+        source.loop = true
+        source.connect(gain)
+        source.start()
+      }
       gains.push(gain)
       return gain
     }
@@ -74,7 +83,6 @@ test('mixer changes the two audio buses independently and keeps levels across mu
   await music.press('ArrowLeft')
   await expect.poll(levels).toEqual([37, 100])
   await effects.press('Home')
-  // An idle effects bus processes scheduled changes on its next sound.
   await page.getByRole('button', { name: /^Music/ }).tap()
   await expect.poll(levels).toEqual([37, 0])
   await page.reload()

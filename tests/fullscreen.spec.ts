@@ -28,21 +28,24 @@ test.describe('phone title menu', () => {
     await expect(settings).toBeVisible()
     expect(await fullscreen(page)).toBe(false)
     expect(await pixels(page)).toEqual([786, 225, 960, 540])
-    await settings.tap()
-    await expect.poll(() => fullscreen(page)).toBe(true)
-    await expect(toggle).toBeVisible()
-    // Emulate the space freed by hiding the browser bars in landscape.
+    // Chromium can refuse to resize its host window while in fullscreen.
+    // Check the scale boundary in a tab, then vary only the safe area.
     for (const [height, frame] of [
       [359, [786, 268, 960, 540]],
       [360, [306, 0, 1920, 1080]],
-      [390, [306, 45, 1920, 1080]],
     ] as const) {
       await page.setViewportSize({ width: 844, height })
       await expect.poll(() => pixels(page)).toEqual(frame)
     }
+    await page.addStyleTag({ content: ':root:not(:fullscreen) body { padding-bottom: 60px }' })
+    await page.setViewportSize({ width: 844, height: 390 })
+    await expect.poll(() => pixels(page)).toEqual([786, 225, 960, 540])
+    await settings.tap()
+    await expect.poll(() => fullscreen(page)).toBe(true)
+    await expect(toggle).toBeVisible()
+    await expect.poll(() => pixels(page)).toEqual([306, 45, 1920, 1080])
     await toggle.tap()
     await expect.poll(() => fullscreen(page)).toBe(false)
-    await page.setViewportSize({ width: 844, height: 330 })
     await expect.poll(() => pixels(page)).toEqual([786, 225, 960, 540])
     await button(page, 'Back').tap()
     await settings.tap()
