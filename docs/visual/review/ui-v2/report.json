@@ -1,0 +1,20 @@
+{
+ "states": {
+  "Town": 85,
+  "Fusion": 22,
+  "Combat": 167,
+  "Crossings": 113,
+  "Flaws": 19,
+  "Flooded-Belfry": 109,
+  "Journey": 221,
+  "Progression": 70,
+  "Sunken-Kiln": 126,
+  "Windmill-Hills": 37
+ },
+ "count": 969,
+ "checked": 6061,
+ "errors": [],
+ "bad": [],
+ "small": [],
+ "renders": []
+}

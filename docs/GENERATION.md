@@ -2,7 +2,35 @@
 
 **Build the facts first. Name what the player can see.** Handcraft words, visual motifs, room pieces, Tags and constraints. Let the seed combine them. Prefer a precise, familiar name over an unusual one that gives the wrong impression.
 
-Bellwater applies these rules to generated Skill names and starting choices. [Setting examples](../src/settingNames.ts) test naming for future content. The world rules below guide [Milestones 5–8](PLAN.md#proposed-milestones). They do not add locations, encounters or drops to the duel.
+Bellwater applies these rules to generated Skill names and starting choices. [Setting examples](../src/settingNames.ts) test naming for future content. The [development guide](GUIDE.md#journey) describes the current headless pilot. The following world rules guide the playable rebuild.
+
+## Journey Generation and Regeneration
+
+**Approved design.** Generate locally during play. Each new Journey gets its own seed. Within a generator version, the same seed and decisions must reproduce the same world, encounters and rewards offline.
+
+| Event | Generate or change | Preserve |
+| --- | --- | --- |
+| Begin Journey | Lay out the regions, terrain, connections, towns, landmarks, initial dungeon entrances, residents and visible overworld Enemies. | Keep geography, established locations, names and residents stable throughout this Journey. Use landmarks for orientation and optional stories. Never track landmark visits. |
+| Defeat an overworld Enemy | Remove that encounter and free its footprint. | Keep the site clear until a dungeon completion. Leave surviving Enemies and their builds alone. |
+| Enter a dungeon from the overworld | Generate a fresh Expedition with floors, routes, goals, gates, Enemies and their builds, loot, traders where applicable and three Downtime Scenes. | Keep the entrance, identity, regional theme and approved local art. Re-entering the same dungeon produces a new visit. |
+| Defeat a dungeon Enemy, take treasure or open a path | Record the change for the current Expedition. | Preserve cleared encounters, remaining Enemies, maps, loot, gates, water levels and remaining Downtime across floors, saves and reloads. |
+| Complete a dungeon | Once per completed Expedition, replace defeated overworld Enemies with newly generated encounters by the next overworld visit. Positions may change. Progression can also bring new dungeon entrances into the world. | Keep existing routes and destinations usable. The completed Expedition remains intact until departure. |
+| Leave a dungeon | Discard that Expedition on departure, including retreat or Consequence. Apply the existing [exit, Wealth and defeat rules](../AGENTS.md#dungeon-decisions). | Leaving an uncleared dungeon grants no world refresh. Only a clear followed by safe return offers Training and Improvement. |
+| Continue, import, Rest or revisit a town | Resume the recorded world. | None of these actions rerolls the world or counts as a dungeon completion. |
+
+Track dungeon visits, dungeon completions and individual combat wins separately. Derive new encounters and entrances from stable identities and the relevant event. Replay each change exactly once, including when saving between completing a goal and leaving. Keep new arrivals visible and avoidable. Check the player’s position, occupied space, town access and return routes before placement.
+
+Introduce harder encounters and dungeon tiers as the character progresses. Use approved MUTTS creation packages and legal builds. Keep progression within the Journey and all content eligible from the first Journey. Review tier thresholds, replacement distribution, the frequency of new entrances and long-run map capacity in [Milestone 9](PLAN.md#codex-plan--milestone-9--build-and-run-refinement). A clear need not add an entrance every time.
+
+## Overworld Size Target
+
+**Approved for playtesting.** Generate one connected **384 × 256** terrain map for the first setting. Divide its 98,304 tiles among the [eight regions budgeted for art](ASSETS.md#world-and-locations), with varied shapes and areas. Water and impassable terrain count toward the total. The [60 × 38 pilot](../src/world/region.ts) covers 2,280 tiles.
+
+At the [approved travel scale](VISUAL-REVIEW.md#batch-07c-v4), each 64-pixel tile spans eight movement steps. A straight, unobstructed crossing at 360 native pixels per second would take about 68 seconds east–west or 46 seconds north–south. Measure actual routes from town to town and from town to the nearest dungeon, time between meaningful choices, return journeys and mobile memory use before settling dimensions. Render nearby terrain in sections. A single RGBA image of the entire world would consume 1.5 GiB.
+
+**First route study.** Run `node scripts/world-scale.mjs` to reproduce the [headless comparison](../scripts/world-scale.mjs). All 64 test maps were distinct, reproduced on replay and connected every destination. Across 1,024 town starts, median walking time to the nearest other town was 10.1 seconds. With one dungeon per region the nearest dungeon took 11.6 seconds at the median and 18.7 at the 90th percentile. A second entrance reduced those times to 8.9 and 14.2 seconds.
+
+These are shortest four-way paths on simplified terrain at constant speed. The two towns per region, rivers, trees and reserved approaches are test fixtures. Final destination counts remain open. Recheck actual movement, collision footprints, exploration and interruptions in the playable build.
 
 ## How to Generate Content
 
@@ -39,10 +67,11 @@ Use a small vocabulary per setting. Give each word a role, compatible facts and 
 | Overworld | Connect settlements, wilderness, landmarks and dungeon entrances as a route graph before drawing tiles. Account for elevation, water and transitions between climates. Give crossings a visible reason. Verify the critical route on the finished map, including every gate and return path required by the run. |
 | Wilderness and points of interest | Signal destinations, hazards and detours with silhouettes, tracks, sound or changes in terrain. Give a detour a discoverable payoff. Avoid repeating the same encounter or reward pattern on neighboring routes. |
 | Towns | Place towns where people can plausibly travel and work. Connect entrances, full rest and shops by walkable paths. Let local resources influence stock and building materials. Keep required services reachable without a random purchase or rare Skill. |
-| Dungeons | Establish entrance, objective and exits first. Vary room roles, branches, loops and shortcuts. Present clues to the cost and payoff of a choice before commitment. Put keys or other prerequisites within reach before their locks. Test reachable states after one-way transitions and resource use. Keep secrets optional. |
+| NPCs | Assign roles from the [shared character roster](visual/README.md#shared-character-roster) using a separate cosmetic stream. Exclude the player and draw without replacement across both towns. Keep residents for the Journey. Draw traders for the current dungeon from the remaining models. Opening menus, traveling or loading a save cannot reroll a role. |
+| Dungeons | Establish entrance, objective and exits first. Vary room roles, branches and loops. Each blocked path must lead to an otherwise inaccessible location. Name its destination and give it a purpose. Test that the player can reach the means of opening the path while the destination remains unreachable by any route. Then verify access and return on the movement grid. Reject or repair any bypass. Keep secrets optional. |
 | Encounters | Compose groups around legal actions, Combat Zones and available targets. Validate each Enemy against its creation package and full Flaw budget. Check that the group can act and the objective can resolve. Vary tactics within a silhouette. Never derive powers from artwork. |
 | Skills, shops and rewards | Apply the [approved build rules](../AGENTS.md#designer-decisions-for-crawl). Reject impossible triggers, unusable purchases and redundant choices. Keep new Skill Rewards rare. Monsters can arrive as random [Independent] Skill Rewards. Equipment has [Transferable] and [No Improvement]. All [N Uses] Rewards have [No Improvement]. |
 
-**Example region.** A river town casts bells to guide ferries through fog. Its streetlights are Lantern Frogs. A half-submerged bell tower stands upstream. A flooded stair and a dry maintenance walkway suggest different routes through the belfry. The toll of a bell, brass roof trim and ripples around a frog connect the places without repeating the town name everywhere. Any mechanical hazard still needs a supported rule.
+**Example region.** A river town casts bells to guide ferries through fog. Its streetlights are Lantern Frogs. A half-submerged bell tower stands upstream. A dry maintenance walkway leads to the Sluice Wheel. Draining the only crossing to Toll Gallery gives access to its treasure. The toll of a bell, brass roof trim and ripples around a frog connect the places without repeating the town name everywhere. Any mechanical hazard still needs a supported rule.
 
 **Before shipping each layer**, replay a fixed seed suite, vary discovery order and inspect outliers. Track unreachable objectives, failed choices, duplicate names, repeated layouts, fallback rates and generation time. Review common and awkward examples by eye, including long names on phones. Keep encounter difficulty, drop rates, run endings and evolution decisions in their planned reviews.

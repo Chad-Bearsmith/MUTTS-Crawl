@@ -1,0 +1,97 @@
+// Bank vegetation and the partially submerged paving of the belfry approach.
+const {profile}=require('./channels.cjs')
+const {floor,abs,round,min,max,sin}=Math
+function paint(a,{s,span,rect,plot,line,mix,stonelet,grassFan,noise,rnd,water,tuft,stone,val}){
+ const waterDepth=(x,y)=>profile(a,x,y,noise,s)
+ function rush(x,y,i){
+  span(x-10,y+1,18,water[1])
+  span(x+3,y+2,10,water[7])
+  grassFan(x-3,y+1,12,4)
+  for(let j=0;j<5;j++){
+   const h=floor(6+rnd(i,j,s)*15),dx=j*3-6,b=x+dx,u=b+round(dx*.5)
+   line(b,y,u,y-h,0x25202e)
+   line(b+1,y,u+1,y-h+1,tuft[5])
+   if(h>13){
+    rect(u-1,y-h-4,3,7,0x281729)
+    rect(u,y-h-3,2,4,0x9f5433)
+    plot(u,y-h-3,0xffc473)
+   }
+  }
+  grassFan(x+2,y,10,6)
+  span(x-6,y+1,12,0x2b4942)
+  span(x-3,y+1,6,0x596441)
+ }
+ function lilies(x,y,i){
+  for(let n=0;n<5;n++){
+   const u=x+round(rnd(i,n,s+37)*35-16),v=y+round(rnd(i,n,s+6)*17-8)
+   if(waterDepth(u,v)<6)continue
+   const w=3+round(rnd(n,i,s)*4)
+   span(u-w,v+2,w*2+1,0x10253a)
+   span(u-w+1,v+3,w*2-2,water[3])
+   span(u-w,v+1,w*2+1,0x233933)
+   span(u-w,v,w*2,0x5c7536)
+   span(u-w+1,v-1,w*2-2,0x849537)
+   span(u-w+2,v-2,w-1,0xcac257)
+   span(u,v,2,water[3])
+   if(n===0){
+    span(u-4,v-3,8,0x763750)
+    span(u-2,v-2,5,0xb75564)
+    span(u-3,v-4,6,0xfda7a1)
+    span(u-1,v-5,2,0xffedbf)
+    plot(u+1,v-3,0xffd265)
+   }
+  }
+ }
+ for(let j=-13;j<13;j++)for(let i=-15;i<=15;i++){
+  const x=a.x+25*i+round(rnd(i,j,s)*23),y=a.y+22*j+round(rnd(i,j,s+55)*20)
+  const d=waterDepth(x,y),t=rnd(j,i,s+34)
+  if(d>0&&d<8&&y>a.y-202&&t>(a.n===2?.23:.48)){
+   if(t>.68)rush(x,y,x)
+   else {
+    stonelet(x,y,7+round(rnd(i,j,s+5)*5))
+    span(x-9,y+1,6,water[7]);span(x+3,y+1,7,water[6])
+   }
+  }
+  if(a.n===2&&d>9&&d<32&&t>.82&&Math.hypot(x-a.x,y-a.y)>79)lilies(x,y,x+y)
+ }
+ if(a.n===2){
+  // Flagstones follow the turn of the causeway. Leave its broken edges exposed.
+  for(let row=0;row<6;row++){
+   let left=row<3?-20:row===3?-10:row===4?-2:18
+   let right=[22,21,31,94,84,61][row]
+   const py=a.y+row*6-5
+   while(left<right){
+    const q=rnd(left,row,s),w=min(8+round(q*9),right-left)
+    const u=a.x+left,v=py+round(q*.9)
+    left+=w+1
+    if(row===3&&left>35&&left<73)span(u-1,v-1,w+1,0x48323b)
+    if(w<4||q<.13&&left>25||left>59&&q<.38)continue
+    const c=q>.71?0xb38162:q>.39?0x996d58:0x865750
+    span(u+1,v+4,w-2,0x43303a)
+    span(u,v+3,w,0x614049)
+    span(u,v+1,w,c)
+    span(u+1,v+2,w-2,c)
+    span(u+1,v,w-3,q>.62?0xd89f6c:0xb68267)
+    if(w>11)span(u+3,v+2,3,0x9f7363)
+    if(q>.85&&row>3)grassFan(u+2,v+5,4,3)
+   }
+  }
+  for(const [x,y,w] of [[-18,10,6],[-12,16,5],[-6,18,6],[2,21,6],[10,23,4],[17,26,6],[29,29,7],[41,31,5],[51,32,4]]){
+   stonelet(a.x+x,a.y+y,w)
+  }
+ }
+ // Short eddies and foam at the waterline, breaking up the straight sprite edge.
+ const sources=[[-88], [2], [-45,45],[],[],[0]][a.n]
+ for(const pos of sources){
+  const radius=[32,22,14,0,0,39][a.n]
+  for(let i=0;i<(a.n===0?26:46);i++){
+   const dy=floor(19*rnd(pos,i,s+10)**1.8)
+   const y=a.y+dy,x=a.x+pos+floor((rnd(i,pos,s+72)*2-1)*radius)+round(dy*(a.n===1?1.15:.27))
+   const w=2+floor(rnd(i,pos,s)*9)
+   if(waterDepth(x,y)<5)continue
+   const foam=dy<7&&a.n!==0
+   span(x-w/2|0,y,w,water[foam?8+i%3:4+i%4])
+  }
+ }
+}
+module.exports={paint}

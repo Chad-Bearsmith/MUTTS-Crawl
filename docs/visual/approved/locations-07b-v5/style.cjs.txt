@@ -1,0 +1,91 @@
+// Review renderer. Shade the grid directly, leaving the reference assets intact.
+const {solid}=require('./tools.cjs')
+const Y=([r,g,b])=>(299*r+587*g+114*b)/1000
+const mix=(x,y,a)=>x.map((c,i)=>c+(y[i]-c)*a)
+const clamp=(t,a=0,b=1)=>Math.min(b,Math.max(a,t))
+const quant=(x,step=1)=>clamp(Math.round(x/step)*step,0,255)
+function renderStyle(art,redrawn){
+ const {img:src,size:w,n}=art, out=solid(w,w,0)
+ const has=p=>src.data[p*4+3]>0
+ const rgb=p=>[src.data[4*p],src.data[4*p+1],src.data[4*p+2]]
+ const offsets=[-1,1,-w,w]
+ const boundary=p=>has(p)&&offsets.some(s=>!has(p+s))
+ for(let y=art.t;y<=art.b;y++)for(let x=art.l;x<=art.r;x++){
+  const p=y*w+x
+  if(!has(p))continue
+  const c=rgb(p), [r,g,b]=c, light=Y(c)
+  const top=!has(p-w),left=!has(p-1),right=!has(p+1),bottom=!has(p+w)
+  const rim=top||bottom||left||right
+  const near=!rim&&offsets.some(s=>boundary(p+s))
+  const wet=[0,1,2,5].includes(n)&&y>art.b-14&&b>r+8&&g>r+12
+  // Lit contours are a warmer aubergine. Keep wet contact pixels open to the pools.
+  let ink
+  const shade=[25,18,37],sun=[37,23,41]
+  const accent=n===2?[54,46,82]:[54,40,64]
+  if(rim){
+   const base=top||left&&!bottom?sun:shade
+   ink=mix(base,c,clamp(9/Math.max(1,light),.02,.13))
+   if(redrawn)ink=mix(ink,base,.56)
+   // Avoid a solid line between the waterfalls and their receiving pools.
+   if(y>=art.b-6&&b>r&&g>r&&((n===2&&Math.abs(Math.abs(x-128)-45)<18)||(n===0&&x<93)||((n===1||n===5)&&Math.abs(x-128)<42)))ink=mix(ink,[31,88,104],.8)
+   else if(wet)ink=mix(ink,[21,59,78],.62)
+  }else if(near){
+   // In a narrow gap keep the contour fine. Restore material color just inside
+   // any broad dark rim on the drawing. Lower edges have a deeper shadow.
+   const lit=boundary(p-w)||boundary(p-1)&&!boundary(p+w)
+   const inside=offsets.map(s=>p+s).filter(t=>has(t)&&!boundary(t)&&!offsets.some(o=>boundary(t+o)))
+   const local=inside.map(rgb).sort((a,b)=>Y(b)-Y(a))[0]||c
+   const pigment=redrawn&&light<45?mix(c,local,.95):c
+   const base=lit?sun:shade
+   const l=Y(pigment)
+   const strength=(lit?.40:.25)+(redrawn?.06:0)
+   ink=mix(base,pigment,strength+(lit?.27:.12)*clamp((l-89)/62))
+   if(redrawn)ink=mix(ink,lit?[73,52,66]:[38,30,50],lit?.18:.12)
+   // Thin wood and lantern ropes need ink between the light timber and the water.
+   if(!wet&&[1,5,6,7].includes(n))ink=mix(ink,base,n===5?.315:n===7?.14:.07)
+   if(wet)ink=mix(ink,c,.70)
+  }else if(redrawn){
+   // Keep narrow seams and points of light, group adjacent midtones.
+   const foliage=g>b+13&&r<g*1.38&&g>46
+   const warm=g>b+17&&r>g*1.38
+   const metal=n===2&&warm&&y<art.t+102
+   const masonry=(n===2||[3,7].includes(n)&&!warm&&r<b+45)&&!metal&&!foliage&&!wet
+   const tone=masonry?accent:foliage?[49,57,50]:[56,43,58]
+   const shadow=clamp((144-light)/125)
+   ink=mix(c,tone,.075+.22*shadow)
+   if(foliage)ink=mix(ink,[73,88,54],.14)
+   if(masonry)ink=mix(ink,[79,74,117],.10)
+   if(!foliage&&!warm&&!wet&&!masonry)ink=mix(ink,[73,63,88],.05)
+   if(light>155)ink=mix(ink,[201,165,139],clamp((light-140)/105)*.24)
+   // Choose a nearby shade only within the same material and value band.
+   const values=offsets.map(s=>rgb(p+s)).filter(q=>q.every((v,i)=>Math.abs(v-c[i])<27))
+   if(values.length>1){
+    values.push(c)
+    values.sort((a,b)=>Y(a)-Y(b))
+    const v=values[values.length>>1]
+    ink=ink.map((k,i)=>k+(v[i]-c[i])*.64)
+   }
+   // Selective interior fill light keeps the dark accents from dominating.
+   const tight=offsets.map(s=>rgb(p+s)).sort((a,b)=>Y(a)-Y(b))
+   const mid=(Y(tight[1])+Y(tight[2]))/2
+   const delta=clamp((mid-light)*.18,-14,13)
+   ink=ink.map(x=>x+delta)
+   
+   if(light<60)ink=mix(ink,[26,18,41],clamp((60-light)/30)*.38)
+   if(foliage){
+     ink=mix(ink,[79,88,55],.04)
+     ink=mix(ink,[255,204,98],clamp((light-145)/90)*.32)
+    }
+   if(n===4&&light>126&&Math.max(...c)-Math.min(...c)<65)ink=mix(ink,[255,240,238],.36)
+   if(warm&&light>130&&n!==0)ink=mix(ink,[255,201,119],clamp((light-130)/85)*.18)
+   if(metal&&light>145)ink=mix(ink,[255,218,134],.14)
+   // Shade the repaired sailcloth and stone toward the Bellwater midtones.
+   if(n===6)ink=mix(ink,[43,33,65],.07+.062*clamp((145-light)/65))
+   if(n===1||n===7)ink=mix(ink,[40,30,59],.043)
+   ink=ink.map(x=>quant(x,5))
+  }else ink=c
+  out.data.set([...ink.map(x=>quant(x)),255],4*p)
+ }
+ return {...art,img:out}
+}
+module.exports={renderStyle,Y}

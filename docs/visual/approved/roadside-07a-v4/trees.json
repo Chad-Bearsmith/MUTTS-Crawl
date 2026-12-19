@@ -1,0 +1,30 @@
+[
+  {
+    "size": 160,
+    "design": 1,
+    "width": 150,
+    "height": 120,
+    "pixels": 10432
+  },
+  {
+    "size": 160,
+    "design": 2,
+    "width": 133,
+    "height": 127,
+    "pixels": 9807
+  },
+  {
+    "size": 160,
+    "design": 3,
+    "width": 148,
+    "height": 136,
+    "pixels": 9552
+  },
+  {
+    "size": 160,
+    "design": 4,
+    "width": 118,
+    "height": 148,
+    "pixels": 9347
+  }
+]

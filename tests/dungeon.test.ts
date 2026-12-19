@@ -17,7 +17,7 @@ import { directions, path, moods } from '../src/dungeon/layout.ts'
 import { finished } from '../src/rules/combat.ts'
 import { opponent } from '../src/dungeon/expedition.ts'
 
-test('Belfry · every floor has a dry route through all rooms and back, including before unlocking', () => {
+test('Belfry · each wheel opens an otherwise unreachable treasure room and preserves the return route', () => {
   const found = new Set<string>()
   for (let i = 0; i < 256; i++) {
     const d = discover(i, i % 3, i % 7 === 0)
@@ -38,8 +38,10 @@ test('Belfry · every floor has a dry route through all rooms and back, includin
           const q = p + dir
           if (walkable(d, q) && occupant(d, q) < 0) reachable.add(q)
         }
+      const vault = m.sites.find((t) => t.kind === 'chest')!.pos
+      assert.ok(!reachable.has(vault))
       for (const p of [...m.rooms.map((r) => r.center), ...m.sites.map((t) => t.pos), m.end + 80])
-        assert.ok(reachable.has(p), 'Seed ' + i + ' tile ' + p)
+        assert.equal(reachable.has(p), p !== vault, 'Seed ' + i + ' tile ' + p)
       for (const p of m.flood) assert.ok(!reachable.has(p))
       for (const e of m.spawns) found.add(e.mood)
       for (let count = 0; count < 10; count++) tick(d)
@@ -48,6 +50,7 @@ test('Belfry · every floor has a dry route through all rooms and back, includin
         assert.ok(walkable(d, p) && !m.sites.some((t) => t.pos === p) && d.pos !== p)
       f.drained = true
       for (const p of m.flood) assert.ok(walkable(d, p))
+      assert.ok(path(d.pos, vault, (p) => walkable(d, p) && occupant(d, p) < 0).length)
     }
   }
   assert.deepEqual(found, new Set([...moods, 'seal', 'relic', 'bell']))
@@ -197,6 +200,7 @@ test('Belfry · replay walking, secrets, loot and a relic without a Boss', () =>
 })
 test('Belfry · a victory clears only the engaged Enemy and the trader spends earnings first', () => {
   const r = play(0)
+  r.use(3) // This opponent now guards the flooded treasure room.
   r.fight(1)
   assert.equal(r.j.battle!.combat.stage, 'won')
   r.send({ type: 'finish' })

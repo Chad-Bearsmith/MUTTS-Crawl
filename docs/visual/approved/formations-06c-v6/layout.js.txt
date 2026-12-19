@@ -1,0 +1,44 @@
+// Static art review. The sets describe seats only and are never used to generate an encounter.
+function layout(make, fixture, assets, sites, actors) {
+  const lists={
+    Duel:['C02'],
+    Pair:['C17','C02'],
+    Three:['C17','C08','C02'],
+    Four:['C17','C08','C05','C02'],
+    Five:['C17','C08','C05','C06','C02'],
+    Seven:['C20','C17','C08','C07','C05','C06','C02'],
+    Six:['C17','C08','C07','C05','C06','C02'],
+    Eight:['C20','C17','C08','C07','C18','C05','C06','C02'],
+    Boss:['C20','C17','C08','B3','B4','C05','C18','C03'],
+    Others:['C01','C06','A4','C17','C04','C02'],
+    Postmaster:['C17','C08','B1','B3','C05','C02'],
+    Courier:['C17','C08','B2','C05','A1','C02']
+  }
+  const ref=fixture.sets[8].turn.field
+  const extra=Object.values(ref).filter(r=>r.owner)
+  const games={}
+  function view(loc,group,z=3,target=lists[group].at(-1),mode='aim') {
+    const keys=lists[group], names=keys.map(key=>actors[key].name)
+    const n=names.length, main=names.at(-1)
+    const id=actors[target].name
+    const hash=group+'/'+z
+    if(!games[hash]) {
+      const data={actors:[fixture.actors[0]],sets:{},skills:fixture.skills,sites}
+      const field={Rowan:{...ref.Rowan,zone:z===1?2:z-1}}
+      const shots={}
+      keys.forEach((key,i)=>{
+        const id=names[i], visible=actors[key].visible
+        const a=i===n-1?ref['Lantern Frog']:{...extra[i],owner:main}
+        field[id]={...a,id,zone:z}
+        data.actors.push({...field[id],key,visible})
+        shots[id]=true
+      })
+      data.sets[n]={turn:{field,shots,moves:{},events:[]}}
+      games[hash]=make(data,assets)
+    }
+    const game=games[hash]
+    return game.render({...game.start(mode,n,loc),z,id,prior:id})
+  }
+  return {lists,view}
+}
+if(typeof module!=='undefined')module.exports=layout

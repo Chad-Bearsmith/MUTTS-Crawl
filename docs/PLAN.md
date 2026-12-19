@@ -1,5 +1,9 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Playable Rebuild
+
+[Playable Review 01](VISUAL-REVIEW.md#playable-review-01) is approved with Bestiary headshots. [The rebuild plan](PLAYABLE-REBUILD.md) covers the 0.8.6 release and its verification. The headless milestone below is historical.
+
 ## Codex Plan · Milestone 8.5 — One Journey
 
 8.5 is intentionally unplayable. Finish the data first. Produce only a static status notice and leave the previous Pages playtest untouched.
@@ -15,9 +19,36 @@ Local verification passed the headless suite, type checking, the production buil
 
 ## Codex Plan · Asset Rebuild
 
-The [batch plan](ASSET-REBUILD.md) follows 8.5. Start with two complete character studies alongside the [official native sprites](visual/README.md). Obtain explicit approval for each batch before integration. Restore a complete Journey for playtesting before expanding the catalog. Track decisions in the [review log](VISUAL-REVIEW.md#asset-rebuild-batches).
+[Batch 10c v1](VISUAL-REVIEW.md#batch-10c-v1) is approved. The [pre-integration coverage audit](ASSET-COVERAGE.md) is complete. [Playable Rebuild Phase 1](PLAYABLE-PHASE-1.md) covers generated dungeons, native movement, terrain rendering and overworld regeneration in the isolated rebuild. The remaining interface states are covered by Playable Review 01.
+
+The designer approved [09d v2](VISUAL-REVIEW.md#batch-09d-v2) and the complete audio pilot, including both [10a v1 music loops](VISUAL-REVIEW.md#batch-10a-v1) and all six [10a v2 Pulse effects](VISUAL-REVIEW.md#batch-10a-v2). [Batch 10b v1](VISUAL-REVIEW.md#batch-10b-v1) is approved for the overworld, Flooded Belfry and Sunken Kiln. [UI Revision 2](VISUAL-REVIEW.md#ui-consistency-v2) is approved for the playable rebuild.
+
+The [batch plan](ASSET-REBUILD.md) follows 8.5. [Batch 04d](VISUAL-REVIEW.md#batch-04d-v5) is approved, including the first 64 bases, Gallery, Rolled Builds and Begin Journey. [04e Party and Skill Management](VISUAL-REVIEW.md#batch-04e-v1) is approved. The [Begin Journey Wealth display](VISUAL-REVIEW.md#batch-04d-v6) is approved. [04f Settings, Saves and Recovery](VISUAL-REVIEW.md#batch-04f-v3) is approved. [04f v4 direct navigation](VISUAL-REVIEW.md#batch-04f-v4) is approved. [Batch 05 movement](VISUAL-REVIEW.md#batch-05-v1) is approved with combat icons and effects excluded. [Batch 06a](VISUAL-REVIEW.md#batch-06a-v1) has six approved drawings. [Batch 06b](VISUAL-REVIEW.md#batch-06b-decision) closed without approving recolors. Use original colors and prioritize distinct base designs. [06c v3](VISUAL-REVIEW.md#batch-06c-v3) has one approval, Ember Foundry E7. [06c v5](VISUAL-REVIEW.md#batch-06c-v5) approved both Ferry Crossing and Autumn Weir with their individual B1 palettes. Keepers’ Lights is dropped. [06c v6](VISUAL-REVIEW.md#batch-06c-v6) uses the agreed location-based battlefield selection. Formation layouts are approved. [07a v4](VISUAL-REVIEW.md#batch-07a-v4) approves the opaque 160×160 trees and refined roadside placement. The [Windmill Hills terrain and route map](VISUAL-REVIEW.md#batch-07a-v1) are approved as shown with v4 placement. [07b v5](VISUAL-REVIEW.md#batch-07b-v5) approves all eight location sprites and four connected waterways. [07c travel](VISUAL-REVIEW.md#batch-07c-v2) is approved with optional landmark stories and [four-way movement on the 8×8 grid](VISUAL-REVIEW.md#batch-07c-v4). [08a v3 · C, Bell Steps](VISUAL-REVIEW.md#batch-08a-v3) is approved for the Bellwater town entrance. Riverside Plaza remains Bellwater’s battlefield. [Market Lane](VISUAL-REVIEW.md#batch-08a-v5) is approved with corrected daylight and reserved for a future location. [A3 Weathered](VISUAL-REVIEW.md#batch-08b-v3) is approved as Mill Town’s entrance. [08g v1](visual/README.md#approved-town-daylight) sets the current lighting for all eight services and both Party crops. Use [08d v5](VISUAL-REVIEW.md#batch-08d-v5) for the merchants and trade flow and [08e v7](VISUAL-REVIEW.md#batch-08e-v7) for the artisans and Fusion decisions. Use [08f v1](VISUAL-REVIEW.md#batch-08f-v1) for the approved herbalists, portraits and personal Flaw decisions. The [shared roster](visual/README.md#shared-character-roster) now includes eight more approved designs. Use the seeded cast in place of fixed service NPCs. Follow the [location lighting standard](visual/README.md#location-lighting-and-palettes) for future work. Obtain explicit designer approval for every batch before integration. Restore and playtest one complete Journey, then refine builds and runs in Milestone 9 before full asset production in Milestone 10. Track decisions in the [review log](VISUAL-REVIEW.md#asset-rebuild-batches).
 
 **DO NOT USE older assets from the milestones below.** Earlier milestones below are historical records. The 8.5 plan supersedes sandbox and wardrobe requirements.
+
+## Codex Plan · Milestone 9 — Build and Run Refinement
+
+**Goal.** Use the rebuilt Journey and playtest feedback to refine builds, encounters and progression before expanding the asset catalog.
+
+- [ ] Test the [approved eight-region overworld target](GENERATION.md#overworld-size-target) across several seeds. Review destination spacing, travel time and mobile performance alongside replacement placement, new dungeon frequency, map capacity and encounter tiers over repeated clears. Confirm the final dimensions and pacing before full regional production.
+- [ ] Compare full runs and matched seeds across builds, regions and routes. Review BP allocation, Independent Skill tradeoffs, synergies, encounter difficulty, Wealth, rewards, evolution and progression pacing.
+- [ ] Fix invalid content, record simulations and human playtests, and seek approval for material design changes. Preserve MUTTS rulings. Publish and verify the refinement playtest on main and Pages. Review the results before Milestone 10.
+
+## Codex Plan · Milestone 10 — Full Asset Production
+
+**Goal.** Complete the first setting’s [asset minimums](ASSETS.md#approved-minimums) after review of the Milestone 9 refinement playtest. Production batch numbers are separate from milestone numbers.
+
+- [ ] Reconcile accepted files, forms and remaining work by region. Carry the 72 shared character bases forward once. Count additional drawn appearances separately. Recolors are optional and never count toward production minimums. Keep appearance independent of mechanics.
+- [ ] Complete the remaining character designs in the [shared roster](ASSETS.md#players-and-npcs) and 768 creature bases across the 256 shared, 256 Enemy-only and 256 Independent-only pools. Carry forward the 24 approved bases and five drawn variants. Record assignments, variants, portraits, and gaps.
+- [ ] Complete 32 tilesets, 32 location backgrounds, 48 battlefields, landmarks, props, controls, effects, music and sound. Verify the full minimums and regional variety.
+- [ ] For each batch, check native artwork, isolated scenes and final files. Record the designer’s approval of exact revisions before integration. Test approved work on desktop and landscape phones, in crowded scenes and offline.
+- [ ] Verify the full catalog in playable Journeys, including accessibility, memory, loading, saves and offline updates. Publish verified playtests on main and Pages. Recheck earlier tuning where new content changes play. Review the complete catalog before Milestone 11.
+
+## Codex Plan · Milestone 11 — First Setting Release
+
+- [ ] Sign off on remaining content, rules coverage, accessibility, performance and audio. Finalize versioned saves and migration policy with the engine.
+- [ ] Verify a fresh install, full Journey, Death and Consequence, import, export, offline resume and safe updates on desktop and mobile. Release on main and Pages after review. Verify the live build. Plan later settings separately.
 
 ## Codex Plan · Milestone 4.5
 
@@ -83,12 +114,12 @@ Deliver the Flooded Belfry from Bellwater. Leave the overworld for Milestone 8.
 - [x] Author and review a 64-cell dungeon kit plus 24 alternates, a walker and matching stage.
 - [x] Integrate visible Enemy behavior, scouting, solo combat and Environmental Zones.
 - [x] Add treasure, merchants, shortcuts and varied Objectives.
-- [x] Preserve the dungeon across visits (superseded by 7.5), resolve earnings, record discoveries and achievements.
+- [x] Preserve the dungeon across visits (superseded by 7.5), resolve earnings, record the Bestiary. Other collections were retired during 09d.
 - [x] Test replay, offline transitions, desktop and mobile.
 - [x] 0.7.1 · Remove achievement and victory requirements from all content and cosmetics. Check a fresh profile and confirm records persist.
 - **Publication gate.** Publish to main and verify the Actions build, Pages and offline replay. Report the deployed commit in the goal result. Stop before Milestone 8.
 
-[Playtest routes](GUIDE.md#flooded-belfry) cover the relic, bell and a Watch in the mist. Seeded checks covered 256 dungeons, 512 floors and 4,542 rooms. All sampled floors had a dry route to each room and interactive object before draining. Review whether the shortcuts, treasure and option to avoid fights offer enough reason to explore. Reserve payout and difficulty tuning for Milestone 9.
+[Playtest routes](GUIDE.md#flooded-belfry) cover the earlier dungeon pilot. Historical checks covered 256 dungeons, 512 floors and 4,542 rooms. Those floors allowed dry access to each room. The designer subsequently required every blocked path to open a previously inaccessible location. [Batch 09a v3](VISUAL-REVIEW.md#batch-09a-v3) demonstrates the change on one review floor. Apply the [generation rule](GENERATION.md) across seeds in the playable rebuild and replace the old dry-access expectation. Reserve payout and difficulty tuning for Milestone 9.
 
 ## Codex Plan · Milestone 7.5
 
@@ -131,12 +162,13 @@ Goal · Play a complete Bellwater region on a fresh Journey with no unlock requi
 | 4.5 · Battle presentation and build review | [Bellwater production sample](VISUAL-REVIEW.md) with steady stances, formations, cosmetic variants and legible party commands. | Review the visual mock-up with the designer before implementing new designs. Verify a small cast in play before commissioning hundreds of creatures. Compare both starting generators. |
 | 5 · Procedural encounters | Face varied enemy groups, bosses and objectives. The same monster art can present different tactics. | Compare party options and identify missing mechanics. Record balance observations for later. |
 | 6 · Progression and evolution | Carry a build through linked fights, improve Skills and earn random rewards. Rare rewards can grant monsters as [Independent] Skills. | Playtest Bellwater recovery, fusion losses, evolution previews and the cost of overcoming Flaws. |
-| 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Review physical exits, persistent floors and permanent discoveries. Test reward pacing and recovery over a run. |
-| 8 · Fantasy world | Playable regional pilot. Explore Windmill Hills, visit two settlements and two dungeons, record landmarks and customize Rowan independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
+| 7 · Dungeon runs | Choose routes through hazards, encounters and rewards. Save, resume and finish an expedition. | Review physical exits, persistent floors and the Bestiary. Test reward pacing and recovery over a run. |
+| 8 · Fantasy world | Playable regional pilot. Explore Windmill Hills, visit two settlements and two dungeons, read optional landmark stories and customize Rowan independently of Skills. | Review the first setting’s scope, noncombat play and the role of meta-progression. |
 | 8.5 · One Journey | Headless Journey data and landscape layout checks. Keep gameplay and assets out of the build. | Preserve the previous Pages playtest. |
-| Asset rebuild | Restore one complete playable Journey with reviewed assets, then grow the catalog through release. | [Review every batch](ASSET-REBUILD.md) before integration. |
+| Asset rebuild | Check asset coverage, then restore a complete Journey with approved assets. | Playtest the rebuilt game and [review every batch](ASSET-REBUILD.md) before integration. |
 | 9 · Build and run refinement | Replay complete expeditions with different builds and viable routes. | Review BP allocation, Independent Skill tradeoffs, synergy, encounter difficulty, reward frequency and progression pacing together. |
-| 10 · First setting release | Play from a fresh install through a complete run on desktop and mobile, including offline play and updates. | Verify coverage, saves, accessibility, performance, art and audio. Review remaining gaps before release. |
+| 10 · Full asset production | Complete the first setting’s catalog and regional coverage. | Verify every approved batch in play. Count original bases separately from additional drawn forms. |
+| 11 · First setting release | Play from a fresh install through a complete run on desktop and mobile, including offline play and updates. | Verify coverage, saves, accessibility, performance, art and audio. Review remaining gaps before release. |
 
 ## When to refine
 
@@ -229,6 +261,8 @@ Use TypeScript and Vite with Phaser for the animated world and React for accessi
 
 Pin Node and dependencies, commit the lockfile and run `npm ci`, type checks, tests, build and Playwright in GitHub Actions. On every verified playtest push to main deploy only production `dist/` to Pages. Align Vite base, manifest start URL, icons and service worker scope with the repository subpath. Test installation, offline reload and asset paths.
 
+**Save menus for the playable rebuild.** Continue opens a list of resumable Journeys and lets the player choose which to load. Manage Saves offers only Export, Import and Delete. Keep these actions out of Settings. Autosave each Journey independently. Use stable record identities so characters with the same name remain distinct. Prefer right-side submenus. Keep the approved title screen layout.
+
 Until the engine is finalized, test current saves and retire incompatible revisions without migrations. Revisit backwards compatibility at that point. Extend the existing versioned IndexedDB duel saves to cover full runs, including pending decisions. Validate imports, allow export, reject incompatible imports and start fresh on retired local save revisions. Stage new caches separately. Offer activation after a safe save, with recovery tests for interrupted upgrades.
 
 ## Designer decisions and open proposals
@@ -248,4 +282,4 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 
 **Rest is approved.** Towns fully restore the party. Dungeons allow three Downtime Scenes, with Rest and Recovery Skills. Crawl omits Intervals and Fatigue from a missed Rest. Both settlements in Windmill Hills offer Rest.
 
-**Run proposal.** Connect settlements and wilderness to branching dungeon expeditions with hazards, environmental effects and optional objectives. Offer Wealth and Tags with rare Skill Rewards. Integrate town Training, Improvement, fusion and shops using the [approved rules](../AGENTS.md#designer-decisions-for-crawl). Review expedition length, shop prices and reward frequency through play. Consider carrying discoveries and cosmetics across runs. Decide retreat and persistence before building the run loop.
+**Journey generation and regeneration are approved.** Follow the [event rules](GENERATION.md#journey-generation-and-regeneration) for persistent geography, fresh dungeon visits, Enemy replacement, new entrances and harder encounters. Only the Bestiary persists as an optional collection. Landmarks have no visit state. Review map size, Expedition length, shop prices and reward frequency through play.

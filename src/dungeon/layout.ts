@@ -18,7 +18,7 @@ export const moods = ['Stationary', 'Patrolling', 'Wandering', 'Aggressive', 'Ti
 export type Mood = (typeof moods)[number]
 export type Feature =
   'exit' | 'up' | 'down' | 'key' | 'chest' | 'secret' | 'valve' | 'merchant' | 'bell' | 'relic' | 'seal'
-export type Site = { pos: number; kind: Feature; seed: number }
+export type Site = { pos: number; kind: Feature; seed: number; model?: string }
 export type Room = { center: number; name: string; id: number }
 export type Spawn = {
   pos: number
@@ -81,14 +81,17 @@ export function floor(root: number, index: number, final?: 'bell' | 'relic' | 's
       }
     return { center, id, name: titles.splice(title.draw(titles.length), 1)[0] }
   })
-  // Random spanning tree with an extra dry loop and a water-gated shortcut.
+  // Shuffle connections independently of room contents. A single flooded
+  // bridge must separate a treasure chamber from the entire dry graph.
   const edges = rooms.flatMap(({ id }) =>
     [...(id % cols < cols - 1 ? [id + 1] : []), ...(id + cols < rooms.length ? [id + cols] : [])].map(
       (to) => [id, to]
     )
   )
-  const group = rooms.map((t) => t.id)
-  const spare: number[][] = []
+  const ranked: number[][] = []
+  while (edges.length) ranked.push(...edges.splice(r.draw(edges.length), 1))
+  // Keep the plan stream for room assignments independent of the final graph.
+  const loops = Array.from({ length: ranked.length - rooms.length - 1 }, () => !r.draw(3))
   function connect([a, b]: number[], wet = false) {
     const dx = b - a === 1 ? 1 : stride,
       dy = dx === 1 ? stride : 1
@@ -104,19 +107,6 @@ export function floor(root: number, index: number, final?: 'bell' | 'relic' | 's
         }
       }
   }
-  while (edges.length) {
-    const [edge] = edges.splice(r.draw(edges.length), 1)
-    const [a, b] = edge,
-      prev = group[b]
-    if (group[a] === prev) spare.push(edge)
-    else {
-      connect(edge)
-      for (const t of rooms) if (group[t.id] === prev) group[t.id] = group[a]
-    }
-  }
-  if (spare.length > 1) connect(spare.pop()!)
-  connect(spare.pop()!, true)
-  for (const edge of spare) if (!r.draw(3)) connect(edge)
   const order = rooms.slice()
   const take = () => order.splice(r.draw(order.length), 1)[0].center
   const start = take()
@@ -135,9 +125,29 @@ export function floor(root: number, index: number, final?: 'bell' | 'relic' | 's
   const loot = stream(derive(seed, 'loot'))
   const treasure = 1 + loot.draw(Math.min(order.length, 3))
   for (let i = 0; i < treasure; i++) place('chest', take())
+  const treasury = sites.find((t) => t.kind === 'chest')!.pos
+  const vault = rooms.find((t) => t.center === treasury)!.id
+  const group = rooms.map((t) => t.id)
+  const spare: number[][] = []
+  for (const edge of ranked) {
+    if (edge.includes(vault)) continue
+    const [a, b] = edge,
+      prev = group[b]
+    if (group[a] === prev) spare.push(edge)
+    else {
+      connect(edge)
+      for (const t of rooms) if (group[t.id] === prev) group[t.id] = group[a]
+    }
+  }
+  // Removing any one vertex of this rectangular grid leaves it connected.
+  for (const [i, edge] of spare.entries()) if (!i || loops[i - 1]) connect(edge)
+  connect(
+    ranked.find((edge) => edge.includes(vault))!,
+    true
+  )
   if (loot.draw(3)) place('merchant', start + at(3, -2))
   // Branch secrets into their own eligible rooms. The entrance never pays for re-entry.
-  const remote = rooms.filter((r) => r.center !== start)
+  const remote = rooms.filter((r) => r.center !== start && r.center !== treasury)
   for (let i = 0, n = loot.draw(3); i < n; i++)
     place('secret', remote[loot.draw(remote.length)].center + at(i ? -4 : 4, -3))
   const foes = stream(derive(seed, 'encounters'))

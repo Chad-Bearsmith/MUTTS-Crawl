@@ -1,0 +1,930 @@
+{
+  "summary": {
+    "valleys": 256,
+    "assignments": {
+      "F3": 256,
+      "K3": 256,
+      "C4": 256,
+      "W18": 135,
+      "H9": 256,
+      "E7": 256,
+      "W17": 121
+    },
+    "checks": 1536,
+    "bridges": 512
+  },
+  "examples": [
+    {
+      "seed": 0,
+      "records": [
+        {
+          "x": 17,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 38,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 14,
+          "y": 27,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 13,
+          "id": "W18",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 9,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 49,
+          "y": 30,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "records": [
+        {
+          "x": 18,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 41,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 14,
+          "y": 27,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 11,
+          "id": "W17",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 7,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 52,
+          "y": 30,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "records": [
+        {
+          "x": 13,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 40,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 12,
+          "y": 24,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 12,
+          "id": "W17",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 8,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 50,
+          "y": 27,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "records": [
+        {
+          "x": 14,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 45,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 12,
+          "y": 24,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 13,
+          "id": "W18",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 9,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 53,
+          "y": 27,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "records": [
+        {
+          "x": 18,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 42,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 13,
+          "y": 26,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 12,
+          "id": "W17",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 8,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 50,
+          "y": 29,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "records": [
+        {
+          "x": 14,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 43,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 12,
+          "y": 27,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 13,
+          "id": "W18",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 9,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 53,
+          "y": 30,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "records": [
+        {
+          "x": 15,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 42,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 13,
+          "y": 27,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 11,
+          "id": "W17",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 7,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 51,
+          "y": 30,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "records": [
+        {
+          "x": 18,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 39,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 15,
+          "y": 27,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 14,
+          "id": "W18",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 10,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 49,
+          "y": 30,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "records": [
+        {
+          "x": 20,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 40,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 16,
+          "y": 25,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 11,
+          "id": "W17",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 7,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 51,
+          "y": 28,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "records": [
+        {
+          "x": 20,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 41,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 15,
+          "y": 27,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 13,
+          "id": "W18",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 9,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 50,
+          "y": 30,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 10,
+      "records": [
+        {
+          "x": 19,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 39,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 16,
+          "y": 24,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 11,
+          "id": "W17",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 7,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 49,
+          "y": 27,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 11,
+      "records": [
+        {
+          "x": 17,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 44,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 13,
+          "y": 27,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 11,
+          "id": "W17",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 7,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 53,
+          "y": 30,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "records": [
+        {
+          "x": 15,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 43,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 12,
+          "y": 24,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 12,
+          "id": "W17",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 8,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 51,
+          "y": 27,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 13,
+      "records": [
+        {
+          "x": 17,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 39,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 15,
+          "y": 24,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 13,
+          "id": "W18",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 9,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 49,
+          "y": 27,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 14,
+      "records": [
+        {
+          "x": 20,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 42,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 16,
+          "y": 27,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 13,
+          "id": "W18",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 9,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 51,
+          "y": 30,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 15,
+      "records": [
+        {
+          "x": 16,
+          "y": 4,
+          "id": "F3",
+          "context": {
+            "belfry": {
+              "kiln": false
+            }
+          }
+        },
+        {
+          "x": 38,
+          "y": 32,
+          "id": "K3",
+          "context": {
+            "belfry": {
+              "kiln": true
+            }
+          }
+        },
+        {
+          "x": 14,
+          "y": 24,
+          "id": "C4",
+          "context": {
+            "stage": "bellwater"
+          }
+        },
+        {
+          "x": 23,
+          "y": 13,
+          "id": "W18",
+          "context": {
+            "stage": "causeway"
+          }
+        },
+        {
+          "x": 38,
+          "y": 9,
+          "id": "H9",
+          "context": {
+            "stage": "meadow"
+          }
+        },
+        {
+          "x": 49,
+          "y": 27,
+          "id": "E7",
+          "context": {
+            "stage": "forge"
+          }
+        }
+      ]
+    }
+  ]
+}

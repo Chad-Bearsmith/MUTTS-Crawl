@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 
 import { Modal } from '../Modal.tsx'
-import { Reference } from '../Reference.tsx'
+import { Label } from '../journey/Art.tsx'
 
-import { chime, unlock } from '../sound.ts'
+import { pulse, unlock } from '../sound.ts'
 import { finished } from '../rules/combat.ts'
 import { active } from '../rules/conditions.ts'
 import { roman } from './generate.ts'
@@ -14,13 +14,12 @@ import { RecordSheet, Skill, Tags } from './Info.tsx'
 import './encounters.css'
 
 type Dialog =
-  | 'Field Journal'
+  | 'Journey Menu'
   | 'Choose Target'
   | 'Battle Log'
   | 'Acting'
   | 'Action Skills'
   | 'Move'
-  | 'Field Guide'
   | 'Combatants'
   | 'Turn Order'
   | 'Skill Details'
@@ -31,6 +30,7 @@ export type Props = {
   link: {
     run: Run
     earnings: number
+    pay: number
     saved: boolean
     change: (run: Run) => void
     finish: () => void
@@ -49,6 +49,8 @@ function cost(run: Run, o: Option) {
         ? cmd.payer
         : undefined
   const ap = o.preview?.ap ?? (cmd.type === 'task' || cmd.type === 'move' ? 1 : 0)
+  if (cmd.type === 'use' && cmd.choice.ownAP && cmd.choice.ownAP < ap)
+    return cmd.choice.ownAP + ' AP + ' + run.cast.player.name + ' ' + (ap - cmd.choice.ownAP) + ' AP'
   return ap
     ? (pay && 'id' in cmd && pay !== cmd.id ? run.cast[pay].name + ' ' : '') + ap + ' AP'
     : 'Free'
@@ -57,7 +59,7 @@ function user(o: Option) {
   return 'id' in o.cmd ? o.cmd.id : 'player'
 }
 
-export function Encounters({ update, audio, toggle, link }: Props) {
+export function Encounters({ audio, link }: Props) {
   const run = link.run
   const [modal, open] = useState<Dialog | null>(null)
   const [detail, inspect] = useState('')
@@ -70,7 +72,11 @@ export function Encounters({ update, audio, toggle, link }: Props) {
   const busy = !!beat
   useEffect(() => {
     if (!beat || modal || detail) return
-    if (audio) chime(beat.attack ? [392, 262] : Object.keys(beat.changes).length ? [124] : [330])
+    if (audio) {
+      if (beat.defend) pulse('Defend')
+      else if (Object.values(beat.changes).some((n) => n < 0)) pulse('Recovery')
+      else if (beat.attack || Object.keys(beat.changes).length) pulse('Impact')
+    }
     const timer = setTimeout(() => queue((rest) => rest.slice(1)), beat.attack ? 330 : 390)
     return () => clearTimeout(timer)
   }, [beat, modal, detail])
@@ -91,13 +97,20 @@ export function Encounters({ update, audio, toggle, link }: Props) {
     uses.find((o) => o.target && !member(c, o.target).allied)?.skill ??
     skills[0]
   const actions = uses.filter((o) => o.skill === k)
-  const autoSelf = k?.labels.includes('Self') || k?.labels.includes('Self Only')
+  const autoSelf =
+    k?.labels.includes('Self Only') ||
+    (k?.labels.includes('Self') && actions.every((o) => !o.target || o.target === unit.id))
   const dest = autoSelf
     ? unit.id
-    : (alive.find((u) => u.id === target && !u.defeated)?.id ??
+    : (alive.find((u) => u.id === target && (!u.defeated || actions.some((o) => o.target === target)))
+        ?.id ??
       actions.find((o) => o.target && enemies.some((u) => u.id === o.target))?.target ??
+      actions[0]?.target ??
       first.id)
-  const applicable = actions.filter((o) => o.target === dest)
+  const applicable = actions.filter(
+    (o) =>
+      !o.target || o.target === dest || (o.cmd.type === 'use' && o.cmd.choice.targets.includes(dest))
+  )
   const use = applicable[0]
   const reaction = next.title === 'Reaction' || next.title === 'After Resolution'
   const frame = c.state.stack.at(-1)
@@ -107,7 +120,9 @@ export function Encounters({ update, audio, toggle, link }: Props) {
   const preview = choice?.cmd.type === 'deploy' ? choice.cmd.zone : undefined
   const deployments = places.filter((o) => o.cmd.type === 'deploy' && o.cmd.zone === preview)
   const moves = options.filter((o) => o.cmd.type === 'move' && user(o) === unit.id)
-  const special = options.filter((o) => ['release', 'summon'].includes(o.cmd.type))
+  const special = options.filter((o) =>
+    ['release', 'summon', 'activate', 'reduceDisable', 'transfer'].includes(o.cmd.type)
+  )
   const end = options.find((o) => o.cmd.type === 'end')
   const view = beat?.combat ?? c
   const actor = busy ? (beat.attack ?? view.state.time.active) : reaction ? user(options[0]) : unit.id
@@ -149,17 +164,21 @@ export function Encounters({ update, audio, toggle, link }: Props) {
           aria-label={'Inspect ' + cast[id].name}
           aria-description={'Damage Value ' + u.damage + ' / Defeat Threshold ' + u.threshold}
         >
-          <Figure look={cast[id]} />
+          <Figure look={cast[id]} enemy={!u.allied} />
           <span>
-            <span className="unit-name">{cast[id].name}</span>
+            <span className="unit-name">
+              <Label max={80} big>
+                {cast[id].name}
+              </Label>
+            </span>
             <i>
               <i style={{ width: Math.min(100, (100 * u.damage) / (u.threshold || 1)) + '%' }} />
             </i>
             <small>
               <span className="damage">
-                Damage {u.damage}/{u.threshold}
+                <Label>{u.damage + ' / ' + u.threshold}</Label>
               </span>
-              {count > 0 && <em>{count}◆</em>}
+              {count > 0 && <em aria-label={count + ' active effects'}>{count}</em>}
             </small>
           </span>
         </button>
@@ -177,17 +196,32 @@ export function Encounters({ update, audio, toggle, link }: Props) {
     )
   }
   function option(o: Option) {
-    const id = user(o),
+    const id = o.cmd.type === 'transfer' ? o.cmd.from : user(o),
       action = o.cmd.type === 'use'
     const showPay = action || o.cmd.type === 'move' || o.cmd.type === 'task'
+    const cmd = o.cmd
+    const extra =
+      cmd.type === 'transfer'
+        ? ' → ' + cast[cmd.to].name + ' · ' + cast[cmd.payer].name + ' 1 AP'
+        : cmd.type === 'compel' || cmd.type === 'reduceDisable'
+          ? ' · ' + cast[cmd.payer ?? id].name + ' 1 AP'
+          : ''
+    const targets =
+      cmd.type === 'use' || cmd.type === 'resolve' || cmd.type === 'release'
+        ? cmd.choice?.targets
+        : undefined
     const target =
-      o.target && (o.target !== id || o.cmd.type === 'resolve') ? ' → ' + cast[o.target].name : ''
+      targets && targets.length > 1
+        ? ' → ' + targets.map((id) => cast[id].name).join(', ')
+        : o.target && (o.target !== id || o.cmd.type === 'resolve')
+          ? ' → ' + cast[o.target].name
+          : ''
     return (
       <button key={options.indexOf(o)} onClick={() => send(o)}>
         {id !== 'player' ? cast[id].name + ' · ' : ''}
         {o.skill?.displayName ? o.label.replace(o.skill.name, o.skill.displayName) : o.label}
         {target}
-        {showPay ? ' · ' + cost(s, o) : ''}
+        {showPay ? ' · ' + cost(s, o) : extra}
       </button>
     )
   }
@@ -210,7 +244,7 @@ export function Encounters({ update, audio, toggle, link }: Props) {
                 } else take(u.id)
               }}
             >
-              <Figure look={cast[u.id]} />
+              <Figure enemy={!u.allied} look={cast[u.id]} />
               <span>
                 {cast[u.id].name} · {roman[u.zone]}
                 <small>
@@ -218,7 +252,7 @@ export function Encounters({ update, audio, toggle, link }: Props) {
                     ? 'Defeated'
                     : u.removed
                       ? 'Withdrawn'
-                      : (s.tiers[u.id] ?? (u.owner ? 'Independent Skill' : 'Player')) +
+                      : (u.allied ? (u.owner ? 'Independent Skill' : 'Player') : 'Enemy') +
                         ' · ' +
                         u.ap +
                         ' AP'}{' '}
@@ -250,21 +284,21 @@ export function Encounters({ update, audio, toggle, link }: Props) {
         run={s}
         beat={beat}
         preview={preview}
-        acting={actor}
-        target={reaction ? (frame?.event.source ?? '') : dest}
+        acting={finished(c) ? '' : actor}
+        target={finished(c) || deployment ? '' : reaction ? (frame?.event.source ?? '') : dest}
         inspect={inspect}
         inspectZone={open}
-        log={() => open('Battle Log')}
+
         deploy={deploy}
         aim={take}
       />
       <aside aria-label="Encounter Controls">
         <div className="top">
           <button onClick={() => open('Battle Log')} aria-label="Battle Log">
-            Round {view.state.time.round}
+            Battle Log · Round {view.state.time.round}
           </button>
           <i title={link.saved ? 'Saved Locally' : 'Saving Encounter'} className="saved" />
-          <button aria-label="Menu" onClick={() => open('Field Journal')}>
+          <button aria-label="Menu" onClick={() => open('Journey Menu')}>
             ☰
           </button>
         </div>
@@ -277,10 +311,10 @@ export function Encounters({ update, audio, toggle, link }: Props) {
             </div>
           ) : deployment ? (
             <>
-              <h3>{s.tiers.enemy0}</h3>
+              <h3>{cast.enemy0.name}</h3>
               <button className="scout" onClick={() => open('Combatants')} aria-label="Scout Enemies">
                 {enemies.map((u) => (
-                  <Figure look={cast[u.id]} key={u.id} />
+                  <Figure enemy={!u.allied} look={cast[u.id]} key={u.id} />
                 ))}
               </button>
               <button onClick={() => inspect('player')}>{cast.player.name} · Skills</button>
@@ -315,7 +349,6 @@ export function Encounters({ update, audio, toggle, link }: Props) {
               >
                 Deploy
               </button>
-              <button onClick={() => open('Field Journal')}>Menu</button>
             </>
           ) : finished(c) ? (
             <>
@@ -331,13 +364,17 @@ export function Encounters({ update, audio, toggle, link }: Props) {
               </div>
               <p>
                 {c.stage === 'survived'
-                  ? c.offer?.name + ' · ' + c.offer?.labels.join(' · ')
+                  ? 'Gained ' +
+                    c.offer?.name +
+                    '. ' +
+                    (link.earnings ? 'Lost ' + link.earnings + ' Wealth. ' : '') +
+                    'Rest in town before leaving.'
                   : c.stage === 'won'
-                    ? 'All Enemies Defeated.'
-                    : 'The run has ended.'}
+                    ? '+' + link.pay + ' Wealth'
+                    : 'This Journey has ended.'}
               </p>
               <button onClick={() => inspect('player')}>View Build</button>
-              <button onClick={() => open('Battle Log')}>View Battle Log</button>
+
               <button className="gold" onClick={link.finish}>
                 {c.stage === 'dead'
                   ? 'End Journey'
@@ -401,15 +438,20 @@ export function Encounters({ update, audio, toggle, link }: Props) {
             </div>
           ) : (
             <>
-              <div className="title">{next.title}</div>
+              <div className="title">
+                <Label big>{next.title}</Label>
+              </div>
               {reaction && frame && (
                 <>
                   <p>
-                    {cast[frame.event.source]?.name ?? 'Effect'} · {eventName(c)} →{' '}
-                    {frame.event.targets.map((id) => cast[id].name).join(', ')}
+                    {cast[frame.event.source]?.name ?? 'Effect'}
+                    <br />
+                    {eventName(c)} → {frame.event.targets.map((id) => cast[id].name).join(', ')}
                   </p>
                   <p>
-                    {frame.event.initial !== undefined ? 'Initial Degrees ' + frame.event.initial : ''}{' '}
+                    {frame.event.initial !== undefined
+                      ? 'Initial Degrees ' + frame.event.initial + '. '
+                      : ''}{' '}
                     {frame.event.resolved
                       ? 'Resolved. Defend cannot change this result.'
                       : 'Pass to allow resolution.'}
@@ -418,16 +460,17 @@ export function Encounters({ update, audio, toggle, link }: Props) {
               )}
               {c.critical && (
                 <p>
-                  {c.critical.use.name} · Roll {c.critical.roll.used} · {c.critical.roll.degrees} Degrees
+                  {c.critical.use.name}
+                  <br />
+                  Roll {c.critical.roll.used} · {c.critical.roll.degrees} Degrees
                 </p>
               )}
+              {c.stage === 'confirm' && <p>Death permanently ends this Journey.</p>}
               {c.stage === 'defeat' && c.offer && (
                 <>
                   <p>
-                    Accept the Flaw to survive.{' '}
-                    {link
-                      ? 'Lose ' + link.earnings + '¤ in earnings and return to town.'
-                      : 'The encounter ends.'}
+                    Accept the Flaw to survive and return to town to Rest.{' '}
+                    {link.earnings > 0 ? 'You lose ' + link.earnings + ' Wealth.' : ''}
                   </p>
                   <Skill p={c.offer} />
                 </>
@@ -444,23 +487,18 @@ export function Encounters({ update, audio, toggle, link }: Props) {
       </aside>
       {modal && title && (
         <Modal key={title} title={title} close={close}>
-          {modal === 'Field Journal' ? (
+          {modal === 'Journey Menu' ? (
             <div className="menu">
+              <button onClick={close}>Resume</button>
               <button onClick={() => open('Combatants')}>Combatants</button>
               <button onClick={() => open('Turn Order')}>Turn Order</button>
               <button onClick={() => open('Battle Log')}>Battle Log</button>
-              <button onClick={() => open('Field Guide')}>Field Guide</button>
-              {update && (
-                <button disabled={!link.saved || busy} onClick={update}>
-                  Save &amp; Update
-                </button>
-              )}
-              <button onClick={() => toggle(!audio)}>{audio ? 'Mute Sound' : 'Enable Sound'}</button>
-              {s.belfry?.mist && <p>Mist · Magnitude 5 [Blind] · Zone {roman[s.belfry.mist]}</p>}
-              {link.tools}
+
+              {!!s.belfry?.mist && <p>Mist · Magnitude 5 [Blind] · Zone {roman[s.belfry.mist]}</p>}
+              <div className="battle-tools" onClick={close}>
+                {link.tools}
+              </div>
             </div>
-          ) : modal === 'Field Guide' ? (
-            <Reference />
           ) : modal === 'Combatants' ? (
             list(field, 'inspect')
           ) : modal === 'Choose Target' ? (

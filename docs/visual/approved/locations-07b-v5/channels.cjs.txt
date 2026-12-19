@@ -1,0 +1,37 @@
+// Local art-direction studies. Signed distance is positive inside the water.
+const {abs,min,max,hypot,sin,cos,exp}=Math
+const bump=(d,h)=>exp(-((d/h)**2))
+function profile(site,u,v,noise,s){
+ const x=u-site.x,y=v-site.y
+ const wave=(noise(u/41,v/23,s+6)-.5)*14+(noise(u/10,v/7,s+14)-.5)*8+(noise(u/4,v/2,s+31)-.5)*4
+ if(site.n===0){
+  // Deep ferry channel and a shallow landing running under the pier.
+  const west=-267+25*sin((y-12)/57)-10*sin(y/23)
+  const east=-134+23*sin((y+35)/58)+76*bump(y,47)-10*sin(y/20)
+  return min(x-west,east-x)+wave
+ }
+ if(site.n===1){
+  // The millrace branches from the river above the wheel and rejoins below.
+  const main=106-abs(x-(247+29*sin(y/56)+7*cos(y/18)))
+  const lead=y<0?1.12*max(0,-y-43):1.23*max(0,y-8)
+  const center=7+lead+13*sin(y/26)
+  const width=31+min(abs(y)*.22,31)
+  const race=(width-abs(x-center))*.78
+  return max(race,main)+wave
+ }
+ if(site.n===5){
+  const bend=sin(y/54)*25+sin(y/19)*5
+  const center=bend+max(0,-y-111)*.46+max(0,y-58)*.83
+  const width=39+min(46,abs(y)*.32)+8*sin(y/29)
+  return width-abs(x-center)+wave*.84
+ }
+ // A flooded ruin on a wetland shelf approached from a stone causeway.
+ const channel=108-abs(x+104+26*sin(y/70)+12*sin(y/19))
+ const shore=158-hypot((x+25)*.96,(y+34)*1.26)+8*sin(y/18)
+ const approach=site.sx-site.x,throat=2+18*sin(Math.min(1,max(0,x/approach))*1.58)
+ const levee=hypot(min(x,0),y-throat)-(19+max(0,x-50)*.54)
+ const island=max(22-hypot(x+126,y+57)*.8,35-hypot((x+96)*.62,y-111),30-hypot(x+153,(y+162)*.6),26-hypot((x+62)*.65,y-204))
+ const outlet=15-hypot((x-48)*.52,max(0,y+6))
+ return min(max(channel,shore),max(levee,outlet),-island)+wave*(x<0||x>72?1.35:.43)
+}
+module.exports={profile}

@@ -1,0 +1,8 @@
+9a54373f14db18550ad87e64afe3fc076ad00823021f27c72307c4bce678d934  ./Effects/B/01-Selection.wav
+67287303a1b530538f123a6338992e5de183911fb0b3fa41c3c2894a769bf38f  ./Effects/B/02-Confirm.wav
+6cb092f08fb7c020f7b32d92c6d94f9589a68e6c435a1a3cc9526be6359ea801  ./Effects/B/03-Back.wav
+6949dfa6fc9e8ed89c89c0d47c3131e8ccb93cdc2d1df67d1a9259c1f596ff9f  ./Effects/B/04-Impact.wav
+ae63f141ffcae40731b776443d8c9c80a498b2cba0e00c6409f3fd7c594cf6b5  ./Effects/B/05-Defend.wav
+c955d641337577e4698d84fe6fb265b93e63eca3cd97a52276c91828705b8b73  ./Effects/B/06-Recovery.wav
+74c5b27eba9bcf334d6a20b677cecc39e8d3cdb810aa973ee1188d6b2e98eb3e  ./Source/effects.py
+b4edeb648a6fd4fbc9fff172bbe107b5e12dc616a2de5fb33efb3f306a11705d  ./Source/voices.py

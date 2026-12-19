@@ -1,0 +1,37 @@
+// Drawing origins relative to the existing travel cell. No new map sites or actions.
+const {places}=require('./places.cjs')
+const {X,Y}=require('./terrain.cjs')
+const shapes=[
+ [-166,-24],[161,-23],[-132,-22],[159,-22],[-126,-21],[154,-22],[-116,-29],[137,66]
+]
+function markers(m){
+ return m.sites.slice(0,8).map((s,n)=>{
+  const art=places[n],sx=X(s.pos)*64+32,sy=Y(s.pos)*64+32
+  const [u,v]=shapes[n],x=sx+u
+  // Northern bends can pass within three cells of the mill town and weir.
+  // Keep 32 px of space above the silhouette on these maps.
+  const closeBend=(n===1||n===5)&&m.roads.has(s.pos-3*80+1)
+  const y=sy+(closeBend?Math.max(v,art.h+34-3*64):v)
+  const ox=x-art.size/2,oy=y-art.size+4
+  return {...s,n,sx,sy,x,y,ox,oy,art,entryX:ox+art.entry[0],width:art.w}
+ })
+}
+// Reserve the frontage, and keep nearby crowns away from the silhouette.
+function clearance(m,t){
+ for(const a of m.markers){
+  const dx=Math.abs(t.x-a.x),dy=t.y-a.y
+  const width=a.width
+  if(dx<width/2+56&&dy>-(a.art.h+4)&&dy<112)return false
+  if(dx<width/2+30&&dy>-(a.art.h-13)&&dy<46)return false
+  if(dx<width/2+60&&dy>-35&&dy<132)return false
+ }
+ return true
+}
+function pathDistance(a,x,y){
+ const gx=a.entryX,gy=a.y-8
+ const dx=a.sx-gx,dy=a.sy-gy
+ const t=Math.max(0,Math.min(1,((x-gx)*dx+(y-gy)*dy)/(dx*dx+dy*dy)))
+ const bend=dx===0?0:Math.sin(t*Math.PI)*(a.n===7?14:9)
+ return Math.hypot(x-gx-dx*t,y-gy-dy*t-bend)
+}
+module.exports={markers,clearance,pathDistance}

@@ -341,7 +341,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
               <Chart d={d} />
               <h3>{d.complete ? 'Objective Complete' : mission[d.goal]}</h3>
               <p>
-                {f.visited.length} / {m.rooms.length} Rooms · {f.drained ? 'Drained' : 'Flooded'} ·{' '}
+                {f.drained ? 'Drained' : 'Flooded'} ·{' '}
                 {f.key ? 'Key Found' : 'Find the brass key on this floor.'}
               </p>
               <p>

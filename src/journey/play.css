@@ -1,0 +1,1062 @@
+.play {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font: 14rem/1 var(--face);
+  color: #ffefd1;
+  text-shadow: 1rem 1rem #160e20;
+  --line: #160e20;
+  --rim: var(--edge3);
+  --light: var(--jewels1);
+  --bevel:
+    inset 0 1rem var(--secondary4), inset 0 3rem var(--secondary3), inset 0 -2rem var(--secondary0),
+    inset 0 -11rem var(--secondary1);
+  --corners: polygon(
+    0 2rem,
+    2rem 2rem,
+    2rem 0,
+    calc(100% - 2rem) 0,
+    calc(100% - 2rem) 2rem,
+    100% 2rem,
+    100% calc(100% - 2rem),
+    calc(100% - 2rem) calc(100% - 2rem),
+    calc(100% - 2rem) 100%,
+    2rem 100%,
+    2rem calc(100% - 2rem),
+    0 calc(100% - 2rem)
+  );
+}
+.play .bitmap {
+  display: inline-flex;
+  position: relative;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.bitmap > span {
+  position: absolute;
+  clip-path: inset(100%);
+  white-space: nowrap;
+}
+.play .fallback {
+  font:
+    11rem/1 var(--face),
+    sans-serif;
+  overflow-wrap: anywhere;
+  text-align: center;
+  max-height: 22rem;
+  overflow: hidden;
+}
+.play .leather,
+.play .group-play aside {
+  background: var(--leather) center/140rem 270rem repeat;
+  box-shadow:
+    inset 0 0 0 2rem var(--line),
+    inset 0 0 0 3rem var(--edge3),
+    inset 0 0 0 4rem var(--line);
+  position: relative;
+  isolation: isolate;
+}
+.play .leather:before,
+.play .leather:after,
+.play .group-play aside:before,
+.play .group-play aside:after {
+  position: absolute;
+  content: '';
+  width: 4rem;
+  height: 4rem;
+  background: var(--light);
+  border: 1rem solid #ffcc7a;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow: 0 0 0 1rem #160e20;
+  transform: rotate(45deg);
+}
+.play .leather:before,
+.play .group-play aside:before {
+  top: 1rem;
+  left: 1rem;
+}
+.play .leather:after,
+.play .group-play aside:after {
+  bottom: 1rem;
+  right: 1rem;
+}
+.play .rail {
+  height: 270rem;
+  width: 140rem;
+  padding: 3rem 8rem 8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4rem;
+  align-items: stretch;
+}
+.play .leather h2 {
+  font: 16rem/1 var(--face);
+  height: 23rem;
+  flex: none;
+  margin: 0 -3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  box-shadow:
+    0 1rem var(--edge2),
+    0 2rem var(--line);
+  position: relative;
+}
+.play .leather h2 button {
+  position: absolute;
+  left: 4rem;
+  width: 55rem;
+  height: 19rem;
+  min-height: 19rem;
+}
+.play .leather h2 button:nth-of-type(2),
+.play .collection h2 button:last-child:not(:first-child) {
+  left: auto;
+  right: 4rem;
+}
+.play :is(.leather, .overlay, .desk) :is(button, .file, select):not(.tip, .tag, .hint, .skill-name),
+.play .group-play aside :is(.page > button, .pair button, .use, .stepper button, .waiting button),
+.play dialog :is(.menu, .pair) > button {
+  background-color: var(--secondary2);
+  border: 1rem solid var(--line);
+  min-height: 22rem;
+  padding: 2rem 3rem;
+  clip-path: var(--corners);
+  box-shadow:
+    var(--bevel),
+    inset 0 0 0 1rem var(--rim);
+  font: 14rem/1 var(--face);
+  color: var(--cream);
+  text-shadow: 1rem 1rem var(--line);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.play :is(.rail, .leather) button:enabled:hover,
+.play .group-play aside .page > button:enabled:hover {
+  outline: 1rem solid var(--light);
+  outline-offset: -2rem;
+}
+.play .leather :is(button.gold, button[aria-pressed='true']),
+.play .group-play aside button.gold {
+  background-color: var(--primary2) !important;
+  box-shadow:
+    inset 0 0 0 1rem var(--gold),
+    inset 0 3rem var(--primary4),
+    inset 0 -3rem var(--primary0),
+    inset 0 -11rem var(--primary1) !important;
+}
+.play button:disabled:not(.map-hit, .fighter, .columns button) {
+  opacity: 0.62;
+}
+.play .rail > button:last-child,
+.play .rail > .pair:last-child {
+  margin-top: auto;
+}
+.play .pair {
+  gap: 4rem;
+  display: flex;
+}
+.play .pair > button {
+  flex: 1;
+  min-width: 0;
+}
+.play .scene {
+  position: relative;
+  overflow: hidden;
+  background: var(--field) center/340rem 270rem no-repeat;
+}
+.play .person {
+  position: absolute;
+  display: block;
+  width: 64rem;
+  height: 64rem;
+  pointer-events: none;
+}
+.play .person img,
+.play .stance {
+  position: relative;
+  width: 64rem;
+  height: 64rem;
+}
+.play .person:before,
+.play .fighter:before {
+  content: '';
+  position: absolute;
+  inset: 55rem 15rem 3rem;
+  background: #170f2080;
+  clip-path: var(--corners);
+}
+.play .crossing {
+  display: block;
+  background: var(--crossing) center/100% 100%;
+}
+.play .crossing > img {
+  position: absolute;
+  width: 319rem;
+  height: 106rem;
+  top: 17rem;
+  left: 80.5rem;
+}
+.play .crossing nav {
+  position: absolute;
+  top: 125rem;
+  left: 175rem;
+  width: 130rem;
+  display: grid;
+  gap: 2rem;
+}
+.play .crossing button {
+  height: 22rem;
+  color: #fff3cb;
+  filter: drop-shadow(1rem 1rem #160e20) drop-shadow(-1rem -1rem #160e20);
+  border: 1rem solid transparent;
+}
+.play .crossing nav:not(:has(:hover, :focus-visible)) button:first-child,
+.play .crossing button:is(:hover, :focus-visible) {
+  background: #712442;
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1rem #41162e;
+  clip-path: polygon(0 50%, 8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%);
+}
+.play .overlay,
+.play .service-overlay {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 140rem;
+  z-index: 8;
+}
+.play .overlay {
+  background: #110d1922;
+  width: 100%;
+  display: flex;
+  justify-content: end;
+  z-index: 12;
+}
+.play .overlay .rail {
+  gap: 7rem;
+}
+.play .overlay .rail > button {
+  min-height: 25rem;
+}
+.play .scroll {
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge3) var(--secondary0);
+  overscroll-behavior: contain;
+}
+.play .saves > * {
+  display: block;
+  width: 100%;
+  padding: 5rem !important;
+  text-align: center;
+  margin-bottom: 4rem;
+}
+.play .saves small {
+  display: block;
+  font: 11rem/1.1 var(--face);
+  color: var(--light);
+}
+.play .rail p {
+  font: 13rem/1.1 var(--face);
+  text-align: center;
+  padding: 5rem 1rem;
+  overflow-wrap: anywhere;
+}
+.play .book p,
+.play .saves > section {
+  border-bottom: 1rem solid var(--edge2);
+}
+.play .status-card {
+  width: 124rem;
+  display: grid;
+  flex: none;
+  grid-template-columns: 36rem 1fr;
+  column-gap: 4rem;
+  row-gap: 1rem;
+  padding: 0 1rem;
+  background: var(--secondary1);
+  margin: -2rem 0 3rem;
+}
+.play .portrait {
+  width: 36rem;
+  height: 36rem;
+  flex: none;
+}
+.play .status-card .vitals {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding-bottom: 1rem;
+}
+.status-card strong {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  min-height: 11rem;
+}
+.play .meter {
+  background: #47243a;
+  border: 1rem solid var(--line);
+  width: 100%;
+  height: 8rem;
+  flex: none;
+}
+.play .meter i {
+  display: block;
+  height: 100%;
+  background: #ca4551;
+  box-shadow: inset 0 1rem #ff9688;
+}
+.play .balance {
+  grid-column: 1/-1;
+  margin: 0 -1rem;
+  color: var(--gold);
+  background: #192e37;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 14rem;
+  padding: 0 3rem;
+  border: 1rem solid var(--line);
+}
+.play .balance > span:first-child {
+  color: #88ede0;
+}
+.play .balance .hurt {
+  color: var(--gold) !important;
+}
+.play .balance .danger {
+  color: #ff9888 !important;
+}
+.play .village .rail {
+  gap: 5rem;
+}
+.play .village .rail > button,
+.play .village .pair button {
+  height: 24rem;
+}
+.play .village .rail > button:last-child {
+  height: 28rem;
+}
+.play .village .status-card {
+  margin-top: -3rem;
+}
+.play .gallery,
+.play .rolls {
+  padding: 3rem 9rem 8rem;
+  text-align: center;
+}
+.play .gallery footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7rem 4rem;
+  color: var(--gold);
+  border-top: 1rem solid var(--edge2);
+}
+.play .gallery footer button {
+  width: 28rem;
+}
+.models {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5rem;
+  padding: 11rem 0;
+}
+.play .models button {
+  position: relative;
+  height: 88rem;
+  background: var(--secondary0) !important;
+  box-shadow:
+    inset 0 0 0 1rem var(--edge2),
+    inset 0 0 0 3rem var(--secondary1) !important;
+}
+.play .sample {
+  position: relative;
+  height: 126rem;
+  background: var(--field) center top/340rem 270rem;
+  border: 2rem solid var(--edge3);
+  box-shadow: 0 0 0 1rem var(--line);
+  margin: 7rem 0;
+}
+.play .naming {
+  display: flex;
+  align-items: center;
+  gap: 4rem;
+  background: var(--secondary1);
+  padding: 4rem 6rem;
+  color: var(--light);
+  margin: 0 0 5rem;
+  border: 1rem solid var(--edge2);
+}
+.play .naming input {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: text;
+  height: 14rem;
+}
+.play .rolls {
+  grid-column: span 2;
+}
+.play .rolls > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5rem;
+  margin-top: 2rem;
+}
+.play .rolls section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 3rem 6rem 6rem;
+  height: 238rem;
+}
+.play .rolls section > button {
+  height: 22rem;
+}
+.play .rolls .universal {
+  display: flex;
+  gap: 3rem;
+  margin: 0 0 3rem;
+}
+.play .universal > button {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  padding: 2rem 5rem !important;
+}
+.play .universal b,
+.play .collection small {
+  color: var(--light);
+  font-weight: 400;
+}
+.play .caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  min-height: 10rem;
+}
+.play .starter,
+.play .collection {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 97rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4rem;
+  padding: 9rem;
+  grid-template-rows: 14rem 1fr 1fr;
+}
+.play .starter .caption,
+.play .collection h2 {
+  grid-column: 1/-1;
+}
+.play .rail .universal {
+  display: grid;
+  gap: 3rem;
+  margin-bottom: 6rem;
+}
+.play .draft .universal > button {
+  min-height: 21rem;
+}
+.play .draft .rail > button {
+  min-height: 25rem;
+}
+.play .preview + .rail {
+  gap: 8rem;
+}
+.play .preview + .rail .status-card {
+  margin-top: -6rem;
+}
+.play .preview + .rail .universal button,
+.play .preview + .rail > button {
+  min-height: 28rem;
+}
+.play .compact {
+  background-position: center 66%;
+}
+.play .collection {
+  grid-template-columns: repeat(2, 1fr);
+  height: 135rem;
+  padding: 3rem 8rem 7rem;
+  grid-template-rows: 23rem repeat(3, 1fr);
+  gap: 3rem;
+}
+.play .collection button,
+.play .members button {
+  flex-direction: column;
+  gap: 1rem;
+}
+.play .members {
+  position: absolute;
+  display: flex;
+  gap: 3rem;
+  left: 7rem;
+  right: 7rem;
+  bottom: 137rem;
+}
+.play .members button {
+  flex: 1;
+  height: 30rem;
+  min-width: 0;
+}
+.play .members small,
+.play .collection small {
+  font: 11rem/1 var(--face);
+}
+.play .company .rail {
+  gap: 3rem;
+}
+.play .company .rail > button {
+  height: 23rem;
+}
+.play .desk {
+  position: absolute;
+  left: 7rem;
+  top: 7rem;
+  width: 326rem;
+  max-height: 184rem;
+  display: flex;
+  flex-direction: column;
+  padding: 3rem 9rem 8rem;
+  z-index: 6;
+}
+.play .desk .scroll {
+  margin-top: 5rem;
+  padding: 0 4rem 3rem;
+  font: 10rem/1.28 var(--read);
+  color: #fff0dc;
+}
+.play .desk .scroll > button {
+  width: 100%;
+  margin-top: 4rem;
+}
+.play .desk h3,
+.play .desk summary {
+  font: 14rem/1.1 var(--face);
+  color: var(--gold);
+  margin: 3rem 0;
+}
+.play .desk .skill-info {
+  color: var(--cream);
+  background: var(--secondary0);
+  border-color: var(--edge2);
+  padding: 3rem;
+}
+.play .desk .skill-info :is(button, span, small) {
+  color: var(--cream);
+}
+.play .desk .service {
+  border-color: var(--edge2);
+}
+.play .notice {
+  position: absolute;
+  top: 5rem;
+  left: 10rem;
+  width: 320rem;
+  background: var(--secondary0);
+  color: var(--gold);
+  padding: 5rem;
+  z-index: 9;
+  border: 1rem solid var(--edge3);
+}
+.play:has(.desk) .notice {
+  top: auto;
+  bottom: 5rem;
+}
+
+.play .status-card .vitals,
+.play .naming input {
+  color: var(--cream);
+}
+.play .rolls {
+  display: block;
+  margin: 0;
+}
+.play .compact {
+  background-position: center -123rem;
+}
+.play .members.leather {
+  position: absolute;
+  box-shadow: none;
+  background: none;
+}
+.play .members.leather:before,
+.play .members.leather:after {
+  display: none;
+}
+.play .person:before {
+  top: 60rem;
+  bottom: -2rem;
+}
+.play .desk,
+.play .starter,
+.play .collection,
+.play .rolls,
+.play .gallery {
+  background-color: var(--secondary0);
+  background-image: none;
+}
+.play .desk h2,
+.play .starter .caption,
+.play .collection h2,
+.play .rolls > h2,
+.play .gallery h2 {
+  background: var(--secondary1);
+}
+.play .desk h3 {
+  justify-content: space-between;
+  gap: 5rem;
+}
+.play .desk .scroll {
+  padding-bottom: 8rem;
+}
+.play .scene.preview {
+  background-position: center -45rem;
+}
+.play .sample {
+  background-position: center -35rem;
+}
+.play .group-play .scenery {
+  background: var(--field) center/100% 100%;
+}
+.play .scenery::after {
+  display: none;
+}
+.play .fighter:before {
+  inset: 58rem 16rem 0;
+  border: none;
+  filter: none;
+}
+.play .fighter.acting:after {
+  content: '';
+  position: absolute;
+  left: 25rem;
+  top: -2rem;
+  width: 14rem;
+  height: 7rem;
+  background: var(--light);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.play .enemy img {
+  transform: scaleX(-1);
+}
+.play .fighter {
+  transition:
+    left 0.22s steps(12),
+    top 0.22s steps(12);
+}
+.play .fighter.guarding img {
+  transform: translateY(2rem);
+}
+.play .fighter.guarding .enemy img {
+  transform: translateY(2rem) scaleX(-1);
+}
+.play .group-play aside {
+  padding: 3rem 8rem 7rem;
+  grid-template-rows: 23rem minmax(0, 1fr);
+}
+.play .group-play .top {
+  padding: 0 1rem;
+  color: var(--gold);
+  border-bottom-color: var(--edge3);
+}
+.play .group-play .top button {
+  font-size: 13rem;
+}
+.play .group-play .page {
+  padding: 1rem 0;
+  gap: 5rem;
+  color: var(--cream);
+  background: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.play .page .title,
+.play .page h3 {
+  color: var(--gold);
+  background: none;
+  text-shadow: 1rem 1rem var(--line);
+  justify-content: center;
+  font: 16rem/1 var(--face);
+}
+.play .page p {
+  color: var(--cream);
+  font: 13rem/1 var(--face);
+}
+.play .group-play .page .stepper {
+  font-size: 14rem;
+  color: var(--light);
+}
+.play .group-play .turn-page {
+  grid-template-rows: 51rem 51rem minmax(0, 1fr) 23rem 23rem;
+  gap: 3rem;
+}
+.play .group-play .entry-card {
+  background: var(--secondary1);
+  padding: 0 1rem;
+  box-shadow: none;
+}
+.play .group-play .vitals {
+  height: 37rem;
+  color: var(--cream);
+  padding: 0;
+  box-shadow: none;
+  background: none;
+  gap: 4rem;
+}
+.play .group-play .vitals .unit-name {
+  line-height: 0.9;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 14rem;
+}
+.play .vitals small {
+  justify-content: center;
+}
+.play .group-play .vitals .damage {
+  font: 13rem/1 var(--face);
+  color: var(--cream);
+}
+.play .vitals span > i {
+  background: #492a41;
+  box-shadow: 0 0 0 1rem #160e20;
+  height: 5rem;
+}
+.play .vitals i i {
+  background: #ce4855;
+  box-shadow: inset 0 1rem #ff8a79;
+}
+.play .focus-row {
+  background: #192e37;
+  height: 14rem;
+  margin: 0 -1rem;
+  width: calc(100% + 2rem);
+  padding: 0 4rem;
+  border: 1rem solid #160e20;
+}
+.play .focus-row b,
+.play .focus-row .unit-action {
+  font: 12rem/1 var(--face);
+  color: #88ede0;
+}
+.play .entry-card:nth-child(2) .unit-action {
+  color: #ff9888;
+}
+.play .turn-skill,
+.play .skill-switch,
+.play .current-skill {
+  background: var(--secondary0);
+  color: var(--cream);
+  border-color: var(--edge2);
+}
+.play .skill-switch {
+  background: var(--secondary1);
+}
+.play .current-skill > button {
+  color: var(--gold);
+  font-size: 12rem;
+}
+.play .current-skill .tag,
+.play .page .skill-info .tag,
+.play .page .skill-info .skill-name {
+  color: var(--cream);
+  font: 12rem/1 var(--face);
+  background: none;
+}
+.play .current-skill .tag-line {
+  padding: 0 2rem;
+  gap: 1rem 3rem;
+  justify-content: center;
+}
+.play .page .skill-info {
+  background: var(--secondary0);
+  color: var(--cream);
+  border-color: var(--edge2);
+}
+.play .page .skill-info span,
+.play .page .skill-info small {
+  color: var(--light);
+}
+.play .battle-tools {
+  display: contents;
+}
+.play dialog {
+  background: var(--secondary0);
+  color: var(--cream);
+  text-shadow: none;
+  border-color: var(--edge3);
+  scrollbar-color: var(--rim) var(--secondary0);
+}
+.play dialog header {
+  background: var(--secondary1);
+  color: var(--gold);
+}
+.play dialog :is(h3, summary, .damage, .skill-name, .tag, .encounter-log p) {
+  color: var(--cream);
+}
+.play dialog .skill-info {
+  background: var(--secondary1);
+  color: var(--cream);
+  border-color: var(--edge2);
+}
+.play dialog .skill-label :is(span, small) {
+  color: var(--light);
+}
+.play dialog .menu > p {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .play .fighter {
+    transition: none;
+  }
+}
+
+.play .group-play .turn-page {
+  grid-template-columns: minmax(0, 1fr);
+  width: 124rem;
+}
+.play .group-play :is(.entry-card, .vitals, .focus-row, .turn-skill, .skill-switch, .turn-page > .pair) {
+  min-width: 0;
+  max-width: 124rem;
+}
+.play .group-play .vitals > span {
+  width: 82rem;
+  min-width: 0;
+}
+.play .group-play .vitals .unit-name {
+  display: flex;
+  align-items: center;
+  white-space: normal;
+  height: 14rem;
+}
+.play .group-play .unit-name .fallback {
+  font-size: 10rem;
+  line-height: 0.8;
+  max-height: 16rem;
+  text-align: left;
+}
+.play .group-play .current-skill .tag {
+  padding: 0 1rem;
+  min-height: 12rem;
+}
+.play .group-play .turn-page .pair button {
+  width: 0;
+  min-width: 0;
+}
+.play .group-play .turn-skill {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 18rem minmax(0, 1fr);
+}
+.play .turn-page .skill-title {
+  min-width: 0;
+  font-size: 13rem;
+}
+.play .turn-page .skill-switch button:not(.skill-title) {
+  min-width: 14rem;
+}
+.play .vitals > span:not(.bitmap) {
+  overflow: hidden;
+}
+.play .vitals .bitmap {
+  flex: none;
+}
+.play .desk:has(.pair) {
+  max-height: 184rem;
+}
+.play .desk .scroll > .pair {
+  position: sticky;
+  bottom: 0;
+  background: var(--secondary0);
+  padding: 3rem 0;
+}
+.play .desk .scroll > button.gold {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.play .desk .scroll > button.gold:last-child {
+  top: auto;
+  bottom: 0;
+}
+.play dialog[aria-label='Journey Menu'] {
+  position: fixed;
+  left: calc(var(--game-left) + 340rem);
+  top: var(--game-top);
+  width: 140rem;
+  max-width: 140rem;
+  height: 270rem;
+  max-height: 270rem;
+  margin: 0;
+  padding: 4rem 8rem;
+  border: none;
+  background: var(--leather) center/140rem 270rem;
+  box-shadow:
+    inset 0 0 0 2rem var(--line),
+    inset 0 0 0 3rem var(--edge3);
+}
+.play dialog[aria-label='Journey Menu'] header {
+  padding: 1rem 2rem;
+  margin: 0 0 4rem;
+  top: 0;
+}
+.play dialog[aria-label='Journey Menu'] h2 {
+  font: 15rem/1 var(--face);
+}
+.play dialog[aria-label='Journey Menu'] header button {
+  height: 18rem;
+  width: 18rem;
+  min-height: 18rem;
+}
+.play dialog[aria-label='Journey Menu'] .menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5rem;
+}
+.play dialog[aria-label='Journey Menu'] .menu button {
+  min-height: 23rem;
+  width: 100%;
+  font: 14rem/1 var(--face);
+  background-color: var(--secondary2);
+  box-shadow: var(--bevel);
+  border: 1rem solid var(--edge3);
+}
+.play dialog[aria-label='Journey Menu'] .menu p {
+  text-align: center;
+  font: 12rem/1 var(--face);
+  color: var(--light);
+  margin: 4rem 0;
+}
+.play dialog[aria-label='Journey Menu']::backdrop {
+  background: none;
+}
+.play .group-play .page p + .skill-info,
+.play .group-play .page > .skill-info {
+  padding: 3rem 1rem;
+}
+.play .group-play .skill-info .skill-label {
+  display: flex;
+  flex-wrap: wrap;
+}
+.play .group-play .skill-info .tag-line {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.play .play-status {
+  color: var(--light);
+}
+
+.play dialog[aria-label='Journey Menu'] {
+  transform: none;
+}
+.play .group-play .vitals small {
+  justify-content: center;
+  position: relative;
+}
+.play .group-play .vitals em {
+  position: absolute;
+  right: 0;
+  font-size: 10rem;
+}
+.play .desk .scroll details > summary {
+  cursor: pointer;
+}
+.play .desk .scroll > p {
+  margin: 3rem 0 5rem;
+}
+.play .desk .scroll > .pair {
+  margin-top: 4rem;
+}
+
+.play .commands {
+  display: grid;
+  gap: 4rem;
+  overflow: auto;
+  max-height: 104rem;
+  scrollbar-width: thin;
+}
+.play .commands:empty {
+  display: none;
+}
+.play .commands button {
+  width: 100%;
+  flex: none;
+  height: auto;
+  min-height: 26rem !important;
+}
+.play .commands + .pair {
+  margin-top: auto;
+}
+.play .desk .scroll > button.gold {
+  position: static;
+}
+.play .desk .scroll .service button {
+  height: auto;
+}
+.play .desk .scroll select {
+  width: 100%;
+}
+.play .desk .scroll .skill-label {
+  justify-content: space-between;
+}
+.play .desk .scroll .skill-label .skill-name {
+  min-height: 17rem;
+}
+
+.play .species {
+  display: flex;
+  align-items: center;
+  gap: 4rem;
+  min-height: 43rem;
+  padding: 3rem 1rem;
+  color: var(--cream);
+  border-bottom: 1rem solid var(--edge2);
+}
+.play .species .fallback {
+  font-size: 12rem;
+  text-align: left;
+}
+.play .book {
+  scrollbar-width: thin;
+}
+
+.play .book {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  overflow: auto;
+}
+.play .book footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--gold);
+  margin-top: auto;
+}
+.play .book footer button {
+  width: 28rem;
+}
+.play .species {
+  min-height: 43rem;
+  padding: 2rem 1rem;
+}
+.play .overlay .rail:has(.book) {
+  gap: 4rem;
+}

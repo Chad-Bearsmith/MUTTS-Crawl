@@ -1,20 +1,34 @@
-# Milestone 8.5 Development Guide
+# MUTTS Crawl · Playable Journey
 
-This revision is intentionally unplayable. The build contains a static notice only. The [previous Pages playtest](https://chad-bearsmith.github.io/MUTTS-Crawl/) uses [the Milestone 8 guide](https://github.com/Chad-Bearsmith/MUTTS-Crawl/blob/a02c9d6/docs/GUIDE.md).
+[Play on GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) or run `npm run dev` and open `/MUTTS-Crawl/` on the local Vite server.
+
+## Getting Started
+
+Choose New Journey, choose a character and enter a name. Open Rolled Builds and select a Skill name to inspect its Tags. Choose one of three builds and select Begin Journey to create a separate save. Each build starts with six 100 BP Skills plus Universal Skills. All [72 models](visual/README.md#shared-character-roster) are available immediately. Your choice stays with this Journey.
+
+Walk with the arrow keys, WASD, the direction pad or taps on open ground. Tap a site to approach it. Space, E or Enter interacts nearby. A fresh Space dismisses a message. M opens the map or Journal. Esc opens the Journey Menu. On a touch screen, tap the small map to read the Journal even beside a door. Choose Downtime there. The landscape view needs at least 960 × 540 physical pixels after safe insets.
+
+In combat, deploy, choose a Skill and select a legal target. Move and End Turn are in the side panel. Check the Battle Log for rolls, Damage Value and ongoing effects. The Journey Menu includes the Bestiary. Each encountered form gets one headshot and name across local Journeys. There are no entry details, counts or unlocks.
+
+## Saves and Offline Play
+
+Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Exports use `journey-v10` and include the seed, generator revision, draft, identity and decisions. Earlier saves are incompatible. Browser storage belongs to this device and site. Export a copy before clearing it.
+
+The first visit downloads the complete game for offline use, including music. Allow about 75 MB of free storage. Keep the page open until installation finishes. Settings controls music, effects, fullscreen where supported and installation of waiting updates.
 
 ## Journey
 
-Use `journey(seed, choice, identity)` in [journey.ts](../src/journey/journey.ts) to start a character. Each of the three drafts uses six 100 BP purchases plus the Universal pool. The optional name and model are fixed at creation. The eight model keys follow the approved reference in reading order and contain no drawings. All are available immediately. Discoveries grant no power or unlocks.
+The seed assigns each town a distinct Market keeper, Fusion artisan and herbalist. Read `j.residents[j.world.town]` for their model keys. Dungeon merchants receive a `model` on their site for that expedition. These assignments exclude the player, survive reloads and have no effect on stock, prices or rolls.
 
-Use `advance` for commands and `restore(encode(journeyState))` to check replay. The current format stores the seed, draft, identity and decisions. Derived state is reconstructed. Earlier builds are incompatible.
+The pilot uses one 60 × 38 region with two towns, four landmarks and two initial dungeon entrances. Each dungeon completion replaces only the defeated overworld Enemies, once. The pilot opens extra approaches to the Kiln after clears two and four. See the [regeneration rules](GENERATION.md#journey-generation-and-regeneration) for what persists.
 
 - Towns offer free Rest, markets, Fusion, transfers and personal Flaw treatment. Weaken or remove personal Flaws with Wealth, or spend a rare relief Reward to remove one. Independent funding Flaws stay with their owner.
-- Leave town through `explore`. Walk to a site with `stride` and use `interact` nearby. The overworld connects both towns, sights, visible Enemies and the two dungeons. Movement has no environmental checks or hidden battles.
+- Leave town through `{type: "explore", native: true}`. Use `stride` outdoors and `walk` in dungeons. The older coarse paths remain available to headless tests only. Landmark visits and story reads leave no entry in saves or collections. Use `interact` nearby to read its story, enter a town or dungeon, or choose a battle. The overworld connects both towns, sights, visible Enemies and the two dungeons. Movement has no environmental checks or hidden battles.
 - Each Journey battle has one Enemy. Defeat the opposition or resolve Death or Consequence. A streak pays 10, 15 and then 20 Wealth per victory. A safe return banks earnings. A Consequence forfeits unspent earnings and requires a separate Rest. Combat Environmental Zones remain.
 
-## Flooded Belfry
+## Flooded Belfry and Sunken Kiln
 
-The Belfry and Sunken Kiln generate fresh layouts on entry. The seed and visit determine the variant and goal. Collect keys, recover a relic, ring the bell or defeat the Guardian as required. Return through an exit. Only a cleared dungeon grants Training followed by Improvement. Three Downtime Scenes are shared across floors. Each character and Independent Skill can Rest or use a legal Recovery Skill in each scene.
+The Belfry and Sunken Kiln generate fresh layouts on entry. Each floor has a flooded treasure chamber. Use the Sluice Wheel to restore the only crossing. The seed and visit determine the variant and goal. Collect keys, recover a relic, ring the bell or defeat the Guardian as required. Return through an exit. Only a cleared dungeon grants Training followed by Improvement. Three Downtime Scenes are shared across floors. Each character and Independent Skill can Rest or use a legal Recovery Skill in each scene.
 
 ## Local Checks
 
@@ -29,11 +43,13 @@ node scripts/journeys.mjs 12 12 belfry
 npm run build
 npx playwright install chromium
 npm run test:browser
+npm run test:playable
+npm run check:routes
 ```
 
-The two Journey simulations use actual travel commands and compare replayed state. The second alternates between both dungeons. Standalone engine tests can still exercise group combat. The browser checks verify the absence of gameplay, assets and service workers. An isolated, in-memory layout also checks the landscape gate and exact framebuffer geometry without importing game content. Previous interactive tests are kept as `*.legacy.ts` for revision when play resumes.
+The two Journey simulations use actual travel commands and compare replayed state. The second alternates between both dungeons. Standalone engine tests can still exercise group combat. The packaged checks use temporary Chromium profiles on ports 4173, 4199 and 4213. They exercise the entry point, reference files, landscape geometry, travel, offline play, saves, encounters and progression. The route sweep checks native footprints across 256 seeds.
 
-Actions verifies main. The Pages job requires a production service worker, which 8.5 omits. Restore offline packaging, notices and interactive browser coverage with the reviewed [art rebuild](ASSETS.md). See the [plan](PLAN.md) and [rules coverage](RULES.md).
+GitHub Actions verifies the release on main and deploys only `dist/` to Pages. See the [rebuild plan](PLAYABLE-REBUILD.md) and [rules coverage](RULES.md).
 
 ## Rules Credit
 

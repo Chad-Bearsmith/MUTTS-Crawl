@@ -16,7 +16,7 @@ export const forms: Form[] = [
   { family: 'pip', airborne: true, name: 'Bellcat', pool: 'shared' },
   { family: 'cog', airborne: true, name: 'Clock Owl', pool: 'independent' },
   { family: 'glim', airborne: true, name: 'Star Wisp', pool: 'independent' },
-  { family: 'courier', name: 'Courier', pool: 'shared' },
+  { family: 'courier', name: 'Undead Courier', pool: 'shared' },
   { family: 'gryphon', name: 'Gryphon', pool: 'shared' },
   { family: 'scarab', name: 'Scarab', pool: 'shared' },
   { family: 'fox', name: 'Reed Fox', pool: 'shared' },
@@ -24,7 +24,7 @@ export const forms: Form[] = [
   { family: 'golem', name: 'Belltower', pool: 'enemy' },
   {
     family: 'teapot',
-    name: 'Tea Spirit',
+    name: 'Porcelain Carp',
     pool: 'independent',
     airborne: true,
   },
@@ -43,10 +43,14 @@ export const forms: Form[] = [
     pool: 'shared',
   },
 ]
-// Palette indices preserve seeded variation without binding identities to a sprite sheet.
-export type Look = { form: Form; palette: number; name: string }
-export function appearance(form: Form, palette: number, name: string): Look {
-  return { form, palette, name }
+// The alternate drawing is cosmetic. All masters keep their original colors.
+export type Look = { form: Form; drawing: number; name: string }
+export function appearance(form: Form, drawing: number, name: string): Look {
+  return {
+    form,
+    drawing: form.family === 'teapot' || (form.variant && form.family === 'courier') ? drawing % 2 : 0,
+    name,
+  }
 }
 export const hero: Form = { family: 'rowan', name: 'Rowan', pool: 'player' }
 export function cast(c: Combat, kind: Kind, allies?: Record<string, Look>) {
@@ -75,7 +79,27 @@ export function cast(c: Combat, kind: Kind, allies?: Record<string, Look>) {
     used.add(form.family)
     const damage = u.catalog.map((i) => damageOf(i.purchase.labels)).find(Boolean)
     const prefix = pick(damage ? damageWords[damage] : 'Bridge River Mill')
-    result[u.id] = appearance(form, r.draw(3), u.body?.name ?? prefix + ' ' + form.name)
+    result[u.id] = appearance(form, r.draw(2), u.body?.name ?? prefix + ' ' + form.name)
   }
   return result
+}
+export function modelOf({ form: f, drawing }: Look) {
+  if (f.pool === 'player') return f.name
+  if (f.variant)
+    return f.family === 'courier' ? (drawing % 2 ? 'B1' : 'A1') : f.family === 'gryphon' ? 'B2' : 'B3'
+  const models: Record<string, string> = {
+    courier: 'C01',
+    frog: 'C02',
+    golem: 'C03',
+    gryphon: 'C04',
+    fox: 'C05',
+    scarab: 'C06',
+    stump: 'C07',
+    pip: 'C08',
+    cog: 'C17',
+    glim: 'C18',
+    owl: 'C20',
+    teapot: drawing % 2 ? 'B4' : 'A4',
+  }
+  return models[f.family]
 }

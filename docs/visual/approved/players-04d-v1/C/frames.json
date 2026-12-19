@@ -1,0 +1,228 @@
+{
+  "sheet": "C",
+  "revision": 1,
+  "status": "Approved for playable rebuild",
+  "frames": [
+    {
+      "id": "P33",
+      "source": "C01",
+      "cell": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 36,
+        "y": 24,
+        "w": 61,
+        "h": 102
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "8cf403617c33b6ce849d38ddb939ecab35640a94b8c9d093d2a560e8b60c6520"
+    },
+    {
+      "id": "P34",
+      "source": "C02",
+      "cell": [
+        128,
+        0,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 27,
+        "y": 26,
+        "w": 69,
+        "h": 100
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        34,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "f25fa5ece5e811e4c50ca2679068a168039642c5c9a295fb7572eab9e6ceda74"
+    },
+    {
+      "id": "P35",
+      "source": "C03",
+      "cell": [
+        256,
+        0,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 27,
+        "y": 24,
+        "w": 71,
+        "h": 102
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "4d2f8fcfa43bf46100c4d6c200a17161a09fddbee967e87418f62009cf510059"
+    },
+    {
+      "id": "P36",
+      "source": "C04",
+      "cell": [
+        384,
+        0,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 26,
+        "y": 23,
+        "w": 62,
+        "h": 103
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        31,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "f863d5ce7b57dccf2b734391671ca4e9e7be5cd9662f12c94de699b3561a3397"
+    },
+    {
+      "id": "P37",
+      "source": "C05",
+      "cell": [
+        0,
+        128,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 35,
+        "y": 26,
+        "w": 59,
+        "h": 100
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        31,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "aabd0ca5e9e8d7a9a22c5b46f3f67f1324fdf2b89073a757e378a58ff317b25e"
+    },
+    {
+      "id": "P38",
+      "source": "C06",
+      "cell": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 29,
+        "y": 26,
+        "w": 78,
+        "h": 100
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        34,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "484889e4d5f7adebc5ab63d197c537ac668b8f846d4c38386940457d57b4eb5e"
+    },
+    {
+      "id": "P39",
+      "source": "C07",
+      "cell": [
+        256,
+        128,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 32,
+        "y": 21,
+        "w": 60,
+        "h": 105
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        34,
+        14
+      ],
+      "omittedSamples": [
+        [
+          76,
+          38
+        ],
+        [
+          77,
+          40
+        ],
+        [
+          76,
+          42
+        ]
+      ],
+      "sha256RGBA": "72024bec5d952f1488c15e3fdbfbdd9aceb210d2bd20cd6ea941453f85dbe5fa"
+    },
+    {
+      "id": "P40",
+      "source": "C08",
+      "cell": [
+        384,
+        128,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 26,
+        "y": 24,
+        "w": 61,
+        "h": 102
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "c069a32f90cd73ccf49db7be6d68f3182dd17d95fbfe7ae9d669e61a08bdb6e0"
+    }
+  ]
+}

@@ -2,8 +2,9 @@ import { pick } from './policy.ts'
 import { journey, advance, encode, restore } from '../src/journey/journey.ts'
 import { stock, inventory } from '../src/journey/goods.ts'
 import { area } from '../src/world/travel.ts'
-import { clearBelfry, approach, enterDungeon, visitSite } from './belfry.ts'
-import { progress } from '../src/dungeon/explore.ts'
+import { clearBelfry, approach } from './belfry.ts'
+import { visit as visitSite, use } from './play-route.ts'
+import { here, progress } from '../src/dungeon/explore.ts'
 import { recovery, options } from '../src/dungeon/downtime.ts'
 import { deepStrictEqual } from 'node:assert'
 const count = Number(process.argv[2] ?? 12),
@@ -38,7 +39,10 @@ for (let seed = 0; seed < count; seed++) {
   try {
     for (let n = 0; n < length; n++) {
       if (dungeons) {
-        j = enterDungeon(j, n % 2 === 1)
+        j = visitSite(j, n % 2 === 1 ? 3 : 2)
+        const floor = here(j.dungeon)
+        // The sampled opponent can start behind the flood. Use the real wheel.
+        if (floor.spawns[0].home === floor.sites[4].pos) j = use(j, 3)
         j = approach(j, progress(j.dungeon).positions[0])
         send({ type: 'engage', index: 0 })
       } else {
@@ -120,7 +124,6 @@ for (let seed = 0; seed < count; seed++) {
   } catch (e) {
     console.error({
       seed,
-      attempts: j.attempts,
       last: j.history.slice(-2),
       stage: j.battle?.combat.stage,
     })

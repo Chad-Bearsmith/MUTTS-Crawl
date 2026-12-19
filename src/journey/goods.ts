@@ -217,7 +217,7 @@ export function partyLooks(s: Party, seed: number, previous: Record<string, Look
     if (!u.body) continue
     const key = [...u.body.name].reduce((n, ch) => Math.imul(n, 31) + ch.charCodeAt(0), seed)
     const r = stream(key >>> 0)
-    looks[u.id] = previous[u.id] ?? appearance(r.pick(pool), r.draw(3), u.body.name)
+    looks[u.id] = previous[u.id] ?? appearance(r.pick(pool), r.draw(2), u.body.name)
   }
   return looks
 }
@@ -226,6 +226,6 @@ export function nextLook(before: Look) {
     (f) => f.family === before.form.family && !!f.variant !== !!before.form.variant
   )
   return form
-    ? appearance(form, 0, before.name)
-    : appearance(before.form, (before.palette + 1) % 3, before.name)
+    ? appearance(form, before.drawing, before.name)
+    : appearance(before.form, 1 - before.drawing, before.name)
 }

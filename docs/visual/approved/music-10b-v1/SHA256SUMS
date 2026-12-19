@@ -1,0 +1,8 @@
+f2d5b3e8bd92a03f32d95231176247b6ecd527122f44477b3293fb142043660e  ./Music/01-Overworld.wav
+8c6d6cfce9496fb722d2cca7f52bceddd83b22a933dcf740cb895c3ab7851d68  ./Music/02-Flooded-Belfry.wav
+8f2d6ec812be116fcadf77118a0b563cfe16649d3f388b8ec59fa49f7c6d0fa1  ./Music/03-Sunken-Kiln.wav
+f921167e37629087232f919e4ee9cdea4908b19ffa8d792e6cc189c7c467105c  ./Source/belfry.py
+66a363c12f1f1a55575b2cf1419458d5cd573a88eb15cea0d79db8e18587f5ff  ./Source/instruments.py
+4678a5c591bae49c3d61ea1a47b5dea0c9da8092790aa39c5409d9e17c28daca  ./Source/kiln.py
+8bac799bd251afb942f4dd3e5e559751d337b3a52e002b1204def41b80e80110  ./Source/overworld.py
+d6deb49eecc393a38d7cee4a9e7871171cabbbb1dfdbb3e863f092040497c965  ./Source/score.py

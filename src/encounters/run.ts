@@ -214,7 +214,7 @@ export function startContract(
   const run = begin(contract, prior, allies, belfry)
   return run.next.auto ? play(run) : run
 }
-export const slot = 'encounters-v3'
+export const slot = 'encounters-v4'
 export function exportRun(s: Run) {
   return JSON.stringify({ version: slot, ...s.contract, picks: s.picks })
 }

@@ -1,0 +1,105 @@
+// Static, seed-stable placement on a copy of each valley. No dependency on camera or actor.
+const {maps,X,Y,placements,rnd,banks}=require('./terrain.cjs')
+const {sets:[art]}=require('./grove.cjs')
+const {assert}=require('./tools.cjs')
+const steps=[-1,1,80,-80]
+const top=art.map(a=>Array.from({length:160},(_,u)=>{
+ for(let v=0;v<160;v++)if(a.data[(v*160+u)*4+3])return v
+ return 999
+}))
+// Trunk centers immediately above the flared roots, measured in Study B.
+function rooted(m,t){
+ const u=[77,70,59,79][t.type]
+ const x=t.ox+(t.flip?159-u:u),[left,right]=banks(m,t.y)
+ return Math.abs(x-X(t.p)*64-32)<=26&&(x<=left-15||x>=right+15)
+}
+function clear(m,t){
+ // Each end of a road link protects half its length. Only nearer trees can
+ // cover players. Keep a narrower open strip through same-row overhangs.
+ for(let j=-2;j<=0;j++)for(let i=-3;i<=3;i++){
+  const p=t.p+j*80+i
+  const links=m.links.get(p)
+  if(!links)continue
+  const x=X(p)*64+32-t.ox,y=Y(p)*64+32-t.oy
+  const front=j<0
+  const reach=front?54:14
+  const h=y+(links[2]?31:0)+(front?0:12)
+  const left=Math.max(0,x-reach-(links[3]?32:0)),right=Math.min(160,x+reach+(links[1]?32:0))
+  for(let a=left;a<right;a++)if(top[t.type][t.flip?159-a:a]<=h)return false
+ }
+ return true
+}
+function translate(t,p,dx=0,dy=0){
+ dx+=64*(X(p)-X(t.p));dy+=64*(Y(p)-Y(t.p))
+ return {...t,p,x:t.x+dx,y:t.y+dy,ox:t.ox+dx,oy:t.oy+dy}
+}
+function reach(m){
+ const reached=new Set([m.sites[0].pos])
+ for(const p of reached)for(const d of steps)if(m.land.has(p+d))reached.add(p+d)
+ return reached.size
+}
+// Keep new clumps irregular, with a little open meadow at path edges.
+function edgePenalty(m,p,type){
+ const north=p-80
+ const shoulder=[-1,1,80,-80].some(d=>m.roads.has(north+d))&&m.land.has(north)
+ const dense=steps.filter(k=>m.trees.has(p+k)).length
+ const line=[1,80].some(d=>(m.trees.has(p-d)&&m.trees.has(p+d))||
+   (m.trees.has(p-2*d)&&m.trees.has(p-d))||(m.trees.has(p+2*d)&&m.trees.has(p+d)))
+ const vertical=m.trees.has(p+80)||m.trees.has(north)
+ const neighboringWater=[-1,1].some(d=>m.water.has(p+d))
+ const blocksApproach=m.land.has(north)&&!vertical
+ return (shoulder?2.8:0)+(line?4.4:0)+.63*Math.max(0,dense-1)
+       +(blocksApproach?2.65:0)+(neighboringWater?.6:0)
+       +(type===3&&m.land.has(north)?2.0:0)
+}
+const offsets=[[0,0],[0,4],[6,0],[-6,0],[10,4],[-10,4],[15,0],[-15,0],[17,4],[-17,4],[21,4],[-21,4],[24,0],[-24,0],[13,-7],[-13,-7],[22,-7],[-22,-7]]
+function fit(m,t,p){
+ for(const [u,v] of offsets){
+  const a=translate(t,p,u,v)
+  if(rooted(m,a)&&clear(m,a))return a
+ }
+}
+function plan(base){
+ const m={...base,trees:new Set(base.trees),land:new Set(base.land)}
+ const keepOut=new Set(base.sites.flatMap(a=>[a.pos,...steps.map(d=>a.pos+d)]))
+ const before=placements(base,160),wood=before.map(t=>fit(m,t,t.p))
+ const moved=[]
+ for(const [i,t] of before.entries())if(!wood[i]){
+  m.trees.delete(t.p);m.land.add(t.p);moved.push(i)
+ }
+ // If clearing the verge uncovers a sealed pocket, open it to adjoining land.
+ const linked=new Set([m.sites[0].pos])
+ for(const p of linked)for(const d of steps)if(m.land.has(p+d))linked.add(p+d)
+ for(const p of m.land)if(!linked.has(p)){
+  const q=steps.map(d=>p+d).find(a=>m.trees.has(a)&&steps.some(d=>linked.has(a+d)))
+  assert(q!==undefined,'No route into a cleared pocket')
+  const id=before.findIndex(a=>a.p===q)
+  wood[id]=undefined;m.trees.delete(q);m.land.add(q);moved.push(id)
+  linked.add(q);linked.add(p)
+ }
+ for(const i of moved){
+  const t=before[i]
+  for(let r=4;r<=12&&!wood[i];r+=4){
+   const options=[]
+   for(let j=-r;j<=r;j++)for(let a=-r;a<=r;a++){
+    const p=t.p+j*80+a
+    if(!m.land.has(p)||base.trees.has(p)||m.roads.has(p)||m.water.has(p)||keepOut.has(p))continue
+    if((X(p)<m.bank[Y(p)]/64)!==(X(t.p)<m.bank[Y(t.p)]/64))continue
+    const f=fit(m,t,p)
+    if(!f)continue
+    const score=Math.hypot(a,j)+edgePenalty(m,p,t.type)+rnd(t.p,p,m.seed)*.96
+    options.push({p,f,score})
+   }
+   for(const {p,f} of options.sort((a,b)=>a.score-b.score)){
+    m.land.delete(p)
+    if(reach(m)===m.land.size){m.trees.add(p);wood[i]=f;break}
+    m.land.add(p)
+   }
+  }
+  assert(wood[i],'No clear planting cell for '+t.p)
+ }
+ m.woodland=wood
+ return m
+}
+const revised=maps.map(plan)
+module.exports={plan,revised,clear,reach,rooted}

@@ -3,20 +3,25 @@ import { type Look } from './cast.ts'
 import type { Beat, Run } from './run.ts'
 import { zones, roman } from './generate.ts'
 
-// Text keeps each participant identifiable while replacement drawings await review.
-export function Figure({ look, face = true }: { look: Look; face?: boolean }) {
-  const initials = look.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0])
-    .join('')
-  return (
-    <span className={face ? 'initials' : 'unit-label'} title={look.name} aria-hidden="true">
-      {face ? initials : look.name}
-    </span>
+import { modelOf } from './cast.ts'
+import { figures } from '../exploration/masters.ts'
+import { Portrait } from '../journey/Art.tsx'
+export function Figure({
+  look,
+  face = true,
+  enemy = false,
+}: {
+  look: Look
+  face?: boolean
+  enemy?: boolean
+}) {
+  const id = modelOf(look)
+  return face ? (
+    <Portrait id={id} enemy={enemy} />
+  ) : (
+    <img className="stance" src={figures[id][0]} alt="" />
   )
 }
-
 export function EncounterField({
   run,
   beat,
@@ -25,7 +30,7 @@ export function EncounterField({
   target,
   inspect,
   inspectZone,
-  log,
+
   deploy,
   aim,
 }: {
@@ -36,7 +41,7 @@ export function EncounterField({
   target: string
   inspect: (id: string) => void
   inspectZone: (zone: number) => void
-  log: () => void
+
   deploy: (zone: number) => void
   aim: (id: string) => void
 }) {
@@ -84,7 +89,7 @@ export function EncounterField({
           const look = run.cast[id],
             u = field.find((a) => a.id === id)!
           const hit = beat?.changes[id]
-          const miss = beat?.missed.includes(id)
+
           const chosen = target === id && !deploying
           return (
             <button
@@ -94,12 +99,13 @@ export function EncounterField({
                 (chosen ? ' reticle' : '') +
                 (acting === id ? ' acting' : '') +
                 (beat?.attack === id ? ' strike' : '') +
-                (hit ? ' impact' : '')
+                (hit ? ' impact' : '') +
+                (beat?.defend === id ? ' guarding' : '')
               }
               aria-label={(deploying ? 'Inspect ' : 'Target ') + look.name}
               style={{
                 left: pos.x - 32 + 'rem',
-                top: pos.y - 62 + 'rem',
+                top: pos.y - 58 + 'rem',
                 zIndex: Math.round(pos.y),
                 opacity: u.defeated ? 0.5 : 1,
               }}
@@ -113,22 +119,10 @@ export function EncounterField({
               <i />
               <i />
               <i />
-              {miss && !hit && <strong>MISS</strong>}
-              {!!hit && (
-                <strong>
-                  {hit < 0 ? '+' : ''}
-                  {Math.abs(hit)}
-                </strong>
-              )}
             </button>
           )
         })
       )}
-      <button className="ribbon" aria-label="Expand Battle Log" onClick={log}>
-        <span aria-live="polite">
-          {beat?.text ?? (deploying ? 'Choose a Combat Zone' : run.log.at(-1))}
-        </span>
-      </button>
     </section>
   )
 }

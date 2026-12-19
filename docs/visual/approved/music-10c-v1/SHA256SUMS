@@ -1,0 +1,8 @@
+b7912bb73c7790b790a85880d736bf4a92885b0c5ea0a553e3f2e112026902c6  ./Music/01-Warden-of-the-Deep.wav
+6a10e74f53537cdee94eccdbba69ca1c784837dba8592cbcc09ae424a7eb30e7  ./Music/02-To-Arms.wav
+16b63ef7790a55d80d032c5c22b8eb03e0c0bc2702ed5c06fe3bc740459ad68b  ./Music/03-Victory.wav
+d7839668600e5e2b2d8abfd6cddd97067914759090ee6cc4020fd98b7a587faf  ./Music/04-Dungeon-Clear.wav
+5bfe1aac5ddbaa9f7b6df907595e29279d09e0a182a61869bea621ffac9a6012  ./Source/combat.py
+66a363c12f1f1a55575b2cf1419458d5cd573a88eb15cea0d79db8e18587f5ff  ./Source/instruments.py
+d6deb49eecc393a38d7cee4a9e7871171cabbbb1dfdbb3e863f092040497c965  ./Source/score.py
+175166519bc7c34875ede133bafb3a497fe713f780367d798e1258ea045e586a  ./Source/suite.py

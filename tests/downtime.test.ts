@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { journey, advance, encode, restore, type Journey } from '../src/journey/journey.ts'
 import { price, stock, resale } from '../src/journey/goods.ts'
 import { options } from '../src/dungeon/downtime.ts'
+import { canRest, recoveryChoices } from '../src/dungeon/activityChoices.ts'
 import { generateSkill } from '../src/rules/construction.ts'
 import { party, stepParty } from '../src/rules/party.ts'
 import { type Binding } from '../src/rules/library.ts'
@@ -103,6 +104,27 @@ test('Downtime · condition, range, Others and full-health gates apply before an
   assert.equal(advance(other, cast).party.field[0].damage, 0)
 })
 const charges = ['function.action', 'effect.recover', 'range.self', { id: 'restriction.charges', n: 2 }]
+test('Downtime choices · Rest requires wounds or removable Fatigue', () => {
+  const u = camp().party.field[0]
+  assert.equal(canRest(u), true)
+  u.damage = 0
+  assert.equal(canRest(u), false)
+  u.conditions.push({ kind: 'Bane', label: 'Fatigue', magnitude: 30, static: 30 })
+  assert.equal(canRest(u), true)
+  assert.equal(u.conditions.at(-1)?.magnitude, 30)
+})
+test('Recovery choices · only show doubling if it changes the pending outcome', () => {
+  const pending = advance(camp(charges, 94, 65), cast)
+  const before = structuredClone(pending)
+  const preview = recoveryChoices(pending)
+  assert.deepEqual(pending, before)
+  assert.equal(preview.double?.[0].damage, 0)
+  assert.equal(preview.advantage[0].damage, 10)
+  const capped = advance(camp(charges, 20, 65), cast)
+  assert.equal(recoveryChoices(capped).double, undefined)
+  const chosen = advance(capped, { type: 'campCritical', choice: 'flair' })
+  assert.equal(advance(chosen, end).party.field[0].mode, 1)
+})
 test('Charges · lock a Critical choice, double once, pay once, reject a healthy patient and reset per scene', () => {
   const j = camp(charges, 80, 65, 65)
   const pending = advance(j, cast)

@@ -1,0 +1,178 @@
+{
+  "name": "Creature Study 02",
+  "revision": 1,
+  "status": "approved base sprites",
+  "reviewLineupSHA256": "4ee739c229d249b0eaabb14d257dc29a2bac9fd5ad5b8e327d7a57d89648229a",
+  "columns": 3,
+  "rows": 2,
+  "cell": [
+    128,
+    128
+  ],
+  "groundAnchor": [
+    64,
+    126
+  ],
+  "portraitCell": [
+    64,
+    64
+  ],
+  "frames": [
+    {
+      "key": "C17",
+      "name": "Clock Owl",
+      "file": "frames/17-clock-owl.png",
+      "headshot": "portraits/17-clock-owl.png",
+      "family": "cog",
+      "intendedUse": "Independent Skill",
+      "cell": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 36,
+        "y": 32,
+        "w": 56,
+        "h": 80
+      },
+      "portraitOrigin": [
+        32,
+        27
+      ],
+      "lift": 14,
+      "sourceCell": "B2"
+    },
+    {
+      "key": "C18",
+      "name": "Star Wisp",
+      "file": "frames/18-star-wisp.png",
+      "headshot": "portraits/18-star-wisp.png",
+      "family": "glim",
+      "intendedUse": "Independent Skill",
+      "cell": {
+        "x": 128,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 28,
+        "y": 32,
+        "w": 72,
+        "h": 80
+      },
+      "portraitOrigin": [
+        43,
+        26
+      ],
+      "lift": 14,
+      "sourceCell": "B3"
+    },
+    {
+      "key": "C20",
+      "name": "Snow Owl",
+      "file": "frames/20-snow-owl.png",
+      "headshot": "portraits/20-snow-owl.png",
+      "family": "owl",
+      "intendedUse": "Independent Skill",
+      "cell": {
+        "x": 256,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 25,
+        "y": 46,
+        "w": 78,
+        "h": 66
+      },
+      "portraitOrigin": [
+        49,
+        41
+      ],
+      "lift": 14,
+      "sourceCell": "B7"
+    },
+    {
+      "key": "C21",
+      "name": "Candle Sexton",
+      "file": "frames/21-candle-sexton.png",
+      "headshot": "portraits/21-candle-sexton.png",
+      "family": null,
+      "intendedUse": "Unassigned study",
+      "cell": {
+        "x": 0,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 29,
+        "y": 24,
+        "w": 67,
+        "h": 102
+      },
+      "portraitOrigin": [
+        34,
+        19
+      ],
+      "lift": 0,
+      "sourceCell": "A1"
+    },
+    {
+      "key": "C22",
+      "name": "Thistle Hare",
+      "file": "frames/22-thistle-hare.png",
+      "headshot": "portraits/22-thistle-hare.png",
+      "family": null,
+      "intendedUse": "Unassigned study",
+      "cell": {
+        "x": 128,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 27,
+        "y": 47,
+        "w": 68,
+        "h": 79
+      },
+      "portraitOrigin": [
+        39,
+        43
+      ],
+      "lift": 0,
+      "sourceCell": "B4"
+    },
+    {
+      "key": "C23",
+      "name": "Kiln Newt",
+      "file": "frames/23-kiln-newt.png",
+      "headshot": "portraits/23-kiln-newt.png",
+      "family": null,
+      "intendedUse": "Unassigned study",
+      "cell": {
+        "x": 256,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 16,
+        "y": 52,
+        "w": 98,
+        "h": 74
+      },
+      "portraitOrigin": [
+        60,
+        57
+      ],
+      "lift": 0,
+      "sourceCell": "B5"
+    }
+  ]
+}

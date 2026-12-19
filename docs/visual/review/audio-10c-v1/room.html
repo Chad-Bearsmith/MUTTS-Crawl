@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=contain">
+<title>Listening Room · MUTTS Crawl</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffc477;--pale:#ffedcd;--mint:#92ecda;--plum:#2a1e36;--line:#695065}
+body{margin:0;background:#120e1c;color:var(--pale);font:15px/1.28 system-ui,sans-serif}
+h1,p,figure{margin:0}figure,main{position:absolute}figure{outline:1px solid #9a7156;box-shadow:0 0 0 4px #23192c}
+img{width:100%;height:100%;display:block;image-rendering:pixelated}
+figcaption,header,.row,.levels,.group{display:flex;align-items:center;justify-content:space-between;gap:6px}
+figcaption{position:absolute;left:0;right:0;top:-37px;color:#d4bdd6;font-size:13px}
+figcaption b,.over{font:bold 13px ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--gold)}
+main{padding:14px 15px;background:#241b31;box-shadow:inset 0 0 0 2px #ad7952,inset 0 0 0 5px #181125,inset 0 0 0 6px #6b4a42;display:grid;gap:9px;align-content:space-evenly}
+header{border-bottom:1px solid var(--line);padding:0 0 7px}
+header b{font:bold 18px Georgia,serif;letter-spacing:.02em}
+button{background:#3e304f;color:var(--pale);border:1px solid #887089;box-shadow:inset 0 2px #ffffff15,inset 0 -3px #1a122d60;cursor:pointer;font:bold 14px/1.14 system-ui,sans-serif;min-height:42px;touch-action:manipulation;padding:3px 5px}
+@media(hover:hover){button:hover{border-color:var(--gold);background:#513a52}}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button[aria-pressed=true],#play{color:#fff5d1;background:#185359;border-color:#75c3ac}
+#play{border-color:var(--gold);font-size:16px}
+button:active,.hit{color:#2e1231!important;background:#ffce80!important}
+.group>*{flex:1}
+h1{font:bold 22px/1.1 Georgia,serif;color:var(--gold);margin-bottom:5px}
+#meter,small{font:13px ui-monospace,monospace;color:#d0bfd9}
+#clock{font:13px ui-monospace,monospace;color:var(--mint);white-space:nowrap}
+input{accent-color:#80ddd1;width:100%;min-width:0;margin:0;cursor:pointer;height:26px}
+.levels{display:grid;grid-template-columns:48px 1fr 36px;gap:4px 9px;font-size:14px}
+output{text-align:right;color:var(--mint);font:13px ui-monospace,monospace}
+#fx{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#cue{font-size:13px;color:var(--mint)}.cuetitle{padding-top:6px;border-top:1px solid var(--line)}
+@media(max-height:510px) and (orientation:landscape){
+main{padding:8px 12px;gap:3px;font-size:12px}header,#meter{display:none}
+h1{font-size:17px;margin:0}button,#play{min-height:36px;font-size:13px}
+.levels{gap:0 6px;font-size:12px}input{height:23px}#fx{gap:4px}
+.cuetitle{padding-top:1px}figcaption{top:-26px;font-size:11px}figcaption b,.over{font-size:11px}
+}
+@media(max-width:555px){header b{font-size:16px}figcaption{font-size:11px}figcaption b{font-size:11px}}
+select{font:600 14px system-ui,sans-serif;flex:1;min-width:0;color:#fff1d4;background:#423355;border:1px solid #ad815d;text-align:center;cursor:pointer;padding:2px;height:42px}
+nav button{font-size:18px;min-width:40px}
+#prev,#next{flex:0 0 40px}
+#message{color:#ffbac9}
+@media(max-height:510px) and (orientation:landscape){select{height:36px}}
+@media(max-height:380px) and (orientation:landscape){main{gap:2px}button,#play,select{min-height:34px;font-size:12px}select{height:34px}}
+</style>
+<figure><figcaption><b>MUTTS Crawl</b><span id="location"></span></figcaption><img id="scene" alt=""></figure>
+<main>
+<header><b>Listening Room</b><span class="over">10c · v1</span></header>
+<nav class="group" aria-label="Choose a track"><button id="prev" aria-label="Previous Track">◂</button>
+<select id="tracks" aria-label="Track"><optgroup label="10c · New Music"><option value="0">01 · Boss Battle</option><option value="1">02 · Combat Intro</option><option value="2">03 · Victory</option><option value="3">04 · Dungeon Clear</option></optgroup><optgroup label="10a · Approved Music"><option value="4">Regular Combat</option></optgroup></select><button id="next" aria-label="Next Track">▸</button></nav>
+<div><h1 id="title"></h1><small id="meter"></small><div id="message" role="alert"></div></div>
+<div class="row"><input id="seek" type="range" min="0" max="60" value="0" step="0.005" aria-label="Playback position"><span id="clock"></span></div>
+<div class="group"><button id="play">Play</button><button id="seam" title="Play from three seconds before the loop repeats">Loop Check</button></div>
+<div class="levels"><label for="music">Music</label><input type="range" id="music" value="75"><output for="music" id="musicLevel">75%</output>
+<label for="effects">Effects</label><input type="range" id="effects" value="83"><output for="effects" id="effectsLevel">83%</output></div>
+<div class="group"><button id="entry">Intro + Boss</button><button id="mute" aria-pressed="false">Mute All</button></div>
+<div class="row cuetitle"><span class="over">Pulse Cues</span><span role="status" id="cue"></span></div>
+<div id="fx"></div>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), data=__PAYLOAD__
+const tr=data.tracks
+const fx=data.names
+function layout(){
+ const d=devicePixelRatio, w=innerWidth, h=innerHeight, compact=h<=510&&w>h, gap=compact?12:21
+ const fig=document.querySelector('figure'), ctl=document.querySelector('main')
+ let k=Math.floor(Math.min((w-(compact?252:270)-gap-16)*d/960,(h-(compact?44:72))*d/540)+1e-6)
+ const side=k>=1&&w>h
+ if(!side)k=Math.floor((w-16)*d/960)
+ const iw=960*k/d, ih=540*k/d, pw=side?Math.min(compact?368:354,w-iw-gap-16):Math.min(w-16,390)
+ const at=(el,x,y,width,height)=>{Object.assign(el.style,{left:Math.round(x*d)/d+'px',top:Math.round(y*d)/d+'px',width:width+'px',minHeight:height+'px'})}
+ fig.hidden=k<=0
+ fig.style.display=k<=0?'none':'block'
+ const left=(w-iw-(side?gap+pw:0))/2,top=side?Math.max(compact?31:45,(h-ih)/2):42
+ at(fig,left,top,iw,ih)
+ fig.style.height=ih+'px'
+ const ph=compact?Math.min(386,h-8):Math.max(526,Math.min(ih,640))
+ at(ctl,side?left+iw+gap:(w-pw)/2,side?Math.max(4,(h-ph)/2):(k>0?top+ih+17:8),pw,ph)
+}
+onresize=layout
+let task=0,loading=false, ctx, bus, m, e, track=0, playing=false, muted=false, context=false, offset=0, base=0, song
+const cache=[],active=new Map()
+function init(){
+ if(!ctx){
+   ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:32000})
+   const limiter=ctx.createDynamicsCompressor()
+   limiter.threshold.value=-2;limiter.ratio.value=20;limiter.knee.value=0
+   limiter.attack.value=.001;limiter.release.value=.1
+   const output=ctx.createGain();output.gain.value=.82;limiter.connect(output);output.connect(ctx.destination)
+   bus=ctx.createGain();bus.gain.value=muted?0:1;bus.connect(limiter)
+   m=ctx.createGain();e=ctx.createGain()
+   m.gain.value=$('music').value/100;e.gain.value=$('effects').value/100
+   m.connect(bus);e.connect(bus)
+ }
+ if(ctx.state!=='running')ctx.resume()
+}
+function bytes(i){
+ const raw=data.audio[i]
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(raw)
+ const str=atob(raw),out=new Uint8Array(str.length)
+ for(let j=0;j<str.length;j++)out[j]=str.charCodeAt(j)
+ return out
+}
+const pending=new Map()
+async function musicBuffer(i){
+ if(cache[i])return cache[i]
+ if(!pending.has(i))pending.set(i,ctx.decodeAudioData(bytes(i).buffer))
+ try{
+   const b=await pending.get(i)
+   if(Math.abs(b.duration-tr[i][3])>.00005)throw new Error('Duration mismatch')
+   
+   cache[i]=b
+   return b
+ }finally{pending.delete(i)}
+}
+function sample(i){
+ if(cache[i])return cache[i]
+ if(i<5)throw new Error('Track unavailable')
+ const raw=bytes(i),pcm=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),n=(raw.length-44)/4
+ const b=ctx.createBuffer(2,n,32000)
+ for(let c=0;c<2;c++){
+  const a=b.getChannelData(c)
+  for(let j=0;j<n;j++)a[j]=pcm.getInt16(44+j*4+2*c,true)/32768
+ }
+ return cache[i]=b
+}
+function voice(i,dest,loop=false,start=0,buffer=null){
+ const src=ctx.createBufferSource(), g=ctx.createGain()
+ src.buffer=buffer||sample(i);src.loop=loop
+ if(loop&&context)src.loopStart=1.125
+ src.connect(g);g.connect(dest)
+ const t=ctx.currentTime
+ if(loop){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.018)}
+ src.start(t,start)
+ return {src,g,t}
+}
+function stop(v){
+ if(!v)return
+ const t=ctx.currentTime
+ v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.003)
+ v.src.stop(t+.022)
+}
+function hush(){for(const v of active.values())stop(v);active.clear();clearTimeout(clearCue);$('cue').textContent=''}
+let clearCue
+function cue(i){
+ init()
+ stop(active.get(i))
+ const v=voice(i+5,e);active.set(i,v)
+ v.src.onended=()=>{if(active.get(i)===v)active.delete(i)}
+ const key=$('f'+i)
+ key.classList.add('hit');clearTimeout(key.timer);key.timer=setTimeout(()=>key.classList.remove('hit'),310)
+ $('cue').textContent=fx[i];clearTimeout(clearCue)
+ clearCue=setTimeout(()=>$('cue').textContent='',1050)
+}
+
+const loop=i=>i===0||i===4
+const prefix=i=>[1.125,0,3.2,3,1.125][i]
+const extra=()=>context?prefix(track):0
+const dur=()=>tr[track][3]+extra()
+function time(){
+ const t=playing?Math.max(0,ctx.currentTime-base):offset
+ return t<dur()?t:loop(track)?extra()+((t-extra())%tr[track][3]):dur()
+}
+// Render an audition once so no timer, repaint or frame rate can delay a downbeat.
+const auditions={}
+async function audition(i,withPickup){
+ if(!withPickup)return musicBuffer(i)
+ if(auditions[i])return auditions[i]
+ const before=loop(i)?1:i===2?4:0
+ const [pickup,main]=await Promise.all([musicBuffer(before),musicBuffer(i)])
+ const n=Math.round(prefix(i)*32000)
+ const combined=ctx.createBuffer(2,n+main.length,32000)
+ for(let c=0;c<2;c++){
+  const x=combined.getChannelData(c),src=pickup.getChannelData(c)
+  x.set(main.getChannelData(c),n)
+  if(loop(i)){
+   for(let j=0;j<src.length;j++)x[j]+=src[j]
+  }else{
+   for(let j=0;j<n;j++)x[j]=src[j]*Math.min(1,j/480,(n-1-j)/3840)
+  }
+ }
+ return auditions[i]=combined
+}
+function label(){
+ $('title').textContent=tr[track][0]
+ $('meter').textContent=context?['To Arms → Boss Battle','','Combat → Victory','Boss Battle → Dungeon Clear','To Arms → Regular Combat'][track]:tr[track][1]
+ $('seek').max=dur()
+ $('entry').textContent=['Intro + Boss','Into Boss','After Combat','After Boss','Intro + Combat'][track]
+ $('seam').textContent=loop(track)?'Loop Check':track===1?'Into Combat':'Replay'
+ $('seam').title=loop(track)?'Listen to the last three seconds and the return':track===1?'Play To Arms into regular combat':'Play the cue on its own'
+}
+async function jump(t,run,mode=context){
+ const token=++task
+ stop(song);song=null;context=mode
+ offset=t>=dur()?0:Math.max(0,t);playing=false;loading=run
+ $('message').textContent=''
+ $('play').textContent=run?'Loading…':'Play'
+ label();paint(offset)
+ if(!run)return
+ try{
+   init()
+   const b=await audition(track,context)
+   if(token!==task)return
+   song=voice(track,m,loop(track),offset,b)
+   base=song.t-offset
+   if(!loop(track))song.src.onended=()=>{
+     if(token!==task)return
+     playing=false;song=null;offset=0;context=false;label();paint(0);$('play').textContent='Play'
+   }
+   playing=true
+   $('play').textContent='Pause'
+ }catch(err){
+   if(token===task){
+     $('message').textContent='Audio unavailable. Try the MP3 copies in Listen.'
+     $('play').textContent='Play'
+   }
+ }finally{if(token===task)loading=false}
+}
+function show(i){
+ track=i
+ $('tracks').value=String(i)
+ $('location').textContent=tr[i][2]+' · Still Scene'
+ $('scene').alt=tr[i][2]+' still for audio review'
+ $('scene').src='data:image/png;base64,'+data.images[tr[i][4]]
+}
+function select(i){if(track!==i){hush();show(i);jump(0,playing||loading,false)}}
+function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function paint(t){
+ $('seek').value=t
+ $('clock').textContent=dur()<12?t.toFixed(2)+' / '+dur().toFixed(2)+' s':fmt(t)+' / '+fmt(dur())
+}
+function tick(){
+ if(playing)paint(time())
+ requestAnimationFrame(tick)
+}
+$('play').onclick=()=>jump(time(),!(playing||loading))
+$('seam').onclick=()=>{
+ hush()
+ if(track===1){show(4);jump(0,true,true)}
+ else jump(loop(track)?tr[track][3]-3:0,true,false)
+}
+$('entry').onclick=()=>{hush();if(track===1)show(0);jump(0,true,true)}
+$('seek').oninput=()=>jump(+$('seek').value,playing||loading)
+$('mute').onclick=()=>{
+ muted=!muted;$('mute').ariaPressed=String(muted);$('mute').textContent=muted?'Unmute':'Mute All'
+ if(bus)bus.gain.setTargetAtTime(muted?0:1,ctx.currentTime,.008)
+}
+for(const id of ['music','effects'])$(id).oninput=()=>{
+ $(id+'Level').textContent=$(id).value+'%'
+ if(ctx)(id==='music'?m:e).gain.setTargetAtTime($(id).value/100,ctx.currentTime,.008)
+}
+$('tracks').onchange=()=>select(+$('tracks').value)
+$('prev').onclick=()=>select((track+tr.length-1)%tr.length)
+$('next').onclick=()=>select((track+1)%tr.length)
+fx.forEach((name,i)=>{
+ const button=document.createElement('button')
+ button.id='f'+i;button.textContent=name;button.onclick=()=>cue(i)
+ $('fx').append(button)
+})
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.tagName==='SELECT')return
+ if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
+ if(e.key==='m'||e.key==='M')$('mute').click()
+ if(/^[1-6]$/.test(e.key))cue(Number(e.key)-1)
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing||loading)jump(time(),false);hush()}})
+show(0);layout();label();paint(0);tick()
+</script></html>

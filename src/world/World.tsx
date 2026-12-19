@@ -1,7 +1,6 @@
 import { nativePixels, tileOffset } from '../pixels.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from '../Modal.tsx'
-import { RecordSheet } from '../encounters/Info.tsx'
 import { Figure } from '../encounters/Field.tsx'
 import { at, X, Y, directions, distance } from '../dungeon/layout.ts'
 import type { Screen } from '../journey/Services.tsx'
@@ -237,7 +236,6 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
                     available(w, m, i) && (
                       <button key={i} onClick={() => go(t.pos)}>
                         {t.name}
-                        {t.type === 'vista' && w.found.includes(t.id) ? ' ✓' : ''}
                         <small>
                           {distance(w.pos, t.pos) <= 1
                             ? 'Nearby'
@@ -270,22 +268,14 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
                     </h3>
 
                     <button className="gold" onClick={() => act()}>
-                      Begin {s.name} · Win {payout(j)}¤
+                      Fight · Win {payout(j)}¤
                     </button>
-                    <details>
-                      <summary>Inspect Enemy</summary>
-                      <RecordSheet run={run} id="enemy0" />
-                    </details>
                   </>
-                ) : (
-                  <button
-                    className="gold"
-
-                    onClick={() => act()}
-                  >
-                    {s.type === 'vista' ? 'Record Visit' : 'Enter Town · Secure ' + j.earnings + '¤'}
+                ) : s.type === 'town' ? (
+                  <button className="gold" onClick={() => act()}>
+                    Enter Town · Secure {j.earnings}¤
                   </button>
-                )}
+                ) : null}
               </>
             )
           )}

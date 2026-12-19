@@ -1,0 +1,215 @@
+{
+  "sheet": "B",
+  "revision": 1,
+  "status": "Approved for playable rebuild",
+  "frames": [
+    {
+      "id": "P25",
+      "source": "B01",
+      "cell": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 26,
+        "y": 24,
+        "w": 73,
+        "h": 102
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        33,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "5ec6d220a807c536b1c7764d96e31645c3408006cfaa22a42d6dfa4119f129d1"
+    },
+    {
+      "id": "P26",
+      "source": "B02",
+      "cell": [
+        128,
+        0,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 28,
+        "y": 24,
+        "w": 72,
+        "h": 102
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "73796f0c06b2657a11d0cd70c8ae993b45ffaf1be43ae2cfcf8a598800fa77da"
+    },
+    {
+      "id": "P27",
+      "source": "B03",
+      "cell": [
+        256,
+        0,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 14,
+        "y": 24,
+        "w": 81,
+        "h": 102
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        33,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "49b49ca979b66732eca0f581e8f0c7b1ce045f854f9f773d19f427fcca01d77c"
+    },
+    {
+      "id": "P28",
+      "source": "B04",
+      "cell": [
+        384,
+        0,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 18,
+        "y": 22,
+        "w": 72,
+        "h": 104
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        33,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "1481d2c8f4386aa38bcac476c92ff82ced8324f20a62359716d731770fc9dd92"
+    },
+    {
+      "id": "P29",
+      "source": "B05",
+      "cell": [
+        0,
+        128,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 27,
+        "y": 23,
+        "w": 74,
+        "h": 103
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "6bcf4f5123fd03b3b8ce5d3d50cf9441452b9f3fca82328b4c0c982ac9e83898"
+    },
+    {
+      "id": "P30",
+      "source": "B06",
+      "cell": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 31,
+        "y": 24,
+        "w": 57,
+        "h": 102
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        31,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "1d1fd26d6be419904c94bb3484f2e5702f7d52711d8704fbdf9860feb075d669"
+    },
+    {
+      "id": "P31",
+      "source": "B07",
+      "cell": [
+        256,
+        128,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 29,
+        "y": 24,
+        "w": 60,
+        "h": 102
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        33,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "24315582120e83912403e0fa757d8d00446c86eab3db3b90b28eb332be53cac3"
+    },
+    {
+      "id": "P32",
+      "source": "B08",
+      "cell": [
+        384,
+        128,
+        128,
+        128
+      ],
+      "visible": {
+        "x": 36,
+        "y": 22,
+        "w": 61,
+        "h": 104
+      },
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "omittedSamples": [],
+      "sha256RGBA": "0c7778cbc0ba60334114ab2e86c568a396c4a8942bd12f72727ef70dfbe61ac0"
+    }
+  ]
+}

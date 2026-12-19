@@ -24,7 +24,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
-      # 8.5 intentionally builds only a notice. Preserve the last published playtest.
+      - run: npm run test:playable
       - id: release
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && hashFiles('dist/sw.js') != ''
         run: echo "playable=true" >> "$GITHUB_OUTPUT"

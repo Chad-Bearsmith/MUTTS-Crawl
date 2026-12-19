@@ -3,11 +3,29 @@ import assert from 'node:assert/strict'
 import {
   fitScreen,
   nativePixels,
+  portraitBox,
+  portraitPanelX,
   tileOffset,
   zoneWidth,
   fieldWidth,
   fieldHeight,
 } from '../src/pixels.ts'
+
+test('Portrait frames keep a centered 64 px opening on every edge', () => {
+  for (const kind of ['compact', 'detail'] as const) {
+    const box = portraitBox(kind, 126, 102)
+    assert.equal(box.side, kind === 'compact' ? 72 : 80)
+    assert.equal(box.size, 64)
+    assert.equal(box.left - box.x, box.inset)
+    assert.equal(box.top - box.y, box.inset)
+    assert.equal(box.left + box.size + box.inset, box.x + box.side)
+    assert.equal(box.top + box.size + box.inset, box.y + box.side)
+  }
+  for (const y of [54, 63, 66, 67, 129, 145, 158, 223]) {
+    assert.equal(portraitBox('compact', portraitPanelX, y).left, 702)
+  }
+  assert.throws(() => portraitBox('compact', 698, 54.5), /whole/)
+})
 
 test('Full landscape frames use the largest whole scale inside safe physical bounds', () => {
   assert.equal(fieldWidth, 340)
@@ -68,10 +86,10 @@ test('Map taps follow the centered field at each scale', () => {
     const box = { left: 33, top: 21, width: 340 * ratio, height: 270 * ratio }
     for (const [x, y] of [
       [0, 0],
-      [-9, 7],
-      [10, -8],
+      [-4, 3],
+      [5, -4],
     ]) {
-      const hit = tileOffset(box.left + (170 + 16 * x) * ratio, box.top + (135 + 16 * y) * ratio, box)
+      const hit = tileOffset(box.left + (170 + 32 * x) * ratio, box.top + (135 + 32 * y) * ratio, box)
       assert.equal(hit.x, x)
       assert.equal(hit.y, y)
     }

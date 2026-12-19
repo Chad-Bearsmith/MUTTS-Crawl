@@ -1,0 +1,70 @@
+MUTTS CRAWL    /    BATCH 10c v1
+Boss Music and Musical Transitions
+
+For review only. The game and GitHub Pages are unchanged.
+
+Listen/05-Scene-Preview.mp4 pairs the score with approved UI Revision 2
+stills. The encounter and return to Bellwater illustrate the music only.
+The same sequence is available as an MP3.
+
+    0:00     Beyond the Mill Road, from Batch 10b
+    0:04     To Arms into Steel on the Water, from Batch 10a
+    0:11.5   Victory
+    0:15.5   Embers Under Stone, from Batch 10b
+    0:20.25  To Arms
+    0:21.38  Warden of the Deep
+    0:45.38  Dungeon Clear
+    0:53     The Ferryman’s Morning, from Batch 10a
+
+The two examples use different endings. The longer fanfare plays on
+its own when the battle also clears a dungeon. That's a proposal for
+the music review. No transition or reward rules have changed.
+
+01   WARDEN OF THE DEEP    /    Boss battle
+     84 seconds, 56 bars, D minor, 160 BPM
+The four notes of Bellwater turn downward in the brass. A quick lead
+answers at 0:12. At 0:36 flute, harp and viola take over. The drums
+rebuild at 0:48 and brass joins the returning lead at 1:00. A final
+call at 1:12 turns back into the opening downbeat.
+
+02   TO ARMS    /    Combat introduction
+     1.45 seconds, 160 BPM
+The pickup lasts three beats. Start either fight theme 1.125 seconds
+after the cue starts, under the remaining 0.325 seconds of release.
+Only the battle theme repeats.
+
+03   VICTORY    /    Battle won
+     3.72 seconds, D major, 150 BPM
+A short horn and snare figure, with the answer on high bells.
+
+04   DUNGEON CLEAR    /    Dungeon completed
+     7.85 seconds, D major, 132 BPM
+The original ascending melody returns over harp and sustained chords.
+A final chime leaves space for the next scene.
+
+Listening Room
+Open Review/Listening-Room.html in a browser after extracting the ZIP.
+Select a track from the list or use the arrows. Loop Check jumps to
+the last three seconds of a battle. Select To Arms to try both entries.
+Victory and Dungeon Clear offer the endings after a few seconds of
+combat. Select Replay to hear those cues on their own. Press 1–6 to
+layer approved Pulse sounds and M to mute. The room runs offline.
+
+Listen contains convenient MP3s. Only the isolated Boss MP3 fades out.
+Use the WAV or Listening Room to check the exact loop. Music contains
+the four 32 kHz stereo 16-bit masters. There is no new sound effect.
+
+Rebuild
+The four scores and their sounds are original to MUTTS Crawl. The
+10a combat voices, the 10b score player and the shared instruments are
+included. No samples, soundfonts or online services are needed.
+Run the following in a copy of the extracted folder. This replaces
+all four WAVs. The version tested was Python 3.12 with NumPy 2.3.5
+and SciPy 1.17.0.
+
+    python Source/suite.py
+
+Review contains the audio, browser and Web Audio test reports.
+Browser tests supplied the HTML in memory and simulated phone screens.
+Testing on physical speakers and extended listening remain open.
+SHA256SUMS lists every submitted file except the manifest itself.

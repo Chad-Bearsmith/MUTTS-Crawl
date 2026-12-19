@@ -1,0 +1,61 @@
+// Terrain context only. Display the party status from the approved Begin Journey example.
+const {read,assert,draw,crop,solid}=require('./tools.cjs')
+const {players,key,rnd}=require('./terrain.cjs')
+const bind=require('./brush.cjs')
+const site=require('./hills.json')
+const t=read('inputs/Windmill-Hills-leather')
+const p=new Uint32Array(t.width*t.height)
+for(let i=0;i<p.length;i++)p[i]=0xff000000|(t.data.readUInt32BE(i*4)>>>8)
+const ui=bind(site,{'Windmill-Hills-leather':{width:t.width,height:t.height,p}})
+const {brush,cut,scale,leather,commands,ink,dot,box,cream,gold,mint}=ui
+function hud(m,xCell,yCell,n,name,origin){
+ const d=cut(leather,0,0,140,270)
+ d.printed=[];d.letters=[];d.least={ratio:100}
+ const {rail,divider,print,portrait,meter,span,gem,metal,glyph}=brush(d,0)
+ const button=commands(d,0)
+ print('Windmill Hills',71,8,115,{big:true,color:gold})
+ divider(24)
+ portrait(0,27)
+ print(name,50,30,81,{big:true,align:'left'})
+ meter({damage:0,threshold:105},42)
+ print('0 / 105',90,53,80)
+ box(d,4,64,134,14,ink)
+ box(d,5,65,132,12,0x172c37)
+ box(d,5,65,63,12,0x174751)
+ glyph(68,65,['1','11','111','1111','11111','111111','111111','11111','1111','111','11','1'],[ink,0x174751])
+ print('Not Wounded',36,68,63,{color:mint})
+ print('100 Wealth',132,68,58,{color:gold,align:'right'})
+ box(d,7,83,128,84,ink,3)
+ box(d,8,84,126,82,metal[3],2)
+ box(d,9,85,124,80,ink,2)
+ for(let v=0;v<m.height;v++)for(let u=0;u<m.width;u++){
+  const id=key(u,v),a=u*2+11,b=v*2+87
+  const wet=m.water.has(id),w=rnd(u,v,m.seed)
+  const base=m.roads.has(id)?(wet?0xffd381:0xe8b573):wet?0x28627a:m.trees.has(id)?0x293d37:!m.land.has(id)?0x29332e:w>.5?0x606540:0x626c41
+  box(d,a,b,2,2,base)
+  if(wet&&!m.roads.has(id)&&(w>.82||!m.water.has(id-1)))span(a,b+1,2,0x45909a)
+  if(m.trees.has(id))dot(d,a+1,b,0x39503b)
+ }
+ for(const u of [9,132])for(const v of [85,164])gem(u,v,metal,true)
+ const px=11+2*xCell,py=87+2*yCell
+ glyph(px-4,py-4,['....0....','...010...','..01110..','.0112110.','011232110','.0112110.','..01110..','...010...','....0....'],[ink,0xffeead,0xee7437,0xb2362c])
+ button(9,177,123,35,'Party',true)
+ button(9,222,123,35,'Menu',false)
+ rail()
+ const frame=scale(d),img=solid(280,540)
+ for(let i=0;i<frame.p.length;i++)img.data.writeUInt32BE(((frame.p[i]<<8)|255)>>>0,i*4)
+ draw(img,crop(players[n],...origin,64,64),22,58)
+ assert(d.least.ratio>=4.5,JSON.stringify(d.least))
+ return img
+}
+module.exports=hud
+module.exports.heading=function(width,index){
+ const w=width/2,d={width:w,height:20,p:new Uint32Array(w*20)}
+ box(d,0,0,w,20,0x201c2a)
+ box(d,0,19,w,1,0xb78250)
+ const {print}=brush(d,0)
+ print(index?'Refined':'Original B',w/2,5,w-4,{big:true,color:index?mint:gold})
+ const a=scale(d),img=solid(width,40)
+ for(let i=0;i<a.p.length;i++)img.data.writeUInt32BE(((a.p[i]<<8)|255)>>>0,i*4)
+ return img
+}

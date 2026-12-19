@@ -1,0 +1,209 @@
+{
+  "name": "Direct Sheet D",
+  "revision": 1,
+  "status": "approved for character use",
+  "texture": "characters.png",
+  "width": 512,
+  "height": 256,
+  "columns": 4,
+  "rows": 2,
+  "cell": [
+    128,
+    128
+  ],
+  "groundAnchor": [
+    64,
+    126
+  ],
+  "portraitTexture": "headshots.png",
+  "portraitCell": [
+    64,
+    64
+  ],
+  "frames": [
+    {
+      "key": "D01",
+      "name": "Book Traveler",
+      "file": "frames/01-book-traveler.png",
+      "headshot": "headshots/01-book-traveler.png",
+      "cell": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 15,
+        "y": 25,
+        "w": 78,
+        "h": 101
+      },
+      "portraitOrigin": [
+        33,
+        14
+      ],
+      "source": "Direct-Sprites/cast-d"
+    },
+    {
+      "key": "D02",
+      "name": "Staff Bearer",
+      "file": "frames/02-staff-bearer.png",
+      "headshot": "headshots/02-staff-bearer.png",
+      "cell": {
+        "x": 128,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 30,
+        "y": 26,
+        "w": 65,
+        "h": 100
+      },
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "source": "Sheet-D-01"
+    },
+    {
+      "key": "D03",
+      "name": "Innkeeper",
+      "file": "frames/03-innkeeper.png",
+      "headshot": "headshots/03-innkeeper.png",
+      "cell": {
+        "x": 256,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 24,
+        "y": 26,
+        "w": 82,
+        "h": 100
+      },
+      "portraitOrigin": [
+        38,
+        14
+      ],
+      "source": "Direct-Sprites/cast-d"
+    },
+    {
+      "key": "D04",
+      "name": "Feathered Hat",
+      "file": "frames/04-feathered-hat.png",
+      "headshot": "headshots/04-feathered-hat.png",
+      "cell": {
+        "x": 384,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 22,
+        "y": 23,
+        "w": 68,
+        "h": 103
+      },
+      "portraitOrigin": [
+        30,
+        14
+      ],
+      "source": "Direct-Sprites/cast-d"
+    },
+    {
+      "key": "D05",
+      "name": "Helmet Bearer",
+      "file": "frames/05-helmet-bearer.png",
+      "headshot": "headshots/05-helmet-bearer.png",
+      "cell": {
+        "x": 0,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 20,
+        "y": 23,
+        "w": 74,
+        "h": 103
+      },
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "source": "Direct-Sprites/cast-d"
+    },
+    {
+      "key": "D06",
+      "name": "Ferryman",
+      "file": "frames/06-ferryman.png",
+      "headshot": "headshots/06-ferryman.png",
+      "cell": {
+        "x": 128,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 34,
+        "y": 22,
+        "w": 65,
+        "h": 104
+      },
+      "portraitOrigin": [
+        30,
+        14
+      ],
+      "source": "Sheet-D-01"
+    },
+    {
+      "key": "D07",
+      "name": "Glassworker",
+      "file": "frames/07-glassworker.png",
+      "headshot": "headshots/07-glassworker.png",
+      "cell": {
+        "x": 256,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 34,
+        "y": 26,
+        "w": 61,
+        "h": 100
+      },
+      "portraitOrigin": [
+        34,
+        14
+      ],
+      "source": "Direct-Sprites/cast-d"
+    },
+    {
+      "key": "D08",
+      "name": "Scroll Bearer",
+      "file": "frames/08-scroll-bearer.png",
+      "headshot": "headshots/08-scroll-bearer.png",
+      "cell": {
+        "x": 384,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 23,
+        "y": 22,
+        "w": 63,
+        "h": 104
+      },
+      "portraitOrigin": [
+        32,
+        14
+      ],
+      "source": "Sheet-D-01"
+    }
+  ]
+}

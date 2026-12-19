@@ -90,9 +90,8 @@ export function RecordSheet({ run, id }: { run: Run; id: string }) {
   return (
     <section className="record-sheet">
       <h3>
-        <Figure look={look} />
-        {look.name} ·{' '}
-        {u.owner ? 'Independent Skill' : (run.tiers[id] ?? 'Build ' + (run.contract.choice + 1))}
+        <Figure look={look} enemy={!u.allied} />
+        {look.name} · {u.owner ? 'Independent Skill' : u.allied ? 'Player' : 'Enemy'}
         {u.zone ? ' · ' + roman[u.zone] : ''}
       </h3>
       <p>
@@ -104,29 +103,30 @@ export function RecordSheet({ run, id }: { run: Run; id: string }) {
           {b.kind} · {nameOf(b)} · Magnitude {b.magnitude}
         </p>
       ))}
-      {u.body && <Skill p={u.body} />}
-      {u.catalog.map((i) => (
-        <div key={i.purchase.name}>
-          <Skill p={i.purchase} />
-          {i.purchase.bindings.map(
-            (b) =>
-              b.id === 'restriction.charges' && (
-                <small key={b.id}>{b.n! - i.uses.count} Charges Remaining · </small>
-              )
-          )}
-          {i.purchase.bindings.map(
-            (b) =>
-              b.id === 'reward.uses' && (
-                <small key={b.id}>{b.n! - i.uses.permanent} Uses Remaining · </small>
-              )
-          )}
-          {i.uses.count > 0 && (
-            <small>
-              Used {i.uses.count} · Last Used in Round {i.uses.round}
-            </small>
-          )}
-        </div>
-      ))}
+      {u.allied && u.body && <Skill p={u.body} />}
+      {u.allied &&
+        u.catalog.map((i) => (
+          <div key={i.purchase.name}>
+            <Skill p={i.purchase} />
+            {i.purchase.bindings.map(
+              (b) =>
+                b.id === 'restriction.charges' && (
+                  <small key={b.id}>{b.n! - i.uses.count} Charges Remaining · </small>
+                )
+            )}
+            {i.purchase.bindings.map(
+              (b) =>
+                b.id === 'reward.uses' && (
+                  <small key={b.id}>{b.n! - i.uses.permanent} Uses Remaining · </small>
+                )
+            )}
+            {i.uses.count > 0 && (
+              <small>
+                Used {i.uses.count} · Last Used in Round {i.uses.round}
+              </small>
+            )}
+          </div>
+        ))}
       {id === 'player' && run.combat.offer && run.combat.stage === 'survived' && (
         <Skill p={run.combat.offer} />
       )}

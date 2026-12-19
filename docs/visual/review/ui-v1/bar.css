@@ -1,0 +1,20 @@
+
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{touch-action:none;image-rendering:pixelated}
+#targets button:focus-visible{outline-offset:-3px}
+body>nav,body>header{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+body>nav>*,body>header>*{flex-shrink:0}
+@media (max-height:500px) and (orientation:landscape){
+ body>nav,body>header{box-sizing:border-box;flex-wrap:nowrap;align-items:center;justify-content:safe center;gap:4px;min-height:30px!important;height:30px!important;padding:0 4px!important;scrollbar-width:none}
+ body>nav b,body>header strong,body>nav strong{display:none}
+ body>nav button,body>nav select,body>header button,body>header select{min-height:26px!important;height:26px!important;padding:1px 4px!important;font-size:12px!important}
+ body>nav select{max-width:26vw}
+ body>main:has(>canvas#screen){top:calc(30px + env(safe-area-inset-top))}
+}
+/* On exact native fits, keep the toolbar available by scrolling past the study. */
+@media(orientation:landscape){
+ body.tight{display:flex;flex-direction:column;overflow-y:auto!important;height:100dvh!important}
+ body.tight>main,body.tight>div#view{order:-1;position:relative!important;inset:auto!important;flex:0 0 100%!important;min-height:100%}
+ body.tight>nav,body.tight>header{flex-shrink:0!important}
+ body.tight>footer{display:none}
+}

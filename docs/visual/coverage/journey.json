@@ -1,0 +1,712 @@
+{
+  "states": {
+    "act": [
+      "activity",
+      "beginCamp",
+      "buy",
+      "campCritical",
+      "campDefeat",
+      "endCamp",
+      "engage",
+      "evolve",
+      "explore",
+      "finish",
+      "flaw",
+      "fuse",
+      "improve",
+      "interact",
+      "pick",
+      "resell",
+      "reward",
+      "stride",
+      "toggleRegen",
+      "townRest",
+      "training",
+      "transfer",
+      "upgrade",
+      "useSite",
+      "wait",
+      "walk"
+    ],
+    "place": [
+      "belfry",
+      "dead",
+      "town",
+      "world"
+    ],
+    "battle": [
+      "accept",
+      "activate",
+      "cancel",
+      "compel",
+      "confirm",
+      "critical",
+      "death",
+      "deploy",
+      "end",
+      "move",
+      "pass",
+      "reduceDisable",
+      "release",
+      "resolve",
+      "summon",
+      "task",
+      "transfer",
+      "universal",
+      "use"
+    ],
+    "panel": [
+      "Bestiary",
+      "Downtime",
+      "Evolution",
+      "Flaws",
+      "Fusion",
+      "Improvement",
+      "Journey Menu",
+      "Market",
+      "New Journey",
+      "Party",
+      "Rest",
+      "Rewards",
+      "Training"
+    ]
+  },
+  "models": [
+    "Rowan",
+    "design-02",
+    "design-03",
+    "design-04",
+    "design-05",
+    "design-06",
+    "design-07",
+    "design-08",
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "P17",
+    "P18",
+    "P19",
+    "P20",
+    "P21",
+    "P22",
+    "P23",
+    "P24",
+    "P25",
+    "P26",
+    "P27",
+    "P28",
+    "P29",
+    "P30",
+    "P31",
+    "P32",
+    "P33",
+    "P34",
+    "P35",
+    "P36",
+    "P37",
+    "P38",
+    "P39",
+    "P40",
+    "P41",
+    "P42",
+    "P43",
+    "P44",
+    "P45",
+    "P46",
+    "P47",
+    "P48",
+    "P49",
+    "P50",
+    "P51",
+    "P52",
+    "P53",
+    "P54",
+    "P55",
+    "P56",
+    "P57",
+    "P58",
+    "P59",
+    "P60",
+    "P61",
+    "P62",
+    "P63",
+    "P64",
+    "P65",
+    "P66",
+    "P67",
+    "P68",
+    "P69",
+    "P70",
+    "P71",
+    "P72"
+  ],
+  "forms": [
+    {
+      "family": "frog",
+      "name": "Lantern Frog",
+      "pool": "enemy"
+    },
+    {
+      "family": "pip",
+      "airborne": true,
+      "name": "Bellcat",
+      "pool": "shared"
+    },
+    {
+      "family": "cog",
+      "airborne": true,
+      "name": "Clock Owl",
+      "pool": "independent"
+    },
+    {
+      "family": "glim",
+      "airborne": true,
+      "name": "Star Wisp",
+      "pool": "independent"
+    },
+    {
+      "family": "courier",
+      "name": "Courier",
+      "pool": "shared"
+    },
+    {
+      "family": "gryphon",
+      "name": "Gryphon",
+      "pool": "shared"
+    },
+    {
+      "family": "scarab",
+      "name": "Scarab",
+      "pool": "shared"
+    },
+    {
+      "family": "fox",
+      "name": "Reed Fox",
+      "pool": "shared"
+    },
+    {
+      "family": "stump",
+      "name": "Rootling",
+      "pool": "shared"
+    },
+    {
+      "family": "golem",
+      "name": "Belltower",
+      "pool": "enemy"
+    },
+    {
+      "family": "teapot",
+      "name": "Tea Spirit",
+      "pool": "independent",
+      "airborne": true
+    },
+    {
+      "family": "owl",
+      "name": "Snow Owl",
+      "pool": "independent",
+      "airborne": true
+    },
+    {
+      "family": "courier",
+      "name": "Postmaster",
+      "variant": true,
+      "pool": "shared"
+    },
+    {
+      "family": "gryphon",
+      "name": "Ibis Gryphon",
+      "variant": true,
+      "pool": "shared"
+    },
+    {
+      "family": "scarab",
+      "name": "Geode Scarab",
+      "variant": true,
+      "pool": "shared"
+    }
+  ],
+  "sourceGridOrigins": {
+    "Rowan": [
+      34,
+      15
+    ],
+    "design-02": [
+      32,
+      14
+    ],
+    "design-03": [
+      34,
+      14
+    ],
+    "design-04": [
+      31,
+      14
+    ],
+    "design-05": [
+      31,
+      14
+    ],
+    "design-06": [
+      33,
+      14
+    ],
+    "design-07": [
+      34,
+      14
+    ],
+    "design-08": [
+      33,
+      14
+    ]
+  },
+  "nativePixels": {
+    "screen": [
+      960,
+      540
+    ],
+    "sidePanel": [
+      280,
+      540
+    ],
+    "zone": [
+      136,
+      540
+    ],
+    "icon": [
+      16,
+      16
+    ],
+    "tile": [
+      16,
+      16
+    ],
+    "walker": [
+      32,
+      32
+    ],
+    "battle": [
+      128,
+      128
+    ],
+    "portrait": [
+      64,
+      64
+    ],
+    "impact": [
+      96,
+      96
+    ],
+    "battlefield": [
+      680,
+      540
+    ],
+    "location": [
+      480,
+      270
+    ],
+    "launcher": [
+      48,
+      48
+    ]
+  },
+  "themes": {
+    "F3": {
+      "theme": "Flooded-Belfry",
+      "player": [
+        "#539de3",
+        "#1c1b39",
+        "#40386a"
+      ],
+      "enemy": [
+        "#c85647",
+        "#482439",
+        "#5d2d3c"
+      ],
+      "jewels": [
+        5479907,
+        10937087
+      ]
+    },
+    "K3": {
+      "theme": "Sunken-Kiln",
+      "player": [
+        "#f78333",
+        "#301823",
+        "#5e3035"
+      ],
+      "enemy": [
+        "#c85647",
+        "#482439",
+        "#5d2d3c"
+      ],
+      "jewels": [
+        16220979,
+        16765047
+      ]
+    },
+    "H9": {
+      "theme": "Windmill-Hills",
+      "player": [
+        "#70ad55",
+        "#192829",
+        "#33483a"
+      ],
+      "enemy": [
+        "#c85647",
+        "#482439",
+        "#5d2d3c"
+      ],
+      "jewels": [
+        7384405,
+        13104533
+      ]
+    },
+    "C4": {
+      "theme": "Riverside-Plaza",
+      "player": [
+        "#439f96",
+        "#193340",
+        "#1e4350"
+      ],
+      "enemy": [
+        "#c85647",
+        "#482439",
+        "#5d2d3c"
+      ],
+      "jewels": [
+        4431766,
+        8973792
+      ]
+    },
+    "W18": {
+      "theme": "Autumn-Weir",
+      "player": [
+        "#a4be66",
+        "#361926",
+        "#693734"
+      ],
+      "enemy": [
+        "#c85647",
+        "#482439",
+        "#5d2d3c"
+      ],
+      "jewels": [
+        10796646,
+        15726483
+      ]
+    },
+    "W17": {
+      "theme": "Ferry-Crossing",
+      "player": [
+        "#2eb7c7",
+        "#102640",
+        "#285171"
+      ],
+      "enemy": [
+        "#c85647",
+        "#482439",
+        "#5d2d3c"
+      ],
+      "jewels": [
+        3061703,
+        10092532
+      ]
+    },
+    "E7": {
+      "theme": "Ember-Foundry",
+      "player": [
+        "#f39085",
+        "#281d29",
+        "#563940"
+      ],
+      "enemy": [
+        "#c85647",
+        "#482439",
+        "#5d2d3c"
+      ],
+      "jewels": [
+        15962245,
+        16769998
+      ]
+    }
+  },
+  "evolution": [
+    {
+      "from": "pip",
+      "to": "pip",
+      "palette": 1
+    },
+    {
+      "from": "cog",
+      "to": "cog",
+      "palette": 1
+    },
+    {
+      "from": "glim",
+      "to": "glim",
+      "palette": 1
+    },
+    {
+      "from": "courier",
+      "to": "courier/variant",
+      "palette": 0
+    },
+    {
+      "from": "gryphon",
+      "to": "gryphon/variant",
+      "palette": 0
+    },
+    {
+      "from": "scarab",
+      "to": "scarab/variant",
+      "palette": 0
+    },
+    {
+      "from": "fox",
+      "to": "fox",
+      "palette": 1
+    },
+    {
+      "from": "stump",
+      "to": "stump",
+      "palette": 1
+    },
+    {
+      "from": "teapot",
+      "to": "teapot",
+      "palette": 1
+    },
+    {
+      "from": "owl",
+      "to": "owl",
+      "palette": 1
+    }
+  ],
+  "probes": {
+    "samples": 256,
+    "builds": 768,
+    "stageCount": {
+      "F3": 256,
+      "K3": 256,
+      "C4": 256,
+      "W18": 135,
+      "H9": 256,
+      "E7": 256,
+      "W17": 121
+    },
+    "sites": {
+      "town": 512,
+      "dungeon": 512,
+      "vista": 1024,
+      "enemy": 1024
+    },
+    "landmarks": [
+      "Moon Orchard",
+      "Lantern Weir",
+      "Westwind Mill",
+      "Glassmakers’ Arch"
+    ],
+    "dungeons": {
+      "Belfry": 192,
+      "Kiln": 256,
+      "Moonlit": 64
+    },
+    "goals": {
+      "Belfry/seal": 67,
+      "Kiln/relic": 82,
+      "Kiln/bell": 82,
+      "Moonlit/bell": 23,
+      "Belfry/bell": 65,
+      "Kiln/seal": 92,
+      "Moonlit/seal": 16,
+      "Moonlit/relic": 25,
+      "Belfry/relic": 60
+    },
+    "depths": {
+      "1": 160,
+      "2": 167,
+      "3": 185
+    },
+    "floors": 1049,
+    "roles": {
+      "exit": 512,
+      "seal": 175,
+      "key": 1049,
+      "valve": 1049,
+      "chest": 1985,
+      "merchant": 694,
+      "relic": 167,
+      "secret": 1053,
+      "down": 537,
+      "up": 537,
+      "bell": 170
+    },
+    "modes": {
+      "Stationary": 873,
+      "Timid": 640,
+      "Aggressive": 673,
+      "Patrolling": 682,
+      "Wandering": 696
+    },
+    "encounters": {
+      "Skirmish": 2813,
+      "Boss": 175,
+      "Elite": 576
+    },
+    "reviewGeometry": {
+      "floorTotals": {
+        "Belfry": 400,
+        "Kiln": 522,
+        "Moonlit": 127
+      },
+      "fit": {
+        "Belfry": 143,
+        "Kiln": 169,
+        "Moonlit": 41
+      },
+      "rejected": {
+        "Kiln": 353,
+        "Belfry": 257,
+        "Moonlit": 86
+      },
+      "overflow": {
+        "Belfry": 316,
+        "Kiln": 401,
+        "Moonlit": 91
+      },
+      "firstExamples": {
+        "Kiln": {
+          "seed": 0,
+          "floor": 1
+        },
+        "Belfry": {
+          "seed": 1,
+          "floor": 1
+        },
+        "Moonlit": {
+          "seed": 3,
+          "floor": 1
+        }
+      }
+    },
+    "crossings": {
+      "water": 1049
+    },
+    "gated": 0,
+    "dry": 1049,
+    "blockedValve": 0,
+    "dryKey": 1049,
+    "unreachable": 0,
+    "merchants": 694,
+    "saves": 72,
+    "bosses": 40,
+    "encountersChecked": 197,
+    "actors": {
+      "Enemy": 197,
+      "Independent": 67
+    },
+    "seen": {
+      "golem": 40,
+      "courier": 34,
+      "scarab/variant": 13,
+      "fox": 14,
+      "pip": 19,
+      "gryphon/variant": 13,
+      "gryphon": 34,
+      "scarab": 15,
+      "frog": 14,
+      "stump": 23,
+      "courier/variant": 19,
+      "cog": 13,
+      "teapot": 6,
+      "glim": 5,
+      "owl": 2
+    },
+    "palettes": {
+      "0": 100,
+      "1": 89,
+      "2": 75
+    },
+    "distinctModels": {
+      "towns": 72,
+      "traders": 72,
+      "players": 72
+    }
+  },
+  "castDrawings": {
+    "Courier": [
+      "C01"
+    ],
+    "Lantern Frog": [
+      "C02"
+    ],
+    "Belltower": [
+      "C03"
+    ],
+    "Gryphon": [
+      "C04"
+    ],
+    "Reed Fox": [
+      "C05"
+    ],
+    "Scarab": [
+      "C06"
+    ],
+    "Rootling": [
+      "C07"
+    ],
+    "Bellcat": [
+      "C08"
+    ],
+    "Clock Owl": [
+      "C17"
+    ],
+    "Star Wisp": [
+      "C18"
+    ],
+    "Snow Owl": [
+      "C20"
+    ],
+    "Postmaster": [
+      "A1",
+      "B1"
+    ],
+    "Ibis Gryphon": [
+      "B2"
+    ],
+    "Geode Scarab": [
+      "B3"
+    ],
+    "Tea Spirit": [
+      "A4",
+      "B4"
+    ]
+  },
+  "objectSources": {
+    "exit": "town-exit",
+    "up": "ascent",
+    "down": "descent grate",
+    "key": "key",
+    "chest": "chest chest-open",
+    "secret": "cache cache-empty",
+    "valve": "wheel wheel-turned",
+    "merchant": "resident",
+    "bell": "bell",
+    "seal": "seal",
+    "relic": "relic"
+  },
+  "panelTextures": {
+    "Autumn-Weir": "41ffb3847af9547302e8a0dfbe02704fc87d616d1e469059120258ba26d5f3a8",
+    "Ember-Foundry": "7ae673321d3d6be21464f952eb753b48c556a255676267b52fd44de112ed1a33",
+    "Ferry-Crossing": "aa08cb2a488b5ed800ebeb4c7de92df02ea71b8b3b42fb3b734945ec7840e27c",
+    "Flooded-Belfry": "377fbe65b149feef324ec57b73faaef101fa01111cde600670799cc74698b5c0",
+    "Riverside-Plaza": "ea353a668f848206f88eb9dfec4f5f2a2a63c604f9c3d40c2d6a37f12a18f800",
+    "Sunken-Kiln": "93fe0d9102e6c2186f514a749b53ae87bee0306d7d899954b27440fc48a2af73",
+    "Windmill-Hills": "52e6b42ee75b7954badcbefd6a8c489d9e7b9128539eff882e47fabf25ed23d4"
+  }
+}

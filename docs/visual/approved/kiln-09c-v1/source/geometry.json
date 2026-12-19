@@ -1,0 +1,411 @@
+{
+  "stage": [
+    960,
+    540
+  ],
+  "field": [
+    680,
+    540
+  ],
+  "cell": [
+    64,
+    64
+  ],
+  "seeds": [
+    9446,
+    649,
+    1267
+  ],
+  "reviewOnly": true,
+  "batch": "09c",
+  "revision": 1,
+  "movement": [
+    8,
+    8
+  ],
+  "playerFeet": [
+    25,
+    13
+  ],
+  "obstacleOffsets": {
+    "exit": [
+      0,
+      0,
+      -90,
+      -29,
+      90,
+      0
+    ],
+    "down": [
+      0,
+      0,
+      -86,
+      -29,
+      86,
+      0
+    ],
+    "up": [
+      0,
+      0,
+      -86,
+      -29,
+      86,
+      0
+    ],
+    "merchant": [
+      0,
+      0,
+      -19,
+      -14,
+      19,
+      0
+    ],
+    "secret": [
+      0,
+      0,
+      -36,
+      -21,
+      36,
+      0
+    ],
+    "seal": [
+      0,
+      0,
+      -53,
+      -20,
+      53,
+      0
+    ],
+    "relic": [
+      0,
+      0,
+      -51,
+      -16,
+      51,
+      0
+    ],
+    "chest": [
+      8,
+      0,
+      -31,
+      -20,
+      31,
+      0
+    ],
+    "valve": [
+      0,
+      0,
+      -44,
+      -15,
+      42,
+      0
+    ],
+    "key": [
+      0,
+      0,
+      -36,
+      -15,
+      36,
+      0
+    ],
+    "bell": [
+      0,
+      0,
+      -50,
+      -22,
+      50,
+      16
+    ],
+    "Crab": [
+      0,
+      0,
+      -22,
+      -14,
+      22,
+      0
+    ],
+    "Newt": [
+      0,
+      0,
+      -21,
+      -14,
+      21,
+      0
+    ]
+  },
+  "obstacleFormat": "offsetX, offsetY from cell centre, then left, top, right, bottom inclusive from the shifted anchor",
+  "images": {
+    "Crab": {
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        64,
+        126
+      ]
+    },
+    "Kiln-Leather": {
+      "width": 140,
+      "height": 270,
+      "anchor": [
+        70,
+        270
+      ]
+    },
+    "Newt": {
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        64,
+        126
+      ]
+    },
+    "P26": {
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        64,
+        126
+      ]
+    },
+    "P38": {
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        64,
+        126
+      ]
+    },
+    "P64": {
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        64,
+        126
+      ]
+    },
+    "Rowan": {
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        64,
+        126
+      ]
+    },
+    "ascent": {
+      "width": 176,
+      "height": 152,
+      "anchor": [
+        88,
+        152
+      ]
+    },
+    "basalt": {
+      "width": 120,
+      "height": 102,
+      "anchor": [
+        60,
+        102
+      ]
+    },
+    "bell": {
+      "width": 112,
+      "height": 130,
+      "anchor": [
+        56,
+        130
+      ],
+      "paintOffset": [
+        0,
+        -40
+      ]
+    },
+    "cache-empty": {
+      "width": 87,
+      "height": 64,
+      "anchor": [
+        43,
+        64
+      ],
+      "paintOffset": [
+        7,
+        0
+      ]
+    },
+    "cache": {
+      "width": 72,
+      "height": 59,
+      "anchor": [
+        36,
+        59
+      ]
+    },
+    "chain": {
+      "width": 16,
+      "height": 32,
+      "anchor": [
+        8,
+        32
+      ]
+    },
+    "chest-open": {
+      "width": 72,
+      "height": 72,
+      "anchor": [
+        36,
+        72
+      ]
+    },
+    "chest": {
+      "width": 72,
+      "height": 56,
+      "anchor": [
+        36,
+        56
+      ]
+    },
+    "coping": {
+      "width": 512,
+      "height": 16,
+      "anchor": [
+        256,
+        16
+      ]
+    },
+    "descent": {
+      "width": 176,
+      "height": 152,
+      "anchor": [
+        88,
+        152
+      ]
+    },
+    "flagstones": {
+      "width": 512,
+      "height": 512,
+      "anchor": [
+        256,
+        512
+      ]
+    },
+    "grate": {
+      "width": 176,
+      "height": 152,
+      "anchor": [
+        88,
+        152
+      ]
+    },
+    "key": {
+      "width": 50,
+      "height": 42,
+      "anchor": [
+        25,
+        42
+      ],
+      "paintOffset": [
+        0,
+        -40
+      ]
+    },
+    "kiln": {
+      "width": 1056,
+      "height": 352,
+      "anchor": [
+        528,
+        352
+      ]
+    },
+    "mooring": {
+      "width": 66,
+      "height": 65,
+      "anchor": [
+        33,
+        65
+      ]
+    },
+    "plinth": {
+      "width": 78,
+      "height": 47,
+      "anchor": [
+        39,
+        47
+      ]
+    },
+    "quay-face": {
+      "width": 512,
+      "height": 46,
+      "anchor": [
+        256,
+        46
+      ]
+    },
+    "relic": {
+      "width": 52,
+      "height": 86,
+      "anchor": [
+        26,
+        86
+      ],
+      "paintOffset": [
+        0,
+        -39
+      ]
+    },
+    "seal": {
+      "width": 104,
+      "height": 117,
+      "anchor": [
+        52,
+        117
+      ]
+    },
+    "town-exit": {
+      "width": 184,
+      "height": 164,
+      "anchor": [
+        92,
+        164
+      ]
+    },
+    "town-lift": {
+      "width": 106,
+      "height": 53,
+      "anchor": [
+        53,
+        53
+      ]
+    },
+    "water": {
+      "width": 512,
+      "height": 512,
+      "anchor": [
+        256,
+        512
+      ]
+    },
+    "waterworks": {
+      "width": 1056,
+      "height": 352,
+      "anchor": [
+        528,
+        352
+      ]
+    },
+    "wheel-turned": {
+      "width": 88,
+      "height": 103,
+      "anchor": [
+        44,
+        103
+      ]
+    },
+    "wheel": {
+      "width": 88,
+      "height": 103,
+      "anchor": [
+        44,
+        103
+      ]
+    }
+  }
+}

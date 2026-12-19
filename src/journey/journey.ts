@@ -1,3 +1,4 @@
+import { generatorVersion } from '../generation.ts'
 import { home, townSeed, type World } from '../world/region.ts'
 import { travel, type TravelAct } from '../world/travel.ts'
 import { downtime, type Camp, type CampAct } from '../dungeon/downtime.ts'
@@ -10,6 +11,7 @@ import { labelOf } from '../rules/bindings.ts'
 import { expedition, type Contract } from '../encounters/generate.ts'
 import { play, type Run } from '../encounters/run.ts'
 import type { Look } from '../encounters/cast.ts'
+import { models, townResidents } from './characters.ts'
 import {
   bonus,
   inventory,
@@ -42,14 +44,13 @@ export type Journey = {
   seed: number
   choice: Contract['choice']
   readonly identity: Identity
+  readonly residents: ReturnType<typeof townResidents>
   history: Act[]
   party: Party
   looks: Record<string, Look>
   wins: number
-  elites: number
   visits: number
   training?: boolean
-  attempts: number
   streak: number
   world: World
   place: 'town' | 'world' | 'dead' | 'belfry'
@@ -63,18 +64,7 @@ export type Journey = {
   evolution?: Evolution
   relief: number
 }
-// Stable creation keys follow the eight approved designs in reading order.
-// No frame, image or mechanical profile is associated with these keys.
-export const models = [
-  'Rowan',
-  'design-02',
-  'design-03',
-  'design-04',
-  'design-05',
-  'design-06',
-  'design-07',
-  'design-08',
-] as const
+export { models }
 export type Identity = Readonly<{ name: string; model: string }>
 export const defaultHero: Identity = { name: 'Rowan', model: 'Rowan' }
 export function journey(
@@ -91,7 +81,7 @@ export function journey(
     identity.name.length > 20 ||
     /[\x00-\x1f]/.test(identity.name) ||
     typeof identity.model !== 'string' ||
-    !models.some((model) => model === identity.model)
+    !models.includes(identity.model)
   )
     throw Error('Invalid character')
 
@@ -110,6 +100,7 @@ export function journey(
     choice,
     party: s,
     identity: Object.freeze({ name: looks.player.name, model: identity.model }),
+    residents: townResidents(seed, identity.model),
     looks,
     history: [],
     world: home(),
@@ -117,8 +108,6 @@ export function journey(
     sold: [],
     earnings: 0,
     wins: 0,
-    elites: 0,
-    attempts: 0,
     visits: 0,
     streak: 0,
     relief: 0,
@@ -164,7 +153,6 @@ function settle(j: Journey) {
   j.wins++
   j.streak++
   j.sold = []
-  if (battle.contract.kind === 'Elite') j.elites++
   j.party = stepParty(s, { type: 'awardWealth', amount: pay })
   j.message = 'Victory · +' + pay + '¤'
   const table = drop(j.seed, j.wins)
@@ -361,18 +349,20 @@ export function advance(before: Journey, a: Act): Journey {
     history[history.length - 1] = { ...last, count: (last.count ?? 1) + (a.count ?? 1) }
   else history.push(structuredClone(a))
   const j = { ...before, history }
-  act(j, a)
+  // Reading a landmark is transient. Only the route belongs in the save.
+  if (act(j, a) === 'story') j.history = before.history
   if (j.party !== before.party) j.looks = partyLooks(j.party, j.seed, j.looks)
   return j
 }
-export const slot = 'journey-v4'
+export const slot = 'journey-v10'
 export function encode({ seed, choice, identity, history }: Journey) {
-  return JSON.stringify({ version: slot, seed, choice, identity, history })
+  return JSON.stringify({ version: slot, generator: generatorVersion, seed, choice, identity, history })
 }
 export function restore(json: string) {
   const data = JSON.parse(json)
   if (
     data?.version !== slot ||
+    data.generator !== generatorVersion ||
     !data.identity ||
     !Array.isArray(data.history) ||
     data.history.length > 50000
@@ -384,7 +374,7 @@ export function restore(json: string) {
     if (a.type === 'stride' || a.type === 'walk' || a.type === 'wait') ticks += a.count ?? 1
     if (ticks > 500000) throw Error('Journey too long')
     const old = j.party
-    act(j, a)
+    if (act(j, a) === 'story') throw Error('Invalid Journey command')
     if (j.party !== old) j.looks = partyLooks(j.party, j.seed, j.looks)
   }
   j.history = data.history

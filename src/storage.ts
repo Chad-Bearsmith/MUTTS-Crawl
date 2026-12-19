@@ -85,3 +85,24 @@ export async function writeSlot(key: string, value: string) {
     tx.onabort = () => reject(tx.error)
   })
 }
+
+export async function keysWithPrefix(prefix: string) {
+  const d = await db()
+  return new Promise<string[]>((resolve, reject) => {
+    const req = d
+      .transaction('runs')
+      .objectStore('runs')
+      .getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff'))
+    req.onsuccess = () => resolve(req.result.map(String))
+    req.onerror = () => reject(req.error)
+  })
+}
+export async function eraseSlot(key: string) {
+  const d = await db()
+  return new Promise<void>((resolve, reject) => {
+    const tx = d.transaction('runs', 'readwrite')
+    tx.objectStore('runs').delete(key)
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+  })
+}

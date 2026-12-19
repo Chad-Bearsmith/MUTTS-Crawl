@@ -3,6 +3,7 @@ import { advance, type Journey } from '../src/journey/journey.ts'
 import { here, occupant, progress, walkable } from '../src/dungeon/explore.ts'
 import { directions, path } from '../src/dungeon/layout.ts'
 import { route } from '../src/world/region.ts'
+import { approach as nativeApproach } from './play-route.ts'
 import { area } from '../src/world/travel.ts'
 export function visitSite(j: Journey, index: number) {
   if (j.place === 'town') j = advance(j, { type: 'explore' })
@@ -16,6 +17,14 @@ export function enterDungeon(j: Journey, kiln = false) {
 }
 export function approach(j: Journey, p: number) {
   const d = j.dungeon!
+  if (d.foot !== undefined) {
+    const enemy = progress(d).positions.indexOf(p)
+    return nativeApproach(
+      j,
+      enemy >= 0 ? enemy : here(d).sites.findIndex((t) => t.pos === p),
+      enemy >= 0
+    )
+  }
   const steps = path(d.pos, p, (q) => walkable(d, q) && (q === p || occupant(d, q) < 0))
   if (!steps.length && d.pos !== p) throw Error('No path')
   for (const q of steps.slice(0, -1))
@@ -31,7 +40,7 @@ export function clearBelfry(j: Journey, fight?: (battle: Journey) => Journey) {
   while (!j.dungeon!.complete) {
     const d = j.dungeon!
     use(2)
-    if (d.goal === 'bell' && d.level === d.depth - 1) use(3)
+    if (d.goal === 'bell' && d.level === d.depth - 1 && !progress(d).drained) use(3)
     if (d.goal === 'seal' && d.level === d.depth - 1) {
       const index = here(d).spawns.findIndex((e) => e.guardian)
       const pos = progress(d).positions[index]

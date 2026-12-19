@@ -2,6 +2,7 @@ import { Skill } from '../encounters/Info.tsx'
 import { regenerates } from '../rules/party.ts'
 import type { Screen } from '../journey/Services.tsx'
 import { limited, memberName, options, recovery, scenes } from './downtime.ts'
+import { canRest, recoveryChoices } from './activityChoices.ts'
 
 export function Downtime({ j, send }: Screen) {
   const c = j.camp,
@@ -68,20 +69,25 @@ export function Downtime({ j, send }: Screen) {
         </button>
       </>
     )
-  if (c.critical)
+  if (c.critical) {
+    const { double } = recoveryChoices(j)
     return (
       <>
         <h3>Critical Success · {c.critical.action.skill}</h3>
         <p>
-          Rolled {c.critical.die} · {c.critical.degrees} Degrees of Success. Downtime costs no AP.
+          Rolled {c.critical.die} · {c.critical.degrees} Degrees of Success
         </p>
-        {(['double', 'flair', 'free'] as const).map((choice, i) => (
-          <button key={choice} onClick={() => send({ type: 'campCritical', choice })}>
-            {['Double Degrees', 'Advantage on Next Skill Roll', 'Waive AP Cost · No Effect'][i]}
+        {double && (
+          <button onClick={() => send({ type: 'campCritical', choice: 'double' })}>
+            Double Degrees
           </button>
-        ))}
+        )}
+        <button onClick={() => send({ type: 'campCritical', choice: 'flair' })}>
+          Advantage on Next Skill Roll
+        </button>
       </>
     )
+  }
   return (
     <>
       <h3>
@@ -109,13 +115,12 @@ export function Downtime({ j, send }: Screen) {
                 Damage Value {u.damage} / {u.threshold}
               </small>
             </h3>
-            {used === undefined ? (
+            {used === undefined && canRest(u) && (
               <button onClick={() => send({ type: 'activity', actor })}>
                 {u.damage ? 'Rest · Roll Health' : 'Rest · Clear Fatigue'}
               </button>
-            ) : (
-              <p>{used ? 'Chosen Skill · ' + used : 'Activity complete.'}</p>
             )}
+            {used !== undefined && <p>{used ? 'Chosen Skill · ' + used : 'Activity complete.'}</p>}
             {u.catalog.map(({ purchase: p, uses }) => {
               const skill = p.name
               if (p.fn === 'Passive' && p.labels.includes('Regenerate')) {

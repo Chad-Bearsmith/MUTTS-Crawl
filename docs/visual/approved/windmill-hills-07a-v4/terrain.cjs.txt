@@ -1,0 +1,304 @@
+// Draw directly on world-aligned 64-pixel cells. Sample one-cell neighbours for
+// joints and shore bends. Paint overlapping details in a fixed world order.
+const {read,solid,assert,crop,draw,write,zoom}=require('./tools.cjs')
+const {sets,sizes}=require('./grove.cjs')
+const rows=require('./inputs/hills.json')
+const {max,min,abs,round,floor,imul,sqrt,sin}=Math
+const key=(x,y)=>y*80+x
+const X=p=>p%80,Y=p=>floor(p/80)
+function rnd(x,y,n=0){
+ let a=imul(x+12345,374761393)+imul(y-7245,668265263)+imul(n+1001,83575387)|0
+ a=imul(a^a>>>13,1274126177)
+ return ((a^a>>>16)>>>0)/4294967296
+}
+const lerp=(a,b,k)=>a+(b-a)*k
+const ease=t=>t*t*(3-2*t)
+function noise(x,y,n){
+ const i=floor(x),j=floor(y),u=ease(x-i),v=ease(y-j)
+ return lerp(lerp(rnd(i,j,n),rnd(i+1,j,n),u),lerp(rnd(i,j+1,n),rnd(i+1,j+1,n),u),v)
+}
+function tint(a,b,k){
+ let o=0
+ for(const s of [0,8,16])o|=round(lerp((a>>s)&255,(b>>s)&255,k))<<s
+ return o
+}
+const ramp=s=>s.split(' ').map(v=>parseInt(v,16))
+const grass=ramp('24303a 2f4142 384941 47533c 56613f 686d40 787c43 898844 9e9447 aca353 c5b557')
+const dirt=ramp('402839 51353e 664441 785049 8e5e4a 9e6d51 ae7b57 bb895f c59466 d7a977')
+const water=ramp('1d2a41 163650 14435e 14516b 1a6077 1e7283 258891 3fa1a1 69bbad 9ad5b9 caebd3')
+const stone=ramp('211e31 382c3d 4b3742 60464a 755349 906c53 ab8762 dab578')
+const timber=ramp('1d172a 362134 522e37 6b3f3a 8e5140 a66844 c1864d dea45d f2c87a')
+const tuft=ramp('2b3034 384032 495038 627036 86833b a19a45 beab4f dcc465 f2de88')
+const val=(a,x)=>a[min(a.length-1,max(0,round(x)))]
+const cell=(x,y)=>key(floor(x/64),floor(y/64))
+const face=['characters','D2','A','B','C','D','E','F'].map(slug=>read('inputs/'+slug))
+const players=Array.from({length:64},(_,i)=>crop(face[i>>3],(i%4)*128,((i>>2)%2)*128,128,128))
+function geography(input) {
+ const m={...input}
+ for(const k of ['land','water','roads','trees'])m[k]=new Set(m[k])
+ m.bank=Array.from({length:m.height},(_,y)=>min(...input.water.filter(p=>Y(p)===y).map(X))*64)
+ m.bridges=m.bank.map((x,y)=>[x,y*64+32]).filter(([x,y])=>m.roads.has(cell(x,y)))
+ const links=m.links=new Map()
+ for(let p of m.roads)links.set(p,[m.roads.has(p-80),m.roads.has(p+1),m.roads.has(p+80),m.roads.has(p-1)])
+ return m
+}
+const maps=rows.map(geography)
+function banks(m,y){
+ const ay=y/64-.5, j=floor(ay),s=m.seed+61
+ const left=lerp(m.bank[max(0,j)],m.bank[min(m.height-1,j+1)],ease(ay-j))
+ const wiggle=(n)=>(noise(y/40,n,s)-.5)*14+(noise(y/10,n,s)-.5)*7+(noise(y/3,n,s)-.5)*5
+ return [left+wiggle(0),left+320+wiggle(14)]
+}
+function road(m,x,y){
+ const p=cell(x,y),link=m.links.get(p)
+ if(!link)return 58
+ const u=(x%64)-32+9*(noise(y/73,x/96,m.seed+230)-.5),v=(y%64)-32+9*(noise(x/77,y/93,m.seed+332)-.5)
+ if(link[0]&&v<0||link[2]&&v>=0){
+  if(link[3]&&u<0||link[1]&&u>=0)return min(abs(u),abs(v))
+  return abs(u)
+ }
+ if(link[3]&&u<0||link[1]&&u>=0)return abs(v)
+ return sqrt(u*u+v*v)
+}
+function cellColor(m,x,y,bank){
+ const s=m.seed, g=rnd(x,y,s)
+ const l=x-bank[0],r=bank[1]-x,deep=min(l,r), stream=deep>0
+ const grain=noise(x/4,y/3,s)-.5
+ const q=noise(x/17,y/9,s+29)-.5
+ if(deep>-5){
+  const riff=noise(x/19,y/1.65,s+2)
+  const sw=noise(x/72,y/26,s+3)-.5
+  const current=abs(x-(bank[0]+bank[1])*.5)
+  if(stream){
+   const d=deep+q*6+grain*2
+   let a=3.7+sw*2.15+q*.72+grain*.45+(riff-.5)*1.08
+   a+=max(0,(current-70)/72)*1.5
+   if(d<34)a+=.65
+   if(d<13+10*sw)a+=1.2
+   if(d<5+sw)a+=.8
+   if(d<1.3)a=3
+   if(riff>.86&&noise(x/45,y/21,s+11)>.4)a+=2.7
+   if(riff>.94)a+=1.2
+   if(deep<16&&q<-.06)a-=2.4
+   return val(water,a)
+  }
+ }
+ const distance=road(m,x,y)
+ const edge=distance-22+q*9+grain*5+2*(g-.5)+5*(noise(x/49,y/49,s+12)-.5)
+ const low=noise(x/57,y/42,s+21)-.5,light=noise(x/145,y/115,s+149)-.5
+ const tone=light*3.1+low*2+q*1.65+grain*.95+(g-.5)*.43
+ if(edge<0){
+  let t=5.9+.7*tone+noise(x/29,y/13,s+14)-.5
+  if(edge>-7)t-=(edge+7)*.46
+  if(edge>-2)t-=.65
+  return val(dirt,t)
+ }
+ const depth=-deep+grain*2+q*4
+ if(depth<10){
+  const crack=noise(x/5,y/6,s+30)
+  if(depth<1.2)return val(stone,1.4+2*crack)
+  if(depth<8)return val(stone,1.6+3*crack+grain*1.6+(r<l?0:.55)+(depth>5?1:0))
+  return val(grass,2.8+tone)
+ }
+ const t=5.55+tone+.35*low+(depth<24?-1.5:0)-(edge<5?.85:0)
+ return val(grass,t)
+}
+function placements(m,size){
+ if(m.woodland){assert.equal(size,160);return m.woodland}
+ const k=size/128,s=m.seed
+ const forest=[]
+ for(const p of m.trees){
+  const x=X(p)*64+32,y=Y(p)*64+54,a=rnd(x,y,s+7)
+  const type=a<.36?0:a<.68?1:a<.79?2:3,flip=rnd(y,x,s)>.55
+  const tx=x+floor(rnd(x,y,s)*9)-4,ty=y+floor(rnd(x,y,s+2)*8)-4
+  // The leaning tree's root is 16 px off-center on the 128 grid.
+  const dx=type===2?(flip?-1:1)*16*(k-1):0
+  forest.push({x:tx,y:ty,type,flip,p,ox:tx-size/2+dx,oy:ty-size+2})
+ }
+ return forest
+}
+function render(m,x0,y0,w=680,h=540,opt={}){
+ const size=opt.size||160,groves=sets[sizes.indexOf(size)],k=size/128
+ assert(groves)
+ const pic=solid(w,h),s=m.seed
+ function plot(x,y,c){
+  x-=x0;y-=y0
+  if(x>=0&&x<w&&y>=0&&y<h)pic.data.writeUInt32BE((c*256+255)>>>0,(y*w+x)*4)
+ }
+ function mix(x,y,c,a){
+  if(x<x0||x>=x0+w||y<y0||y>=y0+h)return
+  const b=pic.data.readUInt32BE(((y-y0)*w+x-x0)*4)>>>8
+  plot(x,y,tint(b,c,a))
+ }
+ function span(x,y,n,c){for(let i=0;i<n;i++)plot(x+i,y,c)}
+ function rect(x,y,dx,dy,c){for(let j=0;j<dy;j++)span(x,y+j,dx,c)}
+ function line(x,y,u,v,c){
+  const n=max(abs(u-x),abs(v-y),1)
+  for(let i=0;i<=n;i++)plot(round(x+(u-x)*i/n),round(y+(v-y)*i/n),c)
+ }
+ function stamp(tex,x,y,flip=false) {
+  for(let j=0;j<tex.height;j++)for(let i=0;i<tex.width;i++){
+   const v=tex.data.readUInt32BE(4*(j*tex.width+i))
+   if(v&255)plot(x+(flip?tex.width-1-i:i),y+j,v>>>8)
+  }
+ }
+ function shade(x,y,rx,ry,a,rough=0){
+  for(let j=-ry-4;j<=ry+4;j++)for(let i=-rx-7;i<=rx+7;i++){
+   let f=(j/ry)**2+((i+j*.7)/rx)**2
+   if(rough)f+=rough*(noise((x+i)/6,(y+j)/4,s)+rnd(x+i,y+j,s)*.5-.75)
+   if(f<1)mix(x+i,y+j,0x211735,a*(f>.75?.62:f>.35?.87:1))
+  }
+ }
+ // Generate each cell at its native size, independent of screen or camera.
+ for(let ty=floor(y0/64);ty<=floor((y0+h-1)/64);ty++){
+  const top=max(ty*64,y0),bot=min(ty*64+64,y0+h)
+  for(let y=top;y<bot;y++){
+   const bank=banks(m,y)
+   for(let tx=floor(x0/64);tx<=floor((x0+w-1)/64);tx++)
+    for(let x=max(x0,tx*64);x<min(x0+w,tx*64+64);x++)plot(x,y,cellColor(m,x,y,bank))
+  }
+ }
+ function stonelet(x,y,n,t=0){
+  const ht=max(1,round(n*.57)),a=stone
+  span(x-n-2,y,n*2+1,a[0])
+  for(let j=0;j<=ht;j++){
+   const ww=round(n*(1-.42*(j/ht)**2)),light=round(ww*(.23-j/ht))
+   span(x-ww,y-j,ww*2+1,val(a,(j===ht?6:j===0?2:4)+t))
+   span(x-ww,y-j,ww+light,val(a,(j===ht?5:j===0?1:2)+t))
+   if(j===ht)span(x-light-1,y-j,2,val(a,7+t))
+  }
+ }
+ function grassFan(x,y,v,bright){
+  const t=rnd(x,y,s+10),n=2+floor(t*4)
+  for(let a=0;a<2;a++){
+   for(let j=0;j<n;j++){
+    const dx=j-floor(n/2),u=x+dx*2,dy=floor(rnd(x,j+y,s+83)*2)
+    const tall=max(2,round((v-abs(dx)*.6)*(.55+.45*rnd(x,j+y,s+7))))
+    let x1=u+dx+floor(rnd(x,j+y,s)*4)-1
+    const c=val(tuft,bright+rnd(x,y+j,s+50)*2)
+    if(!a){
+     line(u-2,y+dy,x1-1,y-tall+dy+1,tuft[bright>3?2:1]);span(u-3,y+dy+1,4,tuft[bright>3?2:1])
+    }else{
+     line(u-1,y+dy,x1,y-tall+dy,c)
+     line(u,y+dy,x1,y-tall+dy+2,val(tuft,bright-2))
+    }
+   }
+  }
+ }
+ function flower(x,y,blue){
+  const c=blue?[0x313158,0x5a78b3,0x8dbaed,0xffedbf]:[0x622f3b,0xd87637,0xffb643,0xffe885]
+  span(x-2,y,5,c[0]);span(x-1,y+1,3,c[0]);span(x-1,y-1,3,c[1])
+  span(x-1,y,3,c[2]);plot(x+1,y-1,c[3]);plot(x-1,y-2,c[2]);plot(x,y,c[3])
+ }
+ // Fine ground cover on stable world coordinates, including neighbour overhang.
+ for(let j=floor((y0-32)/8);j<=(y0+h+32)/8;j++)for(let i=floor((x0-32)/10);i<=(x0+w+32)/10;i++){
+  const x=i*10+floor(rnd(i,j,s)*10),y=j*8+floor(rnd(i,j,s+1)*8)
+  const t=rnd(i,j,s+2),v=rnd(i,j,s+23),bank=banks(m,y)
+  const d=min(x-bank[0],bank[1]-x),a=road(m,x,y)
+  if(d>0){
+   if(d<7&&t>.58)stonelet(x,y,2+floor(v*6))
+   if(d<23&&t>.75||t>.956){
+    const b=round(9+v),len=round(2+v*12)
+    span(x-2,y+1,len+1,water[5]);span(x,y,len,water[b]);span(x-5,y+2,3,water[b-1])
+    if(t>.99){span(x+4,y-2,4,0xfff1c9);span(x+5,y-3,1,0xfff1c9)}
+   }
+  }else if(a<21){
+   if(t>.66)span(x-1,y,2+floor(4*v),val(dirt,t>.92?8:4))
+   if(t>.962){
+    stonelet(x,y,1+floor(v*2),.65)
+    span(x-4,y+1,2,dirt[2])
+   }
+  }else if(d>-11&&a>30){
+   if(t>.44)stonelet(x,y,2+floor(v*7))
+  }else{
+   const wet=d>-20,edge=a<28,cluster=noise(x/49,y/32,s+88)
+   if(t>(wet?.28:edge?.57:1.07-.36*cluster)){
+    grassFan(x,y,(wet?8:3)+round(v*5),2.8+v*2)
+    if(cluster>.69&&t>.74&&a>29){
+     for(let f=0;f<1+4*v;f++)flower(x+floor(rnd(x+f,y,s)*13)-6,y-floor(rnd(x,y+f,s+33)*7)-1,cluster>.76)
+    }
+   }else if(t>.31){
+    span(x,y,2+round(v*4),val(grass,4+2*v))
+    span(x+2,y-1,round(v*3),val(grass,6+2*v))
+   }
+  }
+ }
+ // BRIDGE
+ for(const [x,cy] of m.bridges)if(cy>y0-100&&cy<y0+h+100)bridge(x-25,cy,370)
+ function bridge(x,y,len){
+  const arch=i=>y-round(6*sin(i/len*Math.PI))
+  const c=timber
+  for(let i=39;i<len-20;i+=72){
+   const u=x+i,t=arch(i)+38
+   for(let j=0;j<26;j++){
+    const a=u-6+round((rnd(j,i,s)-.5)*j/4)
+    for(let r=0;r<14;r++)mix(a+r,t+j,0x2d1b34,.88-j*.025)
+    if(j%6===5)span(a-2,t+j,13,water[4])
+   }
+  }
+  for(let i=0;i<len;i++){
+   let a=x+i,b=arch(i)
+   const limit=54+round(noise(i/11,y,s)*8)
+   for(let j=-12;j<limit;j++){
+    const dark=noise(i/37,j/2,s+12)
+    mix(a-7,b+j,0x16112c,(j>45?.23:.44)+.18*dark)
+   }
+  }
+  for(let i=0;i<len;i++){
+   const a=x+i,b=arch(i),board=floor(i/15),k=i%15
+   const tone=(rnd(board,y,s)-.5)*1.08
+   for(let j=-28;j<=30;j++){
+    let t=k===0?1:k===1?3:k===14?7:5.4+tone+(noise(a/2,(b+j)/13,s)-.5)*2
+    if(j< -20||j>25)t-=1
+    if(j>-20&&j<21 && (k===14||k===0)&&rnd(board,floor(j/7),s)>.72)t=k===14?5:3
+    if((j===-21||j===20)&&(k===3||k===11))t=1
+    plot(a,b+j,tint(val(c,t),0x86737a,.17))
+   }
+   for(let j=0;j<11;j++)plot(a,b+30+j,c[[7,5,4,3,3,2,1,3,2,1,0][j]])
+   for(const j of [-39,-28,22]){
+    const ht=j===-28?3:7
+    for(let k=0;k<ht;k++)plot(a,b+j+k,c[[1,7,6,5,4,2,1][k]])
+   }
+  }
+  for(let i=5;i<len;i+=72)for(const f of [-1,1]){
+   const px=x+i,py=arch(i)
+   if(f===1&&i>5&&i<len-5){
+    for(let dir of [-1,1])for(let j=0;j<6;j++)
+      line(px+dir*5,py+53+j,px+dir*19,py+37+j,c[[1,4,4,3,2,0][j]])
+    rect(px-6,py+35,14,21,c[0]);rect(px-4,py+39,10,15,c[2])
+    rect(px+3,py+40,2,15,c[4]);rect(px-6,py+48,14,3,c[0])
+    span(px-5,py+49,12,0x574155);span(px-13,py+55,12,water[6]);span(px-4,py+56,15,water[7])
+   }
+   const a=x+i,base=arch(i)+f*29+(f<0?1:13)
+   rect(a-6,base-29,13,31,c[0]);rect(a-4,base-28,10,28,c[3])
+   rect(a+2,base-28,3,27,c[5]);rect(a,base-26,1,23,c[4])
+   rect(a-7,base-30,15,6,c[1]);rect(a-6,base-31,13,5,c[5])
+   rect(a-4,base-32,9,2,c[1]);span(a-4,base-30,7,c[6])
+   span(a-3,base-28,5,c[7]);span(a+1,base-27,4,c[6])
+   span(a-4,base-31,10,c[8]);span(a-2,base-29,6,c[3])
+   for(let j=0;j<2;j++){
+    const k=base-22+j*13;rect(a-6,k,13,5,c[0])
+    span(a-5,k+1,11,0x88606a);span(a-5,k+2,11,0x49364c);span(a-4,k+3,11,0x35273b)
+    span(a+2,k+1,4,0xdfad79);plot(a,k+2,c[7])
+   }
+  }
+ }
+ const forest=placements(m,size).filter(t=>t.x>=x0-210&&t.x<=x0+w+210&&t.y>=y0-70&&t.y<=y0+h+210)
+ for(const {x,y} of forest){
+  shade(x-round(26*k),y-round(7*k),round(57*k),round(23*k),.61,.8)
+  shade(x-round(6*k),y-1,round(24*k),round(8*k),.68,.48)
+ }
+ if(opt.player) {
+  const {x,y}=opt.player
+  shade(x,y+2,34,7,.61)
+  forest.push({...opt.player,hero:true})
+ }
+ forest.sort((a,b)=>floor(a.y/64)-floor(b.y/64)||Number(!!a.hero)-Number(!!b.hero)||a.y-b.y)
+ for(const {x,y,type,flip,hero,num,ox,oy} of forest){
+  if(hero){stamp(players[num||0],x-64,y-126,flip);continue}
+  stamp(groves[type],ox,oy,flip)
+  for(let i=0;i<4;i++)grassFan(x+[-22,-14,10,20][i],y-(i%2?0:3),6,i+2)
+ }
+ return pic
+}
+module.exports={geography,players,render,maps,key,X,Y,banks,rnd,placements}

@@ -1,18 +1,22 @@
+import { step, cell, pass, inReach } from '../exploration/navigation.ts'
+import { departure, worldGrid } from '../exploration/valley.ts'
 import { derive, directions } from '../dungeon/layout.ts'
 import { visit } from '../dungeon/expedition.ts'
 import { startContract } from '../encounters/run.ts'
 import type { Journey } from '../journey/journey.ts'
 import { valley, near, type MapData } from './region.ts'
 export type TravelAct =
-  | { type: 'explore' }
+  | { type: 'explore'; native?: true }
   | { type: 'stride'; dir: number; count?: number }
   | { type: 'interact'; index: number }
 const cache = new Map<string, MapData>()
 export function area(j: Journey) {
-  const key = String(j.seed)
+  const { epochs, completions } = j.world
+  const arrivals = Math.min(2, Math.floor(completions / 2))
+  const key = [j.seed, arrivals, ...epochs].join('/')
   if (!cache.has(key)) {
     if (cache.size >= 6) cache.clear()
-    cache.set(key, valley(j.seed))
+    cache.set(key, valley(j.seed, arrivals, epochs))
   }
   return cache.get(key)!
 }
@@ -20,7 +24,11 @@ export function challenge(j: Journey, i: number) {
   const s = area(j).sites[i]
   if (s?.type !== 'enemy') throw Error('Unknown Enemy')
   const run = startContract(
-    { seed: derive(j.seed, 'trail/' + i), choice: j.choice, kind: s.kind },
+    {
+      seed: derive(j.seed, 'trail/' + i + (j.world.epochs[i] ? '/clear/' + j.world.epochs[i] : '')),
+      choice: j.choice,
+      kind: s.kind,
+    },
     j.party,
     j.looks
   )
@@ -35,6 +43,10 @@ export function travel(j: Journey, a: TravelAct) {
     if (j.place !== 'town' || j.party.field[0].defeated) throw Error('Rest before departing')
     j.place = 'world'
     w.pos = m.sites[w.town].pos + 80
+    if (a.native) {
+      w.foot = departure(m, w)
+      w.pos = cell(w.foot)
+    } else delete w.foot
     w.facing = 0
     j.message = 'Exploring Windmill Hills.'
     return
@@ -45,6 +57,13 @@ export function travel(j: Journey, a: TravelAct) {
     if (!Number.isInteger(a.dir) || !directions[a.dir] || !Number.isInteger(n) || n < 1 || n > 80)
       throw Error('Invalid step')
     for (let k = 0; k < n; k++) {
+      if (w.foot !== undefined) {
+        const next = w.foot + step[a.dir]
+        if (!pass(worldGrid(m, w), next)) throw Error('Path blocked')
+        w.foot = next
+        w.pos = cell(next)
+        continue
+      }
       const p = w.pos + directions[a.dir]
       if (!m.land.has(p)) throw Error('Path blocked')
       w.pos = p
@@ -53,7 +72,14 @@ export function travel(j: Journey, a: TravelAct) {
     j.message = ''
     return
   }
-  if (a.type !== 'interact' || !Number.isSafeInteger(a.index) || a.index < 0 || near(w, m) !== a.index)
+  if (
+    a.type !== 'interact' ||
+    !Number.isSafeInteger(a.index) ||
+    a.index < 0 ||
+    (w.foot === undefined
+      ? near(w, m) !== a.index
+      : !worldGrid(m, w).marks.some((o) => o.i === a.index && inReach(w.foot!, o)))
+  )
     throw Error('Move closer')
   const s = m.sites[a.index]
   switch (s.type) {
@@ -65,16 +91,14 @@ export function travel(j: Journey, a: TravelAct) {
       j.streak = j.earnings = 0
       return
     case 'vista':
-      if (!w.found.includes(s.id)) w.found = [...w.found, s.id]
-      j.message = 'Recorded · ' + s.name
-      return
+      j.message = s.story
+      return 'story' as const
     case 'enemy':
       j.battle = challenge(j, a.index)
       w.fighting = a.index
-      j.attempts++
       return
     case 'dungeon':
       if ('boss' in a || 'moon' in a || 'kiln' in a) throw Error('Invalid dungeon options')
-      return visit(j, { type: 'enter', kiln: s.kiln })
+      return visit(j, { type: 'enter', kiln: s.kiln, entrance: a.index })
   }
 }

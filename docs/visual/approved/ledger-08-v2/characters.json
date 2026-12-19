@@ -1,0 +1,12 @@
+{
+  "groundAnchor": [64, 126],
+  "frames": [
+    {
+      "key": "P72",
+      "cell": 8,
+      "file": "Ledger-08.png",
+      "portrait": "Portrait-08.png",
+      "head": [30, 17, 64, 64]
+    }
+  ]
+}

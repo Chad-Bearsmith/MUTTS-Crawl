@@ -1,0 +1,799 @@
+path,size,bytes,sha256,purpose
+docs/visual/approved/belfry-09a-v3/01-Depth.png,828x798,326150,c7b346fbcc786b2c24a5e8b0b91757834a755acdcf68bcf88c1e3aab3b29cb61,Reference or supporting material
+docs/visual/approved/belfry-09a-v3/02-Walls.png,1004x590,179394,c7b6ada0e1c333cad275cedc2ba4bc459050b3b303c124928c71ffb7b9239cd2,Reference or supporting material
+docs/visual/approved/belfry-09a-v3/04-Toll-Gallery.png,992x1064,365087,5d0b698e44c809232dab5f200dd7f4789b82c0abe62e6140d9d4baea94acfd7a,Reference or supporting material
+docs/visual/approved/belfry-09a-v3/art/Belfry-Leather.png,140x270,9904,377fbe65b149feef324ec57b73faaef101fa01111cde600670799cc74698b5c0,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/Owl.png,128x128,8455,5944c83aa0a7148343fb432e167de40dbd0692d2005e16f30e99da1df4197321,Example actor - replace with runtime cast
+docs/visual/approved/belfry-09a-v3/art/Rowan.png,128x128,13539,58937d6185cd8d1aefbf6ebc000c01e687c506081ac49f400197c44b0a6796b9,Example actor - replace with runtime cast
+docs/visual/approved/belfry-09a-v3/art/Sexton.png,128x128,10751,7c96ac1e6e6ff24feed47d80f2bdd29adf2daaf889d8e2760f89b8c1a2bfad38,Example actor - replace with runtime cast
+docs/visual/approved/belfry-09a-v3/art/bell.png,110x152,13865,60561c97d49410e51c03c3b98d83e4bcd4a25bc604192ffcf9c33bcbc24f09fc,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/chain.png,16x32,415,e0fb88180269643f46ab2f1be8b082470ad16aa550127323e5a2eb39ccad22a5,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/chest-open.png,67x81,7160,822f840e265cc3e1f5690ef69a4c5b41216f256b7732e27917b966025c00c6a0,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/chest.png,67x54,5337,2cb59a6a2d1fe22051a732585c629640d229f5ce13e2c991b96d794ca76c594a,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/coping.png,512x16,7148,23fcae36b703449a5cb0ac2dfe26d2bec5089aaaa661ae3aac40353a547418e3,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/flagstones.png,512x512,251751,b5cb6db46543399a751807b4725ab8ece9640221423f9f719f015f09958140c2,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/key.png,50x42,1412,3eb38af5cad57dd4b5a0c671454256f0c77dcf9367c7f7a5e890e1e0c5bdd433,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/lichen.png,128x32,1494,4639d812f7c16ca7af4274cce024a2ba77927d295bced9de0125b8de4996fb4a,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/pier.png,104x145,20930,684797cefee1868cdb54681472cb40c58efd43c84d352e0941f55a978cfcc846,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/plinth.png,78x44,4293,93842d92c10ea7536a37170373675fbe1f2f3f92e51fd431d06d7b5e22677c1d,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/quay-face.png,512x64,23512,ba30813c5128084947992934d490b4235513e49cb28755be9b7d741c076fcbf4,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/stonework.png,512x512,229928,bd31e6ad331f5ce470d2d22d22e172879d86756aff84e2123d36ea87509378c3,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/town-exit.png,191x205,48820,29af42facef841b6f9c3cbe31ec626060ae4745a421480922ad5e40db9998d41,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/town-lift.png,106x53,8633,fd0872eb436074cb11c0212e925349d31201d746635f556913c7ab265b8560ca,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/water.png,512x512,91201,e31932f9b7266b82bbe0595e90630dc751d02f9acd1ced7729dcc839d1dab0cf,Earlier water - use dungeon-water-v1
+docs/visual/approved/belfry-09a-v3/art/wheel-turned.png,72x96,9844,00731ed5939682198ad86344603fb55ef9fe457bf56eb5dd86fd9e40a6a211b8,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/wheel.png,72x96,8992,a4854b7b0a778ee6d5469c775b1ffc0035d649554eb96295f7faa6193975ca2e,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/art/window.png,154x188,33907,316e36db6bc7202b64b0af15879a354be2ae26bb0e614874e3668fd5fcc9325e,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09a-v3/source/geometry.json,,3504,fa580fd7110bcd608be27da7274b3f06d073d4f5e625b9aeb3335d25c184b822,Reference or supporting material
+docs/visual/approved/belfry-09a-v3/source/navigation.js,,5674,755566a906405af3fe6e8dcf5310fb1c05af95551ad6d21c168f184b4e8088c5,Reference or supporting material
+docs/visual/approved/belfry-09a-v3/source/terrain.js,,8847,8e5f6cac45a1c48f86886b793de9959f06f6fd50af94469e394902d14d173ade,Reference or supporting material
+docs/visual/approved/belfry-09a-v3/source/theme.json,,295,3a3ce49081b194bcd308ca01bdc8e70fa5a0b3fc211b1d12919d8a542223c435,Reference or supporting material
+docs/visual/approved/belfry-09a-v3/source/viewer.js,,18812,3219554746e616f6f823590a89617b97006bc165765cf418e3b0401a42f187fd,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/01-Belfry.png,1106x1201,600172,336d025a831d8045607752e9023d04900db8ebbd10489668c8e1bf4548676d31,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/02-Transitions.png,1408x1388,268668,101b3ec372d7f178115ff8d11e3762343ea297c1caaaca58fc8c2e9472201dd8,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/03-Stair.png,1416x1463,371796,b6bee3ab20933bf63fadb6fad4006cbb885363635b4120fc0965c48890775633,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/04-Trade.png,1024x1335,435123,f59561dd7e495817f6b4b61817509b4f37dcb77bc82540d5150ccdd8af20ce6a,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/05-Light.png,728x896,500399,a5b052ae4410a16f490fb49d02a165c4bc7aa524d9cc61fc5136297d5015e807,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/art/Belfry-Leather.png,140x270,9904,377fbe65b149feef324ec57b73faaef101fa01111cde600670799cc74698b5c0,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/Owl.png,128x128,8455,5944c83aa0a7148343fb432e167de40dbd0692d2005e16f30e99da1df4197321,Example actor - replace with runtime cast
+docs/visual/approved/belfry-09b-v1/art/P31.png,128x128,10874,0f8b199ec4dd7b286798ed81557d0c3c70f7a2cb3649525c9e2335cec25edeeb,Example actor - replace with runtime cast
+docs/visual/approved/belfry-09b-v1/art/Rowan.png,128x128,13539,58937d6185cd8d1aefbf6ebc000c01e687c506081ac49f400197c44b0a6796b9,Example actor - replace with runtime cast
+docs/visual/approved/belfry-09b-v1/art/Sexton.png,128x128,10751,7c96ac1e6e6ff24feed47d80f2bdd29adf2daaf889d8e2760f89b8c1a2bfad38,Example actor - replace with runtime cast
+docs/visual/approved/belfry-09b-v1/art/ascent.png,176x194,43220,69e095d43f1c9df08ece1df5951f04347fb0dda41177fe836bfce702bae2e43c,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/bell.png,110x152,13865,60561c97d49410e51c03c3b98d83e4bcd4a25bc604192ffcf9c33bcbc24f09fc,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/cache-empty.png,84x64,5988,80602e599a9d25c9c4d15f377de452b0a74cb2727098689abf8f738dd22cca23,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/cache.png,76x64,6488,52a876f8e146e298e79f154eb24da6372a7c278a7ebd9edfd97ec9ba1fd7fd0b,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/chain.png,16x32,415,e0fb88180269643f46ab2f1be8b082470ad16aa550127323e5a2eb39ccad22a5,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/chest-open.png,67x81,7160,822f840e265cc3e1f5690ef69a4c5b41216f256b7732e27917b966025c00c6a0,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/chest.png,67x54,5337,2cb59a6a2d1fe22051a732585c629640d229f5ce13e2c991b96d794ca76c594a,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/coping.png,512x16,7148,23fcae36b703449a5cb0ac2dfe26d2bec5089aaaa661ae3aac40353a547418e3,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/descent.png,176x194,37822,d39e1b256e615a505652c8980b172a0fb193b99d8164f7edf3ebbf05e03cd5b3,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/design-06.png,128x128,10409,4f509d64332a0d28da696da9c6ec86d5a35b9b6bfbc3fe9becd152ba7b30ec34,Example actor - replace with runtime cast
+docs/visual/approved/belfry-09b-v1/art/flagstones.png,512x512,251751,b5cb6db46543399a751807b4725ab8ece9640221423f9f719f015f09958140c2,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/grate.png,176x194,41147,c498c0254c5b72f7ac4129b357b9519a4b7f634941bc4583235cb499f29f13e8,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/key.png,50x42,1412,3eb38af5cad57dd4b5a0c671454256f0c77dcf9367c7f7a5e890e1e0c5bdd433,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/lichen.png,128x32,1494,4639d812f7c16ca7af4274cce024a2ba77927d295bced9de0125b8de4996fb4a,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/pier.png,104x145,20930,684797cefee1868cdb54681472cb40c58efd43c84d352e0941f55a978cfcc846,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/plinth.png,78x44,4293,93842d92c10ea7536a37170373675fbe1f2f3f92e51fd431d06d7b5e22677c1d,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/quay-face.png,512x64,23512,ba30813c5128084947992934d490b4235513e49cb28755be9b7d741c076fcbf4,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/relic.png,50x89,7085,d5439e7b3aa4f43b74c4876ecfc2b8e02e531a9faf6bf3c252d892e1db7cdb41,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/seal.png,112x108,19340,93c72b27e65a1e2bb800aa1cd68abd2fb316ef9852bb430dff31726f4027abd2,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/stonework.png,512x512,229928,bd31e6ad331f5ce470d2d22d22e172879d86756aff84e2123d36ea87509378c3,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/town-exit.png,191x205,48820,29af42facef841b6f9c3cbe31ec626060ae4745a421480922ad5e40db9998d41,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/town-lift.png,106x53,8633,fd0872eb436074cb11c0212e925349d31201d746635f556913c7ab265b8560ca,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/water.png,512x512,91201,e31932f9b7266b82bbe0595e90630dc751d02f9acd1ced7729dcc839d1dab0cf,Earlier water - use dungeon-water-v1
+docs/visual/approved/belfry-09b-v1/art/wheel-turned.png,72x96,9844,00731ed5939682198ad86344603fb55ef9fe457bf56eb5dd86fd9e40a6a211b8,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/wheel.png,72x96,8992,a4854b7b0a778ee6d5469c775b1ffc0035d649554eb96295f7faa6193975ca2e,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/art/window.png,154x188,33907,316e36db6bc7202b64b0af15879a354be2ae26bb0e614874e3668fd5fcc9325e,Dungeon material or prop - check revision and geometry
+docs/visual/approved/belfry-09b-v1/source/geometry.json,,5148,3afdd71acf69d189f6e117633977bb6159ff7a20db9c064ffb8674a25adc4dee,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/source/material.js,,18627,445a43b1cf8a553fd37cccaad6d4fd14abc19ba161b904e33730dd573e4d76de,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/source/navigation.js,,5903,1550847c640e5f32885defe9d4449ed02c59127ad24d89a28e3a95a6a1651d25,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/source/portrait.js,,6994,f9812f1e8c9e8ff076d396d768630a1d68a569a414d12003c219ab653c3a4879,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/source/terrain.js,,9475,925aa2fee1e7ba0b54b7a2f115e51d7bf50b257be2b83fb3ad4d521601e54677,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/source/theme.json,,295,3a3ce49081b194bcd308ca01bdc8e70fa5a0b3fc211b1d12919d8a542223c435,Reference or supporting material
+docs/visual/approved/belfry-09b-v1/source/viewer.js,,22291,fd889c4de4ab14e538e0793cea325ffa4460ac1c7bf05e77c225fe52f97d602c,Reference or supporting material
+docs/visual/approved/bellwater-08a-v3/03-C.png,960x540,1010831,6092447589a365e8f980f78120fd4c4eb061d840548ce674e3901b7257d72594,Reference or supporting material
+docs/visual/approved/bellwater-08a-v3/Bell-Steps.png,680x540,850628,f83d58b0e8bc1787f2bc8057f921be2c55e7b443cac3c64a100fa7db7b4e67c5,Scene or title layer
+docs/visual/approved/bellwater-fusion-08e-v4-02/02-Curtains.png,960x540,839382,6dc70d66ae9789f237bb51db6125485a8c12375589f68d5ae744c83eeda89016,Earlier room lighting - use 08g
+docs/visual/approved/bellwater-fusion-08e-v4-02/Bellwater-Fusion.png,680x540,785736,6d9c0ea8a7a1d85e931c5d203aa7a40229330d73daf5e2e1f7e0cf100e55fa0e,Earlier room lighting - use 08g
+docs/visual/approved/bellwater-market-08d-v11/03-Bellwater-Market.png,960x540,784345,82dbbeff152b7e401324f5c8df2d7f00193c24ea62a8178be2b383752666e3ff,Earlier room lighting - use 08g
+docs/visual/approved/bellwater-market-08d-v11/Bellwater-Market.png,680x540,738054,7cd35cd977e63cd4daffb88acf5ac72ae28e0f5e79bc92b477ff285d93abf4d5,Earlier room lighting - use 08g
+docs/visual/approved/cast-06a-v1/creatures.json,,4270,f9d9505c1f0ebdf7593ad139b36a6d0f35fe8aed9b3f843af9a1347292155c24,Reference or supporting material
+docs/visual/approved/cast-06a-v1/frames/A1-postmaster.png,128x128,13940,5fc302545e4d29d68c508c157b53a82b31c8b298f03eacc117b081ab45846951,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/frames/A4-tea-spirit.png,128x128,8528,29a001e030ea0329bef64b7e6773619f2ab63b097f2845ac26445859181a414c,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/frames/B1-postmaster.png,128x128,14337,c7cb281894dec52543ed35050329b4d941b6b47d07d91bcaa6303935fefc5686,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/frames/B2-ibis-gryphon.png,128x128,16298,867f1a8263a56fde80f060a45b6f66ea80d987548885ca5f426f1c026a4c2993,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/frames/B3-geode-scarab.png,128x128,11215,c80e4e9df2c1e38209bc1ecec51ab25e928265d8d00e364b3df87720a73390bc,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/frames/B4-tea-spirit.png,128x128,9833,043245d4291db41e3ded7908dd5a30ac52983a92c771736f78c90fcc305897d0,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/headshots.png,192x128,41205,8bcbd9cb7c3f8640fb19f12848b0ea3ffbf0f1edb275815f2c4394d10fcc2869,Reference or supporting material
+docs/visual/approved/cast-06a-v1/portraits/A1-postmaster.png,64x64,7078,1ac3ddae80479a188d207c86031c316c96edbc3ababd886be8976ccf4c9a59be,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/portraits/A4-tea-spirit.png,64x64,6023,7be3cc37e718342d22b09d348956fc8694f7650297acbc6adbaac2138d70a58e,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/portraits/B1-postmaster.png,64x64,7003,3edcd918b310af148d1743f9aa4fda8a641db204e61af364e1064252672a4404,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/portraits/B2-ibis-gryphon.png,64x64,6948,0f6a4b8ee52ed58f5996e2fd363fedcc168270e96d579fc902c3324797dd44d1,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/portraits/B3-geode-scarab.png,64x64,7654,3205ca2e7e8a64b617570316e97d7ab979a85c204adc0c0f33caf76e0e4ec8fe,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/portraits/B4-tea-spirit.png,64x64,6511,53fb042b9e15e159ffbed39874f511ffbe00a45109dce26afef5a1c4fdacda0b,Indexed drawing or crop
+docs/visual/approved/cast-06a-v1/stances.png,384x256,73725,6a393bdbadcc7a22619e8793b9ff4bc6fc764cf49f4f290d90f4e6757252611e,Reference or supporting material
+docs/visual/approved/combat-05/01-Attack.png,960x540,795866,5bb113f790ee4e4182755e9f53896e2416c1d4f1d846edaace8791328ac22382,Reference or supporting material
+docs/visual/approved/combat-05/02-Fire.png,960x540,821004,45cc368013b8fd48a5a526409b77d6e5ac16e7aa3b0e1e8a093a97d13c33c78b,Reference or supporting material
+docs/visual/approved/combat-05/03-Move.png,960x540,796570,d342849dc988ed6c584eb3ca73d08f94497f5d8ee59252e46d6322c90f4e90e8,Reference or supporting material
+docs/visual/approved/combat-05/06-Defend.png,960x540,772368,821d88faba7300d3e5cec2e527c8497eede4da3ea89793c038feebb5b8c5af64,Reference or supporting material
+docs/visual/approved/combat-05/07-Cold.png,960x540,772011,0e81016334788fdc99a225eeadf426c9477e151f00c4c225f4b91ffe544c1079,Reference or supporting material
+docs/visual/approved/combat-05/08-Recover.png,960x540,768256,49e04f48b9fb4fcaa433bb62cb495eeb3cc3c5b55f24046a233d53edff7d8a22,Reference or supporting material
+docs/visual/approved/combat-05/09-Defeat.png,960x540,752738,e905912c7f228202b6e31df3459605eb17f1ffdbcb75f20863f1a8fe7d7e1806,Reference or supporting material
+docs/visual/approved/combat-05/motion.js,,2233,e1eea6234d9662497b91b379f763594ec424b354f6d5689bc85e3f28c1340377,Reference or supporting material
+docs/visual/approved/creature-study-02/creatures.json,,3379,d42a0986a8a9e900ba807a74727481d67b270e2f8b39263b689f49093fb0165e,Reference or supporting material
+docs/visual/approved/creature-study-02/frames/17-clock-owl.png,128x128,8455,5944c83aa0a7148343fb432e167de40dbd0692d2005e16f30e99da1df4197321,Indexed drawing or crop
+docs/visual/approved/creature-study-02/frames/18-star-wisp.png,128x128,8012,7acd8051fb4badbbce0f686aa330dc54e697adca1c58f28da9e8edd0b2901630,Indexed drawing or crop
+docs/visual/approved/creature-study-02/frames/20-snow-owl.png,128x128,8988,8cd1c27f06e334d8f782d7e9b8d39a3c947b65a6453a8bcd333cc87bca28975e,Indexed drawing or crop
+docs/visual/approved/creature-study-02/frames/21-candle-sexton.png,128x128,10751,7c96ac1e6e6ff24feed47d80f2bdd29adf2daaf889d8e2760f89b8c1a2bfad38,Indexed drawing or crop
+docs/visual/approved/creature-study-02/frames/22-thistle-hare.png,128x128,8378,a713060533ca5d1cda7e5a7ba6370fc1468deac753cdb1e2054af95f56dfc499,Indexed drawing or crop
+docs/visual/approved/creature-study-02/frames/23-kiln-newt.png,128x128,12998,b6f37da2da75d0589a152358a30baa04d5284f862a44cc462a9fbc2179c6478f,Indexed drawing or crop
+docs/visual/approved/creature-study-02/headshots.png,192x128,35344,0cd59a628a12fe5dab669c2b0bd02d8ebbd19421b500b90e59d2823e1dccef2f,Reference or supporting material
+docs/visual/approved/creature-study-02/portraits/17-clock-owl.png,64x64,7449,6d4aab1f1c5eb66458c78b578d9d6ea28709912329d10bc84c5e2b33c5fcf4de,Indexed drawing or crop
+docs/visual/approved/creature-study-02/portraits/18-star-wisp.png,64x64,5825,034e1c9c8d84873b8452309f20e4f1b0cbbe6c0a5ea038425a547b04ae54120c,Indexed drawing or crop
+docs/visual/approved/creature-study-02/portraits/20-snow-owl.png,64x64,5785,a8a683986dcbb2fa4ba43852c377bab0fc89c9029886d2e52fa283be1af9ffbd,Indexed drawing or crop
+docs/visual/approved/creature-study-02/portraits/21-candle-sexton.png,64x64,4577,d368ce3d8f07461952d76384264cc674e1dee982acb6035711f70e229b87d8bf,Indexed drawing or crop
+docs/visual/approved/creature-study-02/portraits/22-thistle-hare.png,64x64,5459,46403c34ea4521ab3c3a919883a6cc75c0efb662cfe198a12e0a4ad21d408cea,Indexed drawing or crop
+docs/visual/approved/creature-study-02/portraits/23-kiln-newt.png,64x64,6318,c3911aaf989d71a4f2341a0bf1702abc013e81ab5f4efffe4cc6aa1406d5fd1f,Indexed drawing or crop
+docs/visual/approved/creature-study-02/stances.png,384x256,57705,88ec40dd51a465d2e43b3252717ba48007f31e3ffe5ea1c38245ba88c692119c,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/art/Bellwater-Flaws.png,680x540,801078,2211d503762e9832c36f2eb892dc1f75738d0d24292964d2331b70b395bfebfd,Service background
+docs/visual/approved/daylight-08g-v1/art/Bellwater-Fusion.png,680x540,809634,a1ff8ee38598aa122833d7b182ae91da8dbc0f599d1acafabfd28fcf985453e7,Service background
+docs/visual/approved/daylight-08g-v1/art/Bellwater-Market.png,680x540,760996,57928468412e4d907d1678b605a89c4b8ecdaa29f38b4d718836faa1baab4475,Service background
+docs/visual/approved/daylight-08g-v1/art/Bellwater-Rest.png,680x540,754491,bdd05b9893a77939e1a14b5550a7f970ffdfc59d9031802124d95ff11ceff22b,Service background
+docs/visual/approved/daylight-08g-v1/art/Mill-Flaws.png,680x540,759383,440a2736d25bcf8aa18334dbf6f32752dc16dd1a64e9481b64be50129e54f47e,Service background
+docs/visual/approved/daylight-08g-v1/art/Mill-Fusion.png,680x540,749269,2d5e2bef3dbd43ccfd9350d6d4c427ead5a144ad6c679c67ad9b21ef05c1ee86,Service background
+docs/visual/approved/daylight-08g-v1/art/Mill-Market.png,680x540,726183,eb3da3a292d78c724892b511a7f070871ba4c689e00e949224f75722097448ae,Service background
+docs/visual/approved/daylight-08g-v1/art/Mill-Rest.png,680x540,738857,c14efd3418dd0573613f7f130630926c799d618ea7938d09cea8f6a174912545,Service background
+docs/visual/approved/daylight-08g-v1/frames/Bellwater-Flaws.png,960x540,849292,5d580292d002ff7a3b01f5d756034793d651cb4d962ad0503251f67b03a92d58,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Bellwater-Fusion.png,960x540,862875,409e6474b7aedb19fc9907b0abf9cb2e18b51ec9dd09c489f2433f67683f3015,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Bellwater-Market.png,960x540,806570,dd12dff073c9ebf09ee698e8d40b7141499342a368e4851fa8868b8d9cd6d0ff,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Bellwater-Party.png,960x540,364499,f7f1f52ee4d70d57c4b8c113ea34e2695af3f2f8515382407bfc3f1035c216fd,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Bellwater-Rest.png,960x540,805230,910cfe0c6c83fbddea222d965adc826edea11c13eb1a369fbafe6ec80e466501,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Mill-Flaws.png,960x540,809015,1ad0acec3600f5460f24b86c801de73b32c5f398217a49f27c1bf2811304eee7,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Mill-Fusion.png,960x540,801595,0b1ad97f99fe27aa04811e47fb3b913251d40419f4358ad2c539fac9e3d3a6f7,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Mill-Market.png,960x540,775322,8164df051734dfadd7dd6c746b80b7402280184fafbd5f388a3f0c6693cd9bd6,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Mill-Party.png,960x540,369039,7d34b270f1a90a73b234c847c20d607074f6eec6fd28c756acb1373a4dec6068,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/frames/Mill-Rest.png,960x540,794155,64f8bdda4a63dba55de83e91cedca05b7009b0d85c98b3a8b45e7a75115ae170,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/source/materials.json,,9377,5b32c4aecffc753cbc8b7740a9db654ead44097dbc2d00560f36b92abdee7f9d,Reference or supporting material
+docs/visual/approved/daylight-08g-v1/source/measures.json,,2674,4e095eba444fa99dbdda78b81ce04d3878c536e9a4e1c9efe4bc14d598dd543f,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/01-Water.png,1036x1112,284154,ad1067e496532e0388719ef06ef2323a4e9d254cb859a08a0225cec10db5efce,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/02-Ripples.png,1344x1301,180447,31fd0a789dd3792e1232f13a852f673fba273386e2e05d29161e364b7bcac7de,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/03-Lighting.png,1424x985,1303812,03607e9de29b0fda42c0400f12ed5802744798f0e6ba35a16dddb9a2cc7e21d7,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/04-Drainage.png,1424x1335,496918,65c67006873bcd70ae2378c174becf85d86365801738bd9ca1ce983e3d8a066b,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/source/Belfry.png,4160x2304,903793,e1e1716d5abeb033d764c370cf8c26b74a63431defe61c4bfa88b832f9e7f58c,Corrected water source
+docs/visual/approved/dungeon-water-v1/source/Flooded-Belfry/terrain.js,,10345,f42e8d0fbf9b1155fcfe507acbf33ff863899327c0db090516c8d28b2153dbe6,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/source/Flooded-Belfry/viewer.js,,22617,4d2c90cc299a4efa33f4fb340267f093e322ec60a833ac67b88f7f06d1a841f6,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/source/Kiln.png,4160x2304,896011,98fce5a1ce7c2895a9255a3f044a1e08fc1db1aad18ad6a386388801bb26cf29,Corrected water source
+docs/visual/approved/dungeon-water-v1/source/Moonlit-Belfry/terrain.js,,9717,64106c285457457111f9cc8d70d77c953b5c8e07814e9823f3985105c78c1f4c,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/source/Moonlit-Belfry/viewer.js,,19045,29b142241ab98a17f45dedced1d58357da96d9f21f86511bdfbb7fa7daf7e550,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/source/Sunken-Kiln/terrain.js,,7989,51b380fd061ba8282c149c580ed434c77a6ddfade8c1abccef4abaeae1d01be5,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/source/Sunken-Kiln/viewer.js,,23703,ab0acf7b9605ef65de3194f980bf0eca4158e1577645f14d9e97f8dafca0f0e3,Reference or supporting material
+docs/visual/approved/dungeon-water-v1/source/flow.cjs,,5334,f26f7e27783303e27b07c874fa85736b750e78202ea7c5adc55dff9a2ef849a9,Reference or supporting material
+docs/visual/approved/enemy-study-01/creatures.json,,7666,69648e96a8394f7385f467e46946f0b45287238dc5bf1d82241f34881d027641,Reference or supporting material
+docs/visual/approved/enemy-study-01/roster/frames/01-undead-courier.png,128x128,12740,67eaad19a9925a065e1a9ee48ce1935d70c9ce0b78aff25ddf926f9069ac1a4d,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/frames/02-lantern-frog.png,128x128,14279,21f061246f69b4957ef64a38cdad3802d60712d08480a803925a655f4f3ed7c8,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/frames/03-belltower.png,128x128,18566,1ae0d5fb917bd7c8663f8bccf17e8c13f3cbca4afb77edfe8ac2457f7da02236,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/frames/04-gryphon.png,128x128,17243,b66d8ef63e32bdcf012dd0996c98f138016475e6dcedd6ece15362ba3584c20a,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/frames/05-reed-fox.png,128x128,8374,09f172f0a9f2b7f184ad6dc70567dff8e3e95a5fca4d45a0ff7fea1de708b064,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/frames/06-scarab.png,128x128,8578,6795dfd90bbaf7cf72ec105cfed46c0588bfc6caddfb2d918b0ef2b8217bee8c,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/frames/07-rootling.png,128x128,12186,97271caae2623d11b2d0a47b7050b085e80d2dd25aeaab6cea56299316aa1096,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/frames/08-bellcat.png,128x128,10823,d2408f605fe4cd4c8f318beb1b320e86242cb2bb08bfff50f9904c41e07a06e4,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/headshots.png,256x128,55785,a25b9b14513358ed51ff648b4e2c9a221b1a0002d7d041fdabd8290dcff51ea1,Reference or supporting material
+docs/visual/approved/enemy-study-01/roster/portraits/01-undead-courier.png,64x64,6619,217abe08b7f8378a65d8fc133115da24536c7eadc5762bbea4a4d4a49aedbfc9,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/portraits/02-lantern-frog.png,64x64,7509,e48e2a15ca62ed6682dcba9016f9ca0319cc2212fa45660c0d06655017c35de7,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/portraits/03-belltower.png,64x64,7173,13381bcb62b0bf10cf244e35737765e71c6a1233b29901b00257b7b268e1253b,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/portraits/04-gryphon.png,64x64,7530,a777c6cc34e25da4c4847917dc99905f13646d4d6d1ea3fe31e3c180db7a6bec,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/portraits/05-reed-fox.png,64x64,5319,cb426b2c2f0fe5ae89a600e883ec2c6a4c4e86276ebd48c25a83b2ebc250dcff,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/portraits/06-scarab.png,64x64,6548,032b1b62e784a7b4e4199ab9e593210ff3a23f5307c5b5cd2470217a084e88d0,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/portraits/07-rootling.png,64x64,7411,55df778dad0edf0db7eb9a0174627a344ac3e46d73ed18cfddfda855f6d3f2a5,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/portraits/08-bellcat.png,64x64,7778,4207b61da305e1d13d2e3c76850eff63c8799bc24af5390535e9c4e597cc4eeb,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/roster/stances.png,512x256,102656,3ca142b24c23e2e611eb61a22bb820b25a7bec4481f82dedd8487c7f446c7e56,Reference or supporting material
+docs/visual/approved/enemy-study-01/studies/frames/01-heron-mask.png,128x128,16129,96b1d4a366e07523f15809a62eba380e853c698ddacf0e1a221da14c187d0b31,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/frames/02-kiln-crab.png,128x128,12367,426f56b8c43d5d8a9ad53d1b6838a08f72540312a72294fc42fbc6ba53489898,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/frames/03-badger-bailiff.png,128x128,16750,26fd53c58fc841b2dbe0046df2c1d62795af0bdb4f93e44e56aa31d7b6fa01bf,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/frames/04-vellum-wyrm.png,128x128,9246,67b289b9f4562b0bd6eb2e75b9602cd1e21b51378c45e5bf035d67244b258421,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/frames/05-briar-boar.png,128x128,14637,e46b1dc2a454061e8a26345534e134a61d50bb2814bd0f66d0613b6920a2dbf1,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/frames/06-mourning-moth.png,128x128,8565,c30ddee403a49174f7088228cbbf1396a24d5eb843ddb3b24739dc92c22612e1,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/frames/07-thorn-keeper.png,128x128,14275,4059dfd216fb26be4bd67b1d6257116fa305032abad6efd604e8e2042585e265,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/frames/08-marsh-imp.png,128x128,12190,6058afb93c8f300685186c7a5b239150b775ea2c98b2742128eba8696e4d3e37,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/headshots.png,256x128,61798,b1ba124b99c5840a0534aed24819683841ca21844150cec41ea10d746cdac6eb,Reference or supporting material
+docs/visual/approved/enemy-study-01/studies/portraits/01-heron-mask.png,64x64,7486,606dae7cb7eb6d45912785f72974d439c925d5673e442085092f06205f1ed8fa,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/portraits/02-kiln-crab.png,64x64,8538,d3c8d254a5a9d75244aa7c2c48a2e10d497f911efdb395f44807f8cb7ac42565,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/portraits/03-badger-bailiff.png,64x64,8360,7eef1606f91d7428bad18d5204fa7de449f3b61942cca12fba51518db63ced91,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/portraits/04-vellum-wyrm.png,64x64,6046,864a2c6efcc7651c6c2bb55e1774adcdfeb5a7ea3d5d357b1ac9c3a41fa2bf2f,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/portraits/05-briar-boar.png,64x64,8553,f4c5d79b3649a40e8d09eea1eae15d75de4d333b7e2833e866a1674943b78db0,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/portraits/06-mourning-moth.png,64x64,7257,72bef3e18f7885cb07a54ca48b57ae6c1c961b4eebfab9aaf8af7f7ba9af4bf9,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/portraits/07-thorn-keeper.png,64x64,6848,70d8d1f53835a5bef3733c71b2af5ad43b0703df7158106898788f50d0daa7cd,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/portraits/08-marsh-imp.png,64x64,8057,98a803560feb8534c187965a14009611d466c8cca29c91122b826d353523be85,Indexed drawing or crop
+docs/visual/approved/enemy-study-01/studies/stances.png,512x256,104274,ac0ec021b55fb8c251f84c6c1cdef7a0f8d28fad350c8d68fb5451f99bddac6a,Reference or supporting material
+docs/visual/approved/environments/riverside-plaza-C4.png,680x540,738182,6858b2f7f15399b4189a5801d5f7c25331ead5b7242d6f4a0a499d1a4683ae58,Battlefield
+docs/visual/approved/environments/windmill-hills-H9.png,680x540,705778,bb857bf5a85a4a2b69bf1c441898628bc3c4c42afe2f779f10cac9f205844937,Battlefield
+docs/visual/approved/environments/flooded-belfry-F3.png,680x540,699366,24d8212c99b27fb91672c04600b048a916140e93df58f09d69e0694fa7937c21,Battlefield
+docs/visual/approved/environments/sunken-kiln-K3.png,680x540,688144,0a60d93ef1e0890b43d11f0baa5a027d3b0a2e9d1d014a6ea839ae7b7210bd74,Battlefield
+docs/visual/approved/expedition-09d-v2/01-Journal.png,1008x1335,188740,1e6c2b885dcd465db7054ec70414cf6021969589b5780ab1525ad68ef778d112,Reference or supporting material
+docs/visual/approved/expedition-09d-v2/02-Downtime.png,920x1335,70480,f5d7d95bb4657976d84622160919a2798125355819f4bd5e3d84628b57e32342,Reference or supporting material
+docs/visual/approved/expedition-09d-v2/03-Results.png,1008x1932,627346,9152ce70bbead11a74d7eb2bce4d2693a4b5b6c2f17189d37767e6eb6e8bff2e,Reference or supporting material
+docs/visual/approved/expedition-09d-v2/04-Return.png,920x1335,80545,eeac5859eb5f4bcac017169594491e93f6ee412723186a5c4ebc2db38caf2e72,Reference or supporting material
+docs/visual/approved/expedition-09d-v2/05-Details.png,1264x1835,85367,508de46318fb428f245e92ccf854323e4cd5a270a47634f62ba6ac488ef033e9,Reference or supporting material
+docs/visual/approved/expedition-09d-v2/source/Flooded-Belfry.js,,45002,9c4330cb2087a49bb1b4298fe8ac260ca74ed8a4cd5143b09c2bd3d2e8ef58c4,Reference or supporting material
+docs/visual/approved/expedition-09d-v2/source/Sunken-Kiln.js,,46059,e4b1bb7d7037a3c439a0a145985064fe2c3d44206838f86de1ef6d70fe72bd06,Reference or supporting material
+docs/visual/approved/favicon-01/01-Golden-M.png,16x16,575,7a513679a170825aeccff195681e4525b82e49bab6a44f03bee50a43aefb0607,Launcher reference
+docs/visual/approved/fields-06c-v3/ember-foundry-E7.png,680x540,678113,75874cc95583710eef649b0c92240b031cda29a2c218d6f67c203f604db625bb,Battlefield
+docs/visual/approved/fields-06c-v5/Autumn-Weir-leather.png,140x270,9791,41ffb3847af9547302e8a0dfbe02704fc87d616d1e469059120258ba26d5f3a8,Reference or supporting material
+docs/visual/approved/fields-06c-v5/Ferry-Crossing-leather.png,140x270,9780,aa08cb2a488b5ed800ebeb4c7de92df02ea71b8b3b42fb3b734945ec7840e27c,Reference or supporting material
+docs/visual/approved/fields-06c-v5/Panels.png,560x540,85874,07a21c07becd2891d36f29935a07bf4f98b843eff59311480c9286aeca3ae1b6,Reference or supporting material
+docs/visual/approved/fields-06c-v5/bellwater-causeway-W17.png,680x540,658504,129a4b392ca0006978154f4ec43b5d660be2facbd213c7888a526dd423194e37,Battlefield
+docs/visual/approved/fields-06c-v5/bellwater-causeway-W18.png,680x540,704746,992c929e1c68e9a05482705690b9bfc6970b0115b7f89a0d2cbe1d72f7548b0b,Battlefield
+docs/visual/approved/fields-06c-v5/colors.json,,810,7810f6b766d6fe8028fe401a3dc585dea9f8acc36a1010e68aee0b343cee361f,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/01-Bellwater-List.png,960x540,828396,3d813df7ff747189c34258ae3342cd451f5aa44f2ae9dfbb3260a202765a83f2,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/02-Bellwater-Choices.png,960x540,488788,9ac86e8fc0b2870c54741fc68ffb951625b7e66243955f441a34e2ffc31eec66,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/03-Bellwater-Tag.png,960x540,484243,d2ae42c1d933d032a0b60a75b87bce2303f6ce7d8f28f7f5930eb417d61eff36,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/04-Bellwater-Function.png,960x540,478967,18ed1fa884540c213e7bc075fd7f4aa3a96f887b28810cc3f884eb5eb0e9bba4,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/05-Bellwater-Weaken.png,960x540,817643,688e441f64cc57ae4f757c9837bc53c1194ad9441f34aeb1c1794200690e4b03,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/06-Bellwater-Weakened.png,960x540,817759,7c7d38d923ba1c884944c98311d3c0a228d8bce98b704df80a2e5c8afeb7b53b,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/07-Bellwater-Changed.png,960x540,488818,78f1cb2b35c5997aef059a5135a7b28cba36460918679e95ad555026ccf06a79,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/08-Bellwater-Adjusted.png,960x540,818652,0acafcbbfd1c6d70b3cd1cc4f7d824cd19f6f67251d5d6c710c194f070882706,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/09-Bellwater-Second.png,960x540,489239,ce07292fb3ab88bbba266b61bf508e32a84eabb54673bb733365ddd64e2827c0,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/10-Bellwater-Shortfall.png,960x540,487934,8974be59ffafe1b1a6d9f64cff6ba6764c77ebfe26e8068c19b958924f88f145,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/11-Bellwater-Remove.png,960x540,818450,97927a8ef23e68d844d4d709e79f7a2089c8cc29fe16c93f8020164f5ae3ad1c,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/12-Bellwater-Removed.png,960x540,818064,8b39452668460eff379d5e99d4fe57fbc9238c128ac13e0f6a844d75654a2efa,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/13-Bellwater-RewardOnly.png,960x540,488436,73542542b6ed21412d1a4abe8ebf176830445df7209568e82ff9adf745739e00,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/14-Bellwater-Reward.png,960x540,818431,74ae3e80fae3fe78f0130979b8fef29ad298fe6ec42f0c6cd752d7574f1718cb,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/15-Bellwater-Redeemed.png,960x540,818604,5c821ef844de5c712c149a92032c2392a9a7653ae14f7d886fa50a7959a24c7f,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/16-Bellwater-Minimum.png,960x540,487277,08fc2e07e3a713b75786f14c81df8efc785e2bff75118a114aa0a7c4992dacb9,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/17-Bellwater-Empty.png,960x540,821359,b81c5a83e636ceb8c583af5f841914f97930b895004ea9ced3171cdd766f603f,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/18-Bellwater-Page2.png,960x540,823304,41cd84da25248b39fa294dfe942b430626f47966425f4cf391d865849060df4e,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/19-Bellwater-Fourth.png,960x540,487533,66282075c2e4cb512d51eea25d411adc3738f943758297faecd57c9e0297551e,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/20-Mill-List.png,960x540,786831,057a6c32361dd585a60dc9c0009658ed79997da0cd16db31bcd0603ba5376baa,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/21-Mill-Choices.png,960x540,462694,29b06baded6b6a9de3345f9add9f0f2c7d9b4039eb8c34b2e706658979cb09bb,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/22-Mill-Tag.png,960x540,457616,0785b4a087debf0dd4c2d824f3cd0f60d5bd6d57b183700eab7baa2b268c2e22,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/23-Mill-Function.png,960x540,452769,f81bea36b839d05e236b1de7c7080f2b1ec6647772d030be72f34beaf1ba0146,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/24-Mill-Weaken.png,960x540,775662,cdca0e0ce2288c0e96579a13aceecff8ff6f256e6024d0ac43ab1b9a72fa38cd,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/25-Mill-Weakened.png,960x540,775997,72959b8f6a93eb6a761c2d1cc821347ce5efde8cf962d0fc73bb9f190b1f81a4,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/26-Mill-Changed.png,960x540,462721,39b4af68a579c1ab08664788beefa0182c614acc944feb00b23199b78ce69284,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/27-Mill-Adjusted.png,960x540,776539,37b4b2a1c5b2891bc8dbd3486e2258a5538d418c3b9287dd5f72ed84e01243f7,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/28-Mill-Second.png,960x540,463125,3b0d1340a094b35bf219afcfa7ce17c7e6029ba6dd4637d2f7d08fb8e21e10fb,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/29-Mill-Shortfall.png,960x540,461810,66c91dfef81bce7684901bb107ccd9cbd3c093aa716a9819d432b046086a8485,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/30-Mill-Remove.png,960x540,776314,4f49a8192417dfb80efd6b5df53acf4b56ffef1879dca3e86e7734817a8446d1,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/31-Mill-Removed.png,960x540,776299,f964eeebd6ef23051486085cf2c78ca18b299827e697f3e9e595b1bade6c33c7,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/32-Mill-RewardOnly.png,960x540,461940,4694077b67e1cbb0720d46380bfd65133a748bc4b299370013d8782b111f8234,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/33-Mill-Reward.png,960x540,776464,840104fb2370bc1fe17ec27dc3d83de02f5f13c9237c8257e339cb7ca7252859,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/34-Mill-Redeemed.png,960x540,776813,b71db4d65b4d8faea6c06f9fb23a627c6be0a9fd517265e449cd15e81faf85f3,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/35-Mill-Minimum.png,960x540,461171,2c403765b2264264ca6d5a4aaf0e16b7995ef4c43bed400a461a8d1b688f0f35,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/36-Mill-Empty.png,960x540,779798,5c356af1e45febdc91b4ef12b782f6ee4599ff51495df390eb5de25ad384ae2b,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/37-Mill-Page2.png,960x540,781677,b0fe5561652adb48802d942b0fcdbc1d2b59b9de39cfaf9e3f336416158a7af2,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/frames/38-Mill-Fourth.png,960x540,461405,9eb23c530bffbfe8ed90c5e68d83680856011a8333d58266fee0f09e1c3cf74c,Reference or supporting material
+docs/visual/approved/flaws-08f-v1/source/art/Bellwater-Herbalist.png,128x128,11700,d9ea4b3180233d5526239bc4df560da85e025688bc434b792c301e3b3ad1c353,Indexed drawing or crop
+docs/visual/approved/flaws-08f-v1/source/art/Bellwater-Portrait.png,64x64,6518,30d6df0c8a4002b5829415bd88043c9cbe814dd2d3694ce504ab7b478806665c,Indexed drawing or crop
+docs/visual/approved/flaws-08f-v1/source/art/Mill-Herbalist.png,128x128,12155,fa96d54554b9c0d53a8bb0fe85aff0ef9786d32a193eaa9beb1875a389ad10fe,Indexed drawing or crop
+docs/visual/approved/flaws-08f-v1/source/art/Mill-Portrait.png,64x64,6075,9f2b6cae24a0f60e5a588e01cafae3bbfabd3fab229d67912c0ab728a42ccc51,Indexed drawing or crop
+docs/visual/approved/flaws-08f-v1/source/herbalists.json,,492,ad1a39d828985b525cc6f10c08975e6518ca0e8fadc583a111d28737279308c7,Reference or supporting material
+docs/visual/approved/formations-06c-v6/01-Formations.png,1088x540,1232850,275e97675764d30e2dc98c4d431242e00f222392800ef5ad57bcb6504b1564e7,Reference or supporting material
+docs/visual/approved/formations-06c-v6/Picker-1.png,960x540,804313,a6c171acf21a3ea562b8e0f8f5fd6f2e36e20d68417db8a004fd8cca5b98ecee,Reference or supporting material
+docs/visual/approved/formations-06c-v6/Picker-2.png,960x540,801305,f0a5d151d015c2abaa7cf5aeda4fbef48703de89b9c1cdbd3d3f6e385586a2d5,Reference or supporting material
+docs/visual/approved/formations-06c-v6/Tightest.png,960x540,819354,7732f625ef4fcf8a1e4042d463d092da20793646892ea8b699e8551ebea8031d,Reference or supporting material
+docs/visual/approved/formations-06c-v6/assignments.json,,16353,fd42b8a761c9ff711cdc504f4960158d14249fe988fd8e9e7b2cdacbdef645f8,Reference or supporting material
+docs/visual/approved/formations-06c-v6/layout.js.txt,,1776,e451fdcdc8186861e1373f6a499d3a3541ee68531c127f474d2f3a7e5aead116,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/Bellwater-Artisan.png,128x128,14558,98f6d1445471234bd4eec42a1046070b2a21185e5ed3b73fa1dd02c682868484,Indexed drawing or crop
+docs/visual/approved/fusion-08e-v7/Bellwater-Portrait.png,64x64,7882,3e1e548decfa9b73b854a618fa56369ff06c4d2ca71367218677f93ef3bf139f,Indexed drawing or crop
+docs/visual/approved/fusion-08e-v7/Mill-Artisan.png,128x128,12779,daf265b51df11dd0e1e9bf78325d07603c8819fae9bc3dbf73afb11dcc8fead4,Indexed drawing or crop
+docs/visual/approved/fusion-08e-v7/Mill-Portrait.png,64x64,7040,7e3ed0f550208c78cfa2b96a5b9eac6b64558b5dea3f9e7d5c8f7e8c88532bad,Indexed drawing or crop
+docs/visual/approved/fusion-08e-v7/artisans.json,,492,706571307f4c64a78586f6662cbbd72880572643104e573b26d114674f9baf24,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/01-Bellwater-Fusion.png,960x540,839382,6dc70d66ae9789f237bb51db6125485a8c12375589f68d5ae744c83eeda89016,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/02-Bellwater-Secondary.png,960x540,580458,06e4044e42eb0bf094e72578a652b45342793830accd12dfbd25c2c00a7a7856,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/03-Bellwater-Tag.png,960x540,398820,ba1b3eec11b4fa046c21c3b83e9d2b79b6b1140e2dc677c9f7be7980689acc1b,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/04-Bellwater-Compare.png,960x540,406414,d8f1cca48a1c4c1b0e848c3001b37ba9a23630f71305f326dbb0e148bb37545f,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/05-Bellwater-Confirm.png,960x540,407213,22c1731ba7d7faaee075923fb4b4a8cb2ef61b7d03e688a86b7ae8f7cf19f316,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/06-Bellwater-Upgrade.png,960x540,380009,466e9a80c1b3e3a625a5f6614e8d0700da3c4fa41193444382ae1071b88cb9ff,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/07-Bellwater-Addition.png,960x540,380642,d0c4d001de3cb258d75ea21dc43871d477cd63502c9aa3d5eb97e84078609703,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/08-Bellwater-Removal.png,960x540,378225,9640cbb20bec8cd4e5ebd063f1a32fa545542113617eaaf7b0b8a8f6f2ee88d5,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/09-Bellwater-Result.png,960x540,831206,4c3947aa549b916bd9460bef064e145aff78d3b6f4f08ae6faae5bc55c05bdd7,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/10-Bellwater-Independent.png,960x540,837705,8ddce4070fcb9b2da1b4716075aa99dc5f72f79f2d0801c7203e37d1818be5db,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/11-Bellwater-Pair.png,960x540,403278,fd224b96bd2fbcd0ae8c6f2188fc9f61ead585b7e6dadf4955d84d6ed19ee712,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/12-Bellwater-Transfer.png,960x540,436092,7026892dd24500e9665af76ef12f322f7a01d6b87cc0e8c395a76e590d3333f7,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/13-Bellwater-Unpaired.png,960x540,468041,0f72c53e774de8a8dcfcd1f897bf34710b4b3861ba0cd82123327f4fdb035f43,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/14-Bellwater-Commit.png,960x540,436751,fee5d1eeb1ba95b1bb33dee304d4081bb1ec8dd3858fdc0f27098b2db9ff86cb,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/15-Bellwater-First-Upgrade.png,960x540,379788,02e0ddff7f9455fe4e6c595d915534f8f3b277c9fbffe0313a2b749b621bbe23,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/16-Bellwater-Second-Upgrade.png,960x540,381733,076f7197da3031415ebc442304d3ca23e7de2d9040400b1d8611deedba2b113c,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/17-Bellwater-Retained.png,960x540,833102,bb245d96c5d94640a79c59c1001dc53c60dd6414e38d63cbb46a78a1698c0795,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/18-Bellwater-Shortfall.png,960x540,390694,1a636b98caf46955562720ca17b437cf812066575f2092ee985c98d0f6ed1e8b,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/19-Bellwater-Lost-Marks.png,960x540,423729,d6aa1efd1e413c95d5d42b5edbc847df79b2674dd6c52636a6a3d539deceff8e,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/20-Bellwater-Long-Tag.png,960x540,416768,19601801545f3ea8de323cfff43cfb90b56eeffa396846581b651d8d0131cab9,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/21-Mill-Fusion.png,960x540,778271,fd7312a5ea5906d931efdbe5b6f8774b805d48138b95235ae157d2c7ef24290f,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/22-Mill-Secondary.png,960x540,538595,4959b49b66cfb5b732aabaacfda2841ca93bc8df35c57f64ce6003969623a885,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/23-Mill-Tag.png,960x540,362655,97a6ca22cbe2a0ecbbfeb3f84a69c13869430646d51ba33fdc034919a7c0fd8d,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/24-Mill-Compare.png,960x540,370669,c6f79d30a1233c0e7c8195c5d9f2c5ef8c3dcac3f0a114051128094c0599df60,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/25-Mill-Confirm.png,960x540,371393,6bb9dcceb5694bbb0fb8405ddc757d50445c4576adc66f4fadb8abb66d1d8849,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/26-Mill-Upgrade.png,960x540,346213,da06f565c04143d2f3d2a15f8cf36f11909ef97ea61c0685246d772e5f2bcf6d,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/27-Mill-Addition.png,960x540,346831,adcb1b2e2fab32dc75186fe5ed9c2dd3699e803cd95779bcc6a7818403f0c00a,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/28-Mill-Removal.png,960x540,344868,116820959639549dc3153de7c45e30cad057c67b2ab6c6beda760e48c81801df,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/29-Mill-Result.png,960x540,769829,a3b7aa8d3aed97d9959c51d9668be39886df8b97d98a54606d9170f911c6f23b,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/30-Mill-Independent.png,960x540,776668,50740dec08f25ccec52752d6fecf8208d0abec751564b863adac4de33883b182,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/31-Mill-Pair.png,960x540,367375,8f309de18e4f63e46f7dd86c626917e1f34598f3590ff3f90b4fab9d7c44265b,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/32-Mill-Transfer.png,960x540,397659,965889548b28821da9da2a33a1d81dc47fc1dc531285b472fd58617c20eeeff2,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/33-Mill-Unpaired.png,960x540,427999,ca20089ab5dc8908e2696bd01bc610220cb5d801737bd048b6d8b4e9ae36edb5,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/34-Mill-Commit.png,960x540,398251,04446b1b9769cedafffa13c849e6dc44c243fe643312eb2e02dc751195fc07c1,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/35-Mill-First-Upgrade.png,960x540,345945,441bdb6a7499ab8c7791a0b31a07cc6452c25842b810af035e39dbfdc1126560,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/36-Mill-Second-Upgrade.png,960x540,347851,b32685f4a3ea34d5c1a317408891f125663b9d27165440bd118b4fb4511ee203,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/37-Mill-Retained.png,960x540,771721,291343ed998db6f9ac85c9627941b5ed0a341f302c3c16e48e9f31301d956ee1,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/38-Mill-Shortfall.png,960x540,356854,2da333a6eebcdf55390c9bb8b7e64073992d4b07e6befedc9b8f2a865c610772,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/39-Mill-Lost-Marks.png,960x540,386492,f39fa20497c916860c70c70cb565e30bc6f577bd5b1f76696f024ae337f91599,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/frames/40-Mill-Long-Tag.png,960x540,380302,e4fc94e5396930c049341183567516b0705918a29fae2a2d63c6ba10fe148396,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/proofs/Bellwater-Inside.png,960x540,398176,2ae071ae780a0a2ba06cb3e7d264545edb5728abe9e440cc3fb52338d25c1078,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/proofs/Bellwater-Marked.png,960x540,408307,bd7a5b45e856b45376f3661805988693bec97356affb00814e5568a52ae61b8d,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/proofs/Bellwater-Partner.png,960x540,396047,2ebf1da3a6dde2403ab19fae7dce30897345df98ba8fed409c9a9e040bf54873,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/proofs/Mill-Inside.png,960x540,362251,51cbbef5a7b5a0c63a90d2104109add9b02007f8bcf5c58dfaacb67902da0f9d,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/proofs/Mill-Marked.png,960x540,372755,aed7d44eeed262a1b0af781c77aeebd396c9ad5727735095654d6bd3285d88fc,Reference or supporting material
+docs/visual/approved/fusion-08e-v7/proofs/Mill-Partner.png,960x540,360158,67bdc181b850d88273de5d1f247b5efa2c4872914bbf2f76850e329c574e8303,Reference or supporting material
+docs/visual/approved/inns-08c-v2/Bellwater-Party.png,960x540,350756,e312ab58e6786742f2891007fe906b6bced5834ff388f68b19f53b50cddfcfc3,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Bellwater-Rest.png,960x540,934425,db94836a605e443ef6bd3e5fb55861f82b48b37b17b793d3b812869a44ce8474,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Bellwater-Rested.png,960x540,934803,d23a1e23b2e77069872ea59090025c7c98f01d31d497e6a70b6bb5e9fcf7bfef,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Bellwater-Returning.png,960x540,351092,99ace29fecd77ac0db3ac26a587d69693e2718e92fc05b28a9fc2229215058f0,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Bellwater-Solo.png,960x540,375668,6ef964196811f26ab244c16edd6fb6e1e0331c0f6f618a0c965e81146265a446,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Bellwater.png,680x540,716607,9b8819432f2e36e5329b1988a17fa87e3b731a95c3faa2076944ac23e443afca,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Mill-Party.png,960x540,366315,ff4d7ff6a9d2873e1cc46d213c708491819888dca422da0986490b0de9a8eb38,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Mill-Rest.png,960x540,971152,ac18b76a381c56792766e91613360ef795910d28ef0becb017c42e1aeb44776e,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Mill-Rested.png,960x540,971533,fe558d24dc5b37281232c942cd9d4ca14d42624c02df92be4ac2615875703ff7,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Mill-Returning.png,960x540,366669,81fbc1fe2e4b64407378f31de066a45c35f780822929cd053685f5e67b8929ea,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Mill-Solo.png,960x540,402711,b61413538ef63482f4d20c629435e18ded6f9d1ab0e89c461069fc72c9275899,Earlier room lighting - use 08g
+docs/visual/approved/inns-08c-v2/Mill.png,680x540,736239,4e227aef738764be99569b47fd0549a06a58fe9273bccedaa651cd270b7a0eb3,Earlier room lighting - use 08g
+docs/visual/approved/interface-04a-v11/checks/Target-Corners-A.png,56x52,516,5fe1b1c07f2ec3a4c54f8cce0b208353246b57d4209ce9d207b38deeb35ca8e0,Reference or supporting material
+docs/visual/approved/interface-04a-v11/scenes/Flooded-Belfry-A-Fine-Brass.png,960x540,756783,cb2fce61417eff5ef724560bdb30b7368eb28cbe7de9a30f005261f9a97e49c8,Reference or supporting material
+docs/visual/approved/interface-04a-v11/scenes/Riverside-Plaza-A-Fine-Brass.png,960x540,797126,f9736a6d298af585e8aa66e2bfef0ec6a2327e5fb84d2c758bb2a1b99209171f,Reference or supporting material
+docs/visual/approved/interface-04a-v11/scenes/Sunken-Kiln-A-Fine-Brass.png,960x540,748619,5df32fd48017ec2c99e579c6969e9dbf816c2ec578e31cd2fc7348369651544b,Reference or supporting material
+docs/visual/approved/interface-04a-v11/scenes/Windmill-Hills-A-Fine-Brass.png,960x540,767397,479742b3d63275068e3dedadaeb3e18ee95b4f9186a17a68ac38f0967932facf,Reference or supporting material
+docs/visual/approved/interface-04b-v1/01-Zone-III-1x.png,960x540,830882,c6b21c59a30628d2f43025f03418b5cad38d0c1c8042596d7de4c386196725cf,Reference or supporting material
+docs/visual/approved/interface-04b-v1/02-Second-Page-1x.png,960x540,828230,241650b7db2669aa53e13cf224972571c4300156fc49747656bc1fd77904f852,Reference or supporting material
+docs/visual/approved/interface-04b-v1/03-Target-1x.png,960x540,821484,45ab5264cd36683c9e3c473809bfc46c990dcef4cc3a10b12dc4a50af2560f41,Reference or supporting material
+docs/visual/approved/interface-04b-v1/04-Before-1x.png,960x540,788620,5e2c763b9f33008f1e383f46a7be3d8906ba27dd40fb5fa8c7f2261cb2422c3e,Reference or supporting material
+docs/visual/approved/interface-04b-v1/05-After-1x.png,960x540,788508,c14f9de534db39e02edff27db764e393a097a42fd5ffb38ff50c3ce6967f1afd,Reference or supporting material
+docs/visual/approved/interface-04b-v1/06-Resolved-1x.png,960x540,784472,a326d7fd5409eb05be1aea6b65b9498c00ebb60015a589c306ad88a642b0f0c3,Reference or supporting material
+docs/visual/approved/interface-04b-v1/07-Late-Ward-1x.png,960x540,781166,8023a64a8f0149a6657190c54a46e6b69e0b7f2f021607b7bdcdbe1af8228a7f,Reference or supporting material
+docs/visual/approved/interface-04b-v1/08-Out-of-Range-1x.png,960x540,774689,c350d443a063b34ce8f8631e8a1965fa4b4a51b92c46c54369d27f5bc13408c4,Reference or supporting material
+docs/visual/approved/interface-04b-v1/09-Six-1x.png,960x540,801814,58a76383a0728516716b6206ab0a6144b20aa09b4edd566e6d10bcf36b9854c5,Reference or supporting material
+docs/visual/approved/interface-04b-v1/10-Duel-1x.png,960x540,748794,85115eb5a9b6a245bf96e6211e4cb7cd8332869fbd75d70fdd9916a4b91b361b,Reference or supporting material
+docs/visual/approved/interface-04b-v3/01-Battle-Log-1x.png,960x540,263250,32da880697de487679baa76fe6950d4503760b2a7154bbe37ee6ece9d31d4ad0,Reference or supporting material
+docs/visual/approved/interface-04b-v3/02-Skill-1x.png,960x540,297021,fca87a7124321e053acbcd613d2ee380cc49470bf9d991fdcdcacffc189f6e4b,Reference or supporting material
+docs/visual/approved/interface-04b-v3/03-Tag-1x.png,960x540,293648,9ef2214eb83bf4476c703c7a65eaa3229617288c708270b92af984cf0bdd6e43,Reference or supporting material
+docs/visual/approved/interface-04b-v3/04-Before-1x.png,960x540,276613,79404c14cc6761693ef290dbb6b64646bf65282f8d496e5a4810c8ed877586f2,Reference or supporting material
+docs/visual/approved/interface-04b-v3/05-Reaction-Tag-1x.png,960x540,203357,e2e5fc2effdc2011880f7ca7a23f6c825b064fae3d2a44a8d6d0c07473a6e5ea,Reference or supporting material
+docs/visual/approved/interface-04b-v3/06-After-Hit-1x.png,960x540,280389,2230f2de4cad416f2668615c90126044147d765085690362076482bdd5232091,Reference or supporting material
+docs/visual/approved/interface-04b-v3/07-Incoming-1x.png,960x540,446190,01e6cf8b55297bb541459f1e3c5d5f697df992ef9043f052e13d99afa397b519,Reference or supporting material
+docs/visual/approved/interface-04b-v3/08-Late-Defend-1x.png,960x540,223646,003a9bb7c74879ad13fc62e0c36228267230d71339ee4c3d8734813b168e6651,Reference or supporting material
+docs/visual/approved/interface-04b-v3/09-Fire-Bolt-1x.png,960x540,448806,9c89b94791d37838bf43a3c689492538fc607faf17302745fca900f1523706f9,Reference or supporting material
+docs/visual/approved/interface-04b-v3/10-Combat-1x.png,960x540,821982,8947f984d0dba6b15df8c8fd01016c382f41d8dd999a5713be76993af6fac09a,Reference or supporting material
+docs/visual/approved/interface-04b-v3/11-Range-1x.png,960x540,292118,ea35fc875a78478cb21910c9f0f3bc0a17da6f1d22ea649f6ed809e14286ade9,Reference or supporting material
+docs/visual/approved/interface-04b-v3/12-Empty-1x.png,960x540,453193,4775f5d32a7e50305f773737e638f4da0de2ce0c18d7c60dbec54c6b07e0359a,Reference or supporting material
+docs/visual/approved/interface-04b-v3/13-From-Log-1x.png,960x540,277991,f3a518f2b55b0ba92a818faf8a6c47d7565564bb7b23a4cd86ce3e2fdf100cb5,Reference or supporting material
+docs/visual/approved/interface-04b-v3/14-Defend-1x.png,960x540,277071,a98e3fbed2c61d17cd61ba38b134ac1bebb48a39cf613f141af0d14be9f370ec,Reference or supporting material
+docs/visual/approved/interface-04b-v3/15-Reference-1x.png,1152x684,257130,e5bd5091b5f4c6b775aec12bff052497040502dde2394c34f83ce057e8ea9ae4,Reference or supporting material
+docs/visual/approved/interface-04b-v3/16-Move-1x.png,960x540,814067,5a6ae88bd749807c2412cfc5cc3c4ab3f6aec2455730cbc8ceab78ebea3d3b2a,Reference or supporting material
+docs/visual/approved/interface-04b-v3/17-Destination-1x.png,960x540,815332,7c7cc325e656972c74a22e2d79b4d4ff1aff4bb2cb834289b00af398c11f3696,Reference or supporting material
+docs/visual/approved/interface-04b-v3/18-Crowded-1x.png,960x540,820581,320eef632a38a8bca56d915357beccc9488085af09c2ddf040b1479f5eb1408e,Reference or supporting material
+docs/visual/approved/interface-04b-v3/19-End-Turn-1x.png,960x540,812387,8ceb376e0a22721e4e075c10b47705f95dc864403889def1cdd6de2f47580731,Reference or supporting material
+docs/visual/approved/interface-04b-v3/20-Finished-1x.png,960x540,811127,dad05d6b2daa1850005551fb193726015979369537d36c802ac03522be35ed23,Reference or supporting material
+docs/visual/approved/interface-04b-v3/21-Turn-Log-1x.png,960x540,401437,188ca4fc277b85e56c0300ff4c19b6e159f3a3abfcef59dcfe1a2ee8921cc376,Reference or supporting material
+docs/visual/approved/interface-04b-v3/22-Targets-1x.png,960x540,831936,2858dfaba45de6cb0649325ec5bbc8954eb78dafaf8f163b43979a3bd6b149f7,Reference or supporting material
+docs/visual/approved/interface-04b-v3/23-Reaction-1x.png,960x540,772316,8f485e111831730298b04b7efb9b2ada3ef5cc04239be848299aee507b969714,Reference or supporting material
+docs/visual/approved/interface-04b-v3/24-Duel-1x.png,960x540,767565,1050af4dd73d885609965a9eb718002d33a4a94ea088cd28b5121cd4075f6007,Reference or supporting material
+docs/visual/approved/interface-04b-v3/25-After-Use-1x.png,960x540,819428,49ae0ef0184b88c1c6e2d46657722fa4f754a3712ed332deaa4a97498cd81817,Reference or supporting material
+docs/visual/approved/interface-04b-v3/26-Mixed-Targets-1x.png,960x540,802292,f86d8fee4d451e0bbe46ff59b44d3e41e5126b160500a6a235e864e3969f63c1,Reference or supporting material
+docs/visual/approved/interface-04c-v5/1-New-Journey-1x.png,960x540,743994,1b196430fd6cc8c0055ac640fa803d00e36bc9dbc8c05ba15ad9e87d2268ca39,Reference or supporting material
+docs/visual/approved/interface-04c-v5/2-Continue-1x.png,960x540,738214,2064e7570675961b965b38b7022cca4c0041abf09ecd18562f849438f2310cd1,Reference or supporting material
+docs/visual/approved/interface-04c-v5/3-Manage-Saves-1x.png,960x540,736923,23fe23fb421f2d3c2fc2718d272d4a6676b2596672a28a03611864fd8cbda1d6,Reference or supporting material
+docs/visual/approved/interface-04c-v5/4-Settings-1x.png,960x540,735124,44e4db9d153c63d43b21c4c38d598d5ccf59917ba1ba522e73d181721bd63fc2,Reference or supporting material
+docs/visual/approved/interface-04c-v5/Crossing.png,960x540,790999,e6570c90a6a7b50b253cf6b6c375a78c11a0c43eb5691f1f4749b5e2392516fd,Scene or title layer
+docs/visual/approved/interface-04c-v5/Title.png,638x212,15255,2605e1ddf28a69e5f5d143aee1d4cf5cbf228e4aa284275cf25c556d96062911,Scene or title layer
+docs/visual/approved/interface-04d/Boulder-Strike.png,960x540,55914,fd9a2e59acaf4bc8d63bad07bc97649636bfd2b6e05c17b7d8eb55bbaa7cfb41,Reference or supporting material
+docs/visual/approved/interface-04d/Gallery.png,960x540,302659,d129e04375b9220c903e711c0d74a3e08bf9c0058616ca0621a45e4bdddffb42,Reference or supporting material
+docs/visual/approved/interface-04d/Independent.png,960x540,53756,40602d29b5d0ee05824ce3f4d2630d6961c21dbe6901ddc713c4943fa31cb570,Reference or supporting material
+docs/visual/approved/interface-04d/Rolled-Builds.png,960x540,44072,44a6f8ec9b68684c9792a8785e4e627869ec1bfaf1b2ec6199a02aa4c4f4afe2,Reference or supporting material
+docs/visual/approved/interface-04d/Skill.png,960x540,52911,88d227797b29acf25e8ec7cf78e1bea715e43344f2051e107bfea1f1fb09a086,Reference or supporting material
+docs/visual/approved/interface-04d/Tag.png,960x540,38719,e6c56489d0453e1dbe5ad235351b25b179ca8f06550644b050735d1703b21af3,Reference or supporting material
+docs/visual/approved/interface-04d-v5/Health.png,960x540,159809,4965aa9e1f10ab93400d8088b324ca63a946c96ed8ec3ccb58e20d44a79da646,Reference or supporting material
+docs/visual/approved/interface-04d-v5/P41.png,960x540,657191,f8be14ebeb04c2f4e87a4878730c5ceae65b26e4340e00be192fe2d09cde8e09,Reference or supporting material
+docs/visual/approved/interface-04d-v5/Riverside.png,960x540,656115,c79c255ebdc90c27422eccf5fc11129000cb95f3d6000d91e888554f6da360e7,Reference or supporting material
+docs/visual/approved/interface-04d-v5/Rolled-Builds.png,960x540,49623,5f52aa275cc7e92fba9f3afc06aa42173e97e0fc602c11d999873d06261ff6e5,Reference or supporting material
+docs/visual/approved/interface-04d-v5/Stamina.png,960x540,159058,e2f60239aa779cf972a886b9fdfc8b69de5bb618db8a09f5b4d7a46cb010f052,Reference or supporting material
+docs/visual/approved/interface-04d-v5/Universal.png,960x540,152327,337e4c01b61b4e2e5f71b76284e0bc783d0b51f8ef8b8d58a4d0560832e2d4c5,Reference or supporting material
+docs/visual/approved/interface-04d-v6/Build-2.png,960x540,656875,f53f6ad27029739e8a1b1511c653274d1143a538d11475791f41af67af75d453,Reference or supporting material
+docs/visual/approved/interface-04d-v6/Build-3.png,960x540,656999,28c7c18f5d53e769fbb6f8483faa5fe50dfedc016e5d9a19ec8fada28029fd6a,Reference or supporting material
+docs/visual/approved/interface-04d-v6/Check-Skill.png,960x540,161878,7cc4afa21502ebae0d295c4f6fdc35889fcd655358cc62e244da8ba22c911033,Reference or supporting material
+docs/visual/approved/interface-04d-v6/Health.png,960x540,159922,df58e5ddab73be211b68fb32e11f329d9622921003c86b992e354b5180263441,Reference or supporting material
+docs/visual/approved/interface-04d-v6/P41.png,960x540,657398,643b9521b9d332c13fc0965af3cb7b84c64704a98a738276127a8d8276529506,Reference or supporting material
+docs/visual/approved/interface-04d-v6/Riverside.png,960x540,656297,d6bf04f35378cc9c148b1750e162dd2cac5104e4c71d94b6b8250840e8eeb8dd,Reference or supporting material
+docs/visual/approved/interface-04d-v6/Rowan.png,960x540,658693,81b5a1ebcb7ff3a8882f4b467e374eb2ff9a79b25067d8ed08149997348c0f49,Reference or supporting material
+docs/visual/approved/interface-04d-v6/Stamina.png,960x540,159210,5d40fc16ab26533dab58cb1157deb7d0a208774caaaaff057cf448defb3c4bbb,Reference or supporting material
+docs/visual/approved/interface-04d-v6/Universal.png,960x540,152467,90dabe4b1969c95f838743fef4ed823ec1a244a9f53c0ed93ee3c120c1a72082,Reference or supporting material
+docs/visual/approved/interface-04e-v1/01-Party.png,960x540,454996,3bd742df2070387b3fe87ca95be3716f144a92ac0ee1396af8a949c06eb7eac5,Reference or supporting material
+docs/visual/approved/interface-04e-v1/02-Independent.png,960x540,453177,b74517a058e24fc8f3172e08d4ede1b6d868570c4fd4be89dae46d21dcab9ed4,Reference or supporting material
+docs/visual/approved/interface-04e-v1/03-Flaws.png,960x540,451721,a9463aee4b456518c6d6ce79b8d27eaf0e7639fbc5358200e721c8cbf78b7d82,Reference or supporting material
+docs/visual/approved/interface-04e-v1/04-Skill.png,960x540,143870,8c802071b824799607ea139dd67e6a2a9c66c921b6e1c06211762f71448b710c,Reference or supporting material
+docs/visual/approved/interface-04e-v1/05-Tag.png,960x540,128470,644f8b73c1a45aa4a75467f670cc529a2eb1d3936e7001e0debcfc9bc3a6ba08,Reference or supporting material
+docs/visual/approved/interface-04e-v1/06-Flaw.png,960x540,140676,fda602db7a3f860de52eaa232dde2e3fbd6a7dac660072d4db81bbb0f6d4d1f1,Reference or supporting material
+docs/visual/approved/interface-04e-v1/07-Equipment.png,960x540,452144,30ab5dd23cc809530f7b61c0bde7ecf7d67668673aea0e14744740550d6bb28d,Reference or supporting material
+docs/visual/approved/interface-04e-v1/08-Recipient.png,960x540,215423,4d783a516ab935bfbecf18a67655955eff4725787b98e5cb6f1e97ea08eba05c,Reference or supporting material
+docs/visual/approved/interface-04e-v1/09-Transfer.png,960x540,216164,b27ec6d9938203bd636e2dbdbe3e907f83f90858c9918460d339b1a60f86d8dc,Reference or supporting material
+docs/visual/approved/interface-04e-v1/10-Transferred.png,960x540,450954,31bbe18fd94a31f809709cc5e5b10c8367412c028c88fcd185a371ea6bc67e36,Reference or supporting material
+docs/visual/approved/interface-04e-v1/11-Road.png,960x540,452182,cd307ef23c95980810aac627f8f83961771afa1b6037465f346a590d5aaff622,Reference or supporting material
+docs/visual/approved/interface-04e-v1/12-Solo.png,960x540,501446,66eabbf3bc36b731a37c231c3f28f99336bd176f590f4c8b54dc6c2e6ca156da,Reference or supporting material
+docs/visual/approved/interface-04e-v1/13-Cog.png,960x540,139786,7d8b981dbdd10f0060933cef0b49038828c1ad81b0600853bdd0fa4c47b9936b,Reference or supporting material
+docs/visual/approved/interface-04e-v1/14-Health.png,960x540,139047,68bcea6d3e4497c7bcd37a8a4c9cf4967d362339dcb9505eddcd39490b4f8743,Reference or supporting material
+docs/visual/approved/interface-04e-v1/15-Empty.png,960x540,447571,986ba15012cb756fa5f320fd400daa38d4d8a8e60d453fd1c53222e97fcab0d2,Reference or supporting material
+docs/visual/approved/interface-04e-v1/16-Rested.png,960x540,454880,f1d3b3e41311e08c13a05600ba86a9bdbcad53b05a373601cb71ec54acc2e32d,Reference or supporting material
+docs/visual/approved/interface-04e-v1/17-Equipment-Details.png,960x540,141447,c39493be82f1c8ad668912ea20917a9ca3bbf7b54e2d8ea84fe966758f91e0f1,Reference or supporting material
+docs/visual/approved/interface-04e-v1/18-Independent-Flaws.png,960x540,454031,6f4ee017366f5cf495ce02ed095fcfc92a991e3ce991398280b10513b6ef924b,Reference or supporting material
+docs/visual/approved/interface-04e-v1/19-Uses.png,960x540,127000,6c0a0dbe756a7a0562c2b0f2e67ad2b1260feed908e2d563e7ab9686db880613,Reference or supporting material
+docs/visual/approved/interface-04e-v1/20-Long-Tag.png,960x540,149071,d23d6d8f1994f30f14091c100913fdfc2b8cc1cf5d4119827796b3f438c025e4,Reference or supporting material
+docs/visual/approved/interface-04f-v3/01-Continue.png,960x540,584961,960e857ff58e9bc5913ff023fdfaa603090c3e731b0e1a80eb1d2bd413bf5f38,Reference or supporting material
+docs/visual/approved/interface-04f-v3/02-Manage-Saves.png,960x540,585520,24bf739c2df405e96b48d75f23c57f0b69eba04d7bdb0d758ed0ce2746d611bb,Reference or supporting material
+docs/visual/approved/interface-04f-v3/03-Settings.png,960x540,666836,b2641deacbc4ad958885d369153198ce25a603510a71e566369dcf5cd9c4a07c,Reference or supporting material
+docs/visual/approved/interface-04f-v3/04-Delete.png,960x540,564302,bb818a2b3d483bf1f79cc5fd7cdd17111fe4c1f6d00f01b0d5f9ee48b78e3d74,Reference or supporting material
+docs/visual/approved/interface-04f-v3/05-Import.png,960x540,563784,3f90fb450a10a0e7ca638ee25a17b52042232b83d7a456301ddc64056c107ac9,Reference or supporting material
+docs/visual/approved/interface-04f-v3/06-Imported.png,960x540,563372,dabea1ee65b082222f45721f217cb64f3155b490586c174617ae9f26faf176dd,Reference or supporting material
+docs/visual/approved/interface-04f-v3/07-Continue-Page-2.png,960x540,561104,d0238dd65c872489132ffbb653a958fb5b549f124f46a71c73fb5c7fc962bb22,Reference or supporting material
+docs/visual/approved/interface-04f-v3/09-Controls.png,960x540,556797,7e0edd57feff9355a53707b110b96f5a78d951377b45eb3602265108fd37ddc6,Reference or supporting material
+docs/visual/approved/interface-04f-v3/10-Title.png,960x540,928027,e0f7599d97985dcc1ab7b0b8e6f27f851d946b254ba5cf44ace271fcafc3b64a,Reference or supporting material
+docs/visual/approved/interface-04f-v3/12-Choose-File.png,960x540,554728,0c1e2c955a876a63a9e5652280a4a808a75f902af12f38ce68c3dbce3e015ba8,Reference or supporting material
+docs/visual/approved/interface-04f-v3/13-Empty-Continue.png,960x540,554454,c5bbf37c7baa2c47ea7b01e58b468c46c933e0c38413ae728cf877c919051d37,Reference or supporting material
+docs/visual/approved/interface-04f-v3/14-Empty-Manage.png,960x540,554696,6e4839ea282a42d6229c06316ecd9ef701ce557471986b88e115aaa04d5c4b3d,Reference or supporting material
+docs/visual/approved/interface-04f-v3/15-Invalid.png,960x540,556252,8a180eed016fbd537128d76e7553e4c8e18484e398b63d70d735637af9e8889d,Reference or supporting material
+docs/visual/approved/interface-04f-v3/16-Incompatible.png,960x540,557059,4b6fe2396b718b46d1ce0ab0efe24c5bfeaf6847b8a74c2ee43938cfa801f645,Reference or supporting material
+docs/visual/approved/interface-04f-v3/17-Damaged.png,960x540,575510,8f8ce40c085f474346e106447d70be5f1949937ebad75bda4a433b2613685480,Reference or supporting material
+docs/visual/approved/interface-04f-v3/18-Storage.png,960x540,556361,31deab03925a60dc131b42efa9bf5ea7420926f85f93b24dc1cff364a25271bc,Reference or supporting material
+docs/visual/approved/interface-04f-v3/19-Recovery.png,960x540,567767,c266f1d9500c2b6f844b233b1235e1717030ffc5cddd43f1bd8641339000125b,Reference or supporting material
+docs/visual/approved/interface-04f-v3/20-Write-Failure.png,960x540,554960,aed3025dd6b7bacb5e356eb40b67ee8288d212b190c8f558dc3df6a7098455ca,Reference or supporting material
+docs/visual/approved/interface-04f-v3/21-Update.png,960x540,556137,130b92a62cd487839875150e6b6fe3bbedd2572b13c0851b0ebff486553f1df7,Reference or supporting material
+docs/visual/approved/interface-04f-v3/22-Settings-Update.png,960x540,615050,68648b69960826426e20ef0e873f1ca2dfa93ecb019f4c131bf779b3856c0eb2,Reference or supporting material
+docs/visual/approved/interface-04f-v3/23-Unsaved.png,960x540,615444,c985008295ced7d2f36df4f027ee6396c0208cf2b36b767375037142a48473be,Reference or supporting material
+docs/visual/approved/interface-04f-v3/24-Deleted.png,960x540,575901,d0a7add5e3e17c9eef42562aedd4d10b539b62b1553608527fb849d3184c0541,Reference or supporting material
+docs/visual/approved/interface-04f-v4/08-Deployment.png,960x540,904499,a4e39f4372e5b5ede5cd7118bd06d586c69da3209f57d8afa074d912d9e29348,Reference or supporting material
+docs/visual/approved/interface-04f-v4/10-Title.png,960x540,934504,24d0bfc6211d3d4af2b2ba30a0fc772d18d9a25f1937c211f4467320f3bad891,Reference or supporting material
+docs/visual/approved/interface-04f-v4/11-Gallery.png,960x540,304546,0e3427464620f6d827ad5fd5febf8764f1186024bb21ee8e8b96f404cc610fcf,Reference or supporting material
+docs/visual/approved/interface-04f-v4/25-Rolled-Builds.png,960x540,49623,5f52aa275cc7e92fba9f3afc06aa42173e97e0fc602c11d999873d06261ff6e5,Reference or supporting material
+docs/visual/approved/interface-04f-v4/26-Begin-Journey.png,960x540,658693,81b5a1ebcb7ff3a8882f4b467e374eb2ff9a79b25067d8ed08149997348c0f49,Reference or supporting material
+docs/visual/approved/interface-04f-v4/27-Bellwater.png,960x540,967564,a423a0542d4c8b0abcf4eed87f607a47b36e2f1984a3c16ab820e8d66f36786f,Reference or supporting material
+docs/visual/approved/interface-04f-v4/28-Goldfield.png,960x540,909937,3efc07f1653ab786f756034ec3656f7fe01fcce53204cb469b7328f10e0607cc,Reference or supporting material
+docs/visual/approved/interface-04f-v4/29-Deployment-Choice.png,960x540,909544,623d300fdebf90b4bd7cf78f177f855e902ec746d17bf398406aa6a26c705ba1,Reference or supporting material
+docs/visual/approved/interface-04f-v4/30-Windmill-Hills.png,960x540,907263,1b66e391759a905a7fce4cb2ee2d72d2397fa9ff3241f6c72848ec1da8e3ed64,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/Bellshop.png,680x540,748784,7a6f4fecb6b6df46be76206e019da6af7a279a015dab2329cf3dc4a59058e79c,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/Bellwater-Keeper.png,128x128,12342,988fce598adfe9bd8bd1f0a35f21d92bceb101fbc04acd36b4d72221f96870ec,Indexed drawing or crop
+docs/visual/approved/interiors-08d-v5/Bellwater-Party.png,960x540,359093,b1c252b6a616b934eceace234c8e3e98774065f2dae90c8766beec8431d6c50a,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/Bellwater-Portrait.png,64x64,6347,10fc9b3c6d77954a7b5077339bc8360f424905f69d634681f082d074e556903a,Indexed drawing or crop
+docs/visual/approved/interiors-08d-v5/Bellwater-Rest.png,960x540,791391,bf7e29789fe0cda72281e47f0fd4cea38e2332376725208053d7a52a29f1ce7b,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/Bellwater.png,680x540,740094,3e7b41b43e5a51ae6a260073ca80338cf6979e6bb25a464a731fff43d0235778,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/Mill-Keeper.png,128x128,11828,cc29d7605f255390b7d476a08c55fbeece231ade2fc11d232ef6e674d1f33e6e,Indexed drawing or crop
+docs/visual/approved/interiors-08d-v5/Mill-Party.png,960x540,363750,492fdf01b7f063d3cb12a3af606fec496dc0fabd41e1c45b164484491cb4bbd4,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/Mill-Portrait.png,64x64,6600,a4b79b7361551bd2a23853acf344313d083d1c0972d0bd351dade3d3b591fda0,Indexed drawing or crop
+docs/visual/approved/interiors-08d-v5/Mill-Rest.png,960x540,776956,9cd63f2af7765a0c8470df76d2270652ed27f074f2a4032fddea7ecf300eef92,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/Mill.png,680x540,721368,60efca525836ff19225093efd1cdf36af6c522e7f8d7448e0a18063781f7ce6d,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/Millshop.png,680x540,727882,1f20e6e4c5b1621ed3ed7edf98f5a26459b8e34a909ccb2746b1b5ad4501b221,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/01-Bellwater-Market.png,960x540,797756,eb805e9a562b03ff7f745986f2849c497a67aaf5935474476d1b6a39860a2dc3,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/02-Bellwater-Equipment.png,960x540,170477,a32fdfa67c55fc98b353df515a1037bf2bb80df61cd85091eadcbe13f4a75c8f,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/03-Bellwater-Uses.png,960x540,159331,43e59da85de9bb02861e6a764558dd25da3eeca45bba942b8449718c0d0642fa,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/04-Bellwater-Confirm-Purchase.png,960x540,287911,9dd6fdbc31b20c0ba74e275aea4494f0b683f0442b9a7d1242829698d68d865a,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/05-Bellwater-Bought.png,960x540,797468,b3d4a889f76748401f8a772c191aa2911b0c71670d23f60a1caea47b84897059,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/06-Bellwater-Equipment-List.png,960x540,792618,89be0d3e507e5b991a7b404d07d2bc7de940d2f89da79db8558ca46e4d9d8c0c,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/07-Bellwater-Confirm-Sale.png,960x540,283941,eabfe251b79ef25e2beadda9108a1c5c0aac3eafba3ddf547842b822f1772f49,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/08-Bellwater-Sold.png,960x540,791971,fd334066db6529cb1c236da5729161caf5b7a8f8115d4c76a371fb4cdd9b93da,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/09-Bellwater-Shortfall.png,960x540,169893,a12e6b959d7a4c73bfe615bc6bd6b07df710333c36276d2456288d07d408509c,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/10-Bellwater-Returning.png,960x540,792609,1359aa82505708906623329f141b7b3fe89f14bdf6cf7fe1876be99f84767f74,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/11-Bellwater-Used-Tonic.png,960x540,170157,5b425176ba702f296fed091122b5add095a13b841ebc8588e28dafa0b67e3f0c,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/12-Bellwater-Room.png,960x540,785278,655a4a62251ea51a8ed2e53bf5c2053023fcc0213cdfaa607c044e294392e71f,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/13-Mill-Market.png,960x540,776494,c3eefd6d241831dd702992d949d422849719bea3f9fa8ebff354fc4f1ed00265,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/14-Mill-Equipment.png,960x540,163941,31850b89493a5ba3cd87f1b777d6169d0847a81aee9ceb973389f98ad839ec76,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/15-Mill-Uses.png,960x540,152686,f7583dab647f0471ea257a4ed317c3ff8fd23527b130051ab6ae02fa39b1ea87,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/16-Mill-Confirm-Purchase.png,960x540,268924,7dbb076b2dbce84b4e81aa8adebef536873b4883de56037d52133e0074396077,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/17-Mill-Bought.png,960x540,776215,4ec8fb29994152f14540818fa1a0f151df2b17bfaadf0394f235ad3cdc4a5ae3,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/18-Mill-Equipment-List.png,960x540,771566,abd9d2548f2014134a9278a519af6dfe2f56abdc7f6a977e277c86629b91c551,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/19-Mill-Confirm-Sale.png,960x540,265023,2932360658c94afc257310895ad6e6cd92e9fe3bc3b92c0f8a4912ae90fbb6f9,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/20-Mill-Sold.png,960x540,771176,78b694aa8dbf897b1eb2454f75fc4a8c9a43745e5ceab7d080e5f1cc90b7b501,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/21-Mill-Shortfall.png,960x540,161816,bac8e6cfca0ca8c693c8c6a9d7ebf8b9ef4f6a4921d5a9a77a901866adec57af,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/22-Mill-Returning.png,960x540,771690,70f3f35ac67418437ead3b893d65ef4959faeea5e59de4dc4afddc11f6f8e8f3,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/23-Mill-Used-Tonic.png,960x540,163555,20ba280e4aef1486db469c94e596670e05bcc7a7a7e3013d293cf6e6bb7beeab,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/frames/24-Mill-Room.png,960x540,764578,6102339579fb7d6110ee2f767302a9ad721bb43ebe314d51f21f7d7100dfb7f4,Reference or supporting material
+docs/visual/approved/interiors-08d-v5/keepers.json,,492,1d803df55e0ffc3f4fad308263bebcfe3ef110e74947a22b88a2a37e5dca780c,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/01-Kiln.png,1008x1454,732764,615fbd43ef4140c363fce3aa249a97933e2822beb195be77649ea22445be3684,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/02-Firelight.png,1424x1085,1167106,b232a04ded0c2142738b78674d28e9bdb80e2536056f749922d2e56138ae4bc1,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/03-Crossings.png,1424x1463,531699,4edef3430d5c34fa2175a1760732d1ec258204fdc6217e4c6314abc7aa55d81a,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/04-Objects.png,1384x2061,471150,b6ea6025978ebb39de38b107ecaf03b3800f12b3f1c954a4411b16d0ece05597,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/05-Goals.png,1384x1888,375971,8cc1b78cfd55e6357c18a83ee42b3565d791ff4e898066eb4e76597dedce6f6b,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/06-Traders.png,1024x1335,506747,df10691572a10a2d661cffcd73786be58b5afbd011480a0910f330ad38bdcb69,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/art/Crab.png,128x128,12367,426f56b8c43d5d8a9ad53d1b6838a08f72540312a72294fc42fbc6ba53489898,Example actor - replace with runtime cast
+docs/visual/approved/kiln-09c-v1/art/Kiln-Leather.png,140x270,9935,93fe0d9102e6c2186f514a749b53ae87bee0306d7d899954b27440fc48a2af73,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/Newt.png,128x128,12998,b6f37da2da75d0589a152358a30baa04d5284f862a44cc462a9fbc2179c6478f,Example actor - replace with runtime cast
+docs/visual/approved/kiln-09c-v1/art/P26.png,128x128,12490,fa50827c2d48df39f5b845724dda4754534ad42a40e834bd30926e22f2e4ac84,Example actor - replace with runtime cast
+docs/visual/approved/kiln-09c-v1/art/P38.png,128x128,14341,93d793a2e3653dd081af9e5cf288a01bbba1bdb687d2494d18e46c6a179cc42e,Example actor - replace with runtime cast
+docs/visual/approved/kiln-09c-v1/art/P64.png,128x128,14435,c529890478aa19a77f89bb6ba5da9598d52b423114e9fe099e0ec2d29ada1709,Example actor - replace with runtime cast
+docs/visual/approved/kiln-09c-v1/art/Rowan.png,128x128,13539,58937d6185cd8d1aefbf6ebc000c01e687c506081ac49f400197c44b0a6796b9,Example actor - replace with runtime cast
+docs/visual/approved/kiln-09c-v1/art/ascent.png,176x152,38379,83f4d7345d37a54fac3b5117ba2c68574a714915650bce05537e7c4295cb4f2b,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/basalt.png,120x102,12144,955030d06c7d4751d94c2d0aff0feca3a27e8809929a696afd98af5be10ae83f,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/bell.png,112x130,15748,2523bf0c47ebafc89f26bc93ebe2dafc3b55198bd6f0d2bb17fb7127dedb8369,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/cache-empty.png,87x64,6822,632142492e5d00972d557e25447724733b534192a111a2e224f1b4358787d116,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/cache.png,72x59,6617,eb8c8b9adc67e6a471881e9db1e08f07c1efa7d02586cebade31e2c4ab200251,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/chain.png,16x32,415,e0fb88180269643f46ab2f1be8b082470ad16aa550127323e5a2eb39ccad22a5,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/chest-open.png,72x72,8362,9c780d34ea53ec5d9fa99cd749097aa7eee5964ccc11a3b0c4890dc7c7dabf6c,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/chest.png,72x56,7448,2e502c938e2e59fa82576a39a4b29a6a7e975848013358a27508500872cfe749,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/coping.png,512x16,7229,1d101f9c7aeb00f3bf793e4f1e0c657b5fa8d202eb52623e53e0251af65ab4ed,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/descent.png,176x152,34967,cd45b52e4ba3c1f33027a59a9653c9ba6421944a49dafc5f755312e06f6e22d9,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/flagstones.png,512x512,298075,75011887f5ee52ea0d47e81db530cf00424f05ab8cca8d302536eeb0dd2f2e42,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/grate.png,176x152,38715,911d3630277359601add7162fae2cc7fb28381fa687b4c1999c91447d6dc753b,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/key.png,50x42,1412,3eb38af5cad57dd4b5a0c671454256f0c77dcf9367c7f7a5e890e1e0c5bdd433,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/kiln.png,1056x352,336112,50d2b22915ffef96f758639d4cc8d53dc5d826778fd4a7e8b2d2447e525ef22f,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/mooring.png,66x65,5481,e25b3a33e74f169d7aecf95c46199f7ed7229e15d9fc3374da0133f2891d2d6b,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/plinth.png,78x47,5654,58cfe992830cc3f5b39f802b8fca2edc9f34f398731a0b57e0cf59767559477b,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/quay-face.png,512x46,19551,d32f0d516be5229a58739c0f008bc53106fcbd27ce0e2a972c17d77bad2fb534,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/relic.png,52x86,6207,89c8dffd5fa4054d92e672c7c8170b8382086d5e044e46a871ceae9d81b53d7d,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/seal.png,104x117,19674,dd1513b99d722e1dd904a3c90e4d92e5703529563dc9b5926aacd0f45b7ba458,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/town-exit.png,184x164,45438,0cf109544c8096c61459be094fe2027148c7f8a80e55c8aab6c9c42f3fbacbfe,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/town-lift.png,106x53,8633,fd0872eb436074cb11c0212e925349d31201d746635f556913c7ab265b8560ca,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/water.png,512x512,92550,9e7e75f37a997e91b4b8b84d3a89d45d7f17078cecfdfb3d09ac19dbc7d550ab,Earlier water - use dungeon-water-v1
+docs/visual/approved/kiln-09c-v1/art/waterworks.png,1056x352,360826,baf100db13f2f598a0ebb89a19425e640df4a5fc7929a145e345db4cc1f671bb,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/wheel-turned.png,88x103,10813,be80f83962226fa8c5fc4fb0c17b04855ce1e4e1285d9a72cc9b8c91c95c9ead,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/art/wheel.png,88x103,10929,21a6ada7423ebb576c587e7f684a08e951cf888a20ab3fe1e2c1198ce0526f51,Dungeon material or prop - check revision and geometry
+docs/visual/approved/kiln-09c-v1/source/geometry.json,,5329,6b79e164764ef8d55a40f5bdabbcabe3933493078e73e0aebc148b8c313e2d31,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/source/material.js,,18627,445a43b1cf8a553fd37cccaad6d4fd14abc19ba161b904e33730dd573e4d76de,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/source/navigation.js,,5924,99dd6be059cb1b27a62556f8a66054b1cc844e23b62afcfb1b33cdf13dbcd1b3,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/source/portrait.js,,6994,f9812f1e8c9e8ff076d396d768630a1d68a569a414d12003c219ab653c3a4879,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/source/terrain.js,,6408,17f61a5b346da496651d57562730b0a683e505c231d9b627ae5473096f586e9e,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/source/theme.json,,284,f93bc635bad80c09376a8ad571df01ce4613764e9e000da4af24db0078566d8f,Reference or supporting material
+docs/visual/approved/kiln-09c-v1/source/viewer.js,,23343,95004d1e36b6c44ce118a206b7c1c48e7857e35dac51d1bda9108aba60ce7564,Reference or supporting material
+docs/visual/approved/launcher-01/B-Full-Title.png,48x48,2903,ab2bea8921d77f46bdd50daf01c592403e2395455b6f863cec8ee2b9ede5ac24,Launcher reference
+docs/visual/approved/ledger-08-v2/Ledger-08.png,128x128,10689,fdc5f76c98358a7e7f4cdb330139b33455f22d0e7548c0bb30b1ef0d7540458e,Indexed drawing or crop
+docs/visual/approved/ledger-08-v2/Portrait-08.png,64x64,5806,7f90979f8611a92d89e08797ff70dda276596a4b029ad8f4fabd4b3529506a5b,Indexed drawing or crop
+docs/visual/approved/ledger-08-v2/characters.json,,199,29451612bfbaa59de124c94563c3cfd4fa48b181145b367bf3b164406b58f98d,Reference or supporting material
+docs/visual/approved/locations-07b-v5/01-Reference.png,1088x440,348036,296bbab5d1d2732519e20ed89519a3dadbccf722767a8d0bfb55cd08750a13ec,Reference or supporting material
+docs/visual/approved/locations-07b-v5/Waterways.png,1048x840,1089043,7ad9c34b92111b2f939c819c80616a5e80347d891209cb0703f82f4fb2d39455,Reference or supporting material
+docs/visual/approved/locations-07b-v5/banks.cjs.txt,,3222,6130bcfa63e746ec28ea4330df3cf83c8b03ff8e0e305e611824fda632c468e7,Reference or supporting material
+docs/visual/approved/locations-07b-v5/channels.cjs.txt,,1702,38a83f334ee7f8b4920d2536ebd74fe6c635e1a4bd0f3095fee927127263a2ab,Reference or supporting material
+docs/visual/approved/locations-07b-v5/landmarks.cjs.txt,,1457,c07be5e4e5798241f1fe0062c9aec320b5daa08b00760ea629c3993835120eb4,Reference or supporting material
+docs/visual/approved/locations-07b-v5/panel.cjs.txt,,3460,95b775b72df6b7cc71f4f4235cbfb4fed5a3fe033f5a95f203b952f5baeb64b9,Reference or supporting material
+docs/visual/approved/locations-07b-v5/places.json,,1673,e8c10fb587ec6ebffd9a8335ebeb3586837931651010f1b3fcb414637944d71c,Reference or supporting material
+docs/visual/approved/locations-07b-v5/sprites/Bellwater.png,256x256,61689,80b82e65a6e8dac9a4b9b190e0cb1517ebfd37359d0e4678e2d6de04db7f56d1,Location sprite
+docs/visual/approved/locations-07b-v5/sprites/Flooded-Belfry.png,256x256,47018,6410905dadea257676094ea5fc26e4b4b7f5681fe3efae10094302fed2a98b0b,Location sprite
+docs/visual/approved/locations-07b-v5/sprites/Glassmakers-Arch.png,256x256,33172,3bb38657977e2af82f6b30881fb5c8d2b054ec03d411fada82c7226563d10a99,Location sprite
+docs/visual/approved/locations-07b-v5/sprites/Lantern-Weir.png,256x256,41246,193797def85c2040ba5d2a9ff8dd7aa162cdb383fcf6cf79848141493d1b9d9f,Location sprite
+docs/visual/approved/locations-07b-v5/sprites/Mill-Town.png,256x256,54042,61c7f4b043d9c4a96b766d4aea106b73188fffda5d3ae06ddfa16b408b152bd0,Location sprite
+docs/visual/approved/locations-07b-v5/sprites/Moon-Orchard.png,256x256,34740,7764b27f0e0a4f2999c967aaa0b9e87ddc98202dea376c0ff27b92190cdbb4a1,Location sprite
+docs/visual/approved/locations-07b-v5/sprites/Sunken-Kiln.png,256x256,55988,168d7af803e7580038fa7866e71d2a1dc80b8a3a85642e5d04a56848496e1ad5,Location sprite
+docs/visual/approved/locations-07b-v5/sprites/Westwind-Mill.png,256x256,35172,36c7d0d38d6d4aeaef3741364b3987d01dfcb97daf21e80bad92b18e9f403ea7,Location sprite
+docs/visual/approved/locations-07b-v5/style.cjs.txt,,4355,9d1ebb39a00c2231c4217663addf0a8e9f529c4d83facc6d0298c095ede65755,Reference or supporting material
+docs/visual/approved/locations-07b-v5/terrain.cjs.txt,,16099,5a68e74907524ed5a0233800425c92f866955f88d3e3d62cc6ac1eb76b6b755a,Reference or supporting material
+docs/visual/approved/locations-07b-v5/water.cjs.txt,,2318,ca87957bcf713b364219e66bce55392a1c470863164a6dd3e02ebdd928b03a78,Reference or supporting material
+docs/visual/approved/locations-07b-v5/water/Bellwater-River.png,680x540,551455,1f7d70d3e466774606f22032a979487549ae265d8898ef404ed6536bb4766337,Reference or supporting material
+docs/visual/approved/locations-07b-v5/water/Flooded-Belfry-River.png,680x540,509784,0b3e7d69b571c7bf27f10fab9b4b1703bd74830223e0df874223a00eaed65ba3,Reference or supporting material
+docs/visual/approved/locations-07b-v5/water/Lantern-Weir-River.png,680x540,548468,bfb05eba6020328068fd8c72bf5aa980ca33d8e082f60470241840827e6e140f,Reference or supporting material
+docs/visual/approved/locations-07b-v5/water/Mill-Town-River.png,680x540,444542,32e735a3f8c93732bb5700afa41c301eef9e6d2504b6a1145a5e3526bb899e28,Reference or supporting material
+docs/visual/approved/market-lane-08a-v5/02-L.png,960x540,979387,864d829b7eaa4ee467d858c2abf9116176e5c9a2313e95c4b4866b3c0ef430fd,Reserved for another location
+docs/visual/approved/market-lane-08a-v5/Market-Lane.png,680x540,808726,148d74187e4a1e0f20a8885ee55db4464b0d65488d8ebac87e974e72470ace8a,Reserved for another location
+docs/visual/approved/mill-fusion-08e-v6/01-Green-Oak.png,960x540,778271,fd7312a5ea5906d931efdbe5b6f8774b805d48138b95235ae157d2c7ef24290f,Earlier room lighting - use 08g
+docs/visual/approved/mill-fusion-08e-v6/Mill-Fusion.png,680x540,726025,65a388b364c199f95e5e69112467d360b3b593c81748e0de6a61be834d8a8e2e,Earlier room lighting - use 08g
+docs/visual/approved/mill-market-08d-v15/03-Mill-Market.png,960x540,757290,ca6574f2a943d2de4cfc990e5b60044243b6309f934b4fcc41bd8c261c2dab4a,Earlier room lighting - use 08g
+docs/visual/approved/mill-market-08d-v15/Mill-Market.png,680x540,708889,9827d8c9f04d05b7dc736caf16912af4337554526a4279a4059330d9a1cba6e5,Earlier room lighting - use 08g
+docs/visual/approved/mill-town-08b-v3/03-Weathered.png,960x540,987161,fde0f593fc94d5a8b77a7aa1e69276ad92271a583c4c3a2cc075e839f2aafc40,Reference or supporting material
+docs/visual/approved/mill-town-08b-v3/Mill-Yard.png,680x540,822524,a80c1f61267d4cdd106bded530786c0a1081937d935d56b75cc25e11616e5888,Scene or title layer
+docs/visual/approved/music-10a-v1/Music/01-Bellwater.wav,1920000 frames,7680044,c704fb27eddc4f48d30d0ff6462040618200c7329b53f7b02373355edc135e25,Audio master
+docs/visual/approved/music-10a-v1/Music/02-Combat.wav,1638400 frames,6553644,e1a3ddfa789b19e3e4c9b2d72d477a4a27dc47e380c56c94b8505d10d7169315,Audio master
+docs/visual/approved/music-10a-v1/Source/battle.py,,9266,9070e58b3f92c44e01293634d64aa1463d26b7b526f845d2f619d1e19e50cc25,Reference or supporting material
+docs/visual/approved/music-10a-v1/Source/instruments.py,,3195,66a363c12f1f1a55575b2cf1419458d5cd573a88eb15cea0d79db8e18587f5ff,Reference or supporting material
+docs/visual/approved/music-10a-v1/Source/town.py,,8132,5413081e13699207af4dca9ad8e8bb269ac1b96f62ef83678509f645275b186c,Reference or supporting material
+docs/visual/approved/music-10b-v1/Music/01-Overworld.wav,2560000 frames,10240044,f2d5b3e8bd92a03f32d95231176247b6ecd527122f44477b3293fb142043660e,Audio master
+docs/visual/approved/music-10b-v1/Music/02-Flooded-Belfry.wav,2304000 frames,9216044,8c6d6cfce9496fb722d2cca7f52bceddd83b22a933dcf740cb895c3ab7851d68,Audio master
+docs/visual/approved/music-10b-v1/Music/03-Sunken-Kiln.wav,2457600 frames,9830444,8f2d6ec812be116fcadf77118a0b563cfe16649d3f388b8ec59fa49f7c6d0fa1,Audio master
+docs/visual/approved/music-10b-v1/Source/belfry.py,,3526,f921167e37629087232f919e4ee9cdea4908b19ffa8d792e6cc189c7c467105c,Reference or supporting material
+docs/visual/approved/music-10b-v1/Source/instruments.py,,3195,66a363c12f1f1a55575b2cf1419458d5cd573a88eb15cea0d79db8e18587f5ff,Reference or supporting material
+docs/visual/approved/music-10b-v1/Source/kiln.py,,3886,4678a5c591bae49c3d61ea1a47b5dea0c9da8092790aa39c5409d9e17c28daca,Reference or supporting material
+docs/visual/approved/music-10b-v1/Source/overworld.py,,4193,8bac799bd251afb942f4dd3e5e559751d337b3a52e002b1204def41b80e80110,Reference or supporting material
+docs/visual/approved/music-10b-v1/Source/score.py,,6106,d6deb49eecc393a38d7cee4a9e7871171cabbbb1dfdbb3e863f092040497c965,Reference or supporting material
+docs/visual/approved/music-10c-v1/Music/01-Warden-of-the-Deep.wav,2688000 frames,10752044,b7912bb73c7790b790a85880d736bf4a92885b0c5ea0a553e3f2e112026902c6,Audio master
+docs/visual/approved/music-10c-v1/Music/02-To-Arms.wav,46400 frames,185644,6a10e74f53537cdee94eccdbba69ca1c784837dba8592cbcc09ae424a7eb30e7,Audio master
+docs/visual/approved/music-10c-v1/Music/03-Victory.wav,119040 frames,476204,16b63ef7790a55d80d032c5c22b8eb03e0c0bc2702ed5c06fe3bc740459ad68b,Audio master
+docs/visual/approved/music-10c-v1/Music/04-Dungeon-Clear.wav,251200 frames,1004844,d7839668600e5e2b2d8abfd6cddd97067914759090ee6cc4020fd98b7a587faf,Audio master
+docs/visual/approved/music-10c-v1/Source/combat.py,,2490,5bfe1aac5ddbaa9f7b6df907595e29279d09e0a182a61869bea621ffac9a6012,Reference or supporting material
+docs/visual/approved/music-10c-v1/Source/instruments.py,,3195,66a363c12f1f1a55575b2cf1419458d5cd573a88eb15cea0d79db8e18587f5ff,Reference or supporting material
+docs/visual/approved/music-10c-v1/Source/score.py,,6106,d6deb49eecc393a38d7cee4a9e7871171cabbbb1dfdbb3e863f092040497c965,Reference or supporting material
+docs/visual/approved/music-10c-v1/Source/suite.py,,12824,175166519bc7c34875ede133bafb3a497fe713f780367d798e1258ea045e586a,Reference or supporting material
+docs/visual/approved/players-04d-v1/A/characters.png,512x256,102467,13fb76d72ef3597cae1a766b8c911245f77d63ae76c32581c2d1c065ad9b79f5,Reference or supporting material
+docs/visual/approved/players-04d-v1/A/frames.json,,3743,6374b2c6c1ae1a00f01a2e7e3eaa45ee463544e2fd0855ce264fc428bc9f5260,Reference or supporting material
+docs/visual/approved/players-04d-v1/A/frames/P17.png,128x128,13118,7834ea497a3a1d26a261a652c83a6fb56ac3ec06048947ee863ccaea245948d1,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/frames/P18.png,128x128,10500,16c3b47a6e61358561699b599e8645db5adadb22c2391bc88cde90cc0b52e792,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/frames/P19.png,128x128,12792,c4e885bcc1c8dc155bdf97178dab267bb9e26d6cd6157865567b053f124b6b92,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/frames/P20.png,128x128,14036,a18bcafb9b30509bc6133ee12622d6bbf226635e111c8ba6becd5e27d3155022,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/frames/P21.png,128x128,11826,57ec4ac390bbb979e540bb072064e4ed248e88fae129c46a40f5ba0e4c0c08aa,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/frames/P22.png,128x128,14359,37637bfe10d75f92cb250727bc0307e4ac89d2c0ee90ac0f5da354cb6ab95681,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/frames/P23.png,128x128,12356,7ac44508d0a2641d0fe6316accc067aeea6ccb65c4c2d7eb402cd416080be044,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/frames/P24.png,128x128,14416,5801b68bfb91bfaa5e0af1c370132f66f75f912865ae8054e6116be53f5cdb11,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/headshots.png,256x128,50479,ff8e98609b48ce962a259ee6d396a2b7eaff073c96e1688f2e550f5b0cb1df07,Reference or supporting material
+docs/visual/approved/players-04d-v1/A/headshots/P17.png,64x64,5961,000f32e1512678bf231424d016d3bb16c89ea05253f0c203b07bb23df949c9d4,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/headshots/P18.png,64x64,5952,0a3b03da480533f3b0e215045cde6098081177ff68886ded9c11e2357ee231ad,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/headshots/P19.png,64x64,6244,b698a56b572ff5c91dc55e9a41c9ef1a83b3bb6f9c07bb2f68b2dd0a3cc2d17e,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/headshots/P20.png,64x64,6641,6c8ed486f96f73050ecbf1ea205dd0a1979f2769791dcdc5a54c8a03dd3cc2e4,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/headshots/P21.png,64x64,6173,de651e17379dfb763cf7161f5108eba9c376531f3d446c0915362ca38c05456f,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/headshots/P22.png,64x64,7105,550c744cbf1474833150546b9d50f5387cd95f3b51937967e3a916a9388ea492,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/headshots/P23.png,64x64,5475,2e1d767829b752d0b0f85e52d977bc87baff901ef375e3ecd0817fe1bdc922c1,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/A/headshots/P24.png,64x64,7455,f86b4e15d74f7910c09331d59f327a4b446e0f3e63c8044b161a7081b3f2625f,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/characters.png,512x256,102586,820bff17d7e3230f9013fc3d78106f599d96ac1940654105992f8b15aacfa2d2,Reference or supporting material
+docs/visual/approved/players-04d-v1/B/frames.json,,3743,1cbc1d84f6cab01930e173f78e675d46abfab14ddf6ba685dbe0454336fc300f,Reference or supporting material
+docs/visual/approved/players-04d-v1/B/frames/P25.png,128x128,13838,e6b26ac4ce58c57f0ce6270f7a00d889f0e0b109b82d194cd2a4e4ceb645fa1e,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/frames/P26.png,128x128,12490,fa50827c2d48df39f5b845724dda4754534ad42a40e834bd30926e22f2e4ac84,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/frames/P27.png,128x128,15564,e332f25621384e44c64542ee30a2a703f9e2f0752517d832715e9929c8cbee54,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/frames/P28.png,128x128,14669,6ca39581b5317775dd48107e069b824de62c106c08bf16245f7e54100b478b81,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/frames/P29.png,128x128,14212,ac96aa18265daea2cca8daa850d91ce0b096138bab893a49741c7b12ddbb6613,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/frames/P30.png,128x128,10602,ce4911cdc3786b38ab3235c20341615935237eef8597863eb180dca3561464e2,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/frames/P31.png,128x128,10874,0f8b199ec4dd7b286798ed81557d0c3c70f7a2cb3649525c9e2335cec25edeeb,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/frames/P32.png,128x128,11190,0a5471c08b71bb7ae10787b544ad2f74b3889c027db959056da8189eeaa0307f,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/headshots.png,256x128,48655,3ee4c85e41a2a95bd3d8ebd99ab952ad2e6c08c5ec17dd30cd917476bf851667,Reference or supporting material
+docs/visual/approved/players-04d-v1/B/headshots/P25.png,64x64,6790,d9e2cada238be75b476ecd241d434c1f72fc002bbde9d4d5ec17a7459df2606b,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/headshots/P26.png,64x64,5606,5aa1374ba5e1dc221111c790c3f98ebf806967f073feab111f8dc08cbda25a53,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/headshots/P27.png,64x64,6996,9944b33d5953094ad151a63051f6f87b93a70d1ae3c5f541b9a0f4fe04f29b43,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/headshots/P28.png,64x64,6678,36a3f5f3ae744272a4cbf507f587e7cc2e83d51de9312036751ba920bc968094,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/headshots/P29.png,64x64,6500,11114b0d7d84b5abd628b4f380ae4a41b0ced5a182c51d8b5233f3807005f8a6,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/headshots/P30.png,64x64,4948,fa57bcd2f617d870b135a1239c41247b7e76c1160cf5bb1a0a9839126e22e35d,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/headshots/P31.png,64x64,5487,b7c248faa5c3f7324e2fb24c353ddd4ba04d4f76221f98746e1daac227c785a7,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/B/headshots/P32.png,64x64,6244,801f94f0362fa5b378f6ec58692dd3a3999e26b2014334ebdf354c29ad58f245,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/characters.png,512x256,97364,5336822a6fb37a0a1b01fdfd87437dfd6e2e6922e9874bf94e5d262dfbf82348,Reference or supporting material
+docs/visual/approved/players-04d-v1/C/frames.json,,3893,29ff98a7bbc7e120658b4cb94cae69d5a5f94ee994e116e04fe7db227f805630,Reference or supporting material
+docs/visual/approved/players-04d-v1/C/frames/P33.png,128x128,11411,7f78a52948e5edee1ade4a05081665b8699273aeaf8d24f7e28e239500575ab2,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/frames/P34.png,128x128,13931,92ce22c503f2b2cc536fe1945f99ac1989e786a3e8879200e7b18e9ef8bfbe08,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/frames/P35.png,128x128,13597,341dd75569854a96e377a97feb0adf8196298dcc28eb6ac6207f02f1669b0fd6,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/frames/P36.png,128x128,11064,2f243fd194398ce7fd9f9d1e78c7176ec94ea1970485570ff23245e12efa2e35,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/frames/P37.png,128x128,10153,5808adb7064a8f379028b03fb985f909199f819abd04972f62cff1a78799f9ab,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/frames/P38.png,128x128,14341,93d793a2e3653dd081af9e5cf288a01bbba1bdb687d2494d18e46c6a179cc42e,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/frames/P39.png,128x128,12045,1187848ada30f82d6f831e979eab0c234c79fd01504d7cc295906f316b19606f,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/frames/P40.png,128x128,11544,4874d8c420ba3b6afc3d240106a7095d5b960a02e0a62f1e388656e33f730099,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/headshots.png,256x128,48220,553efb7d9b034eeaf15d5f8f54a940fb1714b903b5c2ff0553b157935c464077,Reference or supporting material
+docs/visual/approved/players-04d-v1/C/headshots/P33.png,64x64,5559,ef7ce633f8efc02965e16862614c242ed96b70b1c8715f107ca2e7ba86a881b6,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/headshots/P34.png,64x64,7089,9acf58681eb57ebecfe2a4e57cabab1a33184d9de9ff9848649b248f99651c22,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/headshots/P35.png,64x64,6776,a3875422c6a034a93d35f1a13385b334033321b2d9c0cc1daa91ed1914b5d2c4,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/headshots/P36.png,64x64,5312,6e77ee70eb15ca1968d8bfee35de650e69f78c99a70dc16328a445f565fbd285,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/headshots/P37.png,64x64,5673,37c17036c9de4cabfe5fb57b65453c51c8c93716e7afbd2baf7aa784972ca567,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/headshots/P38.png,64x64,7122,b07df1fdb221be6953213f529412b9a25206d6aa2971d8959f9cda4f15308b3b,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/headshots/P39.png,64x64,5809,7939a0d2b96cec80cbeb34d6959d80a399fa84b8313f16f9d9187d1f2d9d4a0c,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/C/headshots/P40.png,64x64,5460,62f8e7d9ab92fd541c93942c3bcad1ce61d1c810c34818af0d14b0fc4b6d8f31,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/characters.png,512x256,110696,a4c268ce6986b1f6181420a489c40bcd2f631936b44b643347f2fa4fa4500e51,Reference or supporting material
+docs/visual/approved/players-04d-v1/D/frames.json,,3743,8f91bd4d8e935249f2fe60614aac01d7781c562f5c2fe0fb31788a0718df8f35,Reference or supporting material
+docs/visual/approved/players-04d-v1/D/frames/P41.png,128x128,12476,8bd4fb8396d7931aa3b2e94614156b44c1a4695374a8236d918dd93e4efab7ef,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/frames/P42.png,128x128,14493,b935319d444819fffb9cc7210d87ff83a41655fee4994ba1b351eae275bffc0a,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/frames/P43.png,128x128,14876,dd3eb3b332714a0908863b22f8f7a8bee4c4830e5105ca06529973626d466162,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/frames/P44.png,128x128,12018,281f99b52c64047e4af6b71c7b37d22cd6b60628dcf5d526b67e63377c230ae8,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/frames/P45.png,128x128,16398,16c8f6a61395cc29fb8e83c7536dee08113819185b6627f3849508216cb1ff15,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/frames/P46.png,128x128,13855,1c3f1418e0ce3c1dd3f4867e31bee535dcd08b38bff7dfd35b374584b26e6621,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/frames/P47.png,128x128,13651,b74a6ded17ed6ec69bfc8db03b75b3b56dc3a8327ca3b20ad21641f860770d6e,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/frames/P48.png,128x128,14093,f801316acf7fa3dca824dce82061e4f5aa22e0e3907ce1ca0b850fba499a6d6d,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/headshots.png,256x128,55467,cb33bd43e9720a006fbef2eb3072f4ed21730c389cf63f2cd20d4919da9391c7,Reference or supporting material
+docs/visual/approved/players-04d-v1/D/headshots/P41.png,64x64,6395,4bbf23858716de93dd95ad0a5801d8d2d66517c82aeba68e742ed6e4836db927,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/headshots/P42.png,64x64,6815,ef04c73038b3f18e70cd058fc7001ec4981aba6348e8bd55c88f2420dea7b2c3,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/headshots/P43.png,64x64,7524,5150dac5831114d2f17cc552d1afca85d2d6128af816d44997f979e4013631d8,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/headshots/P44.png,64x64,5681,d39cee9ae9755d706864a014ff931393cd74cb7f2ae4d703ed0dbb89e841dfd7,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/headshots/P45.png,64x64,7854,00ed3ba4afc2087c50eb0c0449176eeb54b02d0d099f24ed8afdb1ffe2f03b4c,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/headshots/P46.png,64x64,7531,203bd6677b285e16068dfc1a71122c7e35df92790510bd4a61892d103fa3a272,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/headshots/P47.png,64x64,6604,8d618b7b9077f01481acfb37e9fb807062703ac2fb47b4ec69aa270dfede390e,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/D/headshots/P48.png,64x64,7569,0ebbf4eefa0f1a06757e4fec00f6ccfb5b70e5809aefce7164688487997fe51c,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/characters.png,512x256,101405,f22fc388275e0faf121f89afdc64dc2078ef8273f1e29384c6e262dbc57c7531,Reference or supporting material
+docs/visual/approved/players-04d-v1/E/frames.json,,3743,8810b48eed5c1ad3530416d26f0b109caf5987886a16f2b13f5ec4092631b7ff,Reference or supporting material
+docs/visual/approved/players-04d-v1/E/frames/P49.png,128x128,13825,00df017b85683fbdbd75b3414736f5b60985035ff03c06c1308851e3b980a619,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/frames/P50.png,128x128,11626,900ef0c34b9ed14a4167bf287017c0b795161a8fd0a38e4614c2166a39bd44ba,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/frames/P51.png,128x128,13883,4f41068714c45a488ce029ba322008d20bd120d8d335de2cd5ba81832f1c6642,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/frames/P52.png,128x128,11233,e1faa46d9eba4dc70d98daea29d4e4b845e76f6b01ac3a25ecbc636fbce49945,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/frames/P53.png,128x128,11632,acee1250932bebfc9b64a3166a9d30f8a157db0d9d253ef90064c2f7571ffb39,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/frames/P54.png,128x128,13291,ba8a163feffcba06c22c2ce7ca1599d0d7c96f08b99c45d829e25fbcaee049fb,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/frames/P55.png,128x128,14692,03059520d9911b75a01b1be810d86900c597249c7342dcdbea7b57be3b18aed4,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/frames/P56.png,128x128,11691,1257412670562c86c211081eae3178d17cba40010cc4fb54a9e14099ff578db5,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/headshots.png,256x128,51462,38c9589e55c94f77ff729862e95b850e8fc8dbbca39c30a8b7fd7d1003fc4942,Reference or supporting material
+docs/visual/approved/players-04d-v1/E/headshots/P49.png,64x64,7329,ded0e3e1bb44d57562e7439a0271bba9105f802efda467bc9d9c5660ae7207df,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/headshots/P50.png,64x64,7056,54d59c61646b2bad2e368045e9209107fdefcbf8ee2b2e840e09405de8caca86,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/headshots/P51.png,64x64,6614,c959fa9d5b0154c1b51f64e0283190af2f8f1b88aad195140fe627f96cae4537,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/headshots/P52.png,64x64,5483,d853d06f74dfbc31822b2a3e9c344063095da63d326cf02bafd970fa93c256c5,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/headshots/P53.png,64x64,5480,0644e8973f2cf1369cf63c34b4c2386b298dc94d8b4db035e80982deef00bd25,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/headshots/P54.png,64x64,6280,ffbad0c16cc837f3d1d85a8b8eabf17ed0e1f7f927f5da905be3d48d40a15cf7,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/headshots/P55.png,64x64,7288,fe64dce091d5e29d54f4b48f9b298b3c51d7137f2a24402348c63bd4cfee8baf,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/E/headshots/P56.png,64x64,6379,9c22440b96bb24a8159772a2fc5797de7f4d69c511ea46699223a64086e17b00,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/characters.png,512x256,109918,01adeb633a7fb7034537a59c8d09486b8ad7e308f988f87c0333ab5d6534319e,Reference or supporting material
+docs/visual/approved/players-04d-v1/F/frames.json,,3743,89433145426ec8181e730553feeec3f5733dbf591cdbd9a6c226f626062c17bf,Reference or supporting material
+docs/visual/approved/players-04d-v1/F/frames/P57.png,128x128,10393,b924b0d2177ebd89ed8ad423eafc3d84c31c049814ac55a427b01b12550bd9bb,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/frames/P58.png,128x128,14158,329ce277d5d71603052a9cc93c0397b24fb58745dc049e1875e6ce172d01168d,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/frames/P59.png,128x128,14916,46e3de5b00e222abe674ff1f168c864f7e433d3afd7f78001074fbf7e91ce21e,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/frames/P60.png,128x128,12431,4a96023ef1bf606f57f79303a9530cac18e5db2c917c75db9e7c029f15f78598,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/frames/P61.png,128x128,17316,61fdda184c8b8b0ee2d2e39a4147a942fcb0d8bc315db88e8b8e958999eea2da,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/frames/P62.png,128x128,13585,53a2779467f9ddaae9eefd971376c64f8705e8a0328a37dd3ea38c60b210672e,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/frames/P63.png,128x128,13255,634209b57ca602db3bebeb439510902aa3c6658eeb75648cf43da82f852ac642,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/frames/P64.png,128x128,14435,c529890478aa19a77f89bb6ba5da9598d52b423114e9fe099e0ec2d29ada1709,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/headshots.png,256x128,54072,86b9fcb6bda1b34ddd748577c678a9262b556efe3013c9aec5ee4306ebe652b3,Reference or supporting material
+docs/visual/approved/players-04d-v1/F/headshots/P57.png,64x64,5478,fbb7d8eb8724729bb6c1554ec4a663de854c672ae9c0be22180452bc744157a8,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/headshots/P58.png,64x64,6945,42b4b9df3e95c495598645b8003fe38b2ec07e62cd0bbd021fa9c0cf8ae95844,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/headshots/P59.png,64x64,7242,f4fc038e46c601e782e616992f821f4445ef04a19213fed0ecddb6724758cc0c,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/headshots/P60.png,64x64,6155,3f3f1a1b9cdf9e98d197201c7d4b28df6eafd4ef6b83feaa024ff2cc078476cf,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/headshots/P61.png,64x64,7936,ab9a0ae687759efc198b3290c92e522431dd8a67668d3fb0a14b1f7c3d2d6c14,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/headshots/P62.png,64x64,7057,e4a5dc5f6e9590fa4dc0ac7808642a162cf5eba1bdcd9e382e6424bd5e34da57,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/headshots/P63.png,64x64,6410,03c209e7985882a4de4c501b885fda150a91748e1522c992f0a75f880d72d5bc,Indexed drawing or crop
+docs/visual/approved/players-04d-v1/F/headshots/P64.png,64x64,7212,ed33fb02c172570d5e229f3269735d76078a33eb6b1c78191979f5486de9854f,Indexed drawing or crop
+docs/visual/approved/progression-08h-v1/frames/01-Training.png,960x540,467425,4e220571de084b13108c223b29244452d7961b552173c2f1cbb3a2836e7f2f1c,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/02-Training-Mill.png,960x540,462284,9d27680da4f9fa54756879dfe219700c9c5f52fd72f2b4c034ee8f7ad6f06efb,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/03-Training-Review.png,960x540,463920,eea565b9fb5c94596422df432165ef91d125a31e563d8c8824745b11041aeb88,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/04-Marked-Skills.png,960x540,465083,842821547341561f53f75b14f8b527b153477775feeed6d54463b86b229326a8,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/05-Improvement.png,960x540,450788,8e38c81781633f1f3f9a8dd9e9e3a494a9593fd541025db1f53aed13ced21973,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/06-Remove-Tag.png,960x540,448994,d34137d641a059bc7b4f9125f696444f63999f55635be25cc4a7ccb6ed62b58a,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/07-Universal.png,960x540,447693,1d66593a588034a872aff7ee1a2ebffdbcbe7dc6273fcffb299242872435c762,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/08-Evolution.png,960x540,474984,0b2d6c3f825f4df60ace20f043301dd18aa1f02c2d5a2bb4a50b6a358dbd2924,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/09-Name.png,960x540,501637,0d44022ef58ada9109f9faaf39005c01188af4aa3862a1b2dfc787aabe9735f2,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/10-Independent-Reward.png,960x540,463697,75115f27718ad9bc9a2a72ed3204902c005311e2f36eb1188a8d90c2a4c309a7,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/11-Skill-Reward.png,960x540,514271,95244165a4fadb2eb467d3e67d59d1a623e647a0918f9bd587b39ed009adfc08,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/12-Tag-Reward.png,960x540,514975,15a57609eccfe99044be3ae79477e43399352326e84c80a8d546547515475eaa,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/13-Tag-Details.png,960x540,458971,bce0790b1d3a1ad8240e9e189afaae40ab90226d1b7059083a9fb6a93eff99db,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/14-Decline.png,960x540,463731,dc86aef1a39e4926740a39a8968c1bf51890e83694b29947c4ba88f08a0b83f6,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/15-Reward-Evolution.png,960x540,489908,8166a70ffa5611d20f4e5ad615e6881315696d1dbd85a656d68fc80a365faef6,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/16-Reward-Accepted.png,960x540,541593,0708e919b306d554e5d5f3a7c68f2f8f3daabd7c0980661e495d75dab9ced1ee,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/17-Flaw-Details.png,960x540,463198,a5395b797342c4cefccf77801a211e94e5ea32033fb756633beb568ce70627c9,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/18-Skip.png,960x540,464923,787965fd09b52c791ccca56c9d2f504b066c0c0d3df101625f7a423826cf9339,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/19-Improved.png,960x540,539120,ca9271a9b2bb62635ad03b94db5e142114b85640e334975101b354854c5343e5,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/20-Form-Kept.png,960x540,540802,0eca5c2f22f2003c45eba7f23278f88a68693c7e354a11a131678e7406f2e8d2,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/21-Independent-Training.png,960x540,464687,64dd3c96f59a51788ac99f1843dd9ee1d4ab7a57a7031d238e6ca72fbc7ba400,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/22-Critical.png,960x540,450961,7b34940f870a3a6c787cb54e57210d5b347e9aa395e45993e6ac00bd4935eb10,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/23-Passive.png,960x540,451477,d83117bee068ba0bc49260c9861400db4aebb54b1331a1810541659a710ecb93,Reference or supporting material
+docs/visual/approved/progression-08h-v1/frames/24-Training-All.png,960x540,467047,8e04570101701cf8fd7da607ab16ecf180e1bce8655bee2364b4c7536b04b54a,Reference or supporting material
+docs/visual/approved/progression-08h-v1/proofs/01-Training-2x.png,1920x1080,486793,d5e259b057b318af08a488cd2acede5c4843c2eb855a35033c4775158227d5d8,Reference or supporting material
+docs/visual/approved/progression-08h-v1/proofs/05-Improvement-2x.png,1920x1080,467715,685791dadad9cd931ce54533bcb5cc5636943e34452465e652e961cbe99c44b8,Reference or supporting material
+docs/visual/approved/progression-08h-v1/proofs/08-Evolution-2x.png,1920x1080,491091,72aef55ac9d7df151fb09a5abae8d61fbd0ca81bc417302894b41cf04fd9496d,Reference or supporting material
+docs/visual/approved/progression-08h-v1/proofs/10-Independent-Reward-2x.png,1920x1080,494746,cb06a5ef0e70286f943052955b0bf29f260f870957e5a8d82ea8840dd2f5238c,Reference or supporting material
+docs/visual/approved/pulse-10a-v2/Effects/B/01-Selection.wav,2528 frames,10156,9a54373f14db18550ad87e64afe3fc076ad00823021f27c72307c4bce678d934,Audio master
+docs/visual/approved/pulse-10a-v2/Effects/B/02-Confirm.wav,8160 frames,32684,67287303a1b530538f123a6338992e5de183911fb0b3fa41c3c2894a769bf38f,Audio master
+docs/visual/approved/pulse-10a-v2/Effects/B/03-Back.wav,4960 frames,19884,6cb092f08fb7c020f7b32d92c6d94f9589a68e6c435a1a3cc9526be6359ea801,Audio master
+docs/visual/approved/pulse-10a-v2/Effects/B/04-Impact.wav,7072 frames,28332,6949dfa6fc9e8ed89c89c0d47c3131e8ccb93cdc2d1df67d1a9259c1f596ff9f,Audio master
+docs/visual/approved/pulse-10a-v2/Effects/B/05-Defend.wav,9280 frames,37164,ae63f141ffcae40731b776443d8c9c80a498b2cba0e00c6409f3fd7c594cf6b5,Audio master
+docs/visual/approved/pulse-10a-v2/Effects/B/06-Recovery.wav,22720 frames,90924,c955d641337577e4698d84fe6fb265b93e63eca3cd97a52276c91828705b8b73,Audio master
+docs/visual/approved/pulse-10a-v2/Source/effects.py,,4053,74c5b27eba9bcf334d6a20b677cecc39e8d3cdb810aa973ee1188d6b2e98eb3e,Reference or supporting material
+docs/visual/approved/pulse-10a-v2/Source/voices.py,,4527,b4edeb648a6fd4fbc9fff172bbe107b5e12dc616a2de5fb33efb3f306a11705d,Reference or supporting material
+docs/visual/approved/roadside-07a-v4/Trees-160.png,640x160,109203,817bad4088308adf82ec23cfa1c8b8d0196cc34bdcd55d59e49ef4d6d5ee1131,Vegetation atlas
+docs/visual/approved/roadside-07a-v4/trees.json,,400,b01a6173ca5787141e8676baecc8e5c7435acddb601f1f061eb5b7ca6b0542e9,Reference or supporting material
+docs/visual/approved/roadside-07a-v4/placements.json,,11885,6c709c1d8ee003c58d816447a9bbbce275071b8e9ee18255afd6c95c692646ac,Reference or supporting material
+docs/visual/approved/roadside-07a-v4/verge.cjs.txt,,4258,570afb596dea25267a79212613ad69589e5d50aed1d93d83bfb3c199495ecc91,Reference or supporting material
+docs/visual/approved/shared-08-v1/P71.png,128x128,11805,b0a45d61db18ea08907054b30338290c36e3497a8f9451cc5a00f0a4438e3ae5,Indexed drawing or crop
+docs/visual/approved/shared-08-v1/P71-Portrait.png,64x64,6288,deffa6999b6e1e8b88d43944b83bdae6ee54f8bb72d747a6b554e1291ed6afe6,Indexed drawing or crop
+docs/visual/approved/shared-08-v1/characters.json,,1698,2086ce30c43839b26792831dcb8103476bf5532f733f7a2afd6b3e8f25d59bfb,Reference or supporting material
+docs/visual/approved/sheet-d/characters.json,,3881,dd218fc2ef3ecd5609f9c7f390f97443810dc3c5b87158aec8d51cd4acc11f26,Reference or supporting material
+docs/visual/approved/sheet-d/characters.png,512x256,103625,8f31cfdaefb6b7e111105746c79626bc6711c0c15c8e9fa1e9a4755f187da2a4,Reference or supporting material
+docs/visual/approved/sheet-d/frames/01-book-traveler.png,128x128,13283,34109578058929d885e26e2fac9629b03e05fead6b1242d3dd938a7dffbff284,Indexed drawing or crop
+docs/visual/approved/sheet-d/frames/02-staff-bearer.png,128x128,12985,835d4c53e197f0f7eae2670dbaa31f4cf681b8fbf390c67941bf0f8bba6dda2b,Indexed drawing or crop
+docs/visual/approved/sheet-d/frames/03-innkeeper.png,128x128,13859,c0a3c45713e8c376c595f47eb8ee23380d7198dc937149c6f8ee44a280395cf9,Indexed drawing or crop
+docs/visual/approved/sheet-d/frames/04-feathered-hat.png,128x128,13009,7cb6937e5f3925e73b2053c14110ce60ec9814d27e08ff5087952cc73dddf1b9,Indexed drawing or crop
+docs/visual/approved/sheet-d/frames/05-helmet-bearer.png,128x128,14799,86e18c08b3cd478d1dfce129544a5ede15bda32393d72057d14696e958892c9c,Indexed drawing or crop
+docs/visual/approved/sheet-d/frames/06-ferryman.png,128x128,12642,f2c07e36796cb52684754d9c076d78c432fda0bfaaf6cad43ff2302cd99a7b0c,Indexed drawing or crop
+docs/visual/approved/sheet-d/frames/07-glassworker.png,128x128,11600,d8d1fbfe7e430dbeefd14c9e4d4860f3b425e086d846c4598dcba6b4506f92a8,Indexed drawing or crop
+docs/visual/approved/sheet-d/frames/08-scroll-bearer.png,128x128,12563,66476672bbe2366cdc64902ae50cbc3d4563db5f0b5af2e4dcac1be19a57c3e8,Indexed drawing or crop
+docs/visual/approved/sheet-d/headshots.png,256x128,50929,0104ae302f94136f0d454d985fff66f4201f378cfe4624959228fa936b736f32,Reference or supporting material
+docs/visual/approved/sheet-d/headshots/01-book-traveler.png,64x64,5646,7e12f7788da10ac4ef5006b36553a256743de03f3652c449f0396a1d31fe7173,Indexed drawing or crop
+docs/visual/approved/sheet-d/headshots/02-staff-bearer.png,64x64,6938,1b0ab388061e99082c1a19f5855f415d1030bfb3f9526b260231dadc501e12ac,Indexed drawing or crop
+docs/visual/approved/sheet-d/headshots/03-innkeeper.png,64x64,6278,fc22c03ceeb313e8b874de19dcf493ec857c5be58ef16da3d46fb252a6cd582f,Indexed drawing or crop
+docs/visual/approved/sheet-d/headshots/04-feathered-hat.png,64x64,6132,3ea900a2c7bb088084ed065f1933f4f3ec67742caf53bd41a5e287ace64b1ac9,Indexed drawing or crop
+docs/visual/approved/sheet-d/headshots/05-helmet-bearer.png,64x64,7171,6a009eff2e7d9a5cb6288d5d5625a80898d63a5f310563676d6af97d8804dd53,Indexed drawing or crop
+docs/visual/approved/sheet-d/headshots/06-ferryman.png,64x64,6887,f9c9c0d927a55859f8657ec87adfb6c22ea19b95f69f748e3e5821d1875b63be,Indexed drawing or crop
+docs/visual/approved/sheet-d/headshots/07-glassworker.png,64x64,6149,eb3c01fd2ceefdf7d5a116175e0d8640d84103329e21026be97e743244f9ef87,Indexed drawing or crop
+docs/visual/approved/sheet-d/headshots/08-scroll-bearer.png,64x64,6108,16303625e89c65c1c335e68533951c5adf5c49e0d6721be423f451ab35634232,Indexed drawing or crop
+docs/visual/approved/tidehouse-snail-v2/24-tidehouse-snail-portrait.png,64x64,6743,ee06f951781fd08e4732751d99e155de61d628d447679a75363c5a7495d8f316,Indexed drawing or crop
+docs/visual/approved/tidehouse-snail-v2/24-tidehouse-snail.png,128x128,15619,6f184c07c5e8f0aba3b1cc2b2888024516bfeae363729b04997935bba73ebe77,Indexed drawing or crop
+docs/visual/approved/tidehouse-snail-v2/creatures.json,,730,6438be15b3d3a624d5cb048aecd3e079f9813b50f7d5a56424fce126f80a621a,Reference or supporting material
+docs/visual/approved/travel-07c-v2/Depth.png,976x300,446446,4b5220f52c870f0e064186e46906d307fa39b9d325de9b770b5ce669b8cc7f71,Reference or supporting material
+docs/visual/approved/travel-07c-v2/Encounter.png,1144x540,119668,5c4703e39cc72b2090726a841517d462feb968f196b4be433d13cfe4ba7ee869,Reference or supporting material
+docs/visual/approved/travel-07c-v2/Enemies.png,1048x1008,1124003,1aa585729a91c101be275f39576860cbdbe3ed521dc61abaecd848a80b38ba43,Reference or supporting material
+docs/visual/approved/travel-07c-v2/Places.png,824x1144,1347311,d888639653861103b53c34d8dd31564cb639fd9aaa099e64592ffd35129fac26,Reference or supporting material
+docs/visual/approved/travel-07c-v2/Travel.mp4,,1568460,566e91b25a4a3ec24ca8fafe6c4674cf27bd17ab768cf0b77a059584f5c5775b,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-01-near.png,960x540,551337,11f6f4184b36ab50e48ff2eb9bbab9f00faf5ecd5c40cf344976806ce4db3be4,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-02-inspect.png,960x540,544006,df5396afe80ffd7aa84d259d64004a3849874e76e06963a181c08e6f756bcc05,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-03-behind.png,960x540,497675,b553a10b10c3c3d9bbe7638e81f4bbb18560cb13be6ae6d44b3d94a4b5782f5c,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-04-clear.png,960x540,528364,4b96022bc8b1cb6d613d72af27d47c7dd658ba88e7f87e428b3a7524335032ed,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-05-start.png,960x540,623371,af387a43e5cede698db19ababd48764ed8e84f0a1330793e3268ebc59dca5d6f,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-06-map.png,960x540,612531,a1006438baaaf19b8f8c903e2a3acd3a6ab0a12f5c50a1f7d627ae875543c2ea,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-08-found.png,960x540,598927,3094bb0a0dc16841280afb622b0b5eb6a66b53de561d4d2ca2becee80d39618e,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-09-weir.png,960x540,549334,350ce6c6af8944a90af7cb9a9cb0947e3710d164e292169578a35849ae2e2a40,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-10-belfry.png,960x540,556986,e832e11e64b01d7e8034af7cf05b7cf60361236f787d78f8c4f478129aeb3ecd,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-11-kiln.png,960x540,679107,f24fb6b907c574a1ab558543d5ed22803ec6203b04cd816953887d6a1a2bc3fc,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-12-mill.png,960x540,478430,c3aff0c2152a6fb7b097747ba1dfa47f2dc338ababf87e76cf72b7257801929e,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-13-bridge.png,960x540,343817,94081db64f9031fdc056e7114cb0eab7fb62d3df816b01b61ea8fd19a424171c,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-14-first.png,960x540,495204,c385a192a300693146c9228968948881bb081ffdc8b62f2c1df2b6c660696a74,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-15-third.png,960x540,396017,ef655d38a51e549b82652fcf51c1ff26c9c48aba3930b50f3d7c53105114cf0a,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-16-last.png,960x540,610562,b3e536f658d64883fa70c5e89ffbb9967c3d15ca3a0fa6bbddceea8a84a31eae,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-17-foe.png,960x540,491839,9fbcb693618da9e5c8c571271550a4040efb45f07e635848eadc71ebb6846a45,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-18-cleared.png,960x540,528533,e01ed656fc55dc3157d7877552236d68fddc7b4fbcec8a42d3f6adca2316933e,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-21-wind.png,960x540,486365,705ad15ae2f99fa082e5e14618cb8e23b02b1dbed7735770fdb4a227b896feab,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-22-arch.png,960x540,605967,be2fd3fac1d8942ade6fa715107e43b62c58040116329321d238e4d4fdf2efce,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-23-trees.png,960x540,566757,391b97cc2dd91b4080c692ff8a11d98bd02a2676edf7632bd02aba226639c5bf,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-24-roof.png,960x540,473818,ae4ca2df1624a787cf241dd2f8fe9fa246b75c13a5cc332e4a399ab19afffe1a,Reference or supporting material
+docs/visual/approved/travel-07c-v2/frames/14-25-town.png,960x540,644611,d2149a646ab9709bb9fbec21987c1de4f93309c9147d7934092510c2b7e7472c,Reference or supporting material
+docs/visual/approved/travel-07c-v4/01-Four-Way.png,960x540,379302,c0cf70e977a59223da059c3b8473bdf0640a888bcedd6a550cac4917c67360e3,Reference or supporting material
+docs/visual/approved/windmill-hills-07a-v4/Bridge-Refined.png,960x540,421355,9e376bec263ebc6a4e990e6f91749173cd270c7414491c25442c9474bc62b4d8,Reference or supporting material
+docs/visual/approved/windmill-hills-07a-v4/Riverside-Refined.png,960x540,621973,fd07c56a51a65c73a5f48dae4cbd49bf50819ae258d61f5ca6059dd9ef1db655,Reference or supporting material
+docs/visual/approved/windmill-hills-07a-v4/Trail-Refined.png,960x540,671802,88760803341c8e29f8fab56969f41e5448d844e5ffc5fd97b4bb35c2279b3128,Reference or supporting material
+docs/visual/approved/windmill-hills-07a-v4/Windmill-Hills-leather.png,140x270,9849,52e6b42ee75b7954badcbefd6a8c489d9e7b9128539eff882e47fabf25ed23d4,Reference or supporting material
+docs/visual/approved/windmill-hills-07a-v4/panel.cjs.txt,,2810,d8e6a05307ecca245b1275603e81cadbac255d56334574ba509ef34814d16973,Reference or supporting material
+docs/visual/approved/windmill-hills-07a-v4/terrain.cjs.txt,,11778,9e81682c73fc2518161375e368118a527321cde28804d1a8c46e1928e86e09e6,Reference or supporting material
+docs/visual/source-grid-128/characters.json,,2437,2e7ab83d2e3f39ff2021e6e4186fb4af466011b1eb01c83d3153671cde263fb2,Reference or supporting material
+docs/visual/source-grid-128/characters.png,512x256,103197,fe3e1a3d28217a85a7c194dbc0eee826b7466a0b29fda292828d033b4707da66,Reference or supporting material
+docs/visual/source-grid-128/frames/01.png,128x128,13539,58937d6185cd8d1aefbf6ebc000c01e687c506081ac49f400197c44b0a6796b9,Indexed drawing or crop
+docs/visual/source-grid-128/frames/02.png,128x128,12171,9fe7d27032099395a1f8fded274a605db4dbc413ba9fc0604df248f43347c7b8,Indexed drawing or crop
+docs/visual/source-grid-128/frames/03.png,128x128,16333,398e6db745ca479e22faac97108082ba9986b00c4e4181684910b46f1cf03e73,Indexed drawing or crop
+docs/visual/source-grid-128/frames/04.png,128x128,10899,088f151e911286eb9812379f45691d0dcfc27af795106b17cee5224024c52ebe,Indexed drawing or crop
+docs/visual/source-grid-128/frames/05.png,128x128,15752,fc514932438f3bfa6a6042fa183bacc3bd8b2356831e6bc589749ff07f74723d,Indexed drawing or crop
+docs/visual/source-grid-128/frames/06.png,128x128,10409,4f509d64332a0d28da696da9c6ec86d5a35b9b6bfbc3fe9becd152ba7b30ec34,Indexed drawing or crop
+docs/visual/source-grid-128/frames/07.png,128x128,13839,ecd5dd742f088d477a4e19a37dedf3776474984684fb035c96c827d3a0c7891d,Indexed drawing or crop
+docs/visual/source-grid-128/frames/08.png,128x128,11359,1ecfbfe53010e441fef3481ae30c0954e6b92f83aec8698d572f084ac1b2dae6,Indexed drawing or crop
+docs/visual/source-grid-128/source-map.json,,515846,ed1ae46d582bbe7d72ca57bf12218dd43ddaad1264419bf5f67b13a4e20fe0a0,Reference or supporting material

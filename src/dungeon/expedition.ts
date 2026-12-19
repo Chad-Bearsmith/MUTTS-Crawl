@@ -1,6 +1,8 @@
 // One authoritative set of commands for walking, interactions and replay.
 // Commands never supply prices, loot, opponent seeds or saved positions.
+import { center, mark, inReach } from '../exploration/navigation.ts'
 import type { Journey } from '../journey/journey.ts'
+import { castTraders } from '../journey/characters.ts'
 import { stock } from '../journey/goods.ts'
 import { stepParty } from '../rules/party.ts'
 import { startContract } from '../encounters/run.ts'
@@ -21,12 +23,29 @@ export function opponent(j: Journey, i: number) {
     kiln: d.kiln,
   })
 }
-export function visit(j: Journey, a: ExpeditionAct | { type: 'enter'; kiln: boolean }) {
+export function visit(
+  j: Journey,
+  a: ExpeditionAct | { type: 'enter'; kiln: boolean; entrance: number }
+) {
   if (a.type === 'enter') {
     if (j.place !== 'world' || j.party.field[0].defeated) throw Error('Reach the entrance first')
-    const seed = a.kiln ? derive(j.seed, 'kiln') : j.seed
+    const seed =
+      a.entrance >= 12
+        ? derive(j.seed, 'entrance/' + a.entrance)
+        : a.kiln
+          ? derive(j.seed, 'kiln')
+          : j.seed
     const moon = !a.kiln && derive(seed, 'moon/' + j.visits) % 4 === 0
     j.dungeon = discover(seed, j.visits++, moon)
+    if (a.entrance >= 12) {
+      // Later approaches use existing solo packages and physical slots.
+      for (const m of j.dungeon.maps) {
+        const first = m.spawns.find((e) => !e.guardian)
+        if (first) first.kind = a.entrance === 12 ? 'Elite' : 'Boss'
+      }
+    }
+    if (j.world.foot !== undefined) j.dungeon.foot = center(j.dungeon.pos)
+    castTraders(j.dungeon.maps, j.identity.model, j.residents)
     if (a.kiln) {
       j.dungeon.kiln = true
       const names = [
@@ -70,14 +89,23 @@ export function visit(j: Journey, a: ExpeditionAct | { type: 'enter'; kiln: bool
   if (!Number.isInteger(a.index)) throw Error('Choose a target')
   if (a.type === 'engage') {
     const p = f.positions[a.index]
-    if (!p || distance(d.pos, p) > 2) throw Error('Move closer to the Enemy')
+    if (
+      !p ||
+      (d.foot === undefined ? distance(d.pos, p) > 2 : !inReach(d.foot, mark('enemy', p, a.index)))
+    )
+      throw Error('Move closer to the Enemy')
     d.opponent = a.index
     j.battle = opponent(j, a.index)
-    j.attempts++
     return
   }
   const t = m.sites[a.index]
-  if (!t || distance(d.pos, t.pos) > 1 || f.taken.includes(t.pos))
+  if (
+    !t ||
+    (d.foot === undefined
+      ? distance(d.pos, t.pos) > 1
+      : !inReach(d.foot, mark(t.kind, t.pos, a.index))) ||
+    f.taken.includes(t.pos)
+  )
     throw Error('Move next to an available object')
   const grant = (amount: number, message: string) => {
     j.party = stepParty(j.party, { type: 'awardWealth', amount })
@@ -101,7 +129,7 @@ export function visit(j: Journey, a: ExpeditionAct | { type: 'enter'; kiln: bool
     case 'valve':
       if (f.drained) throw Error('Already drained')
       f.drained = true
-      j.message = 'Shortcut open · the mist lifts.'
+      j.message = 'Treasure passage open · the mist lifts.'
       return
     case 'key':
       f.key = true
@@ -147,6 +175,11 @@ export function visit(j: Journey, a: ExpeditionAct | { type: 'enter'; kiln: bool
       }
       if (d.complete) return back()
       d.complete = true
+      const w = j.world,
+        completions = w.completions + 1,
+        epochs = w.epochs.slice()
+      for (const i of w.cleared) epochs[i] = completions
+      j.world = { ...w, completions, epochs, cleared: [] }
       f.unlocked = true
       grant(30, (d.kiln ? 'Kiln' : 'Belfry') + ' complete · Town Lift ready')
       return

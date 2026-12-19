@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { modelOf } from '../encounters/cast.ts'
+import { createPortal } from 'react-dom'
+import { createContext, useContext, type ReactNode, useState } from 'react'
 import { Skill } from '../encounters/Info.tsx'
 import { Figure } from '../encounters/Field.tsx'
 import { labelOf } from '../rules/bindings.ts'
@@ -7,6 +9,11 @@ import { relieve, stepParty, trainingFee, type Party } from '../rules/party.ts'
 import { townSeed } from '../world/region.ts'
 import { inventory, item, resale, same, stock } from './goods.ts'
 import { removal, type Journey, type Act } from './journey.ts'
+export const CommandSlot = createContext<HTMLDivElement | null>(null)
+export function Controls({ children }: { children: ReactNode }) {
+  const slot = useContext(CommandSlot)
+  return slot ? createPortal(children, slot) : null
+}
 export type Screen = { j: Journey; send: (a: Act) => void }
 function attempt<T>(fn: () => T) {
   try {
@@ -69,9 +76,11 @@ export function Rest({ j, send }: Screen) {
         Restore the whole party and clear Fatigue. Improvement marks carry over until you complete a
         dungeon and return safely.
       </p>
-      <button className="gold" onClick={() => send({ type: 'townRest' })}>
-        Full Rest · Free
-      </button>
+      <Controls>
+        <button className="gold" onClick={() => send({ type: 'townRest' })}>
+          Full Rest · Free
+        </button>
+      </Controls>
     </>
   )
 }
@@ -87,9 +96,11 @@ export function Training({ j: { party: s }, send }: Screen) {
         Choose any unmarked Skills to Train before rolling Improvement. Health and Stamina share one fee
         and one roll. This opportunity ends when you continue.
       </p>
-      <button className="gold" onClick={() => send({ type: 'training', train })}>
-        {cost ? 'Train · ' + cost + '¤' : 'Skip Training'}
-      </button>
+      <Controls>
+        <button className="gold" onClick={() => send({ type: 'training', train })}>
+          {cost ? 'Train · ' + cost + '¤' : 'Skip Training'}
+        </button>
+      </Controls>
       <h3>Training</h3>
       {inventory(s)
         .filter(
@@ -205,9 +216,11 @@ export function Improve({ j: { party: s }, send }: Screen) {
       ) : (
         <p role="alert">{preview.error}</p>
       )}
-      <button className="gold" disabled={!preview.value} onClick={() => send(action)}>
-        Confirm +{gain} BP
-      </button>
+      <Controls>
+        <button className="gold" disabled={!preview.value} onClick={() => send(action)}>
+          Confirm +{gain} BP
+        </button>
+      </Controls>
     </>
   )
 }
@@ -387,23 +400,25 @@ export function Fusion({ j: { party: s }, send }: Screen) {
           ))}
           <p>Lost permanently · {[secondary.p.name, ...q.lost, ...q.flaws].join(', ')}</p>
           {q.equipment.length > 0 && <p>Retained · {[...q.equipment, ...q.attached].join(', ')}</p>}
-          <button
-            className="gold"
-            onClick={() => {
-              if (
-                confirm(
-                  'Permanently sacrifice ' +
-                    secondary.p.name +
-                    ' and the listed losses for ' +
-                    q.cost +
-                    '¤?'
+          <Controls>
+            <button
+              className="gold"
+              onClick={() => {
+                if (
+                  confirm(
+                    'Permanently sacrifice ' +
+                      secondary.p.name +
+                      ' and the listed losses for ' +
+                      q.cost +
+                      '¤?'
+                  )
                 )
-              )
-                send(action)
-            }}
-          >
-            Fuse · {q.cost}¤
-          </button>
+                  send(action)
+              }}
+            >
+              Fuse · {q.cost}¤
+            </button>
+          </Controls>
         </>
       ) : (
         <p>{error}</p>
@@ -464,7 +479,7 @@ export function Prize({ j, send }: Screen) {
   const s = j.party
   return (
     <>
-      <h3>{j.message}</h3>
+      <h3>{j.message.replaceAll('¤', ' Wealth')}</h3>
       {a.type === 'awardSkill' ? (
         <>
           <Skill p={a.skill} />
@@ -481,12 +496,12 @@ export function Prize({ j, send }: Screen) {
           <Skill p={item(stepParty(s, a), a.skill)} />
         </>
       )}
-      <div className="pair">
+      <Controls>
         <button onClick={() => send({ type: 'reward', accept: false })}>Decline Bonus</button>
         <button className="gold" onClick={() => send({ type: 'reward', accept: true })}>
           Accept Reward
         </button>
-      </div>
+      </Controls>
     </>
   )
 }
@@ -499,22 +514,24 @@ export function Evolve({ j, send }: Screen) {
       <h3>Gained [{tag}]</h3>
       <Skill p={p} />
       <p>
-        Keep your current appearance and name or adopt the new one. Both choices keep the Tag, BP and all
-        named references.
+        {appearance && modelOf(before) !== modelOf(appearance)
+          ? 'Choose a name and form.'
+          : 'Choose a name.'}{' '}
+        Either way, the Skill keeps its new Tag and BP.
       </p>
-      {appearance && (
+      {appearance && modelOf(before) !== modelOf(appearance) && (
         <div className="forms">
           <Figure look={before} face={false} /> → <Figure look={appearance} face={false} />
         </div>
       )}
-      <div className="pair">
+      <Controls>
         <button onClick={() => send({ type: 'evolve', accept: false })}>
           Keep {p.displayName ?? p.name}
         </button>
         <button className="gold" onClick={() => send({ type: 'evolve', accept: true })}>
           Adopt {title}
         </button>
-      </div>
+      </Controls>
     </>
   )
 }

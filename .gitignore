@@ -1,4 +1,6 @@
 dist/
+dist-rebuild/
+dist-playable/
 node_modules/
 test-results/
 playwright-report/

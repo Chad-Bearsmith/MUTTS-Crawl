@@ -1,4 +1,4 @@
-// Retained UI code for the later rebuild. The 8.5 entry has no scripts.
+import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import '@fontsource/jersey-10/latin-400.css'
 import '@fontsource/nunito-sans/latin-700.css'
@@ -55,3 +55,5 @@ export function App() {
     </Display>
   )
 }
+
+createRoot(document.getElementById('root')!).render(<App />)

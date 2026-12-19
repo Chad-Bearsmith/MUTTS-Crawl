@@ -1,0 +1,54 @@
+const {draw,write,crop,solid,zoom,assert,fs}=require('./tools.cjs')
+const {render,noise,players}=require('./terrain.cjs')
+const {setup}=require('./scenes.cjs')
+const {heading}=require('./panel.cjs')
+const {profile}=require('./channels.cjs')
+const all=solid(1088,1572,0x191425ff),full=solid(1368,1168,0x191425ff)
+const sheet=solid(1048,840,0x191425ff)
+const stats={}
+for(const [i,n] of [0,1,2,5].entries()){
+ const {a,m,x,y,flip,num}=setup(n,0)
+ const x0=a.x-[297,367,310,388][i],y0=a.y-[286,292,254,210][i]
+ const art=a.art
+ const name=['Ferry Landing','Millrace','Flooded Causeway','River Gate'][i]
+ const options={size:160,player:{x,y,flip,num}}
+ const scenes=[{...m,markers:[a]},{...m,markers:[a],study:a}]
+ const views=scenes.map(mm=>render(mm,x0,y0,680,540,options))
+ const title=a.name
+ const base=i*394
+ const cy=n===2?20:n===5?12:54
+ const cropY=n===2?24:n===5?14:57
+ assert(a.x+art.l-128-x0>80&&a.x+art.r-128-x0<600)
+ assert(a.oy+art.t-y0>Math.max(cy,cropY)+10&&y-y0+8<cy+346)
+ for(const [j,pic] of views.entries()){
+  draw(all,heading(540,title+(j?'  /  '+name:'  /  Local Pool')),548*j,base)
+  draw(all,crop(pic,70,cy,540,346),548*j,base+40)
+  write('../water/'+art.id+'-'+(j?'River':'Pool'),pic)
+ }
+ const left=i%2,top=Math.floor(i/2)
+ draw(full,heading(680,title),688*left,588*top)
+ draw(full,views[1],688*left,588*top+40)
+ draw(sheet,heading(520,title),528*left,424*top)
+ draw(sheet,crop(views[1],80,cropY,520,376),528*left,424*top+40)
+ const pixels=(pic,x,y)=>pic.data.readUInt32BE(((y-y0)*680+x-x0)*4)
+ let hits=0
+ for(let j=0;j<art.size;j++)for(let k=0;k<art.size;k++){
+  const value=art.img.data.readUInt32BE((j*art.size+k)*4)
+  if(!(value&255))continue
+  const xx=a.ox+k,yy=a.oy+j
+  if(views.every(view=>pixels(view,xx,yy)===value))hits++
+ }
+ assert(hits>art.opaque*.98)
+ let visible=0
+ for(let j=0;j<128;j++)for(let k=0;k<128;k++){
+  const value=players[num].data.readUInt32BE((j*128+k)*4)
+  if(!(value&255))continue
+  for(const view of views)assert.equal(pixels(view,x-64+(flip?127-k:k),y-126+j),value)
+  visible++
+ }
+ stats[title]={...require('./water-check.cjs').connected(m,a,x0,y0),hits,opaque:art.opaque,playerPixels:visible}
+}
+write('../Waterways',sheet)
+write('../Water-Comparison',all)
+write('../water/Full',full)
+fs.writeFileSync('../water/checks.json',JSON.stringify(stats,null,2)+'\n')

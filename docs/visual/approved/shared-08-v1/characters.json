@@ -1,0 +1,92 @@
+{
+  "groundAnchor": [
+    64,
+    126
+  ],
+  "frames": [
+    {
+      "key": "P65",
+      "cell": 1,
+      "file": "../interiors-08d-v5/Bellwater-Keeper.png",
+      "portrait": "../interiors-08d-v5/Bellwater-Portrait.png",
+      "head": [
+        30,
+        17,
+        64,
+        64
+      ]
+    },
+    {
+      "key": "P66",
+      "cell": 2,
+      "file": "../interiors-08d-v5/Mill-Keeper.png",
+      "portrait": "../interiors-08d-v5/Mill-Portrait.png",
+      "head": [
+        35,
+        17,
+        64,
+        64
+      ]
+    },
+    {
+      "key": "P67",
+      "cell": 5,
+      "file": "../fusion-08e-v7/Bellwater-Artisan.png",
+      "portrait": "../fusion-08e-v7/Bellwater-Portrait.png",
+      "head": [
+        31,
+        17,
+        64,
+        64
+      ]
+    },
+    {
+      "key": "P68",
+      "cell": 6,
+      "file": "../fusion-08e-v7/Mill-Artisan.png",
+      "portrait": "../fusion-08e-v7/Mill-Portrait.png",
+      "head": [
+        34,
+        17,
+        64,
+        64
+      ]
+    },
+    {
+      "key": "P69",
+      "cell": 3,
+      "file": "../flaws-08f-v1/source/art/Bellwater-Herbalist.png",
+      "portrait": "../flaws-08f-v1/source/art/Bellwater-Portrait.png",
+      "head": [
+        31,
+        17,
+        64,
+        64
+      ]
+    },
+    {
+      "key": "P70",
+      "cell": 7,
+      "file": "../flaws-08f-v1/source/art/Mill-Herbalist.png",
+      "portrait": "../flaws-08f-v1/source/art/Mill-Portrait.png",
+      "head": [
+        29,
+        17,
+        64,
+        64
+      ]
+    },
+    {
+      "key": "P71",
+      "cell": 4,
+      "file": "P71.png",
+      "portrait": "P71-Portrait.png",
+      "head": [
+        32,
+        17,
+        64,
+        64
+      ]
+    }
+  ]
+}

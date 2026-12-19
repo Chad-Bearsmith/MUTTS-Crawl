@@ -1,42 +1,22 @@
-import { WorldMap } from '../world/World.tsx'
+import { Explore } from '../exploration/Explore.tsx'
 import { townName } from '../world/region.ts'
-import { Field } from '../dungeon/Field.tsx'
-import { Records, useJournal } from '../dungeon/Journal.tsx'
+
+import { useBestiary } from './useBestiary.ts'
 import { Downtime } from '../dungeon/Downtime.tsx'
-import { useEffect, useMemo, useState, useRef } from 'react'
-import { Modal } from '../Modal.tsx'
-import { choices, type Choice } from '../generation.ts'
-import { readSlot, writeSlot } from '../storage.ts'
-import { chime, unlock } from '../sound.ts'
 import { Encounters, type Props } from '../encounters/Encounters.tsx'
-import { Figure } from '../encounters/Field.tsx'
-import { journey, advance, restore, encode, slot, type Journey, type Act } from './journey.ts'
-import { Rest, Training, Improve, Fusion, Market, Flaws, Sheet, Prize, Evolve } from './Services.tsx'
+import {
+  CommandSlot,
+  Rest,
+  Training,
+  Improve,
+  Fusion,
+  Market,
+  Flaws,
+  Prize,
+  Evolve,
+} from './Services.tsx'
 import './journey.css'
 
-const rand = () => crypto.getRandomValues(new Uint32Array(1))[0]
-function Draft({ launch }: { launch: (j: Journey) => void }) {
-  const [seed, set] = useState(rand)
-  const [choice, select] = useState<Choice>(0)
-  const j = useMemo(() => journey(seed, choice), [seed, choice])
-  return (
-    <div className="planning">
-      <button onClick={() => set(rand())}>Reroll Builds</button>
-      <div className="contracts">
-        {choices.map((i) => (
-          <button key={i} aria-pressed={i === choice} onClick={() => select(i)}>
-            Build {i + 1}
-          </button>
-        ))}
-      </div>
-      <button className="gold" onClick={() => launch(j)}>
-        Start Journey
-      </button>
-      <h3>Starting Skills · 600 BP + 100 Universal BP</h3>
-      <Sheet s={j.party} name={j.identity.name} />
-    </div>
-  )
-}
 const panels = {
   Rest,
   Training,
@@ -48,7 +28,7 @@ const panels = {
   Evolution: Evolve,
   Improvement: Improve,
 }
-type Panel = keyof typeof panels | 'New Journey' | 'Journey Menu' | 'Party' | 'Discoveries'
+type Panel = keyof typeof panels | 'New Journey' | 'Journey Menu' | 'Party' | 'Bestiary'
 function pendingPanel(j?: Journey): Panel | undefined {
   if (j?.camp) return 'Downtime'
   if (j?.training) return 'Training'
@@ -56,282 +36,420 @@ function pendingPanel(j?: Journey): Panel | undefined {
   if (j?.offer) return 'Rewards'
   if (j?.party.pending || j?.party.phase === 'improve') return 'Improvement'
 }
+
+import { useEffect, useLayoutEffect, useState, useRef } from 'react'
+import { music, scene, transition, unlock, pauseAudio, pulse, silence } from '../sound.ts'
+import { advance, payout, encode, type Journey, type Act } from './journey.ts'
+import { Frame, Person, Label, Stage, Header, Rail, Portrait } from './Art.tsx'
+import { Draft, Saves } from './Creation.tsx'
+import { PartyView } from './Party.tsx'
+import { download, newKey, storeJourney } from './saves.ts'
+import logo from '../../docs/visual/approved/interface-04c-v5/Title.png'
+import './play.css'
+
+function Bestiary({ creatures, drawings, error }: ReturnType<typeof useBestiary>) {
+  const [page, go] = useState(0)
+  const count = Math.ceil(creatures.length / 4)
+  if (!creatures.length)
+    return error ? <p role="alert">Bestiary storage is unavailable.</p> : <p>No Enemies Encountered</p>
+  return (
+    <div className="book">
+      {creatures.slice(page * 4, page * 4 + 4).map((name) => (
+        <div key={name} className="species">
+          <Portrait id={drawings[name]} enemy />
+          <Label max={78}>{name}</Label>
+        </div>
+      ))}
+      {count > 1 && (
+        <footer>
+          <button aria-label="Previous Page" onClick={() => go((page + count - 1) % count)}>
+            ◀
+          </button>
+          <Label>{page + 1 + ' / ' + count}</Label>
+          <button aria-label="Next Page" onClick={() => go((page + 1) % count)}>
+            ▶
+          </button>
+        </footer>
+      )}
+      {error && <p role="alert">Could not save the Bestiary.</p>}
+    </div>
+  )
+}
+type Menu = Panel | 'Settings' | 'Manage Saves' | 'Continue'
 export function JourneyView(props: Omit<Props, 'link'>) {
-  const [revision, replace] = useState(0)
-  const [loaded, ready] = useState(false)
-  const [j, set] = useState<Journey>()
-  // Keyboard, touch and roaming commands can land in the same React batch.
-  const current = useRef(j)
-  current.current = j
-  const journal = useJournal(j)
-  const [saved, record] = useState<Journey>()
-  const [warning, warn] = useState('')
-  const [modal, open] = useState<Panel>()
+  const [commands, slot] = useState<HTMLDivElement | null>(null)
+  const [j, set] = useState<Journey>(),
+    live = useRef<Journey>(undefined),
+    key = useRef('')
+  const [saved, record] = useState<Journey>(),
+    [failed, fail] = useState(false)
+  const [page, open] = useState<Menu>()
+  const [notice, notify] = useState('')
+  const [score, enable] = useState(() => {
+    try {
+      return localStorage.getItem('music') !== 'off'
+    } catch {
+      return true
+    }
+  })
+  const bestiary = useBestiary(j?.battle)
+  const pending = pendingPanel(j)
+  const popup =
+    page === 'Settings' ||
+    page === 'Bestiary' ||
+    page === 'Journey Menu' ||
+    page === 'Continue' ||
+    page === 'Manage Saves'
+  const close = () => open(j && (page === 'Settings' || page === 'Bestiary') ? 'Journey Menu' : pending)
   useEffect(() => {
-    if (loaded) return
-    let active = true
-    readSlot(slot)
-      .then((data) => {
-        if (active && data) {
-          const state = restore(data)
-          record(state)
-          set(state)
+    if (!notice) return
+    const timer = setTimeout(() => notify(''), 3300)
+    return () => clearTimeout(timer)
+  }, [notice])
+  useLayoutEffect(() => {
+    function wake() {
+      if (!document.hidden && (props.audio || score)) {
+        unlock()
+        if (score) void music(scene(live.current))
+      }
+    }
+    function visibility() {
+      if (document.hidden) pauseAudio()
+      else wake()
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || document.querySelector('dialog[open]'))
+        return
+      if (page) close()
+      else if (j && !j.battle && j.place === 'town') open('Journey Menu')
+    }
+    function sound(e: MouseEvent) {
+      const t = (e.target as Element)?.closest?.('button')
+      if (
+        !props.audio ||
+        !t ||
+        t.disabled ||
+        (t.closest('.explore-panel') &&
+          ['North', 'West', 'South', 'East', 'Stop'].includes(t.ariaLabel ?? ''))
+      )
+        return
+      const text = t.ariaLabel ?? t.textContent ?? ''
+      pulse(
+        /Back|Close|Cancel|Return/.test(text)
+          ? 'Back'
+          : /Next|Previous|Character|Target|Zone/.test(text)
+            ? 'Selection'
+            : /Rest|Recover/.test(text)
+              ? 'Recovery'
+              : 'Confirm'
+      )
+    }
+    window.addEventListener('pointerdown', wake, true)
+    window.addEventListener('keydown', wake, true)
+    window.addEventListener('keydown', escape)
+    window.addEventListener('click', sound, true)
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      window.removeEventListener('pointerdown', wake, true)
+      window.removeEventListener('keydown', wake, true)
+      window.removeEventListener('keydown', escape)
+      window.removeEventListener('click', sound, true)
+      document.removeEventListener('visibilitychange', visibility)
+    }
+  }, [page, j?.place, !!j?.battle, pending, props.audio, score])
+  useLayoutEffect(() => {
+    if (live.current) unlock()
+    return pauseAudio
+  }, [])
+  function change(next: Journey, resuming = false) {
+    const before = live.current
+    if (score) void music(scene(next), resuming ? undefined : transition(before, next))
+    live.current = next
+    set(next)
+    if (resuming) {
+      record(next)
+      return
+    }
+    void storeJourney(key.current, next)
+      .then(() => {
+        if (live.current === next) {
+          record(next)
+          fail(false)
         }
       })
       .catch(() => {
-        if (active) warn('Could not load this Journey. Import a save or start again.')
+        if (live.current === next) fail(true)
       })
-      .finally(() => {
-        if (active) ready(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [loaded])
-  useEffect(() => {
-    if (!j || saved === j) return
-    let active = true
-    writeSlot(slot, encode(j))
-      .then(() => {
-        if (active) record(j)
-      })
-      .catch(() => {
-        if (active) warn('Unable to save. Export this Journey.')
-      })
-    return () => {
-      active = false
-    }
-  }, [j, saved])
-  if (!loaded) return <main />
-  function launch(state: Journey) {
-    if (j && j.place !== 'dead' && !confirm('Replace your current Journey?')) return
-    warn('')
-    replace((n) => n + 1)
-    set(state)
+  }
+  function start(next: Journey, id?: string) {
+    key.current = id ?? newKey()
+    fail(false)
+    notify('')
+    change(next, !!id)
+    open(pendingPanel(next))
+  }
+  function quit() {
+    if (failed && !confirm('Return to title without saving your latest changes?')) return
+    live.current = undefined
+    silence()
+    set(undefined)
+    record(undefined)
+    fail(false)
     open(undefined)
+    notify('')
   }
   function send(a: Act) {
     try {
-      const next = advance(current.current!, a)
-      current.current = next
-      if (props.audio && a.type !== 'stride' && a.type !== 'walk' && a.type !== 'wait')
-        chime(a.type === 'finish' || a.type === 'evolve' ? [392, 494, 587, 784] : [494, 659])
-      set(next)
-      open(pendingPanel(next))
+      const before = live.current!,
+        next = advance(before, a)
+      change(next)
+      if (
+        next.message !== before.message &&
+        !pendingPanel(next) &&
+        !next.battle &&
+        !['stride', 'walk', 'wait', 'explore'].includes(a.type)
+      )
+        notify(next.message.replaceAll('¤', ' Wealth'))
+      const stay = ['buy', 'resell', 'transfer', 'flaw'].includes(a.type)
+      open(pendingPanel(next) ?? (stay ? page : undefined))
     } catch (e) {
-      alert((e as Error).message)
+      notify((e as Error).message)
     }
   }
+  const btn = (name: Menu, label: string = name, gold = false) => (
+    <button className={gold ? 'gold' : ''} onClick={() => open(name)}>
+      <Label big>{label}</Label>
+    </button>
+  )
+  const back = (
+    <button onClick={close}>
+      <Label>Back</Label>
+    </button>
+  )
+  const safe = saved === j
   const tools = (
     <>
-      {warning && <p role="alert">{warning}</p>}
-      {j && (
-        <button
-          onClick={() => {
-            const a = document.createElement('a')
-            a.href = URL.createObjectURL(new Blob([encode(j)], { type: 'application/json' }))
-            a.download = 'journey.json'
-            a.click()
-            setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-          }}
-        >
-          Export Journey
-        </button>
-      )}
-      <label className="file">
-        Import Journey
-        <input
-          type="file"
-          accept=".json"
-          onChange={async (e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (!file) return
-            try {
-              if (file.size > 8000000) throw Error()
-              launch(restore(await file.text()))
-            } catch {
-              alert('Invalid Journey. Your save is unchanged.')
-            }
-          }}
-        />
-      </label>
+      <p role="status">{failed ? 'Unable to Save' : safe ? 'Saved Locally' : 'Saving…'}</p>
+      {failed && j && <button onClick={() => download(encode(j))}>Export Journey</button>}
+      {btn('Bestiary')}
+      {btn('Settings')}
+      <button disabled={!safe && !failed} onClick={quit}>
+        <Label>Return to Title</Label>
+      </button>
     </>
   )
-  if (j?.battle)
-    return (
-      <Encounters
-        {...props}
-        key={revision}
-        link={{
-          run: j.battle,
-          earnings: j.earnings,
-          saved: saved === j,
-          tools,
-          change: (battle) =>
-            set({
-              ...j,
-              battle,
-              history: [...j.history, { type: 'pick', index: battle.picks.at(-1)! }],
-            }),
-          finish: () => send({ type: 'finish' }),
+  const settings = (
+    <>
+      <button
+        onClick={() => {
+          enable(!score)
+          try {
+            localStorage.setItem('music', score ? 'off' : 'on')
+          } catch {
+            /* session only */
+          }
+          if (score) silence()
+          else {
+            unlock()
+            void music(scene(j))
+          }
         }}
-      />
-    )
-  const pending = pendingPanel(j)
-  const exploring = j?.place === 'world'
-  const dead = j?.place === 'dead'
-  const Content = modal && modal in panels ? panels[modal as keyof typeof panels] : undefined
-  function action(panel: Panel, title: string = panel, gold = false, disabled = false) {
-    return (
-      <button className={gold ? 'gold' : ''} disabled={disabled} onClick={() => open(panel)}>
-        {title}
+      >
+        Music · {score ? 'On' : 'Off'}
       </button>
+      <button onClick={() => props.toggle(!props.audio)}>
+        Sound Effects · {props.audio ? 'On' : 'Off'}
+      </button>
+      {document.fullscreenEnabled && (
+        <button
+          onClick={() =>
+            void (
+              document.fullscreenElement
+                ? document.exitFullscreen()
+                : document.documentElement.requestFullscreen()
+            ).catch(() => notify('Fullscreen unavailable.'))
+          }
+        >
+          Toggle Fullscreen
+        </button>
+      )}
+      {props.update && (
+        <button disabled={!safe} onClick={props.update}>
+          Install Update
+        </button>
+      )}
+    </>
+  )
+  const menu = popup && page && (
+    <Rail heading={page}>
+      {page === 'Settings' ? (
+        settings
+      ) : page === 'Bestiary' ? (
+        <Bestiary {...bestiary} />
+      ) : page === 'Journey Menu' ? (
+        tools
+      ) : (
+        <Saves manage={page === 'Manage Saves'} resume={start} />
+      )}
+      {back}
+    </Rail>
+  )
+  const active = (popup ? pending : page) ?? pending
+  const Content = active && active in panels ? panels[active as keyof typeof panels] : undefined
+  function game(j: Journey) {
+    if (j.battle)
+      return (
+        <Encounters
+          {...props}
+          link={{
+            run: j.battle,
+            earnings: j.earnings,
+            pay: payout(j),
+            saved: safe,
+            tools,
+            change: (battle) =>
+              change({
+                ...j,
+                battle,
+                history: [...j.history, { type: 'pick', index: battle.picks.at(-1)! }],
+              }),
+            finish: () => send({ type: 'finish' }),
+          }}
+        />
+      )
+    if (page === 'Party') return <PartyView j={j} close={close} />
+    if (j.place === 'dead')
+      return (
+        <main>
+          <Stage j={j} />
+          <Rail heading="Journey Ended">
+            <p>{j.message}</p>
+            <button onClick={() => open('Party')}>Final Build</button>
+            <button disabled={!safe && !failed} onClick={quit}>
+              Return to Title
+            </button>
+          </Rail>
+        </main>
+      )
+    if (j.place !== 'town' && Content && active && active !== 'Downtime')
+      return (
+        <main>
+          <Stage j={j} />
+          <Rail heading={active}>
+            <Header j={j} />
+            <div className="commands" ref={slot} />
+            {btn('Journey Menu', 'Menu')}
+          </Rail>
+        </main>
+      )
+    if (j.place !== 'town')
+      return (
+        <main className="journey vault">
+          <Explore
+            key={j.dungeon?.maps[j.dungeon.level].seed ?? 'world'}
+            j={j}
+            send={send}
+            open={open}
+            paused={!!pending || !!page}
+          />
+          {Content && active && (
+            <section className="service-overlay">
+              <Rail heading={active}>
+                <Header j={j} />
+                <div className="commands" ref={slot} />
+                <button onClick={() => open('Journey Menu')}>Menu</button>
+                {!pending && back}
+              </Rail>
+            </section>
+          )}
+        </main>
+      )
+    return (
+      <main className="village">
+        <Stage j={j} page={active} />
+        <Rail heading={active ?? townName(j.seed, j.world.town)}>
+          <Header j={j} />
+          {Content && <div className="commands" ref={slot} />}
+          {Content ? (
+            <>
+              {btn('Journey Menu', 'Menu')}
+              {!pending && back}
+            </>
+          ) : (
+            <>
+              {btn('Rest', 'Rest', true)}
+              {btn('Market')}
+              {btn('Fusion')}
+              {btn('Flaws')}
+              <div className="pair">
+                {btn('Party')}
+                {btn('Journey Menu', 'Menu')}
+              </div>
+              <button
+                disabled={j.party.field[0].defeated}
+                onClick={() => send({ type: 'explore', native: true })}
+              >
+                <Label big>Leave Town</Label>
+              </button>
+            </>
+          )}
+        </Rail>
+      </main>
     )
   }
   return (
-    <main
-      className={exploring || j?.place === 'belfry' ? 'journey vault' : 'journey'}
-      onPointerDown={() => {
-        if (props.audio) unlock()
-      }}
-      onKeyDown={() => {
-        if (props.audio) unlock()
-      }}
-    >
-      {exploring && j ? (
-        <WorldMap
-          j={j}
-          send={send}
-          saved={saved === j}
-          paused={!!pending || !!modal}
-          resume={pending ? { title: pending, open: () => open(pending) } : undefined}
-          open={open}
-        />
-      ) : j?.place === 'belfry' && j.dungeon ? (
-        <Field
-          j={j}
-          send={send}
-          menu={() => open('Journey Menu')}
-          party={() => open('Party')}
-          downtime={() => open('Downtime')}
-          paused={!!modal || !!pending}
-          resume={pending ? { title: pending, open: () => open(pending) } : undefined}
-          saved={saved === j}
-        />
-      ) : (
-        <>
-          <div className={'town' + (j?.world.town ? ' hills' : '')}>
-            <div className="place">
-              <span>{j ? townName(j.seed, j.world.town) : 'Bellwater'}</span>
-              <small>
-                {j
-                  ? j.wins + (j.wins === 1 ? ' Victory · ' : ' Victories · ') + j.party.wealth + '¤'
-                  : 'MUTTS Crawl'}
-              </small>
-            </div>
-            <div className="procession">
-              {j?.party.field.map((u) => (
-                <Figure key={u.id} look={j.looks[u.id]} face={false} />
-              ))}
-            </div>
-            <div className="dispatch" role="status">
-              {warning || j?.message || 'Choose a build and set out from Bellwater.'}
-            </div>
-          </div>
-          <aside aria-label="Journey Controls">
-            <div className="top">
-              <button onClick={() => open('Journey Menu')}>Journey</button>
-              {j && <i className="saved" title={saved === j ? 'Saved Locally' : 'Saving Journey'} />}
-              <button aria-label="Menu" onClick={() => open('Journey Menu')}>
-                ☰
-              </button>
-            </div>
-            <div className="page">
-              {!j || dead ? (
-                <>
-                  <h3>{dead ? 'Journey Ended' : 'A New Journey'}</h3>
-                  <p>
-                    Face one Enemy at a time. Keep your gains and Damage between fights. Return to town
-                    to Rest and trade. Clear a dungeon to Train and Improve.
-                  </p>
-                  {action('New Journey', 'New Journey', true)}
-                  {j && action('Party', 'Final Build')}
-                  {action('Journey Menu', 'Saves & Options')}
-                </>
-              ) : (
-                <>
-                  <button className="journal-card" onClick={() => open('Party')}>
-                    <Figure look={j.looks.player} />
-                    <span>
-                      {j.identity.name} · Party
-                      <small>
-                        Damage {j.party.field[0].damage} / {j.party.field[0].threshold}
-                      </small>
-                    </span>
-                  </button>
-                  {pending ? (
-                    <>
-                      {action(pending, pending, true)}
-                      <p>Finish this choice before continuing.</p>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        className="gold"
-                        disabled={j.party.field[0].defeated}
-                        onClick={() => send({ type: 'explore' })}
-                      >
-                        Leave Town
-                      </button>
-                      {action('Rest')}
-                      {action('Market')}
-                      {action('Fusion')}
-                      {action(
-                        'Flaws',
-                        'Flaws · ' + j.party.build.skills.filter((p) => p.fn === 'Flaw').length
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-          </aside>
-        </>
-      )}
-
-      {modal && (
-        <Modal key={modal + '-' + j?.history.length} title={modal} close={() => open(undefined)}>
-          {modal === 'Discoveries' ? (
-            <Records journal={journal} />
-          ) : Content && j ? (
-            <Content j={j} send={send} />
-          ) : modal === 'Party' && j ? (
-            <Sheet s={j.party} name={j.identity.name} />
-          ) : modal === 'New Journey' ? (
-            <Draft launch={launch} />
+    <Frame j={j}>
+      <div style={{ display: 'contents' }} inert={!!menu}>
+        {!j ? (
+          page === 'New Journey' ? (
+            <Draft start={start} cancel={close} />
           ) : (
-            <div className="menu">
-              {j && (
-                <p>
-                  {j.attempts} Encounters · {j.wins} Victories
-                </p>
+            <main className="crossing">
+              <Person id="Rowan" x={292} y={399} />
+              {!menu && (
+                <>
+                  <img src={logo} alt="MUTTS Crawl" />
+                  <nav>
+                    {btn('New Journey')}
+                    {btn('Continue')}
+                    {btn('Manage Saves')}
+                    {btn('Settings')}
+                  </nav>
+                </>
               )}
-              {tools}
-              <button onClick={() => open('Discoveries')}>Discoveries</button>
-              {action('New Journey')}
-              <button onClick={() => props.toggle(!props.audio)}>
-                {props.audio ? 'Mute Sound' : 'Enable Sound'}
-              </button>
-              {props.update && (
-                <button disabled={saved !== j} onClick={props.update}>
-                  Save & Update
-                </button>
-              )}
+            </main>
+          )
+        ) : (
+          game(j)
+        )}
+        {j && Content && (
+          <section className="desk leather" key={active + '-' + j.history.length}>
+            <h2>
+              <Label big>{active!}</Label>
+            </h2>
+            <div className="scroll">
+              <CommandSlot.Provider value={commands}>
+                <Content j={j} send={send} />
+              </CommandSlot.Provider>
             </div>
-          )}
-        </Modal>
+          </section>
+        )}
+      </div>
+      {menu && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) close()
+          }}
+        >
+          {menu}
+        </div>
       )}
-    </main>
+      {notice && !popup && (
+        <button className="notice" role="status" onClick={() => notify('')}>
+          {notice}
+        </button>
+      )}
+    </Frame>
   )
 }

@@ -1,0 +1,46 @@
+{
+  "name": "Tidehouse Snail",
+  "revision": 2,
+  "status": "approved base sprite",
+  "columns": 1,
+  "rows": 1,
+  "cell": [
+    128,
+    128
+  ],
+  "groundAnchor": [
+    64,
+    126
+  ],
+  "portraitCell": [
+    64,
+    64
+  ],
+  "frames": [
+    {
+      "key": "C24",
+      "name": "Tidehouse Snail",
+      "file": "24-tidehouse-snail.png",
+      "headshot": "24-tidehouse-snail-portrait.png",
+      "family": null,
+      "intendedUse": "Unassigned study",
+      "cell": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "visible": {
+        "x": 24,
+        "y": 37,
+        "w": 97,
+        "h": 89
+      },
+      "portraitOrigin": [
+        64,
+        52
+      ],
+      "lift": 0
+    }
+  ]
+}

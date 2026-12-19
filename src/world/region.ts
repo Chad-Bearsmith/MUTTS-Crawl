@@ -9,7 +9,7 @@ export type Town = 0 | 1
 type Stop = { pos: number; name: string; story: string } & (
   | { type: 'town'; id: Town }
   | { type: 'dungeon'; kiln: boolean }
-  | { type: 'vista'; id: number }
+  | { type: 'vista' }
   | { type: 'enemy'; kind: SoloKind; stage: Region }
 )
 export type MapData = {
@@ -79,7 +79,7 @@ function plant(m: MapData) {
     }
   return m
 }
-export function valley(seed: number) {
+export function valley(seed: number, arrivals = 0, epochs: number[] = []) {
   const m = grid(derive(seed, 'valley'), 'Windmill Hills', 60, 38)
   const r = stream(m.seed)
   let center = 30
@@ -153,7 +153,7 @@ export function valley(seed: number) {
   const spurs = [at(left - 5, 30), at(22, 17), at(right + 5, 6), at(37, 21)]
   spurs.forEach((pos, id) => {
     road(m, [sw, a, ne, b][id], pos)
-    m.sites.push({ type: 'vista', id, pos, name: sights[id][0], story: sights[id][1] })
+    m.sites.push({ type: 'vista', pos, name: sights[id][0], story: sights[id][1] })
   })
   const kinds: SoloKind[] = ['Skirmish', 'Skirmish', 'Skirmish', 'Elite']
   const stages: Region[] = ['bellwater', 'causeway', 'meadow', 'forge']
@@ -171,22 +171,51 @@ export function valley(seed: number) {
       })
     }
   )
-  return plant(m)
+  // Additional entrances open on the dry eastern plain. Preserve the
+  // original geography and its random stream, even after many clears.
+  plant(m)
+  for (const [i, s] of m.sites.entries())
+    if (s.type === 'enemy' && epochs[i]) {
+      s.kind = epochs[i] >= 3 ? 'Boss' : 'Elite'
+      s.name = s.kind
+    }
+  // Reserve separation from the kiln in the south and the arch above it.
+  // The fronts lie just north of their spurs, never on the ring road.
+  const annexes = [at(right - 7, 16), at(right + 3, 34)]
+  for (const [i, pos] of annexes.slice(0, arrivals).entries()) {
+    m.sites.push({
+      type: 'dungeon',
+      kiln: true,
+      pos,
+      name: i ? 'South Kiln' : 'East Kiln',
+      story: 'Another entrance to the flooded works.',
+    })
+    road(m, pos, i ? se : at(right, 16))
+    for (const p of m.roads)
+      if (!m.water.has(p)) {
+        m.land.add(p)
+        m.trees.delete(p)
+      }
+  }
+  return m
 }
 export type World = {
+  foot?: number
+  completions: number
+  epochs: number[]
   town: Town
   pos: number
   facing: number
   cleared: number[]
-  found: number[]
   fighting?: number
 }
 export const home = (): World => ({
   town: 0,
+  completions: 0,
+  epochs: [],
   pos: at(13, 15),
   facing: 0,
   cleared: [],
-  found: [],
 })
 export const available = (w: World, m: MapData, i: number) =>
   !!m.sites[i] && (m.sites[i].type !== 'enemy' || !w.cleared.includes(i))

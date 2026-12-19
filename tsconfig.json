@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
     "strict": true,
+    "allowJs": true,
+    "resolveJsonModule": true,
     "noEmit": true,
     "module": "ESNext",
     "target": "ES2023",
@@ -11,5 +13,12 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "tests", "*.ts"]
+  "include": [
+    "src",
+    "tests",
+    "scripts/check-routes.ts",
+    "scripts/check-playable.ts",
+    "scripts/rebuild-browser.ts",
+    "*.ts"
+  ]
 }

@@ -1,0 +1,214 @@
+{
+  "batch": "06a v1",
+  "status": "Approved subset",
+  "columns": 3,
+  "rows": 2,
+  "cell": [
+    128,
+    128
+  ],
+  "portraitCell": [
+    64,
+    64
+  ],
+  "frames": [
+    {
+      "key": "A1",
+      "name": "Postmaster",
+      "file": "frames/A1-postmaster.png",
+      "headshot": "portraits/A1-postmaster.png",
+      "visible": {
+        "x": 9,
+        "y": 24,
+        "w": 91,
+        "h": 102
+      },
+      "portraitOrigin": [
+        39,
+        20
+      ],
+      "lift": 0,
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "opaque": 4734,
+      "sha256RGBA": "6f4ba77ff67a0f364442d191bd4a9dd1cc835de7bbd1e739143876097e1d8d72",
+      "pool": "shared",
+      "variant": true,
+      "family": "courier",
+      "baseId": "C01",
+      "cell": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      }
+    },
+    {
+      "key": "B1",
+      "name": "Postmaster",
+      "file": "frames/B1-postmaster.png",
+      "headshot": "portraits/B1-postmaster.png",
+      "visible": {
+        "x": 15,
+        "y": 21,
+        "w": 85,
+        "h": 105
+      },
+      "portraitOrigin": [
+        39,
+        16
+      ],
+      "lift": 0,
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "opaque": 4937,
+      "sha256RGBA": "efc8c3f3446f3e26cc349ba884c1211dc5c9b4d16e890a5cd7e2a8068029231d",
+      "pool": "shared",
+      "variant": true,
+      "family": "courier",
+      "baseId": "C01",
+      "cell": {
+        "x": 128,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      }
+    },
+    {
+      "key": "B2",
+      "name": "Ibis Gryphon",
+      "file": "frames/B2-ibis-gryphon.png",
+      "headshot": "portraits/B2-ibis-gryphon.png",
+      "visible": {
+        "x": 20,
+        "y": 28,
+        "w": 99,
+        "h": 98
+      },
+      "portraitOrigin": [
+        59,
+        23
+      ],
+      "lift": 0,
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "opaque": 5335,
+      "sha256RGBA": "354f8dd925675873ee5931174e1547e9d1bae4c5026f252220d46a0b1b9e9193",
+      "pool": "shared",
+      "variant": true,
+      "family": "gryphon",
+      "baseId": "C04",
+      "cell": {
+        "x": 256,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      }
+    },
+    {
+      "key": "B3",
+      "name": "Geode Scarab",
+      "file": "frames/B3-geode-scarab.png",
+      "headshot": "portraits/B3-geode-scarab.png",
+      "visible": {
+        "x": 26,
+        "y": 56,
+        "w": 83,
+        "h": 70
+      },
+      "portraitOrigin": [
+        48,
+        53
+      ],
+      "lift": 0,
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "opaque": 3654,
+      "sha256RGBA": "14cb242f6baadfc8340476c462d7aa053eb5b584fdd7be6e01ce628c348dcc91",
+      "pool": "shared",
+      "variant": true,
+      "family": "scarab",
+      "baseId": "C06",
+      "cell": {
+        "x": 0,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      }
+    },
+    {
+      "key": "A4",
+      "name": "Tea Spirit",
+      "file": "frames/A4-tea-spirit.png",
+      "headshot": "portraits/A4-tea-spirit.png",
+      "visible": {
+        "x": 19,
+        "y": 58,
+        "w": 90,
+        "h": 54
+      },
+      "portraitOrigin": [
+        48,
+        52
+      ],
+      "lift": 14,
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "opaque": 2605,
+      "sha256RGBA": "e35cc6690df7dfd8af740902bc86e9c653d69b0ca5d334c19246a6cb9bfdb57a",
+      "pool": "independent",
+      "variant": false,
+      "family": "teapot",
+      "baseId": "C25",
+      "cell": {
+        "x": 128,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      }
+    },
+    {
+      "key": "B4",
+      "name": "Tea Spirit",
+      "file": "frames/B4-tea-spirit.png",
+      "headshot": "portraits/B4-tea-spirit.png",
+      "visible": {
+        "x": 19,
+        "y": 51,
+        "w": 89,
+        "h": 61
+      },
+      "portraitOrigin": [
+        48,
+        48
+      ],
+      "lift": 14,
+      "groundAnchor": [
+        64,
+        126
+      ],
+      "opaque": 2927,
+      "sha256RGBA": "355cfd1a822c69a028252aefe3f579ff1077f548af4c2b9b38637fc6bcab7c92",
+      "pool": "independent",
+      "variant": false,
+      "family": "teapot",
+      "baseId": "C25",
+      "cell": {
+        "x": 256,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      }
+    }
+  ]
+}

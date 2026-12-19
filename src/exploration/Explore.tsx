@@ -1,0 +1,360 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Modal } from '../Modal.tsx'
+import type { Screen } from '../journey/Services.tsx'
+import { here, progress, mission, gate } from '../dungeon/explore.ts'
+import { area } from '../world/travel.ts'
+import { stock } from '../journey/goods.ts'
+import { Skill } from '../encounters/Info.tsx'
+import { closest, grid, load, foot, painter, usable, names } from './scene.ts'
+import { actions, buttons, panel } from './panel.ts'
+import { px, py, node, inReach, paths, step, pass, type Mark } from './navigation.ts'
+import './explore.css'
+
+type Options = Screen & {
+  paused: boolean
+  resume?: { title: string; open: () => void }
+  open: (name: 'Party' | 'Journey Menu' | 'Downtime') => void
+}
+type Popup = {
+  title: string
+  message?: string
+  mark?: Mark
+  confirm?: string
+  journal?: boolean
+  shop?: boolean
+}
+const keys = ['arrowup', 'arrowright', 'arrowdown', 'arrowleft', 'w', 'd', 's', 'a']
+export function Explore(props: Options) {
+  const { j, open, resume, send } = props,
+    d = j.dungeon
+  const map = useRef<HTMLCanvasElement>(null),
+    bar = useRef<HTMLCanvasElement>(null)
+  const engine = useRef<ReturnType<typeof painter>>(undefined)
+  const [art, setArt] = useState<Awaited<ReturnType<typeof load>>>()
+  const [ready, setReady] = useState(false),
+    [failed, error] = useState(false)
+  const [popup, show] = useState<Popup>()
+  const motion = useRef({ held: -1, queue: [] as number[], target: undefined as Mark | undefined })
+  const current = motion.current
+  const locked = props.paused || !!popup || !ready || failed
+  const near = closest(j)
+  const action = resume?.title ?? (near ? names(j, near) : d ? 'Journal' : 'Map')
+  function stop() {
+    current.held = -1
+    current.queue = []
+    current.target = undefined
+  }
+  function journal() {
+    stop()
+    show({ title: d ? 'Journal' : area(j).name, journal: true })
+  }
+  function accept(o: Mark, buy?: number) {
+    show(undefined)
+    if (!d) send({ type: 'interact', index: o.i })
+    else if (o.kind === 'enemy') send({ type: 'engage', index: o.i })
+    else send({ type: 'useSite', index: o.i, buy })
+  }
+  function interact(o = near) {
+    stop()
+    if (resume) return resume.open()
+    if (!o) return journal()
+    if (!inReach(foot(j), o) || !usable(j, o)) return
+    const title = names(j, o)
+    if (o.kind === 'enemy')
+      return show({ title: art!.enemies.get(o.i)!.name, mark: o, confirm: 'Fight' })
+    if (!d) {
+      const s = area(j).sites[o.i]
+      if (s.type === 'vista') return show({ title, message: s.story })
+      if (s.type === 'town') return accept(o)
+      return show({ title, mark: o, message: s.story, confirm: 'Enter' })
+    }
+    if (o.kind === 'merchant') return show({ title, mark: o, shop: true })
+    if (['seal', 'relic', 'bell', 'down'].includes(o.kind) && gate(d))
+      return show({ title, message: gate(d) })
+    if (o.kind === 'exit' || title === 'Town Lift')
+      return show({
+        title,
+        mark: o,
+        message: 'Return to town and secure ' + j.earnings + ' Wealth? This expedition will end.',
+        confirm: 'Return to Town',
+      })
+    accept(o)
+    if (!['down', 'up'].includes(o.kind)) show({ title })
+  }
+  const live = useRef({ j, locked, send, interact, journal, popup, open })
+  useLayoutEffect(() => {
+    live.current = { j, locked, send, interact, journal, popup, open }
+    if (locked) stop()
+    if (art) panel(bar.current!.getContext('2d')!, j, art, action)
+  })
+  useLayoutEffect(() => {
+    setReady(false)
+    let active = true,
+      loop = 0
+    const initial = live.current.j
+    const fail = (cause: unknown) => {
+      if (active) {
+        cancelAnimationFrame(loop)
+        error(true)
+        console.error(cause)
+      }
+    }
+    load(initial)
+      .then((data) => {
+        if (!active) return
+        setArt(data)
+        const view = (engine.current = painter(initial, data, fail))
+        const ctx = map.current!.getContext('2d')!
+        let x = px(foot(initial)),
+          y = py(foot(initial)),
+          last = 0,
+          left = (initial.dungeon ?? initial.world).facing === 3,
+          started = false,
+          carry = 0
+        function frame(time: number) {
+          loop = requestAnimationFrame(animate)
+          const { j, locked, send, interact } = live.current
+          const from = foot(j)
+          // Carry the unused portion of a frame over a turn in the route.
+          // Discard idle time so resuming cannot jump over a collision.
+          const delta = Math.min(45, time - last) * 0.36 + carry
+          carry = 0
+          last = time
+          const mx = px(from) - x,
+            my = py(from) - y
+          if (mx) left = mx < 0
+          x += Math.sign(mx) * Math.min(delta, Math.abs(mx))
+          y += Math.sign(my) * Math.min(delta, Math.abs(my))
+          if (!view.draw(ctx, j, Math.round(x), Math.round(y), left)) return
+          if (!started) {
+            started = true
+            setReady(true)
+          }
+          if (locked || document.hidden || x !== px(from) || y !== py(from)) return
+          const dir =
+            current.held >= 0 ? current.held : step.indexOf((current.queue.shift() ?? 0) - from)
+          if (dir >= 0) {
+            if (!pass(grid(j), from + step[dir])) return stop()
+            carry = Math.min(8, Math.max(0, delta - Math.abs(mx) - Math.abs(my)))
+            send({ type: j.dungeon ? 'walk' : 'stride', dir })
+          } else if (current.target) {
+            const o = current.target
+            stop()
+            const now = grid(j).marks.find((a) => o.i === a.i && o.kind === a.kind)
+            if (now && inReach(from, now)) interact(now)
+          }
+        }
+        function animate(time: number) {
+          try {
+            frame(time)
+          } catch (cause) {
+            fail(cause)
+          }
+        }
+        loop = requestAnimationFrame(animate)
+      })
+      .catch(fail)
+    return () => {
+      active = false
+      cancelAnimationFrame(loop)
+      engine.current?.close()
+    }
+  }, [])
+  function press(dir: number) {
+    stop()
+    if (live.current.locked) return
+    current.held = dir
+    const { j, send } = live.current
+    if (pass(grid(j), foot(j) + step[dir])) send({ type: j.dungeon ? 'walk' : 'stride', dir })
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]'))
+      )
+        return
+      const { locked, interact, popup, open, journal } = live.current
+      const k = e.key.toLowerCase()
+      if (popup && k === ' ') {
+        e.preventDefault()
+        if (!e.repeat) show(undefined)
+        return
+      }
+      if (locked) return
+      const dir = keys.indexOf(k) % 4
+      if (dir >= 0) {
+        e.preventDefault()
+        if (!e.repeat) press(dir)
+      } else if (['e', ' ', 'enter'].includes(k)) {
+        if (k === 'enter' && e.target instanceof HTMLButtonElement) return
+        e.preventDefault()
+        if (!e.repeat) interact()
+      } else if (k === 'm' && !e.repeat) journal()
+      else if (k === 'escape' && !e.repeat) open('Journey Menu')
+    }
+    function release(e: KeyboardEvent) {
+      if (keys.indexOf(e.key.toLowerCase()) % 4 === current.held) current.held = -1
+    }
+    const timer = setInterval(() => {
+      const { j, locked, send } = live.current
+      const d = j.dungeon
+      if (
+        d &&
+        !locked &&
+        !document.hidden &&
+        document.hasFocus() &&
+        here(d).spawns.some((s, i) => s.mood !== 'Stationary' && progress(d).positions[i])
+      )
+        send({ type: 'wait' })
+    }, 800)
+    window.addEventListener('keydown', key)
+    window.addEventListener('keyup', release)
+    window.addEventListener('blur', stop)
+    return () => {
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', release)
+      window.removeEventListener('blur', stop)
+      clearInterval(timer)
+    }
+  }, [])
+  function route(x: number, y: number) {
+    if (locked) return
+    stop()
+    const view = engine.current!,
+      o = view.hit(x, y)
+    const [u, v] = view.point(x, y),
+      to = node(u, v)
+    const g = grid(j)
+    if ((o && !usable(j, o)) || (!o && !pass(g, to))) return
+    const match = (p: number) => (o ? inReach(p, o) : p === to)
+    if (match(foot(j))) return o && interact(o)
+    current.queue = paths(g, foot(j), match).route
+    if (current.queue.length) current.target = o
+  }
+  return (
+    <>
+      <div className="explore-field">
+        <canvas
+          width="680"
+          height="540"
+          ref={map}
+          aria-label={
+            d
+              ? d.kiln
+                ? 'Sunken Kiln'
+                : d.moon
+                  ? 'Moonlit Belfry'
+                  : 'Flooded Belfry'
+              : 'Windmill Hills'
+          }
+          onPointerDown={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            route(
+              Math.floor(((e.clientX - r.left) * 680) / r.width),
+              Math.floor(((e.clientY - r.top) * 540) / r.height)
+            )
+          }}
+        />
+        {(!ready || failed) && (
+          <div role="status">
+            {failed ? 'Unable to load the map. Reload to retry.' : 'Drawing the Map…'}
+          </div>
+        )}
+      </div>
+      <div className="explore-panel">
+        <canvas width="280" height="540" ref={bar} aria-hidden="true" />
+        <button className="map-hit" aria-label={d ? 'Journal' : 'Map'} onClick={journal} />
+        {buttons.map(([x, y, w, h], i) => (
+          <button
+            key={i}
+            aria-label={i ? actions[i - 1] : action}
+            disabled={!ready || failed}
+            style={{ left: x + 'rem', top: y + 'rem', width: w + 'rem', height: h + 'rem' }}
+            onPointerDown={(e) => {
+              if (i >= 3 && i <= 6) {
+                e.currentTarget.setPointerCapture(e.pointerId)
+                press(i - 3)
+              }
+            }}
+            onLostPointerCapture={() => {
+              current.held = -1
+            }}
+            onClick={(e) => {
+              if (i === 0) interact()
+              else if (i === 1 || i === 2) open(i === 1 ? 'Party' : 'Journey Menu')
+              else if (i === 7) stop()
+              else if (!e.detail) {
+                press(i - 3)
+                current.held = -1
+              }
+            }}
+          />
+        ))}
+      </div>
+      {popup && (
+        <Modal title={popup.title} close={() => show(undefined)}>
+          {popup.journal ? (
+            <>
+              {d ? (
+                <>
+                  <p>
+                    {d.complete
+                      ? 'Dungeon complete. Use the Town Lift or the entrance to return.'
+                      : mission[d.goal]}
+                  </p>
+                  <p>
+                    {progress(d).key ? 'Brass Key Found' : 'Find the Brass Key'} ·{' '}
+                    {progress(d).drained ? 'Passage Open' : 'Find the Sluice Wheel'}
+                  </p>
+                  {d.scenes < 3 && (
+                    <button
+                      onClick={() => {
+                        show(undefined)
+                        open('Downtime')
+                      }}
+                    >
+                      Downtime · {3 - d.scenes} Left
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p>
+                  {area(j)
+                    .sites.filter((s) => s.type !== 'enemy')
+                    .map((s) => s.name)
+                    .join(' · ')}
+                </p>
+              )}
+              <p>
+                Walk with the arrow keys or WASD. Tap open ground to walk there. Tap a destination to
+                approach it. Space interacts or closes a message.
+              </p>
+              <p>{j.earnings} Wealth at Risk</p>
+            </>
+          ) : popup.shop && d ? (
+            stock(here(d).sites[popup.mark!.i].seed, 0).map(({ skill, price }, buy) => (
+              <div className="service" key={buy}>
+                <Skill p={skill} />
+                {progress(d).sold.includes(buy) ? (
+                  'Sold'
+                ) : (
+                  <button disabled={j.party.wealth < price} onClick={() => accept(popup.mark!, buy)}>
+                    Buy · {price} Wealth
+                  </button>
+                )}
+              </div>
+            ))
+          ) : (
+            <>
+              {(popup.message || !popup.confirm) && <p>{popup.message ?? j.message}</p>}
+              {popup.confirm && <button onClick={() => accept(popup.mark!)}>{popup.confirm}</button>}
+            </>
+          )}
+        </Modal>
+      )}
+    </>
+  )
+}

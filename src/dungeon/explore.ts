@@ -1,3 +1,4 @@
+import { center, dungeonGrid, step, pass, cell, px, py } from '../exploration/navigation.ts'
 import {
   at,
   derive,
@@ -13,7 +14,6 @@ import {
 
 type Progress = {
   seen: number[]
-  visited: number[]
   positions: number[]
   cleared: number[]
   taken: number[]
@@ -24,6 +24,7 @@ type Progress = {
   clock: number
 }
 export type Belfry = {
+  foot?: number
   kiln?: boolean
   moon: boolean
   cycle: number
@@ -45,7 +46,6 @@ export function discover(seed: number, cycle: number, moon = false): Belfry {
   )
   const floors = maps.map((m) => ({
     seen: [],
-    visited: [],
     positions: m.spawns.map((e) => e.pos),
     cleared: [],
     taken: [],
@@ -87,7 +87,6 @@ export function room(d: Belfry, p = d.pos) {
 export function reveal(d: Belfry) {
   const f = progress(d),
     r = room(d)
-  if (r && !f.visited.includes(r.id)) f.visited = [...f.visited, r.id]
   // Explore an entire chamber on entry and look a short way down passages.
   const cells = new Set(f.seen)
   const radius = r ? 9 : 4,
@@ -108,6 +107,17 @@ export function occupant(d: Belfry, p: number) {
 }
 export function move(d: Belfry, dir: number) {
   if (!Number.isInteger(dir) || dir < 0 || dir > 3) throw Error('Unknown direction')
+  if (d.foot !== undefined) {
+    const next = d.foot + step[dir]
+    if (!pass(dungeonGrid(d), next)) throw Error('Blocked passage')
+    d.foot = next
+    d.facing = dir
+    if (cell(next) !== d.pos) {
+      d.pos = cell(next)
+      reveal(d)
+    }
+    return
+  }
   const p = d.pos + directions[dir]
   if (!walkable(d, p) || occupant(d, p) >= 0) throw Error('Blocked passage')
   d.pos = p
@@ -129,9 +139,18 @@ export function tick(d: Belfry) {
           walkable(d, q) &&
           occupant(d, q) < 0 &&
           q !== d.pos &&
+          (d.foot === undefined ||
+            Math.abs(px(center(q)) - px(d.foot)) > 34 ||
+            Math.abs(py(center(q)) - py(d.foot)) > 20) &&
           Math.abs(X(q) - X(home)) <= 4 &&
           Math.abs(Y(q) - Y(home)) <= 3 &&
-          !m.sites.some((t) => t.pos === q)
+          !m.sites.some(
+            (t) =>
+              t.pos === q ||
+              (d.foot !== undefined &&
+                ['exit', 'up', 'down', 'seal', 'bell', 'relic'].includes(t.kind) &&
+                Math.abs(q - t.pos) === 1)
+          )
       )
     const dist = distance(p, d.pos)
     if (steps.length === 0) return
@@ -165,6 +184,7 @@ export function travel(d: Belfry, forward: boolean) {
   d.level = next
   d.floors[next] = { ...progress(d) }
   d.pos = (forward ? here(d).start : here(d).end) + directions[2]
+  if (d.foot !== undefined) d.foot = center(d.pos)
   reveal(d)
 }
 export const siteLabels = {
