@@ -16,7 +16,13 @@ const browser = await chromium.launch({
 const errors: string[] = []
 try {
   const url = server.resolvedUrls!.local[0]
-  const page = await browser.newPage({ viewport: { width: 960, height: 540 }, hasTouch: true })
+  // A native-size window on a touch desktop. The screen defaults to the
+  // viewport in Playwright, which would make this look like a small phone.
+  const page = await browser.newPage({
+    viewport: { width: 960, height: 540 },
+    screen: { width: 1920, height: 1080 },
+    hasTouch: true,
+  })
   page.setDefaultTimeout(12000)
   page.on('pageerror', (e) => {
     console.error(e)
@@ -115,6 +121,7 @@ try {
   await page.getByRole('dialog').waitFor()
   await page.keyboard.press('Space')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.equal(await page.evaluate(() => !!document.fullscreenElement), false, 'Windowed touch desktop')
   await page.setViewportSize({ width: 540, height: 960 })
   await page.getByText(/rotate your device/i).waitFor()
   await page.keyboard.press('ArrowDown')
@@ -226,6 +233,7 @@ try {
   await phone.goto(url)
   const tap = async (name: string) => phone.getByRole('button', { name, exact: true }).tap()
   await tap('New Journey')
+  await phone.waitForFunction(() => document.fullscreenElement === document.documentElement)
   await tap('Rolled Builds')
   await phone.getByRole('button', { name: 'Choose Build' }).first().tap()
   await tap('Begin Journey')
