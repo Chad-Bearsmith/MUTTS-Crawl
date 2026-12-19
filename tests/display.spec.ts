@@ -18,8 +18,11 @@ test.beforeAll(async () => {
   if (!('output' in output)) throw Error('Missing display probe')
   script = output.output[0].code
 })
-test('The stored install manifest requests landscape', () => {
-  expect(JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).orientation).toBe('landscape')
+test('The installed app requests fullscreen landscape', () => {
+  expect(JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))).toMatchObject({
+    display: 'fullscreen',
+    orientation: 'landscape',
+  })
 })
 test('Isolated layout centers whole pixels and disconnects input while blocked', async ({ browser }) => {
   for (const [width, height, dpr, scale] of [

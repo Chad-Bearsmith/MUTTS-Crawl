@@ -40,14 +40,19 @@ export function Display({ children }: { children: ReactNode }) {
       resolution = matchMedia('(resolution: ' + devicePixelRatio + 'dppx)')
       resolution.addEventListener('change', measure)
     }
+    function fullscreenChanged() {
+      // Recheck safe insets even when the transition doesn't resize the window.
+      measure()
+      void lockLandscape()
+    }
     measure()
     void lockLandscape()
-    document.addEventListener('fullscreenchange', lockLandscape)
+    document.addEventListener('fullscreenchange', fullscreenChanged)
     window.addEventListener('resize', measure)
     window.visualViewport?.addEventListener('resize', measure)
     window.visualViewport?.addEventListener('scroll', measure)
     return () => {
-      document.removeEventListener('fullscreenchange', lockLandscape)
+      document.removeEventListener('fullscreenchange', fullscreenChanged)
       window.removeEventListener('resize', measure)
       window.visualViewport?.removeEventListener('resize', measure)
       window.visualViewport?.removeEventListener('scroll', measure)

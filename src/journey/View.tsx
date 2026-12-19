@@ -1,4 +1,5 @@
 import { Explore } from '../exploration/Explore.tsx'
+import { FullscreenToggle, useTitleFullscreen } from '../Fullscreen.tsx'
 import { townName } from '../world/region.ts'
 
 import { useBestiary } from './useBestiary.ts'
@@ -162,6 +163,11 @@ export function JourneyView(props: Omit<Props, 'link'>) {
   const [saved, record] = useState<Journey>(),
     [failed, fail] = useState(false)
   const [page, open] = useState<Menu>()
+  const titleFullscreen = useTitleFullscreen()
+  function chooseTitle(choice: TitleChoice) {
+    titleFullscreen()
+    open(choice)
+  }
   const [notice, notify] = useState('')
   const [score, enable] = useState(() => {
     try {
@@ -341,19 +347,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
         }}
       />
       <VolumeControl channel="effects" enabled={props.audio} toggle={() => props.toggle(!props.audio)} />
-      {document.fullscreenEnabled && (
-        <button
-          onClick={() =>
-            void (
-              document.fullscreenElement
-                ? document.exitFullscreen()
-                : document.documentElement.requestFullscreen()
-            ).catch(() => notify('Fullscreen unavailable.'))
-          }
-        >
-          Toggle Fullscreen
-        </button>
-      )}
+      <FullscreenToggle />
       {props.update && (
         <button disabled={!safe} onClick={props.update}>
           Install Update
@@ -490,7 +484,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
               {!menu && (
                 <>
                   <img src={logo} alt="MUTTS Crawl" />
-                  <TitleMenu open={open} />
+                  <TitleMenu open={chooseTitle} />
                 </>
               )}
             </main>
