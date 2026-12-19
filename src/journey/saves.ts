@@ -18,8 +18,10 @@ export function parseSave(raw: string) {
     throw Error('Expected native travel')
   return j
 }
-export async function library() {
-  const keys = await keysWithPrefix(prefix)
+export async function library(manage = false) {
+  // Earlier decision indexes cannot be replayed. Keep their original files
+  // accessible for export and deletion only, outside Continue.
+  const keys = await keysWithPrefix(manage ? 'journey-v' : prefix)
   return (
     await Promise.all(
       keys.map(async (key) => {
@@ -28,13 +30,20 @@ export async function library() {
           const { time, place, raw } = JSON.parse(data)
           const { identity, version } = JSON.parse(raw)
           if (
-            version === slot &&
+            (version === slot || (manage && key.startsWith(version + '/'))) &&
             models.includes(identity.model) &&
             typeof identity.name === 'string' &&
             typeof place === 'string' &&
             Number.isFinite(time)
           )
-            return { key, time, place, name: identity.name, model: identity.model, raw } as Entry
+            return {
+              key,
+              time,
+              place: version === slot ? place : 'Earlier Playtest · Export Only',
+              name: identity.name,
+              model: identity.model,
+              raw,
+            } as Entry
         } catch {
           /* Preserve even a damaged record for export or deletion. */
         }

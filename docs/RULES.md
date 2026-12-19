@@ -61,6 +61,8 @@ Inspect `pending.choices` before including the final Upgrade. Indices start at z
 
 ## Delays and Trigger Events
 
+**Crawl designer ruling on Remove.** Use the legal recipients and explicit Restrictions of the Skill. A missing eligible Bane or Boon leaves that Remove without an effect. Resolve all other effects, including Move and Damage, and charge costs normally. Select available matches once per recipient. Delayed Skills lock the removal selections alongside the targets. When deferring targets, check matches at release. A missing match never counts as losing a legal recipient. See the [resolution](../tests/resolution.test.ts), [timing](../tests/timing.test.ts) and [playtest](../tests/expeditions.test.ts) cases.
+
 [Timing tests](../tests/timing.test.ts) cover target selection, removal, simultaneous events, Environmental Zones and generated dependencies. Headless starter seed 5 links a uniquely named Boon to a [Use N X] cost and a Reaction that matches any N for that Boon.
 
 - With [Delay] or [Delayed N], set `deferTargets` before rolling to choose targets at release. Otherwise, movement does not invalidate locked targets. The Crawl designer ruled that if no legal target remains, end that use with no effect. Preserve costs and the original Critical result. An incorrect choice when a legal target exists leaves the decision pending.

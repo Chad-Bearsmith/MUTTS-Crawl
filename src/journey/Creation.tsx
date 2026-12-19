@@ -195,7 +195,7 @@ export function Saves({
     [revision, refresh] = useState(0)
   useEffect(() => {
     let ok = true
-    library()
+    library(manage)
       .then((records) => {
         if (ok) list(records)
       })
@@ -205,7 +205,7 @@ export function Saves({
     return () => {
       ok = false
     }
-  }, [revision])
+  }, [revision, manage])
   return (
     <>
       {manage && (

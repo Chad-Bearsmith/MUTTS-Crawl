@@ -22,7 +22,7 @@ test('Import restores the native Journey decision and rejects incompatible saves
   assert.deepEqual(resumed.battle.cast, encounter.battle!.cast)
   assert.equal(encode(resumed), raw)
   for (const bad of [
-    { version: 'journey-v9' },
+    { version: 'journey-v10' },
     { generator: 'obsolete' },
     { history: [{ type: 'explore' }] },
   ]) {

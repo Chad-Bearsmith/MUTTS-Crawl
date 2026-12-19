@@ -12,6 +12,7 @@ import {
 } from './combat.ts'
 import { windowFor } from './encounter.ts'
 import { active, nameOf } from './conditions.ts'
+import { removalPool } from './resolution.ts'
 import type { Unit } from './runtime.ts'
 
 // The policy knows the field and its own costs. The engine alone decides
@@ -49,19 +50,18 @@ export function choose(c: Combat, u: Unit, target: Unit, reaction: boolean) {
       if (target.threshold - target.damage > 40 && p.bindings.some((b) => b.id.startsWith('bane.')))
         score += 25
     } else if (has('Recover') && damaged && u.damage * 2 >= u.threshold && has('Cooldown 2')) score = 500
-    else if (has('Remove Bane') && u.ap > 1) score = 500
+    else if (
+      has('Remove Bane') &&
+      u.ap > 1 &&
+      removalPool(dest.conditions).some((c) => c.kind === 'Bane')
+    )
+      score = 500
     else continue
     const choice: Use['choice'] = { targets: [dest.id] }
     if (has('Remove Bane') || has('Remove Boon')) {
-      const options = active(dest.conditions.filter((b) => !b.environment && !b.permanent)).filter(
-        (b) => b.kind === (attack ? 'Boon' : 'Bane')
-      )
-      if (!options.length) continue
-      choice.remove = {
-        [dest.id]: options
-          .slice(0, has('Multiremoval') ? options.length : 1)
-          .map((b) => ({ kind: b.kind, name: nameOf(b) })),
-      }
+      const options = removalPool(dest.conditions).filter((b) => b.kind === (attack ? 'Boon' : 'Bane'))
+      if (options.length)
+        choice.remove = { [dest.id]: options.slice(0, has('Multiremoval') ? options.length : 1) }
     }
     const free = p.labels.some((l) => l === 'Innate' || l.endsWith(' Free'))
     for (const f of free ? [true, false] : [false]) {

@@ -354,7 +354,7 @@ export function advance(before: Journey, a: Act): Journey {
   if (j.party !== before.party) j.looks = partyLooks(j.party, j.seed, j.looks)
   return j
 }
-export const slot = 'journey-v10'
+export const slot = 'journey-v11'
 export function encode({ seed, choice, identity, history }: Journey) {
   return JSON.stringify({ version: slot, generator: generatorVersion, seed, choice, identity, history })
 }

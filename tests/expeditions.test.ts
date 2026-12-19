@@ -1,12 +1,95 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { forms } from '../src/encounters/cast.ts'
-import { member } from '../src/encounters/decisions.ts'
+import { decision, member } from '../src/encounters/decisions.ts'
 import { expedition, kinds, type Contract } from '../src/encounters/generate.ts'
 import { exportRun, importRun, play, slot, startContract, type Run } from '../src/encounters/run.ts'
 import { budget } from '../src/rules/creation.ts'
 import { funding } from '../src/rules/packages.ts'
 import { stepCombat } from '../src/rules/combat.ts'
+import { compile } from '../src/rules/construction.ts'
+import { encounter } from '../src/rules/encounter.ts'
+import { choose } from '../src/rules/simulation.ts'
+import { unit } from '../src/rules/runtime.ts'
+
+test('Crawl Remove ruling · playtest offers a clean target immediately and on voluntary release', () => {
+  const c = startContract({ seed: 7, kind: 'Skirmish', choice: 1 }).combat
+  const attack = [
+    'function.action',
+    'effect.attack',
+    'damage.fire',
+    'effect.remove-boon',
+    'range.any',
+  ].map((id) => ({ id }))
+  const purchases = [
+    compile('Siphon', 100, [...attack, { id: 'unique.delay' }]),
+    compile('Purge', 100, [...attack, { id: 'unique.explosive-n', n: 1 }]),
+    compile('Clear', 100, [
+      { id: 'function.action' },
+      { id: 'effect.remove-bane' },
+      { id: 'range.self' },
+    ]),
+  ]
+  const [player, enemy] = ['player', 'enemy0'].map((id) =>
+    unit(
+      {
+        id,
+        zone: 1,
+        damage: 0,
+        threshold: 200,
+        allied: id === 'player',
+        conditions: [],
+        defeated: false,
+      },
+      3,
+      purchases
+    )
+  )
+  c.state = encounter([player, enemy], { active: 'player', round: 2, turn: 1 }, 27)
+  c.stage = 'turn'
+  const options = decision(c).options
+  assert.ok(
+    options.some(
+      (o) =>
+        o.skill?.name === 'Siphon' &&
+        o.target === enemy.id &&
+        o.cmd.type === 'use' &&
+        !o.cmd.choice.delayUntil
+    )
+  )
+  // The policy can still attack. It has no reason to spend AP on an empty cleanse.
+  assert.equal(choose(c, player, enemy, false)?.name, 'Siphon')
+  const hold = options.find(
+    (o) =>
+      o.cmd.type === 'use' && o.cmd.choice.deferTargets && o.cmd.choice.delayUntil?.type === 'indefinite'
+  )
+  assert.ok(hold)
+  let held = stepCombat(c, hold.cmd)
+  if (held.critical)
+    held = stepCombat(held, {
+      type: 'critical',
+      effect: held.critical.roll.degrees >= 0 ? 'double' : 'own',
+    })
+  const release = decision(held).options.find((o) => o.cmd.type === 'release' && o.target === enemy.id)
+  assert.ok(release)
+  const next = stepCombat(held, release.cmd)
+  assert.equal(next.state.skills.length, 0)
+  assert.deepEqual(
+    next.state.stack.at(-1)?.event.effects.map((e) => e.kind),
+    ['Damage']
+  )
+  assert.equal(next.state.rng, held.state.rng)
+  assert.equal(member(next, player.id).ap, member(held, player.id).ap)
+
+  // Mixed area: one bare recipient and one with a required selection.
+  enemy.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 6 })
+  const purge = decision(c).options.find(
+    (o) => o.skill?.name === 'Purge' && o.cmd.type === 'use' && o.cmd.choice.includeSelf
+  )
+  assert.ok(purge && purge.cmd.type === 'use')
+  assert.deepEqual(purge.cmd.choice.remove, { enemy0: [{ kind: 'Boon', name: 'Boost' }] })
+  stepCombat(c, purge.cmd)
+})
 
 test('SRD 33 Enemy Rules and R01 · each draft faces the same fully funded group', () => {
   for (const seed of [0, 3, 14, 133, 0xffffffff])

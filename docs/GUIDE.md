@@ -14,9 +14,11 @@ Walk with the arrow keys, WASD, the direction pad or taps on open ground. Tap a 
 
 In combat, deploy, choose a Skill and select a legal target. Move and End Turn are in the side panel. Check the Battle Log for rolls, Damage Value and ongoing effects. The Journey Menu includes the Bestiary. Each encountered form gets one headshot and name across local Journeys. There are no entry details, counts or unlocks.
 
+If a Skill finds no eligible Bane or Boon to Remove, you can still use it. Its other effects resolve as usual. For delayed Skills, removal choices lock when you select targets, either when you roll or when the Skill comes due.
+
 ## Saves and Offline Play
 
-Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Exports use `journey-v10` and include the seed, generator revision, draft, identity and decisions. Earlier saves are incompatible. Browser storage belongs to this device and site. Export a copy before clearing it.
+Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Exports use `journey-v11` and include the seed, generator revision, draft, identity and decisions. The Remove fix changes which combat choices are available. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
 
 The first visit downloads the complete game for offline use, including music. Allow about 75 MB of free storage. Keep the page open until installation finishes. In Settings, adjust Music and Sound Effects independently from 0% to 100%. Each starts at the original mix level. Use the On/Off buttons to mute either channel without losing its setting. These preferences apply to every Journey on the device. Choose Install Update in Settings when an update is waiting.
 

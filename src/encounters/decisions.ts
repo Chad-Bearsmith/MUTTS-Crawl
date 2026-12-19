@@ -10,6 +10,7 @@ import {
 } from '../rules/combat.ts'
 import { lookup } from '../rules/library.ts'
 import { active, nameOf } from '../rules/conditions.ts'
+import { removalPool } from '../rules/resolution.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { windowFor } from '../rules/encounter.ts'
 import type { Unit } from '../rules/runtime.ts'
@@ -126,18 +127,15 @@ function targetPlans(c: Combat, bindings: Purchase['bindings']) {
     const selections = explode ? [[]] : Array.from({ length: limit }, (_, i) => sets(pool, i + 1)).flat()
     for (const selected of selections) {
       const base = { targets: selected.map((t) => t.id), ...(area ? { zones: zoneSet } : {}) }
-      if (explode) {
-        result.push({ ...base, includeSelf: false }, { ...base, includeSelf: true })
-        continue
-      }
-      if (!remove.length) {
-        result.push(base)
-        continue
-      }
-      let options: Use['choice'][] = [base]
-      for (const t of selected) {
-        const activeEffects = active(t.conditions.filter((x) => !x.environment && !x.permanent))
-        const pool = activeEffects.map((x) => ({ kind: x.kind, name: nameOf(x) }))
+      let options: Use['choice'][] = explode
+        ? [
+            { ...base, includeSelf: false },
+            { ...base, includeSelf: true },
+          ]
+        : [base]
+      // Explosive recipients are locked by Zone rather than by explicit ID.
+      for (const t of remove.length ? (explode ? pool : selected) : []) {
+        const pool = removalPool(t.conditions)
         const n = bindings.some((b) => lookup(b.id).label === 'Multiremoval')
           ? pool.length
           : Math.min(pool.length, remove.length)

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { generateBuild } from '../src/rules/build.ts'
 import { initiative } from '../src/rules/rounds.ts'
-import { generateSkill, stream, type Purchase } from '../src/rules/construction.ts'
+import { compile, generateSkill, stream, type Purchase } from '../src/rules/construction.ts'
 import { tags, type Binding } from '../src/rules/library.ts'
 import { unit, useSkill, release, finish } from '../src/rules/runtime.ts'
 import {
@@ -358,6 +358,53 @@ test('Seeded starter generation · execute linked Z producers, Use N X, and symb
   assert.ok(delays > 0)
 })
 
+test('Crawl Remove ruling · Delay and Delayed N use the removal pool at target selection only', () => {
+  for (const timing of [{ id: 'unique.delay' }, delayed]) {
+    for (const deferTargets of [false, true]) {
+      const p = compile('Siphon', 100, [
+        { id: 'function.action' },
+        { id: 'effect.attack' },
+        { id: 'damage.fire' },
+        { id: 'effect.remove-boon' },
+        timing,
+        { id: 'range.any' },
+      ])
+      const a = fighter('A', p),
+        b = fighter('B')
+      const field = [a, b]
+      const locked = { targets: ['B'] }
+      const cmd = {
+        ...time,
+        ...(deferTargets ? future : locked),
+        ...(timing === delayed ? {} : { delayUntil: { type: 'indefinite' as const } }),
+      }
+      const item = useSkill(field, a, p.name, cmd, 1).scheduled!
+      const q = [item]
+      const at = timing === delayed ? { type: 'turnStart' as const, number: 2, owner: 'A' } : early
+      assert.equal(a.ap, 5)
+      if (deferTargets) {
+        b.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 3 })
+        assert.throws(() => release(q, item, at, field, locked), /removal/)
+        b.conditions.length = 0
+        assert.throws(() => release(q, item, at, field, { targets: ['missing'] }), /targets/)
+        assert.equal(q.length, 1)
+      } else {
+        // A Boon acquired later cannot become a new selection on a locked use.
+        b.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 3 })
+      }
+      const frame = release(q, item, at, field, deferTargets ? locked : undefined)
+      assert.ok(frame)
+      finish(field, frame)
+      assert.equal(b.damage, p.total! - 1)
+      assert.deepEqual(
+        b.conditions.map((c) => c.magnitude),
+        deferTargets ? [] : [3]
+      )
+      assert.equal(q.length, 0)
+      assert.equal(a.ap, 5)
+    }
+  }
+})
 test('Crawl delayed targeting ruling · no remaining targets ends the use, retains AP cost, Charges and Critical flair', () => {
   const p = buy(
     'Smoke',

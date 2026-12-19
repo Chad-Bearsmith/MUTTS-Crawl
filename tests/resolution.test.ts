@@ -16,6 +16,71 @@ const actor = (id: string): Recipient => ({
   conditions: [],
 })
 const roll = (degrees: number) => ({ degrees, critical: false })
+test('Crawl Remove ruling · a missing match leaves Move and an otherwise legal target intact', () => {
+  for (const tag of ['effect.remove', 'effect.remove-bane', 'effect.remove-boon']) {
+    const a = actor('a')
+    a.conditions.push(
+      { kind: 'Boon', label: 'Hidden', magnitude: 3, permanent: true },
+      { kind: 'Bane', label: 'Blind', magnitude: 2, environment: true }
+    )
+    if (tag === 'effect.remove-bane') a.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 4 })
+    if (tag === 'effect.remove-boon') a.conditions.push({ kind: 'Bane', label: 'Blind', magnitude: 5 })
+    const before = structuredClone(a.conditions)
+    const skill = bind('function.action', 'effect.move', tag, 'range.self')
+    const use = declareUse(skill, a, [a], { targets: ['a'] })
+    const frame = rolledUse(use, 'Cut the Snag', roll(29))
+    assert.deepEqual(
+      frame.event.effects.map((e) => e.kind),
+      ['Move']
+    )
+    resolveUse(frame, [a], { destinations: { a: 3 } })
+    assert.equal(a.zone, 3)
+    assert.deepEqual(a.conditions, before)
+    assert.throws(() => declareUse(skill, a, [a], { targets: [] }), /targets/)
+    assert.throws(
+      () =>
+        declareUse(skill, a, [a], {
+          targets: ['a'],
+          remove: { a: [{ kind: 'Boon', name: 'Hidden' }] },
+        }),
+      /removal/
+    )
+  }
+})
+
+test('Crawl Remove ruling · select available matches per target and never count a condition twice', () => {
+  const a = actor('a'),
+    b = actor('b')
+  const field = [a, b]
+  const skill = [
+    ...bind('function.action', 'effect.remove-bane', 'effect.remove', 'range.any'),
+    { id: 'unique.n-targets', n: 2 },
+  ]
+  const targets = ['a', 'b']
+  const blind = { kind: 'Bane' as const, name: 'Blind' }
+  const boost = { kind: 'Boon' as const, name: 'Boost' }
+  a.conditions.push({ kind: 'Bane', label: 'Blind', magnitude: 5 })
+  assert.throws(() => declareUse(skill, a, field, { targets }), /removal/)
+  const use = declareUse(skill, a, field, { targets, remove: { a: [blind] } })
+  assert.deepEqual(
+    use.parts.map((p) => p.effects.length),
+    [1, 0]
+  )
+  assert.throws(
+    () => declareUse(skill, a, field, { targets, remove: { a: [blind, blind] } }),
+    /repeated/
+  )
+  a.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 4 })
+  for (const selection of [[blind], [boost]])
+    assert.throws(() => declareUse(skill, a, field, { targets, remove: { a: selection } }), /removal/)
+  const both = declareUse(skill, a, field, { targets, remove: { a: [boost, blind] } })
+  resolveUse(rolledUse(both, 'Clear', roll(10)), field)
+  assert.deepEqual(
+    a.conditions.map((c) => c.magnitude),
+    [3, 2]
+  )
+})
+
 test('SRD Targeting, Trigger Events, Opposition · one declared Damage, one event, locked targets and nested support', () => {
   const [a, b, c] = ['a', 'b', 'c'].map(actor),
     field = [a, b, c]

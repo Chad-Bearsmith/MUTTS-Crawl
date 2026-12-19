@@ -36,16 +36,20 @@ type Use = {
   redirect?: string
   parts: { id: string; effects: Part[] }[]
 }
-function matches(label: string, b: Binding, c: Selection) {
+function covers(b: Binding, c: Selection) {
+  const label = lookup(b.id).label
   return label === 'Remove' || label === 'Remove ' + c.kind || (label === 'Remove X' && b.x === c.name)
+}
+export function removalPool(conditions: Condition[]) {
+  return active(conditions.filter((c) => !c.environment && !c.permanent)).map((c) => ({
+    kind: c.kind,
+    name: nameOf(c),
+  }))
 }
 function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) {
   const tags = bindings.map((b) => lookup(b.id).label)
   const removes = bindings.filter((b) => lookup(b.id).label.startsWith('Remove'))
-  const pool = active(target.conditions.filter((c) => !c.environment)).map((c) => ({
-    kind: c.kind,
-    name: nameOf(c),
-  }))
+  const pool = removalPool(target.conditions)
   const automatic = tags.includes('Automatic')
   const chosen = choice.remove?.[target.id] ?? []
   const key = (c: Selection) => JSON.stringify([c.kind, c.name])
@@ -60,17 +64,19 @@ function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) 
   const fixedKeys = new Set(fixed.map(key))
   // Each selection occurs once, even if multiple Automatic removal Tags
   // match it. For a manual declaration assign narrow Tags before [Remove].
-  const covers = (b: Binding, c: Selection) => matches(lookup(b.id).label, b, c)
   const rest = chosen.filter((c) => !fixedKeys.has(key(c)))
   if (!automatic) {
+    // A Remove with no remaining match contributes no effect. A legal match
+    // must still be selected, even when another effect could resolve alone.
+    const omitted = pool.filter((c) => !fixedKeys.has(key(c)) && !keys.has(key(c)))
     const unassigned = rest.slice()
     const ordered = flexible
       .slice()
       .sort((a, b) => Number(a.id === 'effect.remove') - Number(b.id === 'effect.remove'))
     for (const b of ordered) {
       const index = unassigned.findIndex((c) => covers(b, c))
-      if (index === -1) throw Error('Invalid removal count')
-      unassigned.splice(index, 1)
+      if (index !== -1) unassigned.splice(index, 1)
+      else if (omitted.some((c) => covers(b, c))) throw Error('Invalid removal count')
     }
     if (
       unassigned.length &&
@@ -160,26 +166,14 @@ export function hasReleaseTarget(use: Use, who: Recipient, field: Recipient[]) {
     [1, 2, 3, 4, 5].filter((z) => inRange(use.tags, Math.abs(who.zone - z), false)).length < area.n!
   )
     return false
-  const removes = bindings.filter((t) =>
-    ['Remove', 'Remove Bane', 'Remove Boon'].includes(lookup(t.id).label)
-  )
+  // Removal selections are checked on the chosen recipients at release.
+  // A missing Bane or Boon never disqualifies the recipient.
   return targetPool(bindings, who, field, event).some((t) => {
     if (explosion && !includeSelf && !use.tags.includes('Self-Destructive') && who.id === t.id)
       return false
-    if (
-      area &&
-      !(t.environmentalZones ?? [t.zone]).some((z) => inRange(use.tags, Math.abs(who.zone - z), false))
-    )
-      return false
-    if (!removes.length || use.tags.includes('Automatic')) return true
-    const pool = active(t.conditions.filter((c) => !c.environment)).filter(
-      (c) => !bindings.some((b) => b.id === 'effect.remove-specific' && b.x === nameOf(c))
-    )
     return (
-      pool.length >= removes.length &&
-      removes.every((b) =>
-        pool.some((c) => matches(lookup(b.id).label, b, { kind: c.kind, name: nameOf(c) }))
-      )
+      !area ||
+      (t.environmentalZones ?? [t.zone]).some((z) => inRange(use.tags, Math.abs(who.zone - z), false))
     )
   })
 }

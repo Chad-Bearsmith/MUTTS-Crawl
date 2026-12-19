@@ -24,6 +24,45 @@ async function loadJourney(page: Page, j: Journey) {
   await page.locator('.saves button').click()
 }
 
+test('Earlier combat choices stay out of Continue and the original file remains exportable', async ({
+  page,
+}) => {
+  const raw = JSON.stringify({ ...JSON.parse(encode(journey(0, 0))), version: 'journey-v10' })
+  await page.goto('./')
+  await page.evaluate(
+    (raw) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('mutts-crawl', 1)
+        req.onupgradeneeded = () => req.result.createObjectStore('runs')
+        req.onerror = () => reject(req.error)
+        req.onsuccess = () => {
+          const tx = req.result.transaction('runs', 'readwrite')
+          tx.objectStore('runs').put(
+            JSON.stringify({ time: 1234, place: 'Town', raw }),
+            'journey-v10/old'
+          )
+          tx.oncomplete = () => {
+            req.result.close()
+            resolve()
+          }
+          tx.onabort = () => reject(tx.error)
+        }
+      }),
+    raw
+  )
+  await button(page, 'Continue').click()
+  await expect(page.getByText('No Journeys Saved')).toBeVisible()
+  await button(page, 'Back').click()
+  await button(page, 'Manage Saves').click()
+  await expect(page.getByText('Earlier Playtest · Export Only')).toBeVisible()
+  const downloaded = page.waitForEvent('download')
+  await button(page, 'Export').click()
+  const file = await downloaded
+  const chunks = []
+  for await (const chunk of await file.createReadStream()) chunks.push(chunk)
+  expect(Buffer.concat(chunks).toString()).toBe(raw)
+})
+
 test('Crossing has one traveler and one stable highlight, including edges and keyboard focus', async ({
   page,
 }) => {
