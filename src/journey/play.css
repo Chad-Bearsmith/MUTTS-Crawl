@@ -325,6 +325,7 @@
   overscroll-behavior: contain;
 }
 .play .saves > * {
+  overflow-wrap: anywhere;
   display: block;
   width: 100%;
   padding: 5rem !important;
@@ -857,6 +858,9 @@
   background: none;
   text-align: center;
   overflow-wrap: anywhere;
+}
+.play .page .title {
+  padding-inline: 1rem;
 }
 .play .page .title,
 .play .page h3 {

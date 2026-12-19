@@ -15,8 +15,12 @@ async function loadJourney(page: Page, j: Journey) {
     buffer: Buffer.from(encode(j)),
   })
   await expect(button(page, 'Export')).toBeVisible()
+  const overflow = () => page.locator('.saves').evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(await overflow()).toBe(0)
   await button(page, 'Back').click()
   await button(page, 'Continue').click()
+  await expect(page.locator('.saves button')).toBeVisible()
+  expect(await overflow()).toBe(0)
   await page.locator('.saves button').click()
 }
 
@@ -234,7 +238,7 @@ test('Downtime owns focus and keeps scene commands above the fold', async ({ pag
 test.describe('landscape phone at 2× physical output', () => {
   test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true })
   test('keeps the painted seams, button labels, and lettering on the native grid', async ({ page }) => {
-    await loadJourney(page, journey(3, 0))
+    await loadJourney(page, journey(3, 0, { name: 'W'.repeat(20), model: 'P72' }))
     await checkPanel(page)
     await button(page, 'Leave Town').tap()
     await expect(button(page, 'North')).toBeEnabled()

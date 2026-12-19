@@ -452,7 +452,9 @@ export function Encounters({ audio, link }: Props) {
           ) : (
             <>
               <div className="title">
-                <Label big>{next.title}</Label>
+                <Label big max={112}>
+                  {next.title}
+                </Label>
               </div>
               {reaction && frame && (
                 <>
