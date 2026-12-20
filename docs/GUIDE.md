@@ -26,6 +26,8 @@ Fleeing returns you to the nearest town, measured from your overworld position o
 
 If a Skill finds no eligible Bane or Boon to Remove, you can still use it. Its other effects resolve as usual. For delayed Skills, removal choices lock when you select targets, either when you roll or when the Skill comes due.
 
+With Multiremoval, choose any number of eligible conditions on the listed targets, or skip removal. Named Remove effects apply automatically. A delayed Skill with deferred targeting offers the conditions present when you choose targets.
+
 ## Rewards and Upgrades
 
 Every victory pays Wealth. If a bonus appears, compare the offered names to see their Tags and totals. You can take one or decline. For a permanent Skill, select your character or an Independent first. Each has its own choices. A new companion arrives with a Skill and its own Flaws. The Enemy tier determines how much BP a Skill Reward gets.
@@ -36,7 +38,7 @@ Try equipment to change tactics without spending a permanent Skill Reward. Equip
 
 ## Saves and Offline Play
 
-Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtests 0.8.8 through 0.8.11 use `journey-v17` saves. Generated Skills and the order of Upgrade and Reaction choices have changed. Saves include the seed, generator revision, draft, identity, decisions and position in any unread combat results. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
+Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtests 0.8.8 through 0.8.12 use `journey-v17` saves. Journeys begun before 0.8.12 keep their original generator when you resume or import them. New Journeys draw from 64 starting archetypes and 64 standard Enemy archetypes. All of the standard Enemy plans can appear as guardians. Saves include the seed, generator revision, draft, identity, decisions and position in any unread combat results. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
 
 On supported browsers, open **Settings → Install Game** and accept the browser's prompt. On iPhone or iPad, open the game in Safari and choose **Share → Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**. Installation is optional.
 

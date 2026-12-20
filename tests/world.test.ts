@@ -129,7 +129,8 @@ test('Travel commands validate distance and movement, never roll hidden combat, 
   assert.deepEqual(restore(encode(x)), x)
 })
 test('The Kiln uses a distinct layout, resets on departure and grants Training on clear', () => {
-  const j = journey(34, 0)
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  const j = journey(34, 0, undefined, true)
   let x = visit(advance(j, { type: 'explore' }), 3)
   assert.ok(x.dungeon?.kiln)
   assert.notEqual(

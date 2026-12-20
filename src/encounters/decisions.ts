@@ -10,10 +10,11 @@ import {
 } from '../rules/combat.ts'
 import { lookup } from '../rules/library.ts'
 import { nameOf } from '../rules/conditions.ts'
-import { removalPool } from '../rules/resolution.ts'
+import { removalList, selection, type Removal } from './removals.ts'
+import { chooseTargets, removalPool } from '../rules/resolution.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { windowFor } from '../rules/encounter.ts'
-import type { Unit } from '../rules/runtime.ts'
+import { relativeField, type Unit } from '../rules/runtime.ts'
 import { best, deployment, moveScore, planTurn } from './tactics.ts'
 import { concrete } from '../rules/bindings.ts'
 import { canInitiate } from '../rules/declaration.ts'
@@ -25,6 +26,7 @@ export type Option = {
   cmd: Input
   label: string
   skill?: Purchase
+  removals?: Removal[]
   target?: string
   preview?: ReturnType<typeof previewUse>
 }
@@ -114,6 +116,7 @@ function placements(c: Combat) {
 // through previewUse/stepCombat so UI enumeration cannot spend a roll.
 function sets<T>(pool: readonly T[], n: number): T[][] {
   if (n === 0) return [[]]
+  if (n === 1) return pool.map((item) => [item])
   if (pool.length < n) return []
   return pool.flatMap((item, i) => sets(pool.slice(i + 1), n - 1).map((rest) => [item, ...rest]))
 }
@@ -122,7 +125,11 @@ function targetPlans(c: Combat, bindings: Purchase['bindings']) {
   const area = bindings.find((b) => b.id === 'unique.explosive-n' || b.id === 'unique.multitarget-n')
   const explode = area?.id === 'unique.explosive-n'
   const count = bindings.find((b) => b.id === 'unique.n-targets')?.n ?? 1
-  const remove = bindings.filter((b) => lookup(b.id).label.startsWith('Remove'))
+  // Flexible Multiremoval choices are made after legal targets are known.
+  // Do not materialize the power set or cross products of recipients.
+  const remove = bindings.some((b) => b.id === 'unique.multiremoval')
+    ? []
+    : bindings.filter((b) => lookup(b.id).label.startsWith('Remove'))
   const result: Use['choice'][] = []
   for (const zoneSet of area ? sets(zones, area.n!) : [[]]) {
     const pool = area ? targets.filter((u) => zoneSet.includes(u.zone)) : targets
@@ -139,9 +146,7 @@ function targetPlans(c: Combat, bindings: Purchase['bindings']) {
       // Explosive recipients are locked by Zone rather than by explicit ID.
       for (const t of remove.length ? (explode ? pool : selected) : []) {
         const pool = removalPool(t.conditions, remove)
-        const n = bindings.some((b) => lookup(b.id).label === 'Multiremoval')
-          ? pool.length
-          : Math.min(pool.length, remove.length)
+        const n = Math.min(pool.length, remove.length)
         const possible = Array.from({ length: n }, (_, i) => sets(pool, i + 1)).flat()
         options = options.flatMap((choice) => [
           choice,
@@ -212,17 +217,30 @@ function uses(c: Combat, u: Unit, reaction: boolean) {
               if (!(e instanceof Error)) throw e
               continue
             }
+            const pool = removalList(c.state.field, preview.parts, p.bindings)
             // A resolved event cannot receive opposition. Keep a combined
             // Reaction when its selected targets still get another effect.
             if (
               reaction &&
               c.state.stack.at(-1)?.event.resolved &&
               has('Defend') &&
+              !pool &&
               !preview.parts.some((part) =>
                 part.effects.some(({ effect }) => !['Defend', 'Oppose', 'Support'].includes(effect.kind))
               )
             )
               continue
+            if (pool && !u.allied) {
+              // Each additional helpful selection improves the Remove score.
+              // Never cleanse a rival or strip a friendly Boon.
+              const wanted = pool.flatMap(({ target, kind }, i) =>
+                (member(c, target).allied === u.allied) === (kind === 'Bane') ? [i] : []
+              )
+              if (wanted.length) {
+                cmd.choice.remove = selection(pool, wanted)
+                preview = previewUse(c, cmd)
+              }
+            }
             const detail = [
               choice.damage,
               choice.omit && 'Ignore ' + p.labels[choice.omit[0]],
@@ -243,6 +261,7 @@ function uses(c: Combat, u: Unit, reaction: boolean) {
               cmd,
               label: [p.name, ...detail].join(' · '),
               skill: p,
+              ...(u.allied && pool ? { removals: pool } : {}),
               preview,
               target: choice.targets[0],
             })
@@ -298,20 +317,29 @@ function releaseOptions(c: Combat, cmd: Extract<Input, { type: 'release' | 'reso
   for (const { targets, zones, remove, includeSelf: eligible } of targetPlans(c, bindings)) {
     if (eligible !== undefined && eligible !== !!includeSelf) continue
     const action = { ...cmd, choice: { targets, zones, remove } }
-    if (legal(c, action))
-      result.push({
-        cmd: action,
-        target: targets[0],
-        label: [
-          label,
-          zones?.map((z) => roman[z]).join(' '),
-          ...Object.values(remove ?? {})
-            .flat()
-            .map((c) => c.name),
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      })
+    if (!legal(c, action)) continue
+    let removals: Removal[] | undefined
+    if (bindings.some((b) => b.id === 'unique.multiremoval')) {
+      const { use, deployment } = item.rolled
+      const actor = member(c, use.source)
+      const present = relativeField(c.state.field, actor).filter((t) => !deployment || t.allied)
+      const { parts } = chooseTargets(use, actor, present, action.choice)
+      removals = removalList(c.state.field, parts, bindings)
+    }
+    result.push({
+      cmd: action,
+      ...(removals ? { removals } : {}),
+      target: targets[0],
+      label: [
+        label,
+        zones?.map((z) => roman[z]).join(' '),
+        ...Object.values(remove ?? {})
+          .flat()
+          .map((c) => c.name),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    })
   }
   return result
 }
@@ -472,7 +500,7 @@ function pendingDecision(c: Combat): Decision {
           : 'Resolve Effect ' + (index + 1)
       )
     )
-    if (options.length === 1) return automatic(options[0].cmd)
+    if (options.length === 1 && !options[0].removals) return automatic(options[0].cmd)
     if (options.length)
       return { title: w.pending.length === 1 ? 'Choose Target' : 'Resolve First', options }
   }

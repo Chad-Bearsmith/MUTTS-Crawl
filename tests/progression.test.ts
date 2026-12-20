@@ -203,10 +203,16 @@ test('Dungeon clear · all three offers are legal, repeatable and optional, neve
       const input = { type: 'improve' as const, skill }
       const rolled = step(rest, input)
       const offered = rolled.pending!.choices
-      assert.equal(new Set(offered.map((b) => b.id)).size, 3)
+      const ids = new Set(offered.map((b) => b.id))
+      const source = initial.build.skills.find((p) => p.name === skill.name)!
+      // Anchored cannot also be Detached. Only these two Crawl Tags remain.
+      if (source.fn === 'Independent' && source.labels.includes('Anchored'))
+        assert.deepEqual(ids, new Set(['independent.reset', 'independent.summon']))
+      else assert.equal(ids.size, 3)
+      assert.equal(offered.length, ids.size)
       assert.deepEqual(step(rest, input).pending, rolled.pending)
       assert.throws(() => step(rolled, { type: 'townRest' }))
-      for (const add of [0, 1, 2, undefined]) {
+      for (const add of [...offered.keys(), undefined]) {
         const result = step(rolled, { type: 'upgrade', add })
         const next = result.build.skills.find((p) => p.name === skill.name)!
         assert.equal(result.rng, rolled.rng)

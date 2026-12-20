@@ -69,8 +69,8 @@ function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) 
   // Explicit repeats of an automatic match count once. The player can choose
   // any subset for flexible Tags, including an empty one with live matches.
   const selected = manual.filter((c) => keys.has(key(c)))
-  if (chosen.some((c) => ![...automatic, ...selected].some((x) => key(x) === key(c))))
-    throw Error('Unexpected selection')
+  const allowed = new Set([...automatic, ...selected].map(key))
+  if (chosen.some((c) => !allowed.has(key(c)))) throw Error('Unexpected selection')
   const flexible = removes.filter((b) => b.id !== 'effect.remove-specific')
   if (!bindings.some((b) => b.id === 'unique.multiremoval' || b.id === 'restriction.automatic')) {
     // Use typed capacity first, then a general [Remove] for either kind.

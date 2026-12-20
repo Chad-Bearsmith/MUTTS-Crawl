@@ -72,7 +72,8 @@ test('Belfry · seed determines Guardian and Moonlit visits from the first Journ
 })
 
 function play(seed: number) {
-  let j = journey(seed, 0)
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  let j = journey(seed, 0, undefined, true)
   function send(a: Act) {
     j = advance(j, a)
   }

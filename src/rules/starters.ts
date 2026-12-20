@@ -7,9 +7,11 @@ import { checkDefaultStarter } from './packages.ts'
 import type { Context } from './bindings.ts'
 import type { Binding } from './library.ts'
 
+import { additions, addStarter } from './archetypes/players.ts'
+
 // Opening, defensive engine, change of plan, range options. These dimensions
 // also guide which three candidates can appear together.
-const profiles = {
+const classicProfiles = {
   'Seal Cutter': ['mark', 'guard', 'cash in', [3, 4]],
   'Wind Dancer': ['stride', 'cover', 'movement', [2, 3]],
   'Orchard Keeper': ['gather', 'stock', 'spend', [2, 3, 4]],
@@ -30,11 +32,16 @@ const profiles = {
   'Lock Warden': ['escort', 'partner', 'intercept', [2, 3]],
   'Reed Piper': ['duet', 'partner', 'recover', [2, 3, 4]],
 } as const
+const profiles = { ...additions, ...classicProfiles }
 export type Plan = keyof typeof profiles
 export const plans = Object.keys(profiles) as Plan[]
 const partnered = (plan: Plan) => profiles[plan][1] === 'partner'
-const solo = plans.filter((p) => !partnered(p))
-const partners = plans.filter(partnered)
+const roster = (list: Plan[]) => ({
+  solo: list.filter((p) => !partnered(p)),
+  partners: list.filter(partnered),
+})
+const expanded = roster(plans)
+const classic = roster(Object.keys(classicProfiles) as Plan[])
 
 export type Card = { plan: Plan; seed: number; reach: number }
 function contrast(a: Card, b: Card) {
@@ -48,7 +55,8 @@ function contrast(a: Card, b: Card) {
     Math.min(2, Math.abs(a.reach - b.reach))
   )
 }
-export function draft(seed: number): Card[] {
+export function draft(seed: number, legacy = false): Card[] {
+  const { solo, partners } = legacy ? classic : expanded
   const s = stream(seed)
   const r = stream((s.draw(2 ** 32) ^ 0x9c29efa3) >>> 0)
   // Preserve an uncommon Independent (one of every eight drafts on average).
@@ -113,8 +121,8 @@ const close = ['range.same-zone', 'range.distance-1']
 const mid = [...close, 'range.distance-2']
 const ranges = [[], close, mid, [...mid, 'range.distance-3'], ['range.any']]
 
-export function generateBuild(seed: number, choice = 0): Build {
-  const card = draft(seed)[choice]
+export function generateBuild(seed: number, choice = 0, legacy = false): Build {
+  const card = draft(seed, legacy)[choice]
   if (!card) throw Error('Unknown starting choice')
   return assembleStarter(card, seed)
 }
@@ -614,6 +622,9 @@ export function assembleStarter(card: Card, seed = card.seed): Build {
       independent.push({ ownerSkill: owner, skills: [skill], flaws: [flaw] })
       break
     }
+    default:
+      if (!addStarter(plan, card.seed, reach, buy, independent))
+        throw Error('Unknown starting archetype')
   }
   const build = {
     seed,

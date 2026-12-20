@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MUTTS Crawl · Build Review 17</title>
+<style>
+:root{color-scheme:dark;--bg:#161521;--card:#252337;--light:#312c45;--line:#50465b;--gold:#f9c87c;--mint:#8ee3cf;--cream:#fff2d6;--muted:#c2b9ca}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--cream);font:16px/1.5 system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:auto;padding:32px 22px 72px}
+header{padding-bottom:12px;border-bottom:2px solid var(--gold)}
+h1,h2{font:700 2.7rem/1.12 Georgia,serif;margin:.4em 0}h2{font-size:1.65rem;margin-top:1.3em}
+aside,.eyebrow{color:var(--gold);font-size:.83rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+b,strong{color:var(--mint)}p{margin:.6em 0 .85em;max-width:84ch}small,.muted,footer{color:var(--muted);font-size:.91rem}
+button,select{font:inherit;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--cream);padding:9px 14px;cursor:pointer}
+button:hover,select:hover,summary:hover{border-color:var(--gold);color:var(--gold)}button[aria-pressed=true]{background:#214944;color:#b6ffef;border-color:#86dac6}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0;align-items:center}
+.box,.stat,details{background:var(--card);padding:16px 20px;border:1px solid var(--line);border-radius:7px}
+.box h2{margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.stat strong{font:700 2rem/1.33 Georgia,serif;display:block;margin:5px 0}
+.track{display:flex;height:7px;margin-top:12px;background:var(--bg);border-radius:4px;overflow:hidden}
+.track i{background:var(--mint)}
+table{border-collapse:collapse;width:100%;font-size:.93rem;white-space:nowrap}
+th,td{text-align:right;padding:.62em .85em;border-bottom:1px solid #3e394f}th{color:var(--gold);font-size:.84rem}
+td:first-child,th:first-child{text-align:left}tr.active{background:#24403f}tr:hover td{background:#eacc8210}
+.wrap{overflow:auto}summary{cursor:pointer;font-weight:650}details{margin:.5em 0}details details{background:var(--bg)}
+.leg{display:inline-block;height:11px;width:11px;border-radius:2px;vertical-align:baseline;margin:0 5px}
+.r0{background:#8a6f84}.r1{background:#d47262}.r2{background:#cfaa73}.r3{background:var(--mint)}
+.dots{display:flex;gap:2px;align-items:center;justify-content:flex-end}.dots i{width:7px;height:15px;border-radius:1px}.dots i:nth-child(17){margin-left:5px}
+.result{margin:18px 0;color:var(--cream)}
+a{color:var(--mint)}footer{margin-top:34px;padding-top:15px;border-top:1px solid var(--line)}.label{display:block;font-size:.84rem;color:var(--muted)}
+@media(max-width:720px){main{padding:22px 12px 50px}h1{font-size:2.1rem}body{font-size:.94rem}.stats{grid-template-columns:1fr;gap:7px}.stat{padding:9px 14px}.stat strong{font-size:1.5rem;display:inline-block;margin:0 10px}.box,details{padding:12px}select{max-width:100%;width:100%}th,td{padding:.55rem}.controls button{flex:1}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">MUTTS Crawl &nbsp; / &nbsp; Build Review 17 &nbsp; / &nbsp; Offline</div>
+<h1>A turn against the guardian</h1>
+<p>Keep all 64 Enemy archetypes in the draw. At the first 200 BP band, try a lighter stair fight on two-fight routes, a one-in-three Boss draw, and one opening Attack Action when the final guardian acts first.</p>
+</header>
+<section>
+<div class="controls"><button id="new" aria-pressed="true">Newly earned parties</button><button id="old" aria-pressed="false">Earlier parties</button></div>
+<p class="muted" id="sample"></p>
+<div class="box"><label class="label" for="policy">Compare against the unchanged 64-plan draw</label>
+<div class="controls"><select id="policy"></select><button id="reset">Recommended</button></div>
+<p id="explain"></p>
+<div class="stats" id="stats" aria-live="polite"></div>
+<p id="paired" class="muted"></p></div>
+<h2>What changed the outcome?</h2>
+<p>Each row uses the same parties, visits and random seeds. Every route keeps its required fights. An action means the player took an ordinary turn action in the final fight. Reactions and deployment are excluded.</p>
+<div class="wrap" id="table"></div>
+<p class="muted">A lighter stair draws a 150 BP opponent in place of a 175 BP opponent. A paced opener affects only a leading final guardian’s first turn. The AI can still react, move, recover or use another available non-Attack action.</p>
+<h2>Party results</h2>
+<p class="muted">Each strip reads left to right through 16 Flooded Belfry visits and 16 Sunken Kiln visits. The same starting archetype can develop very differently.</p>
+<p id="legend" class="muted"></p>
+<div class="wrap" id="parties"></div>
+<details><summary>Inspect individual visits</summary>
+<div class="controls"><label for="person">Earned character</label><select id="person"></select></div>
+<div class="wrap" id="visits"></div></details>
+<details id="later"><summary>Four follow-up checks on later visits</summary>
+<p>The weakest Millwright and Riddle Teller each cleared only one of the initial 32 recommended routes. We ran another 16 visits per entrance for those characters and for two others who started with the same archetypes.</p>
+<div class="wrap" id="extra"></div>
+<p class="muted">Each character kept their own earned purchases and locations. This targeted check uses later visits and sits outside the main comparison.</p></details>
+<details><summary>Who reached 200 BP?</summary><p id="excluded"></p><p>Each run had up to 72 attempts to reach this band. Only the first eligible town checkpoint contributed visits. The progression policy accepted Innate on the primary Defend if the resulting Skill Total was at least 60.</p></details>
+<h2>Why limit the opener?</h2>
+<p>In 124 one-fight Boss tests across both groups, declining Defend helped the player win more often. It left the number of players who got to act unchanged. Stopping before a second Attack had a much larger effect on getting a turn.</p>
+<div class="wrap"><table><thead><tr><th>Isolated test</th><th>Player acted</th><th>Wins</th></tr></thead><tbody>
+<tr><td>Unchanged Boss</td><td>59</td><td>17</td></tr><tr><td>Decline Defend Reactions</td><td>59</td><td>55</td></tr>
+<tr><td>Decline other Reactions</td><td>69</td><td>32</td></tr>
+<tr><td>End turn before a second opening Attack</td><td>122</td><td>31</td></tr>
+</tbody></table></div>
+<p class="muted">These diagnostic fights overlap the route sample. The recommended policy keeps all Reactions and applies the narrower opening preference only when the guardian moves first.</p>
+<footer>Review evidence only · 31 earned party states · 992 repeated routes. The two groups use the same initial seed list. They share some encounters and have different purchases. Results describe the automated policy. They do not estimate how often people will win.</footer>
+</section></main>
+<script>
+const cohorts=/* DATA */null
+const policies=[
+['Baseline',false,4,false],['Lighter stair',true,4,false],['Half Boss',false,3,false],['Lighter stair + half Boss',true,3,false],['One-third Boss',false,2,false],['Lighter stair + one-third Boss',true,2,false],['Lighter stair + paced opener',true,4,true],['Paced opener + lighter stair + half Boss',true,3,true],['Paced opener + lighter stair + one-third Boss',true,2,true]]
+const names=['Stopped at stairs','No ordinary action','Acted, lost','Cleared']
+const by=id=>document.getElementById(id)
+const pct=(n,m)=> (n*100/m).toFixed(1)+'%'
+const total=(rows,test)=>rows.filter(test).length
+const won=(rows,i)=>total(rows,c=>c[5][i]==3)
+function table(id,cols,rows,idx=-1){
+ by(id).innerHTML='<table><thead><tr>'+cols.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,j)=>'<tr class="'+(j===idx?'active':'')+'">'+r.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+let group='new'
+const opt=by('policy')
+policies.forEach(([name],i)=>opt.add(new Option(name,i)))
+opt.value='8'
+by('legend').innerHTML=names.map((n,i)=>'<span class="leg r'+i+'"></span>'+n).join(' &nbsp; ')
+function people(){return cohorts[group].filter(p=>p.band==200).sort((p,q)=>p.plan.localeCompare(q.plan)||p.seed-q.seed)}
+function change(g){
+ group=g
+ for(let name of ['old','new'])by(name).setAttribute('aria-pressed',String(name===g))
+ const list=people()
+ by('sample').textContent=list.length+' of 20 Journeys reached the first 200 BP band. '+(g==='new'?'These parties earned their purchases with both expanded pools.':'These parties earned their purchases before expansion and face the expanded enemies here for comparison. Existing saves keep their original generator.')
+ by('person').replaceChildren(...list.map(p=>new Option(p.plan+' · seed '+p.seed,p.seed)))
+ by('excluded').textContent='The following seeds finished below 200 BP and contributed no routes. '+cohorts[g].filter(p=>p.band<200).map(p=>p.seed+' ('+p.plan+', '+p.band+' band)').join(', ')+'.'
+ by('later').hidden=g!=='new'
+ render()
+}
+function visit(){
+ const p=people().find(p=>p.seed==by('person').value),i=+opt.value
+ table('visits',['Entrance','Visit','Fights','Guardian draw','Tier','Baseline','Selected'],p.cases.map(([a,b,c,d,e,t])=>[a===2?'Belfry':'Kiln',b,c,d,e<policies[i][2]?'Heroic Boss':'Heroic Elite',names[t[0]],names[t[i]]]))
+}
+function render(){
+ const list=people(),rows=list.flatMap(p=>p.cases),n=rows.length,i=+opt.value
+ const [name,light,boss,pace]=policies[i]
+ const odds={2:'⅓',3:'½',4:'⅔'}
+ by('explain').textContent=(light?'150':'175')+' BP stair on two-fight routes · '+odds[boss]+' Heroic Boss chance · '+(pace?'Paced':'Usual')+' opening turn'
+ const stats=['Reached final','Acted in final','Cleared dungeon']
+ by('stats').innerHTML=stats.map((title,j)=>{
+ const x=total(rows,c=>c[5][i]>j),b=total(rows,c=>c[5][0]>j)
+ return '<div class="stat">'+title+'<strong>'+x+' / '+n+'</strong><small>'+pct(x,n)+' · baseline '+b+'</small><div class="track"><i style="width:'+pct(x,n)+'"></i></div></div>'}).join('')
+ const gain=total(rows,c=>c[5][i]==3&&c[5][0]!=3),loss=total(rows,c=>c[5][0]==3&&c[5][i]!=3)
+ by('paired').textContent=gain+' losses became clears. '+loss+' clears became losses. '+total(list,p=>won(p.cases,i)>won(p.cases,0))+' of '+list.length+' parties improved overall.'
+ table('table',['Policy','Boss draws','Reached','Acted','Cleared','Clear rate'],policies.map(([name,light,limit],j)=>[name,total(rows,c=>c[4]<limit),total(rows,c=>c[5][j]>0),total(rows,c=>c[5][j]>1),won(rows,j),pct(won(rows,j),n)]),i)
+ table('parties',['Archetype','Seed','Baseline','Selected','Change','Visit outcomes'],list.map(p=>{
+ const b=won(p.cases,0),x=won(p.cases,i)
+ return [p.plan,p.seed,b,x,(x>b?'+':'')+(x-b),'<span class="dots">'+p.cases.map(([a,b,c,d,e,t])=>'<i title="'+(a===2?'Belfry':'Kiln')+' '+b+' · '+d+' · '+names[t[i]]+'" class="r'+t[i]+'"></i>').join('')+'</span>']}))
+ visit()
+}
+table('extra',['Build','Seed','Defend Total','Stamina BP','First 32','Next 32'],cohorts.new.filter(p=>p.later!==undefined).sort((a,b)=>a.plan.localeCompare(b.plan)).map(p=>[p.plan,p.seed,p.total,p.stamina,won(p.cases,8),p.later]))
+by('new').onclick=()=>change('new')
+by('old').onclick=()=>change('old')
+by('reset').onclick=()=>{opt.value='8';render()}
+opt.onchange=render
+by('person').onchange=visit
+change('new')
+</script>
+</body></html>

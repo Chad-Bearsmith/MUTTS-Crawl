@@ -367,7 +367,7 @@ type Command = Choice & {
   deferTargets?: boolean
   delayUntil?: Delayed<unknown>['due']
 }
-function relativeField(field: Unit[], u: Unit) {
+export function relativeField(field: Unit[], u: Unit) {
   return field.filter((t) => !t.removed).map((t) => ({ ...t, allied: t.allied === u.allied }))
 }
 export function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Frame) {

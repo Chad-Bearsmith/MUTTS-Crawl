@@ -73,7 +73,8 @@ test('Opening the wheel restores the only crossing. Solid used objects, position
   assert.notDeepEqual(visit(j, 3).dungeon!.maps, d.maps)
 })
 test('Surviving and cleared encounters persist separately. Refresh only once at completion, even before the lift', () => {
-  let j = advance(journey(1, 0), { type: 'explore', native: true })
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  let j = advance(journey(1, 0, undefined, true), { type: 'explore', native: true })
   const map = area(j),
     i = map.sites.findIndex((s) => s.name === 'Skirmish')
   const survivor = i === 8 ? 9 : 8,
@@ -113,7 +114,7 @@ test('Surviving and cleared encounters persist separately. Refresh only once at 
   )
 })
 test('Progression preserves existing entrances and allows access to later ones', () => {
-  let j = journey(41, 0)
+  let j = journey(41, 0, undefined, true)
   for (const index of [2, 3, 2, 2]) {
     j = visit(j, index)
     while (!j.dungeon!.complete) {

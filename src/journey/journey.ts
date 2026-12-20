@@ -9,6 +9,7 @@ import { party, stepParty, settleFight, relieve, type Party, type PartyCommand }
 import type { Reference } from '../rules/progression.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { expedition, type Contract } from '../encounters/generate.ts'
+import type { PickIndex } from '../encounters/removals.ts'
 import { play, type Run, type Beat } from '../encounters/run.ts'
 import type { Look } from '../encounters/cast.ts'
 import { models, townResidents } from './characters.ts'
@@ -34,7 +35,7 @@ export type Act =
   | ExpeditionAct
   | Service
   | Extract<PartyCommand, { type: 'training' }>
-  | { type: 'pick'; index: number }
+  | { type: 'pick'; index: PickIndex }
   | { type: 'finish' | 'flee' }
   | { type: 'reward'; accept: boolean; recipient?: string; alternate?: true }
   | { type: 'evolve'; accept: boolean }
@@ -43,6 +44,7 @@ export type Act =
   | { type: 'flaw'; name: string; method: 'reduce' | 'remove' | 'reward' }
 type Evolution = { ref: Reference; tag: string; title: string; appearance?: Look }
 export type Journey = {
+  readonly legacy?: true
   seed: number
   choice: Contract['choice']
   readonly identity: Identity
@@ -74,7 +76,8 @@ export const defaultHero: Identity = { name: 'Rowan', model: 'Rowan' }
 export function journey(
   seed: number,
   choice: Contract['choice'],
-  identity: Identity = defaultHero
+  identity: Identity = defaultHero,
+  legacy?: true
 ): Journey {
   if (
     !Number.isInteger(seed) ||
@@ -89,7 +92,7 @@ export function journey(
   )
     throw Error('Invalid character')
 
-  const b = expedition({ seed, choice, kind: 'Skirmish' }).player
+  const b = expedition({ seed, choice, kind: 'Skirmish', legacy }).player
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
   const looks = partyLooks(s, seed)
@@ -102,6 +105,7 @@ export function journey(
   return {
     seed,
     choice,
+    legacy,
     party: s,
     identity: Object.freeze({ name: looks.player.name, model: identity.model }),
     residents: townResidents(seed, identity.model),
@@ -282,7 +286,7 @@ function act(j: Journey, a: Act, playback?: Beat[]) {
   }
   if (j.battle) {
     if (a.type === 'pick') {
-      if (!Number.isSafeInteger(a.index) || a.index < 0) throw Error('Invalid decision')
+      if (a.index == null) throw Error('Invalid decision')
       j.battle = play(j.battle, a.index, playback)
       return
     }
@@ -400,11 +404,14 @@ export function advance(before: Journey, a: Act): Journey {
   return j
 }
 export const slot = 'journey-v17'
-export function encode({ seed, choice, identity, history, battle }: Journey) {
+// Keep the storage namespace discoverable. Each replay selects its original
+// pool of starting and Enemy recipes for its entire lifetime.
+export const currentGenerator = 'crawl-64-v1'
+export function encode({ seed, choice, identity, history, battle, legacy }: Journey) {
   return JSON.stringify({
     version: slot,
     unread: battle?.review?.length || undefined,
-    generator: generatorVersion,
+    generator: legacy ? generatorVersion : currentGenerator,
     seed,
     choice,
     identity,
@@ -417,13 +424,18 @@ export function restore(json: string) {
     data?.version !== slot ||
     'rewardsFrom' in data ||
     'offersFrom' in data ||
-    data.generator !== generatorVersion ||
+    (data.generator !== generatorVersion && data.generator !== currentGenerator) ||
     !data.identity ||
     !Array.isArray(data.history) ||
     data.history.length > 50000
   )
     throw Error('Invalid Journey')
-  const j = journey(data.seed, data.choice, data.identity)
+  const j = journey(
+    data.seed,
+    data.choice,
+    data.identity,
+    data.generator === generatorVersion ? true : undefined
+  )
   let ticks = 0
   // Reconstruct unread results from the final pick only. Never import a
   // combat snapshot or replay a confirmation as an additional command.

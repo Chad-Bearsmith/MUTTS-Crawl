@@ -31,7 +31,8 @@ function camp(required: (Binding | string)[] = [], damage = 20, rng = 65, points
   return advance(j, begin)
 }
 test('Belfry · three scenes follow the floor, never the room, with per-member activity locks', () => {
-  let j = enterDungeon(journey(40, 0))
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  let j = enterDungeon(journey(40, 0, undefined, true))
   for (let i = 0; i < 3; i++) {
     j = advance(j, begin)
     assert.throws(() => advance(j, begin))
@@ -187,7 +188,7 @@ test('Wealth · progressive equipment pricing, and a single Universal fee and Im
     [10, 25, 50, 100, 125, 150, 151, 200, 201].map(price),
     [20, 50, 100, 200, 450, 700, 750, 3200, 3450]
   )
-  const j = clearBelfry(journey(4, 0))
+  const j = clearBelfry(journey(4, 0, undefined, true))
   assert.throws(() => advance(j, { type: 'townRest' }))
   const train = [{ name: 'Stamina' }, { name: 'Health' }]
   assert.throws(() => advance(j, { type: 'training', train }))

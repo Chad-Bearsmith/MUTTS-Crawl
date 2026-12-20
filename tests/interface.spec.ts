@@ -346,7 +346,8 @@ test.describe('landscape phone at 2× physical output', () => {
 
 // Build Review 10. Import real decision logs, then use only normal controls.
 function afterVictory(seed: number, choice: Journey['choice']) {
-  let j = visit(journey(seed, choice), 8)
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  let j = visit(journey(seed, choice, undefined, true), 8)
   while (!finished(j.battle!.combat)) {
     const b = j.battle!
     j = advance(j, { type: 'pick', index: b.next.options.indexOf(pick(b)) })
@@ -402,7 +403,7 @@ test('Rewards · preview owners, choose an Independent and keep the prize on rel
 })
 test('Improvement · disclose the exchange, remove it and keep the BP', async ({ page }) => {
   const skill = { name: 'Flicker' }
-  const returned = use(visit(journey(84, 0), 3), 0)
+  const returned = use(visit(journey(84, 0, undefined, true), 3), 0)
   const j = advance(advance(clearBelfry(visit(returned, 3)), { type: 'training', train: [skill] }), {
     type: 'improve',
     skill,
@@ -456,7 +457,10 @@ test('Improvement · preview a repeatable guard without concealing its remaining
 }) => {
   const skill = { name: 'Change Tack' }
   const j = advance(
-    advance(clearBelfry(visit(journey(50, 0), 2)), { type: 'training', train: [skill] }),
+    advance(clearBelfry(visit(journey(50, 0, undefined, true), 2)), {
+      type: 'training',
+      train: [skill],
+    }),
     {
       type: 'improve',
       skill,
@@ -488,7 +492,7 @@ test.describe('mobile browser without fullscreen or orientation APIs', () => {
       Object.defineProperty(document, 'fullscreenEnabled', { value: false })
       Object.defineProperty(screen.orientation, 'lock', { value: () => Promise.reject() })
     })
-    let j = visit(journey(22, 1), 8)
+    let j = visit(journey(22, 1, undefined, true), 8)
     for (let i = 0; i < 100 && j.battle?.next.options.length; i++) {
       const b = j.battle
       const [hero, enemy] = b.combat.state.field
@@ -514,7 +518,7 @@ test.describe('mobile browser without fullscreen or orientation APIs', () => {
 })
 
 function beforeRootling() {
-  let j = visit(journey(2, 2), 8)
+  let j = visit(journey(2, 2, undefined, true), 8)
   for (let i = 0; i < 60; i++) {
     const b = j.battle!
     const o = pick(b)

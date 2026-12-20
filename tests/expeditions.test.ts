@@ -193,7 +193,9 @@ test('SRD 33 Deployment, Independent Skills, Skill Costs · every displayed acti
   replay(r)
 })
 function checkpoint(seed: number, picks: number[]) {
-  return importRun(JSON.stringify({ version: slot, seed, kind: 'Skirmish', choice: 1, picks }))
+  return importRun(
+    JSON.stringify({ version: 'encounters-v11', seed, kind: 'Skirmish', choice: 1, picks })
+  )
 }
 test('SRD 33 Move, Reaction timing and Critical Success · pause on both sides of resolution and on a Critical', () => {
   const movement = checkpoint(10, [1, 4, 4, 1, 1, 1, 0, 0, 4, 2, 1, 0, 1, 0])
@@ -225,5 +227,5 @@ test('Crawl Defeat ruling · preserve the pending Flaw, confirm Death, never aut
   assert.deepEqual(survived.combat.player.skills.at(-1), r.combat.offer)
   assert.throws(() => checkpoint(0, [999]))
   assert.throws(() => checkpoint(-1, []))
-  assert.throws(() => importRun(exportRun(r).replace(slot, 'retired')))
+  assert.throws(() => importRun(exportRun(r).replace('encounters-v11', 'retired')))
 })

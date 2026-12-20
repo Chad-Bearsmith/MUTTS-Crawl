@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Review 17 · Multiremoval test fixture</title>
+  <div id="root"></div>
+  <script type="module">
+    import { createElement as h } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import '@fontsource/jersey-10/latin-400.css'
+    import '@fontsource/nunito-sans/latin-700.css'
+    import '../../src/style.css'
+    import '../../src/bellwater.css'
+    import { Display } from '../../src/Display.tsx'
+    import { Encounters } from '../../src/encounters/Encounters.tsx'
+    import { startContract } from '../../src/encounters/run.ts'
+    import { decision } from '../../src/encounters/decisions.ts'
+    import { encounter } from '../../src/rules/encounter.ts'
+    import { compile } from '../../src/rules/construction.ts'
+    import { unit } from '../../src/rules/runtime.ts'
+    const run = startContract({ seed: 7, kind: 'Skirmish', choice: 1 })
+    const tags = [
+      'function.action',
+      'effect.attack',
+      'damage.fire',
+      'effect.remove-boon',
+      'unique.multiremoval',
+      'range.any',
+    ]
+    const skill = compile(
+      'Wash',
+      200,
+      tags.map((id) => ({ id }))
+    )
+    const actors = ['player', 'enemy0'].map((id) =>
+      unit(
+        {
+          id,
+          zone: 1,
+          damage: 0,
+          threshold: 200,
+          allied: id === 'player',
+          conditions: [],
+          defeated: false,
+        },
+        3,
+        [skill]
+      )
+    )
+    run.combat.state = encounter(actors, { active: 'player', round: 2, turn: 1 }, 27)
+    run.combat.stage = 'turn'
+    run.combat.state.field[1].conditions.push(
+      ...Array.from({ length: 128 }, (_, i) => ({
+        kind: 'Boon',
+        label: 'Z',
+        x: 'Test ' + i,
+        magnitude: 10,
+      }))
+    )
+    run.next = decision(run.combat)
+    const link = {
+      run,
+      confirmResults: true,
+      saved: true,
+      earnings: 0,
+      change: (r) => {
+        window.result = r.picks.at(-1)
+      },
+    }
+    createRoot(document.getElementById('root')).render(
+      h(Display, null, h(Encounters, { link, audio: false }))
+    )
+  </script>
+</html>

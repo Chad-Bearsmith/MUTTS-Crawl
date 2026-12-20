@@ -183,3 +183,30 @@
 .tower .mist {
   color: #a5ffef;
 }
+
+.removal-list {
+  display: grid;
+  gap: 3rem;
+  max-height: 140rem;
+  overflow: auto;
+}
+.removal-list button {
+  display: grid;
+  grid-template-columns: 18rem 1fr;
+  text-align: left;
+  align-items: center;
+}
+.removal-list small {
+  display: block;
+  font-size: 10rem;
+}
+.removal-list [aria-pressed='true'] {
+  background: #1f5454;
+  color: var(--cream);
+}
+.removal-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 4rem;
+  margin-top: 6rem;
+}

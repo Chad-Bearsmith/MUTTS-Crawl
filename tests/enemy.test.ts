@@ -15,7 +15,8 @@ test('Review 08 · every rank funds a signature, a playable answer and matching 
   for (const tier of enemyPackages) {
     const cap = budget(tier)
     const plans = new Set()
-    for (let seed = 0; seed < 64; seed++) {
+    for (let seed = 0; seed < 2048 && (seed < 64 || plans.size < enemyPlans.length); seed++) {
+      if (seed >= 64 && plans.has(enemyPlan(seed))) continue
       const b = generateEnemy(seed, tier)
       plans.add(enemyPlan(seed))
       assert.deepEqual(funding(tier, b).left, {
@@ -33,11 +34,22 @@ test('Review 08 · every rank funds a signature, a playable answer and matching 
       assert.equal(main.fn, 'Action')
       const element = main.bindings.find((t) => t.id.startsWith('damage.'))!
       assert.ok(main.labels.includes('1') || main.labels.includes('Any'))
-      assert.ok(!main.bindings.some((t) => t.id.startsWith('restriction.')))
-      assert.ok(b.skills.some((s) => s.fn === 'Passive' && s.labels.includes('Boost ' + main.labels[2])))
+      assert.ok(
+        main.bindings.every((t) => !t.id.startsWith('restriction.') || t.id === 'restriction.draining-n')
+      )
+      assert.ok(
+        b.skills.some(
+          (s) =>
+            s.fn === 'Passive' &&
+            s.labels.includes('Boost ' + main.labels[main.bindings.indexOf(element)])
+        )
+      )
       if (extra) {
         assert.ok(extra.bindings.some((t) => t.id === element.id))
-        if (extra.fn === 'Reaction')
+        if (extra.labels.includes('Dynamic')) {
+          for (const tag of ['Reaction', 'On Defend', 'Self-Active', 'If Success', '1 Free'])
+            assert.ok(extra.labels.includes(tag))
+        } else if (extra.fn === 'Reaction')
           for (const tag of ['If Targeted', 'Source Only', '1 Free'])
             assert.ok(extra.labels.includes(tag))
         else {

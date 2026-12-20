@@ -10,7 +10,8 @@ import { quote } from '../src/rules/library.ts'
 import { finished } from '../src/rules/combat.ts'
 
 function run(seed: number) {
-  let j = journey(seed, 0)
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  let j = journey(seed, 0, undefined, true)
   const send = (a: Act) => (j = advance(j, a))
   function again() {
     const next = restore(encode(j))
@@ -280,7 +281,7 @@ test('Journey · seeded Reward distribution and legal funded purchases', () => {
 })
 
 test('Narrative Compel pays 20 BP and replay preserves the current award pool', () => {
-  const start = journey(23, 0)
+  const start = journey(23, 0, undefined, true)
   const next = bonus(start.party, drop(275, 1))
   assert.ok(next?.type === 'awardTag')
   assert.deepEqual(next.tag, { id: 'bane.compel-x', x: 'Count Stars' })

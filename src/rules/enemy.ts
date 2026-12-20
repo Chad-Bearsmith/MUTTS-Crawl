@@ -6,7 +6,8 @@ import type { Build } from './build.ts'
 import { compile, stream, type Purchase } from './construction.ts'
 import type { Binding } from './library.ts'
 
-export const enemyPlans = [
+import { foeNames, addFoe } from './archetypes/foes.ts'
+const classicPlans = [
   'Breakwater',
   'Spindle',
   'Tollkeeper',
@@ -18,8 +19,9 @@ export const enemyPlans = [
   'Molting',
   'Gambit',
 ] as const
-export function enemyPlan(seed: number) {
-  return stream(seed).pick(enemyPlans)
+export const enemyPlans = [...foeNames, ...classicPlans] as const
+export function enemyPlan(seed: number, legacy = false) {
+  return stream(seed).pick(legacy ? classicPlans : enemyPlans)
 }
 
 type Tag = string | Binding
@@ -57,13 +59,14 @@ function purchase(name: string, points: number, tags: Tag[]) {
 export function generateEnemy(
   seed: number,
   tier: EnemyPackage = 'Basic Foe',
-  nameSkills?: (skills: Purchase[], seed: number) => void
+  nameSkills?: (skills: Purchase[], seed: number) => void,
+  legacy = false
 ): Build {
   if (!enemyPackages.includes(tier)) throw Error('Unknown Enemy package')
   const b = budget(tier)
   const rank = b.flaws / b.limit - 1
   const r = stream(seed)
-  const plan = r.pick(enemyPlans)
+  const plan = r.pick(legacy ? classicPlans : enemyPlans)
   const health = Math.round((b.limit * (46 + r.draw(13))) / 100)
   const skills: Purchase[] = []
   function buy(name: string, ...tags: Tag[]) {
@@ -296,6 +299,8 @@ export function generateEnemy(
       )
       break
     }
+    default:
+      if (!addFoe(plan, seed, b.limit, buy)) throw Error('Unknown Enemy archetype')
   }
   if (rank) extendPlan(rank, skills, buy, developed && (plan === 'Kiln' || plan === 'Molting'))
   nameSkills?.(skills, seed)
@@ -374,8 +379,10 @@ function extendPlan(
 ) {
   const has = (id: string) => skills.some((p) => p.bindings.some((b) => b.id === id))
   const boosts = (s: string) => skills.some((p) => p.labels.includes('Boost ' + s))
-  const type = skills[0].labels[2]
-  const damage = skills[0].bindings[2]
+  // A mixed signature can have a second Effect before its Damage Tag.
+  const element = skills[0].bindings.findIndex((t) => t.id.startsWith('damage.'))
+  const type = skills[0].labels[element]
+  const damage = skills[0].bindings[element]
   const passive = 'function.passive',
     react = 'function.reaction',
     self = 'range.self-only'

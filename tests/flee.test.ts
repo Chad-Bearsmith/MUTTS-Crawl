@@ -46,7 +46,8 @@ test('Flee · keep wounds, leave the Enemy and travel from the closest town afte
 })
 
 test('Flee · preserve earned marks at zero AP, never skip Critical costs or completed outcomes', () => {
-  const j = journey(35, 0)
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  const j = journey(35, 0, undefined, true)
   assert.throws(() => flee(j))
   const start = visit(j, 8)
   const reaction = playUntil(start, (j) => j.battle!.next.title === 'Reaction')

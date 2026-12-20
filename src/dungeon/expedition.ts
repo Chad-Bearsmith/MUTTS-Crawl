@@ -22,7 +22,7 @@ export function opponent(j: Journey, i: number) {
   const d = j.dungeon!,
     e = here(d).spawns[i]
   return startContract(
-    { kind: e.kind, seed: e.seed, choice: j.choice, tier: e.tier },
+    { kind: e.kind, seed: e.seed, choice: j.choice, legacy: j.legacy, tier: e.tier },
     j.party,
     j.looks,
     {

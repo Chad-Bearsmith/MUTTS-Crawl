@@ -38,6 +38,7 @@ export function challenge(j: Journey, i: number) {
     {
       seed: trailSeed(j.seed, i, j.world.epochs[i]),
       choice: j.choice,
+      legacy: j.legacy,
       kind: s.kind,
       tier: s.tier,
     },

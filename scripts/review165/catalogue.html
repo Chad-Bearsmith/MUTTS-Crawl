@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MUTTS Crawl · Archetype field guide</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --text: #f8f3e5;
+      --dim: #c5bed3;
+      --mint: #76e3cc;
+      --gold: #ffcf8b;
+      --edge: #433b57;
+      --bg: #14121f;
+      --page: #201d30;
+      --accent: #2f2a42;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+    }
+    main {
+      max-width: 1160px;
+      margin: auto;
+      padding: 30px 26px 62px;
+    }
+    header {
+      border-top: 3px solid var(--gold);
+      padding: 18px 0 6px;
+    }
+    .strap,
+    .line,
+    header nav,
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .strap,
+    .line {
+      justify-content: space-between;
+    }
+    header nav {
+      gap: 22px;
+    }
+    a {
+      color: var(--mint);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0 0 10px;
+    }
+    h1,
+    h2,
+    h3 {
+      line-height: 1.1;
+    }
+    h1 {
+      font:
+        600 clamp(32px, 5vw, 58px)/1.06 Georgia,
+        serif;
+      letter-spacing: -0.035em;
+      margin: 18px 0 10px;
+    }
+    h2 {
+      font:
+        600 30px/1.2 Georgia,
+        serif;
+      color: var(--gold);
+      margin-top: 28px;
+    }
+    h3 {
+      font:
+        600 26px/1.2 Georgia,
+        serif;
+    }
+    p {
+      max-width: 82ch;
+      color: var(--dim);
+    }
+    small,
+    .tiny {
+      font-size: 13px;
+      color: var(--dim);
+    }
+    .eyebrow {
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .mint {
+      color: var(--mint);
+    }
+    b {
+      color: var(--text);
+    }
+    .box,
+    .sheet,
+    .rail,
+    .stat {
+      background: var(--page);
+      border: 1px solid var(--edge);
+      border-radius: 9px;
+      padding: 17px;
+      min-width: 0;
+    }
+    .numbers {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(4, 1fr);
+      margin: 14px 0;
+    }
+    .stat {
+      padding: 13px 16px;
+    }
+    .stat strong {
+      font-size: 24px;
+      display: block;
+      color: var(--mint);
+      font-variant-numeric: tabular-nums;
+    }
+    .stat small {
+      display: block;
+    }
+    .box {
+      margin: 12px 0;
+    }
+    .box p:last-child {
+      margin-bottom: 0;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+    td,
+    th {
+      padding: 10px;
+      border-bottom: 1px solid var(--edge);
+    }
+    th {
+      color: var(--dim);
+      font-weight: 500;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    tr.focus {
+      background: #1f3d40;
+      color: var(--mint);
+      font-weight: bold;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      font-size: 14px;
+      background: #191624;
+      color: var(--text);
+      padding: 10px;
+      border: 1px solid #625770;
+      border-radius: 5px;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover {
+      background: var(--accent);
+    }
+    button[aria-pressed='true'],
+    .opt[aria-current='true'] {
+      background: #25454b;
+      border-color: var(--mint);
+      color: var(--mint);
+    }
+    :focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 1px;
+    }
+    .catalog {
+      display: grid;
+      grid-template-columns: 292px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      margin-top: 12px;
+    }
+    .rail {
+      position: sticky;
+      top: 10px;
+      display: grid;
+      gap: 9px;
+      padding: 12px;
+    }
+    .rail input,
+    .rail select {
+      width: 100%;
+      min-width: 0;
+    }
+    .tabs button {
+      flex: 1;
+    }
+    #list {
+      max-height: min(54vh, 590px);
+      overflow-y: auto;
+      scrollbar-color: #64617b #1a1727;
+      padding: 2px;
+    }
+    .opt {
+      background: transparent;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      gap: 5px;
+      margin: 0 0 4px;
+      border-color: transparent;
+    }
+    .opt small {
+      white-space: nowrap;
+    }
+    .sheet {
+      padding: 21px;
+    }
+    #number {
+      color: var(--mint);
+    }
+    .plate {
+      background: #181624;
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+      padding: 12px;
+      margin: 9px 0;
+      overflow-wrap: anywhere;
+    }
+    .plate .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 7px 0 0;
+    }
+    .tags span {
+      background: #312c45;
+      color: #dfdaed;
+      font-size: 13px;
+      padding: 3px 7px;
+      border-radius: 3px;
+    }
+    .tags span:first-child {
+      background: #423248;
+      color: var(--gold);
+    }
+    .gold {
+      color: var(--gold);
+    }
+    .meter {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 0 0 10px;
+    }
+    .meter i {
+      height: 10px;
+      width: 7px;
+      border-radius: 1px;
+      background: #5e5472;
+    }
+    .meter i.hit {
+      background: var(--mint);
+    }
+    .subhead {
+      margin: 19px 0 7px;
+      border-top: 1px solid var(--edge);
+      padding-top: 14px;
+    }
+    .pair {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pair select {
+      flex: 1;
+      min-width: 130px;
+    }
+    .detail {
+      padding-top: 12px;
+    }
+    footer {
+      margin-top: 26px;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--gold);
+    }
+    details p {
+      margin-top: 10px;
+    }
+    .detail .line {
+      margin-bottom: 7px;
+    }
+    .line small {
+      text-align: right;
+    }
+    #record {
+      margin-top: 10px;
+    }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    @media (max-width: 830px) {
+      main {
+        padding: 16px 13px 40px;
+      }
+      .catalog {
+        grid-template-columns: 222px minmax(0, 1fr);
+      }
+      .sheet,
+      .rail,
+      .box {
+        padding: 12px;
+      }
+      .numbers {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .stat {
+        padding: 9px 12px;
+      }
+      .stat strong {
+        font-size: 21px;
+      }
+      .rail {
+        position: static;
+      }
+      .opt {
+        padding: 8px 3px;
+      }
+      .line {
+        gap: 4px;
+      }
+    }
+    @media (max-width: 660px) {
+      .catalog {
+        display: block;
+      }
+      .rail {
+        margin-bottom: 10px;
+      }
+      #list {
+        max-height: 180px;
+      }
+      .opt {
+        padding: 8px;
+      }
+      .stat small {
+        font-size: 12px;
+      }
+      .strap {
+        gap: 8px;
+      }
+      header nav {
+        gap: 14px;
+      }
+      .line small {
+        text-align: left;
+      }
+      th,
+      td {
+        padding: 8px;
+        font-size: 13px;
+      }
+      h2 {
+        font-size: 25px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="strap">
+        <span class="eyebrow">MUTTS Crawl &nbsp; / &nbsp; Build Review 16.5</span>
+        <nav><a href="#catalogue">Archetypes</a><a href="#guardians">Guardians</a></nav>
+      </div>
+      <h1>Archetype field guide</h1>
+      <p>
+        Explore one rolled Build for each of 64 player and 64 standard Enemy archetypes. The 99 additions
+        are offline proposals. Enemy details are shown here for design review only.
+      </p>
+    </header>
+    <div class="numbers" id="stats"></div>
+    <section id="catalogue">
+      <h2>Inspect the Builds</h2>
+      <p>
+        Search by name, Skill or Tag. Both lists count <b>player wins</b>. Pick an opponent at the bottom
+        of a Build to see what each side used.
+      </p>
+      <div class="catalog">
+        <div class="rail">
+          <div class="tabs">
+            <button id="pc" aria-pressed="true">Players</button
+            ><button id="foe" aria-pressed="false">Enemies</button>
+          </div>
+          <input
+            id="query"
+            type="search"
+            placeholder="Search Builds, Skills or Tags"
+            aria-label="Search Builds, Skills or Tags"
+          />
+          <select id="filter" aria-label="Source">
+            <option value="all">All archetypes</option>
+            <option value="new">Proposed additions</option>
+            <option value="old">Existing archetypes</option>
+            <option value="pet">With Independent</option>
+          </select>
+          <select id="sort" aria-label="Order">
+            <option value="index">New designs first</option>
+            <option value="az">A to Z</option>
+            <option value="low">Fewest player wins</option>
+            <option value="high">Most player wins</option>
+          </select>
+          <small id="number" aria-live="polite"></small>
+          <div id="list"></div>
+        </div>
+        <article id="sheet" class="sheet"></article>
+      </div>
+    </section>
+    <section id="guardians">
+      <h2>Mandatory guardians</h2>
+      <p>
+        Sixteen earned characters. Same dungeon visits and encounter rolls. <b>A</b> allows every
+        standard archetype. <b>B</b> replaces Kiln and Molting only when drawn as required Heroic Bosses.
+      </p>
+      <div class="box">
+        <div class="scroll" tabindex="0" aria-label="Four guardian comparisons">
+          <table>
+            <thead>
+              <tr>
+                <th>Enemy pool</th>
+                <th>Kiln or Molting</th>
+                <th>Could act</th>
+                <th>Players beat Boss</th>
+                <th>Reached final</th>
+                <th>Clears</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="tiny">
+          The first three counts after the pool use 1,032 rested Heroic Boss fights. The last two use 512
+          routes, including earlier stairs and Heroic Elite finals. The samples overlap.
+        </p>
+      </div>
+      <p>
+        <b>Keep all 64 eligible during balance tests.</b> In the expanded pool, B changed eight route
+        assignments. Six reached the fight and none cleared in either version. Under A, the same
+        characters cleared 26 fewer routes with the expanded pool. Even when the player moved first,
+        victories fell from 185 of 414 to 151 of 430.
+      </p>
+    </section>
+    <footer>
+      <details class="box">
+        <summary>How to read this study</summary>
+        <p>
+          The first draw uses one rolled Build per character archetype and one generated Basic Foe per
+          Enemy archetype. Every pair fights once, split evenly between clear conditions and Mist for
+          each side. A second draw uses different construction seeds and 16 matchups per archetype.
+        </p>
+        <p>
+          Use counts show the number of first-draw fights in which the combatant issued that Skill at
+          least once. The printed Total excludes situational and passive modifiers. Passive Skills show
+          Magnitude. Costs and Flaws come from the compiler.
+        </p>
+        <p>
+          The guardian study holds the earlier earned characters fixed. Its results cannot predict the
+          new starters’ late-game performance. Repeated visits share the same characters. Automated
+          results describe this test policy and these rolls.
+        </p>
+      </details>
+    </footer>
+  </main>
+  <script>
+    const data = REVIEW_DATA
+    const el = (id) => document.getElementById(id),
+      entries = data.output,
+      stats = data.stats
+    const esc = (v) =>
+      String(v)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+    const pct = (w, n) => ((100 * w) / n).toFixed(1) + '%'
+    el('stats').innerHTML = [
+      ['45 + 54', 'New players + Enemies'],
+      ['383 → 1,728', 'Distinct trios in 2,048 drafts'],
+      [pct(stats.wins, 4096), 'Player wins in 4,096 duels'],
+      [pct(stats.extra, 1024), 'Player wins in 1,024 retests'],
+    ]
+      .map(([n, l]) => '<div class="stat"><strong>' + n + '</strong><small>' + l + '</small></div>')
+      .join('')
+    el('rows').innerHTML = data.compare
+      .map(
+        (t) =>
+          '<tr class="' +
+          (t.arm === 'A' && t.pool === '64' ? 'focus' : '') +
+          '"><td>' +
+          t.pool +
+          ' &nbsp;·&nbsp; ' +
+          t.arm +
+          '</td><td>' +
+          t.rare +
+          '</td><td>' +
+          t.acted +
+          '</td><td>' +
+          t.wins +
+          ' &nbsp; ' +
+          pct(t.wins, 1032) +
+          '</td><td>' +
+          t.reached +
+          '</td><td>' +
+          t.clears +
+          ' &nbsp; ' +
+          pct(t.clears, 512) +
+          '</td></tr>'
+      )
+      .join('')
+    let pc = true,
+      pick = entries[0]
+    function indexText(t) {
+      const b = t.example,
+        skills = [...b.skills, ...b.independent.flatMap((c) => [...c.skills, ...c.flaws])]
+      return [t.name, ...skills.flatMap((p) => [p.name, ...p.labels])].join(' ').toLowerCase()
+    }
+    function paint(reset = false) {
+      const f = el('filter').value,
+        order = el('sort').value,
+        q = el('query').value.trim().toLowerCase()
+      const list = entries.filter(
+        (t) =>
+          t.pc === pc &&
+          indexText(t).includes(q) &&
+          (f === 'all' ||
+            (f === 'pet' && t.example.independent.length) ||
+            (f === 'new' && t.added) ||
+            (f === 'old' && !t.added))
+      )
+      if (order !== 'index')
+        list.sort((a, b) =>
+          order === 'az' ? a.name.localeCompare(b.name) : (order === 'high' ? -1 : 1) * (a.wins - b.wins)
+        )
+      if (reset || !list.includes(pick)) pick = list[0]
+      el('number').textContent = list.length + ' of 64  ·  player wins / 64'
+      el('list').replaceChildren()
+      list.forEach((t) => {
+        const button = document.createElement('button')
+        button.className = 'opt'
+        button.setAttribute('aria-current', String(t === pick))
+        button.innerHTML = '<span>' + esc(t.name) + '</span><small>' + t.wins + ' / 64</small>'
+        button.onclick = () => {
+          pick = t
+          el('list').querySelector('[aria-current=true]')?.setAttribute('aria-current', 'false')
+          button.setAttribute('aria-current', 'true')
+          show()
+        }
+        el('list').append(button)
+      })
+      el('list').scrollTop = 0
+      show()
+    }
+    function show() {
+      const t = pick
+      if (!t) {
+        el('sheet').textContent = 'No matches. Try a different name, Tag or filter.'
+        return
+      }
+      const b = t.example
+      function skill(p) {
+        const n = t.calls[p.name]
+        const what = p.fn === 'Flaw' ? ' FP' : ' BP'
+        return (
+          '<div class="plate"><div class="line"><b>' +
+          esc(p.name) +
+          '</b><small>' +
+          p.points +
+          what +
+          ' &nbsp;·&nbsp; ' +
+          (p.magnitude != null ? 'Magnitude ' + p.magnitude : 'Total ' + p.total) +
+          '</small></div><div class="tags">' +
+          p.labels.map((l) => '<span>' + esc(l) + '</span>').join('') +
+          '</div>' +
+          (n != null ? '<small>Used in ' + n + ' of 64 fights</small>' : '') +
+          '</div>'
+        )
+      }
+      const heading = (n) => '<div class="subhead eyebrow">' + esc(n) + '</div>'
+      const partner = b.independent
+        .map(
+          (c) => heading(c.ownerSkill + ' · Independent') + [...c.skills, ...c.flaws].map(skill).join('')
+        )
+        .join('')
+      const weak = b.skills.filter((p) => p.fn === 'Flaw')
+      const seed = 'Seed ' + t.seed + (pc ? ' · Build ' + (t.slot + 1) : ' · Basic Foe')
+      const roll = b.universal.map((p) => p.name + ' ' + p.total).join(' &nbsp;·&nbsp; ')
+      el('sheet').innerHTML =
+        '<div class="line"><span class="eyebrow">' +
+        (t.added ? 'Proposed' : 'Existing') +
+        (pc ? ' player' : ' Enemy') +
+        '</span><small>' +
+        seed +
+        '</small></div><h3 style="margin-top:9px">' +
+        esc(t.name) +
+        '</h3><p>' +
+        esc(t.role) +
+        '</p><div class="line"><b class="mint">' +
+        t.wins +
+        ' / 64 player wins</b><small>Second draw &nbsp; ' +
+        t.second +
+        ' / 16</small></div><div class="meter" aria-hidden="true">' +
+        Array.from({ length: 64 }, (_, j) => '<i class="' + (j < t.wins ? 'hit' : '') + '"></i>').join(
+          ''
+        ) +
+        '</div><small>' +
+        roll +
+        ' &nbsp;·&nbsp; ' +
+        t.alt +
+        ' distinct rolls in ' +
+        t.draws +
+        ' sampled Builds</small>' +
+        (pc
+          ? ''
+          : '<p class="tiny" style="margin-top:6px">Rested Heroic Boss sample &nbsp; ' +
+            t.boss.wins +
+            ' player wins in ' +
+            t.boss.fights +
+            ' draws under A.</p>') +
+        heading('Purchased Skills') +
+        b.skills
+          .filter((p) => p.fn !== 'Flaw')
+          .map(skill)
+          .join('') +
+        partner +
+        (weak.length ? heading('Flaws') + weak.map(skill).join('') : '') +
+        heading('First draw · one duel per pairing') +
+        '<div class="pair"><label for="opponent">' +
+        (pc ? 'Enemy' : 'Player') +
+        '</label><select id="opponent"></select></div><div id="record" aria-live="polite"></div>'
+      const options = entries.filter((o) => o.pc !== pc).sort((a, b) => a.name.localeCompare(b.name))
+      const sel = el('opponent')
+      for (const o of options) sel.add(new Option(o.name, o.name))
+      sel.onchange = () => {
+        const [player, foe, win, rounds, mist, first, pu, fu] = data.pairs.find(([p, e]) =>
+          pc ? p === t.name && e === sel.value : e === t.name && p === sel.value
+        )
+        el('record').innerHTML =
+          '<div class="gold">' +
+          esc(win ? player : foe) +
+          ' won · ' +
+          rounds +
+          ' round' +
+          (rounds === 1 ? '' : 's') +
+          '</div><small>' +
+          (mist ? 'Mist' : 'Clear') +
+          ' · ' +
+          esc(first === 'player' ? player : foe) +
+          ' moved first</small>' +
+          [
+            [player, pu],
+            [foe, fu],
+          ]
+            .map(
+              ([n, l]) =>
+                '<p class="tiny" style="margin-top:8px"><b>' +
+                esc(n) +
+                '</b> &nbsp; ' +
+                esc(l.join(', ') || 'No Skill used') +
+                '</p>'
+            )
+            .join('')
+      }
+      sel.onchange()
+    }
+    function side(flag) {
+      pc = flag
+      el('pc').setAttribute('aria-pressed', String(pc))
+      el('foe').setAttribute('aria-pressed', String(!pc))
+      el('filter').options[3].disabled = !pc
+      el('filter').value = 'all'
+      el('query').value = ''
+      paint(true)
+    }
+    el('pc').onclick = () => side(true)
+    el('foe').onclick = () => side(false)
+    el('query').oninput = () => paint(true)
+    el('sort').onchange = el('filter').onchange = () => paint(true)
+    paint()
+  </script>
+</html>

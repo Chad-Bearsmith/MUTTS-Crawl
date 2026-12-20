@@ -34,7 +34,8 @@ function victory(start: Journey) {
 }
 
 test('Review 10 · one real Skill prize, two owners, no double grant or nested Independent', () => {
-  const win = victory(journey(196, 2))
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  const win = victory(journey(196, 2, undefined, true))
   const j = restore(encode(advance(win, { type: 'finish' })))
   const grant = j.alternatives![0],
     recipient = grant.recipient!,
@@ -136,7 +137,10 @@ test('Review 10 · 12 tier ceilings change the prize, never the roll or FP accou
 })
 test('Review 10 · all three exchanges show their cost and require confirmation', () => {
   const skill = { name: 'Flicker' }
-  const returned = advance(enterDungeon(journey(84, 0), true), { type: 'useSite', index: 0 })
+  const returned = advance(enterDungeon(journey(84, 0, undefined, true), true), {
+    type: 'useSite',
+    index: 0,
+  })
   const j = advance(
     advance(clearBelfry(enterDungeon(returned, true)), { type: 'training', train: [skill] }),
     {
@@ -161,7 +165,7 @@ test('Review 10 · all three exchanges show their cost and require confirmation'
   assert.equal(item(keep.party, skill).total, 40 + a.gain)
 })
 test('Review 10 · both broad Banes stay in funded and affordable paid pools', () => {
-  const s = journey(23, 0).party
+  const s = journey(23, 0, undefined, true).party
   const got = new Set<string>()
   for (const seed of [90, 1221]) {
     const a = bonus(s, drop(seed, 1))
@@ -246,7 +250,7 @@ test('Review 10 · long campaigns keep rolling after common needs are met', () =
 })
 
 test('A learned Reaction marks the Independent and survives later ownership changes', () => {
-  const s = journey(196, 2).party
+  const s = journey(196, 2, undefined, true).party
   const child = s.build.independent[0]
   for (let i = 1; i < 90; i++) {
     const grant = bonus(s, { ...drop(196, i), kind: 'Skill' }, child.ownerSkill)
@@ -275,7 +279,7 @@ test('A learned Reaction marks the Independent and survives later ownership chan
 })
 
 test('A new Damage choice keeps the original Attack and prices the extra type at 5 BP', () => {
-  const s = journey(1, 0).party,
+  const s = journey(1, 0, undefined, true).party,
     ref = { name: 'Halo Dust' }
   const n = stepParty(stepParty(s, { type: 'training', train: [ref] }), { type: 'improve', skill: ref })
   const add = n.pending!.choices.findIndex((b) => b.id === 'damage.fire')
@@ -337,7 +341,7 @@ test('Upgrade · legal choices fill all three slots even when the first draw run
 })
 
 test('Upgrade · alternate bindings count, rejected Tags and repeated labels do not', () => {
-  const s = journey(1, 0).party,
+  const s = journey(1, 0, undefined, true).party,
     ref = { name: 'Halo Dust' },
     p = item(s, ref)
   // Only these variants of the same Bane can pass the confirmation check.
@@ -354,7 +358,7 @@ test('Upgrade · alternate bindings count, rejected Tags and repeated labels do 
 })
 
 test('Fusion and Improvement both offer three choices and a BP-only result', () => {
-  const s = journey(1, 0).party
+  const s = journey(1, 0, undefined, true).party
   s.wealth = 10000
   const primary = { name: 'Halo Dust' }
   const fused = stepParty(s, { type: 'fuse', primary, secondary: { name: 'Night Flight' } })

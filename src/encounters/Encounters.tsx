@@ -4,7 +4,8 @@ import { Modal } from '../Modal.tsx'
 import { Label, StackedLabel, Vitals } from '../journey/Art.tsx'
 
 import { pulse, unlock } from '../sound.ts'
-import { canFlee, finished } from '../rules/combat.ts'
+import { picked } from './removals.ts'
+import { canFlee, finished, previewUse } from '../rules/combat.ts'
 import { active } from '../rules/conditions.ts'
 import { roman } from './generate.ts'
 import { play, type Run, type Beat } from './run.ts'
@@ -90,13 +91,65 @@ function user(o: Option) {
   return 'id' in o.cmd ? o.cmd.id : 'player'
 }
 
+// Selection stays local until confirmation. Closing never rolls or pays AP.
+function RemovalPicker({
+  run,
+  option,
+  close,
+  choose,
+}: {
+  run: Run
+  option: Option
+  close: () => void
+  choose: (indexes: number[]) => void
+}) {
+  const items = option.removals!
+  const [checked, setChecked] = useState<number[]>([])
+  const selectedItems = new Set(checked)
+  const toggle = (i: number) =>
+    setChecked((old) =>
+      old.includes(i) ? old.filter((k) => k !== i) : [...old, i].sort((a, b) => a - b)
+    )
+  const { cmd } = picked([option], { index: 0, remove: checked })
+  const preview = cmd.type === 'use' ? previewUse(run.combat, cmd) : undefined
+  return (
+    <Modal title="Multiremoval" close={close}>
+      <div className="removal-list">
+        {items.map(({ kind, target, name }, i) => (
+          <button key={i} aria-pressed={selectedItems.has(i)} onClick={() => toggle(i)}>
+            <span>{selectedItems.has(i) ? '✓' : '–'}</span>
+            <span>
+              {name}
+              <small>
+                {run.cast[target].name} · {kind}
+              </small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="removal-actions">
+        <button
+          onClick={() => setChecked(checked.length === items.length ? [] : items.map((_, i) => i))}
+        >
+          {checked.length === items.length ? 'Clear All' : 'Select All'}
+        </button>
+        <button onClick={() => choose(checked)}>
+          {checked.length ? 'Remove ' + checked.length : 'Skip Remove'}
+          {preview ? ' · Roll ' + preview.total : ''}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
 export function Encounters({ audio, link }: Props) {
   const run = link.run
   const [modal, open] = useState<Dialog | null>(null)
+  const [removing, selectRemovals] = useState<Option>()
   const [detail, inspect] = useState('')
   const menuButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (modal || detail) return
+    if (modal || detail || removing) return
     function escape(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || menuButton.current?.closest('[inert]'))
         return
@@ -105,7 +158,7 @@ export function Encounters({ audio, link }: Props) {
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [modal, detail])
+  }, [modal, detail, removing])
   const [history, queue] = useState<Beat[]>(() => (link.confirmResults ? (run.review ?? []) : []))
   const [zone, deploy] = useState(2)
   const [focus, control] = useState(run.lastAction?.id ?? 'player')
@@ -207,10 +260,16 @@ export function Encounters({ audio, link }: Props) {
     open(null)
     inspect('')
   }
-  function send(o: Option) {
+  function send(o: Option, remove?: number[]) {
     if (busy) return
+    if (o.removals && !remove) {
+      selectRemovals(o)
+      return
+    }
+    selectRemovals(undefined)
     const beats: Beat[] = []
-    const r = play(s, options.indexOf(o), beats)
+    const index = options.indexOf(o)
+    const r = play(s, remove?.length ? { index, remove } : index, beats)
     const confirmations = beats.filter((b) => b.confirm)
     if (link.confirmResults && confirmations.length) r.review = confirmations
     link.change(r)
@@ -649,6 +708,14 @@ export function Encounters({ audio, link }: Props) {
             )
           ) : null}
         </Modal>
+      )}
+      {removing && (
+        <RemovalPicker
+          run={s}
+          option={removing}
+          close={() => selectRemovals(undefined)}
+          choose={(indexes) => send(removing, indexes)}
+        />
       )}
       {detail && (
         <Modal title={cast[detail].name} close={() => inspect('')}>

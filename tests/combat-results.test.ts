@@ -7,7 +7,8 @@ import { visit } from '../scripts/play-route.ts'
 import { pick } from '../scripts/policy.ts'
 
 test('Confirmation is presentation only, including blocked hits and an interrupted enemy turn', () => {
-  let j = visit(journey(2, 2), 8)
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  let j = visit(journey(2, 2, undefined, true), 8)
   for (let i = 0; i < 60 && j.battle!.next.title !== 'Reaction'; i++) {
     const b = j.battle!
     j = advance(j, { type: 'pick', index: b.next.options.indexOf(pick(b)) })

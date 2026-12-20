@@ -37,7 +37,8 @@ test('Review 14 · Innate can appear at the start and gains preference as BP ris
 
 test('Review 14 · a Journey can exchange 1 Free for Innate at 100 BP, or keep the BP', () => {
   const skill = { name: 'Change Tack' }
-  const cleared = clearBelfry(visit(journey(50, 0), 2))
+  // Recorded 0.8.11 purchases and decisions use the original Journey generator.
+  const cleared = clearBelfry(visit(journey(50, 0, undefined, true), 2))
   const training = advance(cleared, { type: 'training', train: [skill] })
   const j = advance(training, { type: 'improve', skill })
   const before = item(j.party, skill)
@@ -63,7 +64,7 @@ test('Review 14 · a Journey can exchange 1 Free for Innate at 100 BP, or keep t
 })
 
 test('Review 14 · both Upgrade paths require replacement and funded Tags cannot duplicate a benefit', () => {
-  const s = journey(196, 2).party
+  const s = journey(196, 2, undefined, true).party
   const child = { name: 'Lock the Gate', independent: 'Latch' }
   const guard = item(s, child)
   const only = (id: string) => (b: { id: string }) => {
@@ -79,7 +80,7 @@ test('Review 14 · both Upgrade paths require replacement and funded Tags cannot
   }
   const owner = { name: 'Lock Beam' }
   assert.deepEqual(growthOffers(s, owner, item(s, owner), 3, 2, only('range.any')), [])
-  const knight = journey(9, 0).party
+  const knight = journey(9, 0, undefined, true).party
   for (const name of ['Hooked Blade', 'Hook and Tear']) {
     const p = item(knight, { name })
     for (const gain of [4, 'funded'] as const)

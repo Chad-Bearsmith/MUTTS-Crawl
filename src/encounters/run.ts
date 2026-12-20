@@ -2,6 +2,7 @@ import type { Party } from '../rules/party.ts'
 import { combat, reportStep, type Combat } from '../rules/combat.ts'
 import { freshEntry, record, type Entry } from './journal.ts'
 import { cast, type Look } from './cast.ts'
+import { picked, type PickIndex } from './removals.ts'
 import { decision, type Decision } from './decisions.ts'
 import { expedition, type Contract } from './generate.ts'
 
@@ -12,7 +13,7 @@ export type Run = {
   combat: Combat
   cast: Record<string, Look>
   tiers: Record<string, import('../rules/creation.ts').EnemyPackage>
-  picks: number[]
+  picks: PickIndex[]
   lastAction?: { id: string; name: string; target?: string }
   log: Entry[]
   review?: Beat[]
@@ -75,17 +76,18 @@ function animate(beats: Beat[], combat: Combat, log: Entry[], entry: Entry) {
   })
 }
 
-// Only the index of a presented decision is stored. Rerun mandatory events and AI
+// Store only presented decision and condition indexes. Replay mandatory events and AI
 // from the seed. Neither an import nor the UI can inject a roll or combatant.
-export function play(run: Run, pick?: number, beats?: Beat[]): Run {
-  if (run.next.auto ? pick !== undefined : !Number.isInteger(pick)) throw Error('Unexpected input')
-  let cmd = run.next.auto ?? run.next.options[pick!]?.cmd
+export function play(run: Run, pick?: PickIndex, beats?: Beat[]): Run {
+  if (run.next.auto ? pick !== undefined : pick === undefined) throw Error('Unexpected input')
+  const selectedPick = pick === undefined ? undefined : picked(run.next.options, pick)
+  let cmd = run.next.auto ?? selectedPick?.cmd
   if (!cmd) throw Error('Unavailable decision')
   const log = run.log.slice()
   const picks = pick === undefined ? run.picks : [...run.picks, pick]
   // Restore the last Action's command panel from the legal input alone.
   // Never redirect the cursor to a Reaction or an AI-controlled target.
-  const selected = pick === undefined ? undefined : run.next.options[pick]
+  const selected = selectedPick?.option
   const lastAction =
     selected?.cmd.type === 'use' && selected.skill?.fn === 'Action'
       ? {
@@ -118,20 +120,27 @@ export function startContract(
   const run = begin(contract, prior, allies, belfry, specialistBuild)
   return run.next.auto ? play(run) : run
 }
-export const slot = 'encounters-v11'
+const previous = 'encounters-v11'
+export const slot = 'encounters-v12'
 export function exportRun(s: Run) {
-  return JSON.stringify({ version: slot, ...s.contract, picks: s.picks })
+  const { legacy, ...contract } = s.contract
+  return JSON.stringify({ version: legacy ? previous : slot, ...contract, picks: s.picks })
 }
 export function importRun(json: string) {
   const { version, seed, choice, kind, picks } = JSON.parse(json)
   if (
-    version !== slot ||
+    (version !== slot && version !== previous) ||
     !Array.isArray(picks) ||
     picks.length > 10000 ||
-    picks.some((p) => !Number.isSafeInteger(p) || p < 0)
+    picks.some((p) => p == null || (version === previous && typeof p !== 'number'))
   )
     throw Error('Invalid encounter save')
-  let run = startContract({ seed, choice, kind })
+  let run = startContract({
+    seed,
+    choice,
+    kind,
+    ...(version === previous ? { legacy: true as const } : {}),
+  })
   for (const p of picks) run = play(run, p)
   return run
 }

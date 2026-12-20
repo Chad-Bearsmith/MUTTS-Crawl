@@ -127,7 +127,8 @@ try {
     await page.locator('.saves button').first().click()
   }
   // Play through a real encounter without injecting decisions or editing combat state.
-  const field = advance(journey(53, 0), { type: 'explore', native: true })
+  // The seven-attack save/resume sequence was recorded with the 0.8.11 Town Crier.
+  const field = advance(journey(53, 0, undefined, true), { type: 'explore', native: true })
   const first = area(field).sites.findIndex((s) => s.type === 'enemy')
   await open(approach(field, first))
   await page.locator('.explore-field canvas').waitFor()

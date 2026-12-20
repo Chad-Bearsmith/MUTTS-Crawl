@@ -19,12 +19,12 @@ export function specialist(seed: number, tier: EnemyPackage, player: Build, mist
 export const kinds = ['Skirmish', 'Patrol', 'Elite', 'Boss'] as const
 export type Kind = (typeof kinds)[number]
 export type SoloKind = Exclude<Kind, 'Patrol'>
-export type Contract = { seed: number; choice: Choice; kind: Kind; tier?: EnemyPackage }
+export type Contract = { seed: number; choice: Choice; kind: Kind; tier?: EnemyPackage; legacy?: true }
 export const zones = [1, 2, 3, 4, 5]
 export const roman = ['—', 'I', 'II', 'III', 'IV', 'V']
 
 export function expedition(
-  { seed, kind, choice, tier }: Contract,
+  { seed, kind, choice, tier, legacy }: Contract,
   existing?: Build,
   specialistBuild?: Build
 ): Setup & { tiers: EnemyPackage[] } {
@@ -43,7 +43,7 @@ export function expedition(
           : Array.from({ length: 2 + r.draw(2) }, () => 'Basic Foe' as const)
   const enemies = tiers.map((tier, i) => {
     const enemySeed = r.draw(2 ** 32)
-    const build = specialistBuild ?? generateEnemy(enemySeed, tier)
+    const build = specialistBuild ?? generateEnemy(enemySeed, tier, undefined, legacy)
     checkDistinctChoices(build)
     const { left } = funding(tier, build)
     if (
@@ -55,6 +55,6 @@ export function expedition(
       throw Error('Invalid enemy funding or Damage plan')
     return { id: 'enemy' + i, build }
   })
-  const player = existing ?? generateBuild(seed, choice)
+  const player = existing ?? generateBuild(seed, choice, legacy)
   return { seed, tiers, player, enemies }
 }
