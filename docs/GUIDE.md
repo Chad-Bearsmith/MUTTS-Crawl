@@ -36,9 +36,13 @@ Try equipment to change tactics without spending a permanent Skill Reward. Equip
 
 ## Saves and Offline Play
 
-Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtest 0.8.8 uses `journey-v17` saves. Generated Skills and the order of Upgrade and Reaction choices have changed. Saves include the seed, generator revision, draft, identity, decisions and position in any unread combat results. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
+Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtest 0.8.9 keeps the 0.8.8 save format and uses `journey-v17` saves. Generated Skills and the order of Upgrade and Reaction choices have changed. Saves include the seed, generator revision, draft, identity, decisions and position in any unread combat results. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
 
-The first visit downloads the complete game for offline use, including music. Allow about 75 MB of free storage. Keep the page open until installation finishes. In Settings, adjust Music and Sound Effects independently from 0% to 100%. Each starts at the original mix level. Use the On/Off buttons to mute either channel without losing its setting. These preferences apply to every Journey on the device. Choose Install Update in Settings when an update is waiting.
+On supported browsers, open **Settings → Install Game** and accept the browser's prompt. On iPhone or iPad, open the game in Safari and choose **Share → Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**. Installation is optional.
+
+The first visit downloads the complete game for offline use, including music. Allow about 75 MB of free storage. Keep the page open until installation finishes. In Settings, adjust Music and Sound Effects independently from 0% to 100%. Each starts at the original mix level. Use the On/Off buttons to mute either channel without losing its setting. These preferences apply to every Journey on the device.
+
+Updates download automatically in the browser and installed app. A complete update takes effect at the title screen or when you reopen the game. Finish your current action and return to the title when convenient. If multiple game windows are open, close the others first. A failed download leaves the previous offline copy intact. For the transition from 0.8.8, close all game tabs and windows once the update has downloaded, then reopen the game.
 
 ## Journey
 

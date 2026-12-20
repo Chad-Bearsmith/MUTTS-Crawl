@@ -27,5 +27,6 @@ const hash = createHash('sha256').update(source)
 for (const path of files) hash.update(path).update(readFileSync(dir + '/' + path))
 writeFileSync(
   dir + '/sw.js',
-  `const VERSION='${hash.digest('hex').slice(0, 16)}', FILES=${JSON.stringify(files)};\n` + source
+  `const VERSION='${hash.digest('hex').slice(0, 16)}', FILES=${JSON.stringify(files)}, INDEX_HTML=${JSON.stringify(readFileSync(dir + '/index.html', 'utf8'))};\n` +
+    source
 )

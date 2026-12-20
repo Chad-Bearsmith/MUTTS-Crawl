@@ -1,3 +1,4 @@
+import { useGameUpdates, useInstallGame } from '../pwa.tsx'
 import { Explore } from '../exploration/Explore.tsx'
 import { FullscreenToggle, useTitleFullscreen } from '../Fullscreen.tsx'
 import { townName } from '../world/region.ts'
@@ -164,6 +165,8 @@ export function JourneyView(props: Omit<Props, 'link'>) {
   const [saved, record] = useState<Journey>(),
     [failed, fail] = useState(false)
   const [page, open] = useState<Menu>()
+  const installGame = useInstallGame()
+  const unavailable = useGameUpdates(!j && !page)
   const titleFullscreen = useTitleFullscreen()
   function chooseTitle(choice: TitleChoice) {
     titleFullscreen()
@@ -372,11 +375,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
         <Label>{confirmResults ? 'On' : 'Off'}</Label>
       </button>
       <FullscreenToggle />
-      {props.update && (
-        <button disabled={!safe} onClick={props.update}>
-          Install Update
-        </button>
-      )}
+      {installGame}
     </>
   )
   const menu = popup && page && (
@@ -544,6 +543,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
           {menu}
         </div>
       )}
+      {unavailable && <p role="alert">Offline caching unavailable in this browser.</p>}
       {notice && !popup && (
         <button className="notice" role="status" onClick={() => notify('')}>
           {notice}

@@ -68,7 +68,6 @@ export type Props = {
     flee: () => void
     tools: React.ReactNode
   }
-  update?: () => void
   audio: boolean
   toggle: (v: boolean) => void
 }

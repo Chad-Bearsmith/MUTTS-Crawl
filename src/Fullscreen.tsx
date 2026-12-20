@@ -21,6 +21,8 @@ export function followMobileFullscreen() {
   function activate(event: MouseEvent | KeyboardEvent) {
     if (
       !event.isTrusted ||
+      // The native install prompt needs this same user activation.
+      (event.target instanceof Element && !!event.target.closest('.install-game')) ||
       ('key' in event && (event.key === 'Escape' || event.repeat)) ||
       pending ||
       performance.now() < retryAt ||
