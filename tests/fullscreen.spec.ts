@@ -126,3 +126,96 @@ test('an installed app that launched in standalone mode retries on the first men
   await expect.poll(() => fullscreen(page)).toBe(true)
   await expect(page.getByText('Import Journey')).toBeVisible()
 })
+
+test.describe('mobile browser controls', () => {
+  test.use({
+    viewport: { width: 844, height: 390 },
+    deviceScaleFactor: 3,
+    hasTouch: true,
+    isMobile: true,
+  })
+  // Mobile chrome can change the visual viewport, including its origin and
+  // dynamic safe insets, without changing the available layout dimensions.
+  async function overlay(page: Page, height: number, top = 0, bottom = 0) {
+    await page.evaluate(
+      async ({ height, top, bottom }) => {
+        const v = window.visualViewport!
+        Object.defineProperties(v, {
+          height: { configurable: true, value: height },
+          offsetTop: { configurable: true, value: top },
+        })
+        document.body.style.paddingBottom = bottom + 'px'
+        v.dispatchEvent(new Event('resize'))
+        v.dispatchEvent(new Event('scroll'))
+        window.dispatchEvent(new Event('resize'))
+        await new Promise(requestAnimationFrame)
+      },
+      { height, top, bottom }
+    )
+  }
+  test('browser bars, dropdowns and status insets leave the phone frame and touch controls in place', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+    )
+    await page.goto('./')
+    await button(page, 'Settings').tap()
+    const back = button(page, 'Back')
+    const target = await back.boundingBox()
+    expect(await pixels(page)).toEqual([306, 45, 1920, 1080])
+    for (const h of [372, 360, 359, 330, 390]) {
+      await overlay(page, h, 390 - h, h < 360 ? 36 : 0)
+      expect(await pixels(page)).toEqual([306, 45, 1920, 1080])
+      expect(await back.boundingBox()).toEqual(target)
+    }
+    await back.tap()
+    await button(page, 'New Journey').tap()
+    await expect(button(page, 'Rolled Builds')).toBeVisible()
+    const input = page.getByRole('textbox', { name: 'Name' })
+    await input.focus()
+    await overlay(page, 144)
+    await expect(input).toBeFocused()
+    expect(await pixels(page)).toEqual([306, 45, 1920, 1080])
+    await overlay(page, 390)
+    await input.blur()
+    // A real window change still refits, including falling below native size.
+    await page.setViewportSize({ width: 620, height: 320 })
+    await expect.poll(() => pixels(page)).toEqual([450, 210, 960, 540])
+    await page.setViewportSize({ width: 300, height: 160 })
+    await expect(page.getByRole('status')).toContainText('Enlarge')
+    await page.setViewportSize({ width: 844, height: 390 })
+    await expect(button(page, 'Rolled Builds')).toBeVisible()
+  })
+  test('fullscreen keeps the native scale through temporary overlays and resume', async ({ page }) => {
+    await page.goto('./')
+    await button(page, 'Settings').tap()
+    await expect.poll(() => fullscreen(page)).toBe(true)
+    await overlay(page, 314, 24, 40)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect(await pixels(page)).toEqual([306, 45, 1920, 1080])
+    await overlay(page, 390)
+    await button(page, 'Back').tap()
+    await expect(button(page, 'New Journey')).toBeVisible()
+  })
+  test('portrait fallback remains landscape and keeps an open dialog anchored when system UI appears', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+      Object.defineProperty(screen.orientation, 'lock', { value: () => Promise.reject() })
+      Object.defineProperty(navigator, 'platform', { value: 'MacIntel' })
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 })
+    })
+    await page.goto('./')
+    await button(page, 'Settings').tap()
+    await button(page, 'Install Game').tap()
+    const dialog = page.getByRole('dialog')
+    const bounds = await dialog.boundingBox()
+    await overlay(page, 752, 32, 18)
+    expect(await pixels(page)).toEqual([45, 306, 1080, 1920])
+    expect(await dialog.boundingBox()).toEqual(bounds)
+    await button(page, 'Close').tap()
+  })
+})

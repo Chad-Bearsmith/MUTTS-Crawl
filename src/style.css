@@ -27,6 +27,25 @@ body {
   place-items: center;
   background: radial-gradient(ellipse at center, #39263e, #0e0c18);
 }
+.mobile-bounds {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  width: 100svw;
+  height: 100svh;
+}
+:fullscreen .mobile-bounds {
+  width: 100lvw;
+  height: 100lvh;
+}
+@media (display-mode: fullscreen) {
+  .mobile-bounds {
+    width: 100lvw;
+    height: 100lvh;
+  }
+}
 :root[data-rotated] {
   --game-rotation: 90deg;
 }

@@ -3,7 +3,7 @@ import { followMobileFullscreen, mobileDisplay } from './Fullscreen.tsx'
 import { fitScreen } from './pixels.ts'
 
 // Browsers may reserve orientation locking for installed or fullscreen apps.
-// In every mode the measured viewport is authoritative.
+// An unavailable lock falls back to the rotated landscape canvas below.
 async function lockLandscape() {
   const orientation = screen.orientation as ScreenOrientation & {
     lock?: (mode: 'landscape') => Promise<void>
@@ -20,13 +20,41 @@ export function Display({ children }: { children: ReactNode }) {
     const root = document.documentElement
     const mobile = mobileDisplay()
     const stopFullscreen = followMobileFullscreen()
+    // A toolbar resizes the visual viewport many times on its way in or
+    // out. Measure the stable CSS viewport instead. In a browser tab use
+    // the space available with bars showing. Fullscreen gets the whole area.
+    const bounds = mobile && CSS.supports('height: 100svh') ? document.createElement('div') : null
+    if (bounds) {
+      bounds.className = 'mobile-bounds'
+      document.body.append(bounds)
+    }
+    const full = matchMedia('(display-mode: fullscreen)')
+    let layout = ''
     let resolution: MediaQueryList
     function measure() {
       const viewport = window.visualViewport
-      const dpr = window.devicePixelRatio * (viewport?.scale ?? 1)
+      const zoom = viewport?.scale ?? 1
+      const dpr = window.devicePixelRatio * zoom
+      const stable = bounds && zoom === 1
+      const box = stable ? bounds.getBoundingClientRect() : null
+      const width = box?.width ?? viewport?.width ?? innerWidth
+      const height = box?.height ?? viewport?.height ?? innerHeight
+      // Ignore transient offsets and system-bar insets for an unchanged
+      // layout. Re-read the safe area on rotation (including a 180° turn),
+      // display-mode changes, real resizes and density changes.
+      if (stable) {
+        const key = [
+          width,
+          height,
+          dpr,
+          screen.orientation?.angle,
+          !!document.fullscreenElement,
+          full.matches,
+        ].join('/')
+        if (key === layout) return
+        layout = key
+      } else layout = ''
       const style = getComputedStyle(document.body)
-      const width = viewport?.width ?? innerWidth
-      const height = viewport?.height ?? innerHeight
       const rotated = mobile && width < height
       const insets = {
         left: parseFloat(style.paddingLeft),
@@ -51,8 +79,11 @@ export function Display({ children }: { children: ReactNode }) {
         const y = rotated ? next.left : next.top
         root.toggleAttribute('data-rotated', rotated)
         root.style.setProperty('--game-scale', String(next.scale / dpr))
-        root.style.setProperty('--game-left', x / dpr + (viewport?.offsetLeft ?? 0) + 'px')
-        root.style.setProperty('--game-top', y / dpr + (viewport?.offsetTop ?? 0) + 'px')
+        root.style.setProperty(
+          '--game-left',
+          x / dpr + (stable ? 0 : (viewport?.offsetLeft ?? 0)) + 'px'
+        )
+        root.style.setProperty('--game-top', y / dpr + (stable ? 0 : (viewport?.offsetTop ?? 0)) + 'px')
       }
       set(next)
       resolution?.removeEventListener('change', measure)
@@ -67,6 +98,10 @@ export function Display({ children }: { children: ReactNode }) {
     }
     measure()
     void lockLandscape()
+    const observer = bounds ? new ResizeObserver(measure) : undefined
+    if (bounds) observer?.observe(bounds)
+    full.addEventListener('change', measure)
+    screen.orientation?.addEventListener('change', measure)
     document.addEventListener('fullscreenchange', fullscreenChanged)
     document.addEventListener('visibilitychange', fullscreenChanged)
     window.addEventListener('pageshow', fullscreenChanged)
@@ -75,6 +110,10 @@ export function Display({ children }: { children: ReactNode }) {
     window.visualViewport?.addEventListener('scroll', measure)
     return () => {
       stopFullscreen?.()
+      observer?.disconnect()
+      bounds?.remove()
+      full.removeEventListener('change', measure)
+      screen.orientation?.removeEventListener('change', measure)
       root.removeAttribute('data-rotated')
       document.removeEventListener('fullscreenchange', fullscreenChanged)
       document.removeEventListener('visibilitychange', fullscreenChanged)

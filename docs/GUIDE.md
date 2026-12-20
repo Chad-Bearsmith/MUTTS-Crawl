@@ -6,7 +6,7 @@
 
 Play on your phone in landscape. The installed app requests fullscreen at launch. A mobile browser requests it when you first tap the game and tries again on interaction after a browser exit. Your browser can still refuse fullscreen or leave its controls visible. If the phone stays in portrait, the game turns the entire view sideways so you can play with the phone held horizontally. On desktop, use **Settings → Toggle Fullscreen** where supported.
 
-The game always fits the largest whole multiple of 960 × 540 physical pixels inside the safe area. Fullscreen can double the game size when hiding browser controls frees enough space for 1920 × 1080. Extra space stays outside the frame.
+The game fits the largest whole multiple of 960 × 540 physical pixels inside the stable safe area. In a phone browser tab, it reserves space for the browser bars. In fullscreen, temporary menus or status bars can cover the edge of the game without shrinking it. Rotation, entering or leaving fullscreen, and window resizing still adjust the frame. Fullscreen can double the game size when hiding browser controls frees enough space for 1920 × 1080. Extra space stays outside the frame.
 
 Choose New Journey, choose a character and enter a name. Open Rolled Builds and select a Skill name to inspect its Tags. Choose one of three builds and select Begin Journey to create a separate save. Each Build starts with six 100 BP Skills plus 100 BP split between Health and Stamina. The [starting draft](BUILD-REVIEW-09.md) offers three different plans. A rare Independent takes one of the six slots. All [72 models](visual/README.md#shared-character-roster) are available immediately. Your choice stays with this Journey.
 
@@ -36,7 +36,7 @@ Try equipment to change tactics without spending a permanent Skill Reward. Equip
 
 ## Saves and Offline Play
 
-Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtest 0.8.9 keeps the 0.8.8 save format and uses `journey-v17` saves. Generated Skills and the order of Upgrade and Reaction choices have changed. Saves include the seed, generator revision, draft, identity, decisions and position in any unread combat results. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
+Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtests 0.8.8 through 0.8.10 use `journey-v17` saves. Generated Skills and the order of Upgrade and Reaction choices have changed. Saves include the seed, generator revision, draft, identity, decisions and position in any unread combat results. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
 
 On supported browsers, open **Settings → Install Game** and accept the browser's prompt. On iPhone or iPad, open the game in Safari and choose **Share → Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**. Installation is optional.
 
