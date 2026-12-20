@@ -175,7 +175,10 @@ export function liveAddition(p: Purchase, b: Binding) {
       b.id === 'bane.compel-x' &&
       !p.bindings.some((t) => t.id === 'bane.compel' || t.id === 'bane.compel-x')
     )
-  if (b.id.startsWith('range.')) return !p.labels.includes('Self') && b.id !== 'range.self'
+  // Attack is already outside the Oppose window, even on a Reaction.
+  if (b.id === 'unique.unopposable') return !p.labels.includes('Attack')
+  if (b.id.startsWith('range.'))
+    return !p.labels.some((l) => ['Self', 'Self Only', 'Any'].includes(l)) && b.id !== 'range.self'
   if (b.id === 'independent.autonomous-n') return b.n! <= 2
   if (b.id === 'independent.self-directed') return p.labels.some((l) => l.startsWith('Autonomous '))
   return [
@@ -199,7 +202,6 @@ export function liveAddition(p: Purchase, b: Binding) {
     'unique.lucky',
     'unique.unerring',
     'unique.undefendable',
-    'unique.unopposable',
     'unique.unreactable',
     'unique.unreducable',
     'unique.innate',

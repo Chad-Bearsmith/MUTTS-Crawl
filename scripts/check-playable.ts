@@ -150,15 +150,26 @@ try {
   const march = recorded.find((x) => Math.abs(x.duration - 1.45) < 0.01)
   assert.ok(march)
   assert.ok(recorded.some((x) => x.loop && Math.abs(x.time - march.time - 1.125) < 0.001))
+  async function acknowledge() {
+    while (await btn('Continue').isVisible()) await btn('Continue').click()
+  }
   await btn('Deploy').click()
+  await acknowledge()
   const attack = page.locator('.turn-page button.use')
-  for (let n = 0; n < 5; n++) await attack.click()
+  for (let n = 0; n < 5; n++) {
+    await attack.click()
+    await acknowledge()
+  }
   await btn('End Turn').click()
+  await acknowledge()
   await btn('Menu').click()
   await btn('Return to Title').click()
   await btn('Continue').click()
   await page.locator('.saves button').filter({ hasText: 'Combat' }).first().click()
-  for (let n = 0; n < 2; n++) await attack.click()
+  for (let n = 0; n < 2; n++) {
+    await attack.click()
+    await acknowledge()
+  }
   await btn('Collect Rewards').waitFor()
   await page.waitForFunction(() =>
     (window as typeof window & { sounds: { duration: number }[] }).sounds.some(

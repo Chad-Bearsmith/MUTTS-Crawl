@@ -27,13 +27,16 @@ body {
   place-items: center;
   background: radial-gradient(ellipse at center, #39263e, #0e0c18);
 }
+:root[data-rotated] {
+  --game-rotation: 90deg;
+}
 /* Modal dialogs and open popovers paint in the browser's top layer,
    outside the transform of the game window. Give each one the same scale. */
 .game-window,
 dialog,
 .tip {
   transform-origin: top left;
-  transform: scale(var(--game-scale));
+  transform: rotate(var(--game-rotation, 0deg)) scale(var(--game-scale));
 }
 .game-window {
   position: fixed;
@@ -506,9 +509,10 @@ button:enabled:hover:not(
 dialog {
   inset: auto;
   margin: 0;
-  left: calc(var(--game-left) + 240rem * var(--game-scale));
-  top: calc(var(--game-top) + 135rem * var(--game-scale));
-  transform: scale(var(--game-scale)) translate(-50%, -50%);
+  left: var(--game-left);
+  top: var(--game-top);
+  transform: rotate(var(--game-rotation, 0deg)) scale(var(--game-scale)) translate(240rem, 135rem)
+    translate(-50%, -50%);
   padding: 0 9rem 9rem;
   border: 2rem solid var(--brass);
   box-shadow:

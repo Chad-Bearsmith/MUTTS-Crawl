@@ -42,6 +42,7 @@ test('Isolated layout centers whole pixels and disconnects input while blocked',
       '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><div id="probe"></div>'
     )
     for (const path of ['src/style.css', 'src/bellwater.css']) await page.addStyleTag({ path })
+    await page.evaluate(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }))
     await page.addScriptTag({ content: script })
     await expect(page.locator('main')).toBeVisible()
     const boxes = await page.locator('main, .columns > div, aside').evaluateAll((els) =>
@@ -59,22 +60,30 @@ test('Isolated layout centers whole pixels and disconnects input while blocked',
     await page.keyboard.press('a')
     await expect(page.locator('aside')).toHaveText('1')
     await page.setViewportSize({ width: height, height: width })
-    await expect(page.getByRole('status')).toContainText('Rotate')
-    await expect(page.locator('main')).toBeHidden()
+    if (dpr > 2) {
+      await expect(page.locator('html')).toHaveAttribute('data-rotated', '')
+      await expect(page.locator('main')).toBeVisible()
+      const frame = await page.locator('main').boundingBox()
+      expect(Math.round(frame!.width * dpr)).toBe(540 * scale)
+      expect(Math.round(frame!.height * dpr)).toBe(960 * scale)
+    } else {
+      await expect(page.getByRole('status')).toContainText('Rotate')
+      await expect(page.locator('main')).toBeHidden()
+    }
     await page.keyboard.press('a')
     await page.setViewportSize({ width: 280, height: 140 })
     await expect(page.getByRole('status')).toContainText('Enlarge')
     await page.keyboard.press('a')
     await page.setViewportSize({ width, height })
     await expect(page.locator('main')).toBeVisible()
-    await expect(page.locator('aside')).toHaveText('1')
+    await expect(page.locator('aside')).toHaveText(dpr > 2 ? '2' : '1')
     await page.keyboard.press('a')
-    await expect(page.locator('aside')).toHaveText('2')
+    await expect(page.locator('aside')).toHaveText(dpr > 2 ? '3' : '2')
     await page.close()
   }
 })
 
-test('A portrait launch without OS lock waits for landscape and respects safe insets', async ({
+test('A portrait launch without OS lock keeps landscape and respects safe insets', async ({
   browser,
 }) => {
   const page = await browser.newPage({
@@ -94,10 +103,14 @@ test('A portrait launch without OS lock waits for landscape and respects safe in
     })
   )
   await page.addScriptTag({ content: script })
-  await expect(page.getByRole('status')).toContainText('Rotate')
-  await expect(page.locator('main')).toBeHidden()
+  await expect(page.locator('main')).toBeVisible()
+  const turn = (await page.locator('main').boundingBox())!
+  expect([turn.x, turn.y, turn.width, turn.height].map((n) => Math.round(n * 3))).toEqual([
+    255, 786, 540, 960,
+  ])
   await page.setViewportSize({ width: 844, height: 390 })
   await expect(page.locator('main')).toBeVisible()
+  await expect(page.locator('html')).not.toHaveAttribute('data-rotated', '')
   const box = await page.locator('main').boundingBox()
   expect(box).toEqual({ x: 82, y: 15, width: 640, height: 360 })
   await page.close()

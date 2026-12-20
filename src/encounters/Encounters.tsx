@@ -7,11 +7,12 @@ import { pulse, unlock } from '../sound.ts'
 import { canFlee, finished } from '../rules/combat.ts'
 import { active } from '../rules/conditions.ts'
 import { roman } from './generate.ts'
-import { play, eventName, type Run, type Beat } from './run.ts'
+import { play, type Run, type Beat } from './run.ts'
 import { member, type Option } from './decisions.ts'
 import { EncounterField, Figure } from './Field.tsx'
 import { RecordSheet, Skill, Tags } from './Info.tsx'
 import './encounters.css'
+import { BattleLog, Reaction, Result, TurnResults, recentTurn } from './Feedback.tsx'
 
 // Seven-cell role markers from the approved UI v2 combat strip.
 function RoleMark({ target = false }: { target?: boolean }) {
@@ -42,6 +43,7 @@ type Dialog =
   | 'Flee Combat?'
   | 'Choose Target'
   | 'Battle Log'
+  | 'Turn Results'
   | 'Acting'
   | 'Action Skills'
   | 'Move'
@@ -54,6 +56,9 @@ type Dialog =
 export type Props = {
   link: {
     run: Run
+    confirmResults: boolean
+    suspended: boolean
+    reviewed: (review: Beat[] | undefined) => void
     earnings: number
     pay: number
     saved: boolean
@@ -102,23 +107,55 @@ export function Encounters({ audio, link }: Props) {
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [modal, detail])
-  const [history, queue] = useState<Beat[]>([])
+  const [history, queue] = useState<Beat[]>(() => (link.confirmResults ? (run.review ?? []) : []))
   const [zone, deploy] = useState(2)
   const [focus, control] = useState(run.lastAction?.id ?? 'player')
   const [target, aim] = useState(run.lastAction?.target ?? '')
   const [selected, change] = useState(run.lastAction?.name ?? '')
   const beat = history[0]
   const busy = !!beat
+  const paused = !!(modal || detail || link.suspended)
+  const sounded = useRef<Beat | undefined>(undefined)
+  function advanceResult() {
+    if (!beat) return
+    if (!beat.confirm) {
+      queue(history.filter((b) => b.confirm))
+      return
+    }
+    const rest = history.slice(1)
+    queue(rest)
+    const unread = rest.filter((b) => b.confirm)
+    link.reviewed(unread.length ? unread : undefined)
+  }
   useEffect(() => {
-    if (!beat || modal || detail) return
-    if (audio) {
+    if (link.confirmResults || !run.review) return
+    queue([])
+    link.reviewed(undefined)
+  }, [link.confirmResults, run.review])
+  useEffect(() => {
+    if (!beat?.confirm || paused) return
+    function proceed(e: KeyboardEvent) {
+      if (e.repeat || e.defaultPrevented || ![' ', 'Enter'].includes(e.key)) return
+      if (e.target instanceof Element && e.target.closest('button:not(.command),dialog,input,select'))
+        return
+      e.preventDefault()
+      advanceResult()
+    }
+    window.addEventListener('keydown', proceed)
+    return () => window.removeEventListener('keydown', proceed)
+  })
+  useEffect(() => {
+    if (!beat || paused) return
+    if (audio && sounded.current !== beat) {
+      sounded.current = beat
       if (beat.defend) pulse('Defend')
       else if (Object.values(beat.changes).some((n) => n < 0)) pulse('Recovery')
       else if (beat.attack || Object.keys(beat.changes).length) pulse('Impact')
     }
+    if (beat.confirm) return
     const timer = setTimeout(() => queue((rest) => rest.slice(1)), beat.attack ? 330 : 390)
     return () => clearTimeout(timer)
-  }, [beat, modal, detail])
+  }, [beat, paused])
   const s = run,
     c = s.combat,
     field = c.state.field
@@ -164,7 +201,9 @@ export function Encounters({ audio, link }: Props) {
   )
   const end = options.find((o) => o.cmd.type === 'end')
   const view = beat?.combat ?? c
-  const actor = busy ? (beat.attack ?? view.state.time.active) : reaction ? user(options[0]) : unit.id
+  const visible = beat ? { ...s, combat: view, log: beat.log } : s
+  const recent = !busy && !reaction ? recentTurn(s) : []
+  const actor = busy ? beat.entry.source : reaction ? user(options[0]) : unit.id
   function close() {
     open(null)
     inspect('')
@@ -173,6 +212,8 @@ export function Encounters({ audio, link }: Props) {
     if (busy) return
     const beats: Beat[] = []
     const r = play(s, options.indexOf(o), beats)
+    const confirmations = beats.filter((b) => b.confirm)
+    if (link.confirmResults && confirmations.length) r.review = confirmations
     link.change(r)
     close()
     if (o.cmd.type === 'end' || o.cmd.type === 'deploy') {
@@ -180,7 +221,14 @@ export function Encounters({ audio, link }: Props) {
       change('')
       aim('')
     }
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) queue(beats)
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    queue(
+      reduce
+        ? (r.review ?? [])
+        : link.confirmResults
+          ? beats
+          : beats.map((b) => ({ ...b, confirm: false }))
+    )
   }
   function take(id: string) {
     if (c.stage === 'turn' && next.title === 'Your Turn') {
@@ -295,7 +343,6 @@ export function Encounters({ audio, link }: Props) {
     )
   }
 
-  const current = beat?.text ?? s.log.at(-1)
   const title = typeof modal === 'number' ? 'Combat Zone ' + roman[modal] : modal
   return (
     <main
@@ -312,14 +359,27 @@ export function Encounters({ audio, link }: Props) {
         run={s}
         beat={beat}
         preview={preview}
-        acting={finished(c) ? '' : actor}
-        target={finished(c) || deployment ? '' : reaction ? (frame?.event.source ?? '') : dest}
+        acting={finished(view) ? '' : actor}
+        target={
+          beat
+            ? (beat.facing.targets[0] ?? '')
+            : finished(c) || deployment
+              ? ''
+              : reaction
+                ? (frame?.event.source ?? '')
+                : dest
+        }
         inspect={inspect}
         inspectZone={open}
 
         deploy={deploy}
         aim={take}
       />
+      {!!recent.length && (
+        <button className="turn-recap" onClick={() => open('Turn Results')}>
+          <Label>Turn Results</Label>
+        </button>
+      )}
       <aside aria-label="Encounter Controls">
         <div className="top">
           <button onClick={() => open('Battle Log')} aria-label="Battle Log">
@@ -330,13 +390,11 @@ export function Encounters({ audio, link }: Props) {
             ☰
           </button>
         </div>
-        <div className="page" key={s.picks.length + '-' + (busy ? 'playing' : 'ready')}>
+        <div className="page" key={s.picks.length + '-' + (busy ? history.length : 'ready')}>
           {busy ? (
-            <div className="waiting">
-              <Figure look={cast[actor]} />
-              {current}
-              <button onClick={() => queue([])}>Skip Animation</button>
-            </div>
+            <Result run={visible} beat={beat} next={advanceResult} />
+          ) : reaction && frame ? (
+            <Reaction run={s} send={send} cost={cost} />
           ) : deployment ? (
             <>
               <h3>{cast.enemy0.name}</h3>
@@ -471,23 +529,6 @@ export function Encounters({ audio, link }: Props) {
                   {next.title}
                 </Label>
               </div>
-              {reaction && frame && (
-                <>
-                  <p>
-                    {cast[frame.event.source]?.name ?? 'Effect'}
-                    <br />
-                    {eventName(c)} → {frame.event.targets.map((id) => cast[id].name).join(', ')}
-                  </p>
-                  <p>
-                    {frame.event.initial !== undefined
-                      ? 'Initial Degrees ' + frame.event.initial + '. '
-                      : ''}{' '}
-                    {frame.event.resolved
-                      ? 'Resolved. Defend cannot change this result.'
-                      : 'Pass to allow resolution.'}
-                  </p>
-                </>
-              )}
               {c.critical && (
                 <p>
                   {c.critical.use.name}
@@ -523,7 +564,7 @@ export function Encounters({ audio, link }: Props) {
               <button onClick={() => open('Combatants')}>Combatants</button>
               <button onClick={() => open('Turn Order')}>Turn Order</button>
               <button onClick={() => open('Battle Log')}>Battle Log</button>
-              {canFlee(c) && <button onClick={() => open('Flee Combat?')}>Flee</button>}
+              {!busy && canFlee(c) && <button onClick={() => open('Flee Combat?')}>Flee</button>}
 
               {!!s.belfry?.mist && <p>Mist · Magnitude 5 [Blind] · Zone {roman[s.belfry.mist]}</p>}
               <div className="battle-tools" onClick={close}>
@@ -543,7 +584,7 @@ export function Encounters({ audio, link }: Props) {
               </div>
             </>
           ) : modal === 'Combatants' ? (
-            list(field, 'inspect')
+            list(view.state.field, 'inspect')
           ) : modal === 'Choose Target' ? (
             list(alive, 'target')
           ) : modal === 'Acting' ? (
@@ -594,19 +635,14 @@ export function Encounters({ audio, link }: Props) {
           ) : modal === 'Turn Order' ? (
             <>
               {list(
-                c.order.map((o) => member(c, o.id)),
+                view.order.map((o) => member(view, o.id)),
                 'inspect'
               )}
             </>
           ) : modal === 'Battle Log' ? (
-            <div role="log" className="encounter-log">
-              {s.log
-                .slice()
-                .reverse()
-                .map((line, i) => (
-                  <p key={i}>{line}</p>
-                ))}
-            </div>
+            <BattleLog run={visible} />
+          ) : modal === 'Turn Results' ? (
+            <TurnResults run={s} items={recent} />
           ) : typeof modal === 'number' ? (
             list(
               alive.filter((u) => u.zone === modal),
@@ -617,7 +653,7 @@ export function Encounters({ audio, link }: Props) {
       )}
       {detail && (
         <Modal title={cast[detail].name} close={() => inspect('')}>
-          <RecordSheet run={s} id={detail} />
+          <RecordSheet run={visible} id={detail} />
         </Modal>
       )}
     </main>

@@ -19,7 +19,7 @@ test.describe('phone title menu', () => {
     isMobile: true,
   })
 
-  test('first tap enters fullscreen, manual exit sticks and scaling always uses whole pixels', async ({
+  test('first tap enters fullscreen, browser exit recovers on the next interaction and scaling always uses whole pixels', async ({
     page,
   }) => {
     await page.goto('./')
@@ -42,22 +42,16 @@ test.describe('phone title menu', () => {
     await expect.poll(() => pixels(page)).toEqual([786, 225, 960, 540])
     await settings.tap()
     await expect.poll(() => fullscreen(page)).toBe(true)
-    await expect(toggle).toBeVisible()
+    await expect(toggle).toHaveCount(0)
     await expect.poll(() => pixels(page)).toEqual([306, 45, 1920, 1080])
-    await toggle.tap()
+    await page.evaluate(() => document.exitFullscreen())
     await expect.poll(() => fullscreen(page)).toBe(false)
     await expect.poll(() => pixels(page)).toEqual([786, 225, 960, 540])
     await button(page, 'Back').tap()
-    await settings.tap()
-    await expect(toggle).toBeVisible()
-    expect(await fullscreen(page)).toBe(false)
-    await toggle.tap()
     await expect.poll(() => fullscreen(page)).toBe(true)
   })
 
-  test('a declined request leaves the choice usable and the manual control available', async ({
-    page,
-  }) => {
+  test('a denied phone can keep playing and request fullscreen again on resume', async ({ page }) => {
     await page.goto('./')
     await page.evaluate(() => {
       let calls = 0
@@ -75,12 +69,13 @@ test.describe('phone title menu', () => {
     await button(page, 'Back').tap()
     await button(page, 'Settings').tap()
     const toggle = button(page, 'Toggle Fullscreen')
-    await expect(toggle).toBeVisible()
+    await expect(toggle).toHaveCount(0)
     await expect(page.locator('html')).toHaveAttribute('data-attempts', '1')
-    await toggle.tap()
-    await expect(page.getByText('Fullscreen unavailable.')).toBeVisible()
-    await page.evaluate(() => Reflect.deleteProperty(document.documentElement, 'requestFullscreen'))
-    await toggle.tap()
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document.documentElement, 'requestFullscreen')
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await button(page, 'Back').tap()
     await expect.poll(() => fullscreen(page)).toBe(true)
     await expect(page.getByText('Fullscreen unavailable.')).toHaveCount(0)
   })

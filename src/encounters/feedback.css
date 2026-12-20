@@ -1,0 +1,339 @@
+.play .group-play .page:has(> .feedback) {
+  display: block;
+  overflow: hidden;
+}
+.play .feedback,
+.play .ledger,
+.play .log-who {
+  font: 600 8rem/1.28 var(--read);
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  color: var(--cream);
+}
+.play .feedback {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4rem;
+  text-align: center;
+}
+.play .feedback > div:first-child {
+  padding: 2rem 0 3rem;
+  border-bottom: 1rem solid var(--edge2);
+}
+.play .feedback > * {
+  flex: none;
+}
+.play .group-play .good {
+  color: #88ede0;
+}
+.play .group-play .bad {
+  color: #ffac94;
+}
+.play .group-play .accent {
+  color: var(--gold);
+}
+.play .group-play .muted {
+  color: #d5c9e2;
+}
+.play .group-play .spread,
+.play .log-who,
+.play .event-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3rem;
+}
+.play .readout {
+  background: var(--secondary1);
+  box-shadow: 0 0 0 1rem var(--line);
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: 36rem minmax(0, 1fr);
+  gap: 4rem;
+  text-align: left;
+}
+.play .readout > div:last-child {
+  display: grid;
+  grid-template-rows: 19rem 5rem 12rem;
+  padding-right: 1rem;
+}
+.play .readout .damage-track {
+  background: #4a2033;
+  box-shadow: 0 0 0 1rem var(--line);
+}
+.play .damage-track i {
+  display: block;
+  height: 100%;
+  background: #cc485d;
+  box-shadow: inset 0 1rem #ff956d;
+}
+.play .feedback .account,
+.play .ledger {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--backing0);
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge3) var(--backing0);
+}
+.play .feedback .account {
+  padding: 5rem;
+  border: 1rem solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.play .account .impact {
+  font-size: 10rem;
+  font-weight: 800;
+}
+.play .account hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1rem solid var(--edge2);
+  width: 100%;
+}
+.play .feedback .response {
+  background: var(--secondary1);
+  border: 1rem solid var(--edge2);
+}
+.play .feedback .response button {
+  font: inherit;
+  background: none;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0;
+  color: var(--cream);
+}
+.play .response .inspect-response {
+  display: grid;
+  width: 100%;
+  gap: 2rem;
+  padding: 3rem 1rem;
+}
+.play .response .inspect-response > span:last-child {
+  color: #88ede0;
+  font-size: 7.5rem;
+}
+.play .response .spread button {
+  font: 17rem/1 var(--face);
+  width: 38rem;
+  color: var(--gold);
+  background: var(--secondary2);
+}
+.play .feedback .response button:hover {
+  background: var(--secondary3);
+}
+.play .group-play .feedback button.command {
+  width: 100%;
+  min-height: 22rem;
+  display: grid;
+  place-items: center;
+}
+.play .group-play .feedback .command:enabled:hover,
+.play .turn-recap:hover {
+  outline: 1rem solid var(--light);
+  outline-offset: -2rem;
+}
+.play .delta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5rem;
+  font-size: 7.5rem;
+  line-height: 1.4;
+}
+.play .delta > span {
+  color: #d9cfdf;
+  flex-basis: 70rem;
+}
+.play .delta > strong {
+  flex-basis: 55rem;
+  font-weight: 600;
+}
+.play .delta > div {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6rem;
+  color: var(--cream);
+}
+.play .account .delta {
+  display: block;
+}
+.play .account .delta > span {
+  margin-right: 4rem;
+}
+.play .account .delta > div {
+  justify-content: center;
+}
+.play .account .delta b {
+  font-weight: 600;
+}
+.play .turn-recap {
+  position: absolute;
+  bottom: 5rem;
+  left: 133rem;
+  width: 74rem;
+  z-index: 2;
+  border: 1rem solid var(--edge3);
+  padding: 3rem 0;
+  min-height: 20rem;
+  background: var(--secondary1);
+  color: var(--gold);
+  box-shadow: 0 0 0 1rem var(--line);
+}
+.play dialog[aria-label='Battle Log'],
+.play dialog[aria-label='Turn Results'] {
+  transform: rotate(var(--game-rotation, 0deg)) scale(var(--game-scale));
+  position: fixed;
+  left: var(--game-left);
+  top: var(--game-top);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem;
+  width: 340rem;
+  max-width: 340rem;
+  height: 270rem;
+  max-height: 270rem;
+  border: 1rem solid var(--line);
+  box-shadow: inset 0 0 0 1rem var(--edge3);
+}
+.play dialog[aria-label='Turn Results'] {
+  transform: rotate(var(--game-rotation, 0deg)) scale(var(--game-scale)) translateX(340rem);
+  width: 140rem;
+  padding: 3rem 8rem 7rem;
+  background: var(--leather) -1rem 0/140rem 270rem;
+}
+.play dialog[aria-label='Turn Results'] .feedback {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+}
+.play dialog[aria-label='Turn Results'] .feedback > div:first-child {
+  display: none;
+}
+.play dialog:is([aria-label='Battle Log'], [aria-label='Turn Results'])::backdrop {
+  background: transparent;
+}
+.play dialog:is([aria-label='Battle Log'], [aria-label='Turn Results']) header {
+  margin: 0;
+  --close-size: 20rem;
+  padding: 1rem;
+}
+.play dialog:is([aria-label='Battle Log'], [aria-label='Turn Results']) header h2 {
+  font-size: 14rem;
+}
+.play dialog:is([aria-label='Battle Log'], [aria-label='Turn Results']) header button {
+  width: 20rem;
+  min-height: 20rem;
+  padding: 0;
+}
+.play .log-who {
+  background: var(--secondary1);
+  padding: 1rem 7rem 3rem;
+}
+.play .ledger article {
+  position: relative;
+  padding: 3rem 7rem 4rem;
+  border-top: 1rem solid var(--edge1);
+  background: var(--secondary0);
+}
+.play .ledger article:nth-child(even) {
+  background: var(--backing0);
+}
+.play .ledger article.pending {
+  background: #20333e;
+  box-shadow: inset 2rem 0 #70bbac;
+}
+.play .ledger article:has(.combat-rolls) .event-line {
+  padding-right: 36rem;
+}
+.play .ledger .event-line {
+  flex-wrap: wrap;
+  min-height: 16rem;
+  font-weight: bold;
+  font-size: 8.5rem;
+}
+.play .ledger article > .spread {
+  height: 14rem;
+  border-bottom: 1rem solid var(--edge2);
+}
+.play .group-play .combat-rolls {
+  margin: 0;
+  color: var(--cream);
+  font-size: 7.5rem;
+}
+.play .group-play .combat-rolls summary {
+  cursor: pointer;
+  color: var(--cream);
+  padding: 2rem 4rem;
+  border: 0.5rem solid var(--edge3);
+  background: var(--secondary2);
+  list-style: none;
+  margin: 0;
+  font: 600 8rem/1.25 var(--read);
+}
+.play .ledger .combat-rolls summary {
+  position: absolute;
+  top: 4rem;
+  right: 7rem;
+}
+.play .ledger .spread ~ .combat-rolls summary {
+  top: 18rem;
+}
+.play .group-play .combat-rolls[open] summary {
+  color: var(--gold);
+}
+.play .group-play .combat-rolls > div {
+  display: flex;
+  gap: 2rem 6rem;
+  flex-wrap: wrap;
+  padding: 3rem 0;
+  color: var(--gold);
+}
+.play .recap {
+  display: grid;
+  gap: 3rem;
+}
+.play .recap .spread {
+  flex-wrap: wrap;
+}
+.play .rail.leather button.confirm-results {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 5rem;
+}
+.play .rail.leather:has(.confirm-results) .mix label {
+  height: 22rem;
+}
+
+.play .group-play .page:has(> .feedback),
+.play dialog:is([aria-label='Battle Log'], [aria-label='Turn Results']) {
+  scrollbar-gutter: auto;
+}
+.play .readout .spread:last-child {
+  font: 600 8rem/1 var(--read);
+  white-space: nowrap;
+}
+.play .readout .spread .good {
+  flex: none;
+}
+.play .feedback .account .good:not(.delta) {
+  font-size: 7.5rem;
+}
+.play .feedback .account .delta {
+  line-height: 1.28;
+}
+.play .feedback .account .combat-rolls summary {
+  padding: 3rem;
+}
+.play .ledger .combat-rolls summary {
+  padding: 2rem 4rem;
+}
+.play .group-play .page .feedback .response .inspect-response {
+  padding: 3rem 1rem;
+}

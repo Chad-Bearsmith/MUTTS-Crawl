@@ -62,7 +62,7 @@ test('Flee · keyboard cancel, touch confirm, dungeon loss and saved town return
 test('Earlier combat choices stay out of Continue and the original file remains exportable', async ({
   page,
 }) => {
-  const raw = JSON.stringify({ ...JSON.parse(encode(journey(0, 0))), version: 'journey-v10' })
+  const raw = JSON.stringify({ ...JSON.parse(encode(journey(0, 0))), version: 'journey-v15' })
   await page.goto('./')
   await page.evaluate(
     (raw) =>
@@ -74,7 +74,7 @@ test('Earlier combat choices stay out of Continue and the original file remains 
           const tx = req.result.transaction('runs', 'readwrite')
           tx.objectStore('runs').put(
             JSON.stringify({ time: 1234, place: 'Town', raw }),
-            'journey-v10/old'
+            'journey-v15/old'
           )
           tx.oncomplete = () => {
             req.result.close()
@@ -403,13 +403,10 @@ test('Rewards · preview owners, choose an Independent and keep the prize on rel
 test('Improvement · disclose the exchange, remove it and keep the BP', async ({ page }) => {
   const skill = { name: 'Flicker' }
   const returned = use(visit(journey(84, 0), 3), 0)
-  const j = advance(
-    advance(clearBelfry(visit(returned, 3)), { type: 'training', train: [skill] }),
-    {
-      type: 'improve',
-      skill,
-    }
-  )
+  const j = advance(advance(clearBelfry(visit(returned, 3)), { type: 'training', train: [skill] }), {
+    type: 'improve',
+    skill,
+  })
   await loadJourney(page, j)
   const desk = page.locator('.desk')
   const list = desk.locator('.growth-list')
@@ -452,4 +449,178 @@ test('Ferry Trader · the displayed stock matches the current party and purchase
   await button(page, 'Ferry Trader').click()
   await expect(dialog.locator('.service').nth(1)).toContainText('Sold')
   await expect(dialog.locator('.service').nth(2)).toContainText(list[2].skill.name)
+})
+
+test('Improvement · preview a repeatable guard without concealing its remaining Cooldown', async ({
+  page,
+}) => {
+  const skill = { name: 'Change Tack' }
+  const j = advance(
+    advance(clearBelfry(visit(journey(50, 0), 2)), { type: 'training', train: [skill] }),
+    {
+      type: 'improve',
+      skill,
+    }
+  )
+  await loadJourney(page, j)
+  const desk = page.locator('.desk')
+  const list = desk.locator('.growth-list')
+  await expect(list.getByRole('button')).toHaveCount(4)
+  const exchange = list.getByRole('button', { name: /1 Free.*Innate/ })
+  await exchange.tap()
+  await expect(desk).toContainText('Lose [1 Free] · Gain [Innate]')
+  await expect(desk).toContainText('Cooldown still applies.')
+  await expect(button(page, 'Confirm Exchange')).toBeEnabled()
+  await expect(desk.getByRole('combobox')).toHaveCount(0)
+  expect(await desk.locator('.scroll').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/innate.png' })
+  await list.getByRole('button', { name: /No Addition/ }).press('Enter')
+  await expect(desk).not.toContainText('Cooldown still applies.')
+  await exchange.press('Enter')
+  await button(page, 'Confirm Exchange').tap()
+  await expect(list).toHaveCount(0)
+})
+
+test.describe('mobile browser without fullscreen or orientation APIs', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true })
+  test('landscape battle, dialog, buttons and facing work in a portrait viewport', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+      Object.defineProperty(screen.orientation, 'lock', { value: () => Promise.reject() })
+    })
+    let j = visit(journey(22, 1), 8)
+    for (let i = 0; i < 100 && j.battle?.next.options.length; i++) {
+      const b = j.battle
+      const [hero, enemy] = b.combat.state.field
+      if (
+        hero.zone > enemy.zone &&
+        enemy.zone &&
+        b.next.options.some((o) => o.skill?.labels.includes('Defend'))
+      )
+        break
+      j = advance(j, { type: 'pick', index: b.next.options.indexOf(pick(b)) })
+    }
+    await loadJourney(page, j)
+    await expect(page.locator('.fighter .ally img')).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)')
+    await expect(page.locator('.fighter .enemy img').first()).toHaveCSS('transform', 'none')
+    await button(page, 'Battle Log').tap()
+    await expect(page.getByRole('dialog')).toBeInViewport({ ratio: 1 })
+    await button(page, 'Close').tap()
+    await button(page, 'Menu').tap()
+    await expect(page.getByRole('dialog', { name: 'Journey Menu' })).toBeInViewport({ ratio: 1 })
+    await button(page, 'Close').tap()
+    await expect(button(page, 'Battle Log')).toBeVisible()
+  })
+})
+
+function beforeRootling() {
+  let j = visit(journey(2, 2), 8)
+  for (let i = 0; i < 60; i++) {
+    const b = j.battle!
+    const o = pick(b)
+    const next = advance(j, { type: 'pick', index: b.next.options.indexOf(o) })
+    if (next.battle?.next.title === 'Reaction') {
+      expect(o.cmd.type).toBe('end')
+      return j
+    }
+    j = next
+  }
+  throw Error('Missing Rootling opening')
+}
+
+test.describe('Combat Preview 02', () => {
+  test.use({ reducedMotion: 'reduce' })
+  test('results pause at each actual event, restore in order and keep future actions out of the log', async ({
+    page,
+  }) => {
+    await loadJourney(page, beforeRootling())
+    const panel = page.locator('aside .feedback')
+    const fit = async () => {
+      expect(
+        await panel
+          .locator('.account')
+          .evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth])
+      ).toEqual([0, 0])
+    }
+    await button(page, 'End Turn').tap()
+    await expect(panel).toContainText('18 Acid Damage')
+    await expect(panel).toContainText('[Amplify Acid] 4')
+    await expect(panel).toContainText('Boons inactive')
+    await fit()
+    await button(page, 'Battle Log').tap()
+    const log = page.getByRole('log')
+    await expect(log).not.toContainText('Vitriol Jet')
+    await page.locator('summary[aria-label="Rolls for Boil Over"]').click()
+    await expect(log.getByText('Roll 46', { exact: true })).toBeVisible()
+    await button(page, 'Close').tap()
+    await button(page, 'Continue').tap()
+    await expect(panel).toContainText('59 Acid Damage')
+    await expect(panel).toContainText('18 / 141')
+    await expect(panel).toContainText('77 / 141')
+    await expect(panel).toContainText('[Defend] · Total 82')
+    await fit()
+    await panel.locator('.inspect-response').click()
+    await expect(page.getByRole('dialog', { name: 'Skill Details' })).toContainText('Fold the Wings')
+    await button(page, 'Close').click()
+    await button(page, 'Defend · Free').click()
+    await expect(panel).toContainText('Damage 59 → 5')
+    await expect(panel).toContainText('23 / 141')
+    await page.keyboard.press('Space')
+    await expect(panel).toContainText('77 / 141')
+    await expect(panel).toContainText('[Fortune Defend] 15')
+    await fit()
+    await button(page, 'Menu').tap()
+    await expect(page.getByText('Saved Locally', { exact: true })).toBeVisible()
+    await page.reload()
+    await button(page, 'Continue').click()
+    await page.locator('.saves button').click()
+    await expect(panel).toContainText('77 / 141')
+    await button(page, 'Battle Log').click()
+    await expect(log).not.toContainText('106 / 141')
+    await expect(log).toContainText('Damage 59 → 5')
+    await button(page, 'Close').click()
+    await button(page, 'Continue').click()
+    await expect(panel).toContainText('106 / 141')
+    await button(page, 'Continue').click()
+    await button(page, 'Turn Results').click()
+    const recap = page.getByRole('dialog', { name: 'Turn Results' })
+    await expect(recap).toContainText('5 AP')
+    await expect(recap).toContainText('0 → 106')
+    await expect(recap.locator('.recap')).toHaveCount(4)
+    expect(await recap.locator('.account').evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+    await button(page, 'Close').click()
+    await expect(button(page, 'End Turn')).toBeVisible()
+  })
+  test('Settings can end a pause, saves the choice and preserves decisions, defeat and the summary', async ({
+    page,
+  }) => {
+    await loadJourney(page, beforeRootling())
+    await button(page, 'End Turn').click()
+    await expect(button(page, 'Continue')).toBeVisible()
+    await button(page, 'Menu').click()
+    await button(page, 'Settings').click()
+    const each = button(page, 'Confirm Each Result')
+    await expect(each).toHaveAttribute('aria-pressed', 'true')
+    await each.click()
+    await expect(each).toHaveAttribute('aria-pressed', 'false')
+    await button(page, 'Back').click()
+    await expect(page.getByText('Saved Locally', { exact: true })).toBeVisible()
+    await button(page, 'Back').click()
+    await expect(button(page, 'Pass')).toBeVisible()
+    await page.reload()
+    await button(page, 'Settings').click()
+    await expect(each).toHaveAttribute('aria-pressed', 'false')
+    await button(page, 'Back').click()
+    await button(page, 'Continue').click()
+    await page.locator('.saves button').click()
+    for (const value of [18, 77, 116]) {
+      await expect(page.locator('.feedback .readout')).toContainText(value + ' / 141')
+      await button(page, 'Pass').click()
+    }
+    await expect(button(page, 'Continue')).toHaveCount(0)
+    await button(page, 'Turn Results').click()
+    await expect(page.getByRole('dialog')).toContainText('Rowan defeated')
+    await button(page, 'Close').click()
+    await expect(button(page, 'Accept Flaw')).toBeVisible()
+  })
 })

@@ -5,7 +5,7 @@ import { strict as assert } from 'node:assert'
 import { journey, encode, slot } from '../src/journey/journey.ts'
 import { here } from '../src/dungeon/explore.ts'
 import { approach, use, visit } from './play-route.ts'
-assert.equal(slot, 'journey-v15')
+assert.equal(slot, 'journey-v17')
 const server = await preview({
   preview: { host: '127.0.0.1', port: 4179, strictPort: true },
 })

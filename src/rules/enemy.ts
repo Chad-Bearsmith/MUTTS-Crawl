@@ -1,5 +1,6 @@
 // SRD 35, Enemy Rules. Every plan begins with four linked purchases. Keep the
 // repeatable route open even without any charges, Free uses or conditions.
+import { favorInnate } from './innate.ts'
 import { budget, enemyPackages, type EnemyPackage } from './creation.ts'
 import type { Build } from './build.ts'
 import { compile, stream, type Purchase } from './construction.ts'
@@ -86,7 +87,25 @@ export function generateEnemy(
     }
     return { type, damage, focus, edge: x('boon.fortune-x-damage-bane-boon', type) }
   }
+  // Review 14. Lower tiers can roll the repeatable version of their guard.
+  // Match equivalent packages by BP limit, including the next rank's Foe.
+  const developed = b.limit >= 200
   function guard(name: string, cleanse = false) {
+    // Preserve the draw for subsequent purchases and weaknesses at every tier.
+    const limit = r.pick([
+      'restriction.cooldown-2',
+      n('restriction.over-n-10-wounded', 5),
+      n('restriction.under-n-10-wounded', 5),
+    ])
+    const repeat =
+      ['Breakwater', 'Spindle', 'Harrier', 'Kiln', 'Molting'].includes(plan) &&
+      (developed || favorInnate(seed, b.limit))
+    const extra: Tag[] = []
+    if (cleanse || (developed && plan === 'Leech')) extra.push('effect.remove-bane')
+    if (!developed && !repeat) extra.push(limit)
+    else if (plan === 'Harrier' || plan === 'Marksman') extra.push('effect.move')
+    else if (plan === 'Molting' || plan === 'Ambusher') extra.push('restriction.if-wounded')
+    else if (plan === 'Kiln') extra.push(n('restriction.under-n-10-wounded', 5))
     buy(
       name,
       'function.reaction',
@@ -94,13 +113,8 @@ export function generateEnemy(
       'opposition.defend',
       'restriction.reactive',
       'range.self-only',
-      free,
-      ...(cleanse ? ['effect.remove-bane'] : []),
-      r.pick([
-        'restriction.cooldown-2',
-        n('restriction.over-n-10-wounded', 5),
-        n('restriction.under-n-10-wounded', 5),
-      ])
+      repeat ? 'unique.innate' : free,
+      ...extra
     )
   }
   function rally(name: string) {
@@ -283,7 +297,7 @@ export function generateEnemy(
       break
     }
   }
-  if (rank) extendPlan(rank, skills, buy)
+  if (rank) extendPlan(rank, skills, buy, developed && (plan === 'Kiln' || plan === 'Molting'))
   nameSkills?.(skills, seed)
   function flaw(name: string, cost: number, ...tags: Tag[]) {
     skills.push(purchase(name, cost, ['flaw.function', ...tags]))
@@ -352,7 +366,12 @@ export function generateEnemy(
 
 // Each budget step adds two purchases. Keep role, element and
 // supporting effects linked. A boss and the next power's foe share a step.
-function extendPlan(rank: number, skills: Purchase[], buy: (name: string, ...tags: Tag[]) => void) {
+function extendPlan(
+  rank: number,
+  skills: Purchase[],
+  buy: (name: string, ...tags: Tag[]) => void,
+  resistElement: boolean
+) {
   const has = (id: string) => skills.some((p) => p.bindings.some((b) => b.id === id))
   const boosts = (s: string) => skills.some((p) => p.labels.includes('Boost ' + s))
   const type = skills[0].labels[2]
@@ -379,7 +398,6 @@ function extendPlan(rank: number, skills: Purchase[], buy: (name: string, ...tag
       react,
       'trigger.on-damage',
       opponent,
-      targeted,
       after,
       free,
       'effect.bolster',
@@ -450,10 +468,16 @@ function extendPlan(rank: number, skills: Purchase[], buy: (name: string, ...tag
       'range.any',
       cd
     )
-  buy('Fault Finder', passive, boost('Remove Boon'), fortune('Remove Boon'))
+  buy(
+    'Fault Finder',
+    passive,
+    boost('Remove Boon'),
+    fortune('Remove Boon'),
+    ...(resistElement ? [x('boon.reduce-x', type)] : [])
+  )
   if (rank < 3) return
-  // The first half of the fight protects the signature. The second
-  // trades that insurance for a more dangerous retaliation window.
+  // Let the signature gain Support in the second half. Hold Fast still
+  // follows normal Stamina timing and the Boss can spend its entire turn.
   buy(
     'Steady Hand',
     react,
@@ -463,7 +487,7 @@ function extendPlan(rank: number, skills: Purchase[], buy: (name: string, ...tag
     'effect.support',
     free,
     self,
-    n('restriction.under-n-10-wounded', 5),
+    half,
     cd
   )
   buy(
@@ -513,7 +537,6 @@ function extendPlan(rank: number, skills: Purchase[], buy: (name: string, ...tag
     'Seal the Breach',
     react,
     'trigger.on-bane',
-    targeted,
     opponent,
     after,
     free,
@@ -544,7 +567,6 @@ function extendPlan(rank: number, skills: Purchase[], buy: (name: string, ...tag
     react,
     'trigger.on-damage',
     opponent,
-    targeted,
     free,
     self,
     n('restriction.over-n-10-wounded', 6),

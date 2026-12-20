@@ -113,7 +113,7 @@ test('Review 11 · mandatory fights protect accessible stairs and objectives on 
   assert.equal(goals.size, 3)
 })
 test('Review 11 · pending encounters survive replay and cannot complete a Dungeon by walking past', () => {
-  assert.equal(slot, 'journey-v15')
+  assert.equal(slot, 'journey-v17')
   for (const i of [2, 3, 12, 13]) {
     let j = journey(i, 0)
     j.world.completions = 4

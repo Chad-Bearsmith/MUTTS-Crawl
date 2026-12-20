@@ -28,6 +28,36 @@ export function arrangeZone<T>(zone: number, figures: { id: T; size: Footprint }
   return slots
 }
 
+type Fighter = { id: string; allied: boolean; defeated: boolean }
+
+// The source poses look right. In a crowd, face the selected opponent first,
+// otherwise the nearest standing opponent. Use the actual staggered anchors.
+export function facesLeft(
+  unit: Fighter,
+  field: readonly Fighter[],
+  slots: ReadonlyMap<string, { x: number }>,
+  source: string,
+  targets: readonly string[]
+) {
+  const x = slots.get(unit.id)!.x
+  let direction = !unit.allied
+  let best = Infinity
+  let engaged = false
+  for (const other of field) {
+    const pos = slots.get(other.id)
+    if (!pos || other.allied === unit.allied || other.defeated) continue
+    const pair =
+      unit.id === source ? targets.includes(other.id) : other.id === source && targets.includes(unit.id)
+    const distance = Math.abs(pos.x - x)
+    if ((pair && !engaged) || (pair === engaged && distance < best)) {
+      engaged = pair
+      best = distance
+      direction = pos.x === x ? !unit.allied : pos.x < x
+    }
+  }
+  return direction
+}
+
 const standard = castArt()
 export function formation(pos: Positions, cast: Record<Unit, ArtId> = standard) {
   const slots: Partial<Record<Unit, Slot>> = {}

@@ -1,5 +1,6 @@
 // The display, purchase, trader and treasure paths all call stock(). The
 // three BP bands are independent of the rolls used to select the design.
+import { favorInnate } from '../rules/innate.ts'
 import { compile, stream } from '../rules/construction.ts'
 import { lookup, type Binding } from '../rules/library.ts'
 import type { Party } from '../rules/party.ts'
@@ -101,10 +102,9 @@ export function outfitter(seed: number, bands: number[], kiln: boolean, party?: 
           'trigger.on-attack',
           'opposition.defend',
           clean,
-          free,
+          ...(favorInnate(seed, tool) ? ['unique.innate'] : [free, 'restriction.cooldown-1']),
           'restriction.reactive',
-          'range.self-only',
-          'restriction.cooldown-1'
+          'range.self-only'
         )
       )
     if (open || !has('Recover') || !has('Remove Bane'))

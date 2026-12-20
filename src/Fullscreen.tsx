@@ -4,8 +4,55 @@ async function enterFullscreen() {
   await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
 }
 
-// Keep this in the Journey view, which survives opening menus, returning to
-// the title, and rotating the device. Exiting or declining lasts for this launch.
+export function mobileDisplay() {
+  return (
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+    (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600)
+  )
+}
+
+// The browser owns fullscreen and may exit it on app switch. Reacquire only
+// on a real interaction, when the Fullscreen API has transient activation.
+export function followMobileFullscreen() {
+  if (!mobileDisplay()) return
+  let pending = false
+  let retryAt = 0
+  function activate(event: MouseEvent | KeyboardEvent) {
+    if (
+      !event.isTrusted ||
+      ('key' in event && (event.key === 'Escape' || event.repeat)) ||
+      pending ||
+      performance.now() < retryAt ||
+      !document.fullscreenEnabled ||
+      document.fullscreenElement ||
+      matchMedia('(display-mode: fullscreen)').matches
+    )
+      return
+    pending = true
+    void enterFullscreen()
+      .catch(() => {
+        // Don't repeatedly request permission on every button after denial.
+        retryAt = performance.now() + 30000
+      })
+      .finally(() => {
+        pending = false
+      })
+  }
+  function resume() {
+    if (!document.hidden) retryAt = 0
+  }
+  document.addEventListener('click', activate, true)
+  document.addEventListener('keydown', activate, true)
+  document.addEventListener('visibilitychange', resume)
+  return () => {
+    document.removeEventListener('click', activate, true)
+    document.removeEventListener('keydown', activate, true)
+    document.removeEventListener('visibilitychange', resume)
+  }
+}
+
+// A desktop standalone launch tries once, then respects the desktop toggle.
 export function useTitleFullscreen() {
   const firstChoice = useRef(true)
   return () => {
@@ -18,9 +65,8 @@ export function useTitleFullscreen() {
     )
       return
 
-    const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600
     const installed = matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches
-    if (phone || installed) {
+    if (!mobileDisplay() && installed) {
       // Request within the activating click. Navigation also works if denied.
       void enterFullscreen().catch(() => {})
     }
@@ -29,7 +75,7 @@ export function useTitleFullscreen() {
 
 export function FullscreenToggle() {
   const [failed, setFailed] = useState(false)
-  if (!document.fullscreenEnabled) return null
+  if (mobileDisplay() || !document.fullscreenEnabled) return null
   async function toggle() {
     setFailed(false)
     try {

@@ -262,6 +262,11 @@ export function Improve({ j: { party: s }, send }: Screen) {
               {add !== undefined ? ' · Gain [' + labelOf(choices[add]) + ']' : ''}
             </p>
           )}
+          {add !== undefined &&
+            choices[add].id === 'unique.innate' &&
+            preview.value.skill.labels.some((l) => l.startsWith('Cooldown ')) && (
+              <p>Innate removes the AP cost. Cooldown still applies.</p>
+            )}
           {p.fn === 'Passive' && <p>{strength(preview.value.skill)} across all Boons.</p>}
           {p.fn === 'Independent' && (
             <p>

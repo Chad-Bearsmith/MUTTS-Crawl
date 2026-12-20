@@ -170,6 +170,13 @@ export function JourneyView(props: Omit<Props, 'link'>) {
     open(choice)
   }
   const [notice, notify] = useState('')
+  const [confirmResults, setConfirmResults] = useState(() => {
+    try {
+      return localStorage.getItem('confirmEachResult') !== 'off'
+    } catch {
+      return true
+    }
+  })
   const [score, enable] = useState(() => {
     try {
       return localStorage.getItem('music') !== 'off'
@@ -348,6 +355,22 @@ export function JourneyView(props: Omit<Props, 'link'>) {
         }}
       />
       <VolumeControl channel="effects" enabled={props.audio} toggle={() => props.toggle(!props.audio)} />
+      <button
+        className="confirm-results"
+        aria-label="Confirm Each Result"
+        aria-pressed={confirmResults}
+        onClick={() => {
+          setConfirmResults(!confirmResults)
+          try {
+            localStorage.setItem('confirmEachResult', confirmResults ? 'off' : 'on')
+          } catch {
+            /* Session only. */
+          }
+        }}
+      >
+        <Label>Confirm Each Result</Label>
+        <Label>{confirmResults ? 'On' : 'Off'}</Label>
+      </button>
       <FullscreenToggle />
       {props.update && (
         <button disabled={!safe} onClick={props.update}>
@@ -379,6 +402,9 @@ export function JourneyView(props: Omit<Props, 'link'>) {
           {...props}
           link={{
             run: j.battle,
+            confirmResults,
+            suspended: !!menu,
+            reviewed: (review) => change({ ...j, battle: { ...j.battle!, review } }),
             earnings: j.earnings,
             fleeTo: townName(j.seed, nearestTown(j)),
             flee: () => send({ type: 'flee' }),

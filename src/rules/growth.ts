@@ -1,5 +1,6 @@
 // Crawl's offer policy. Keep pricing, removal, and final legality in the
 // purchase compiler. Do not change the full tabletop construction library.
+import { favorInnate } from './innate.ts'
 import { allowedInCrawl, domains, labelOf, type Context } from './bindings.ts'
 import { bind, stream, type Purchase } from './construction.ts'
 import { additionCost, lookup, quote, tags, type Binding } from './library.ts'
@@ -8,6 +9,17 @@ import { liveAddition, type Reference } from './progression.ts'
 
 type Option = { tag: Binding; remove?: number; weight: number }
 type Validate = (tag: Binding, remove?: number) => void
+
+// An Upgrade can exchange one Tag. A funded Reward can only add one.
+// Never sell a broader Tag on top of narrower Tags it entirely replaces.
+function superseded(p: Purchase, id: string) {
+  if (id === 'unique.innate') return p.bindings.flatMap((b, i) => (b.id === 'unique.n-free' ? [i] : []))
+  if (id === 'range.any')
+    return p.bindings.flatMap((b, i) =>
+      b.id === 'range.same-zone' || b.id.startsWith('range.distance-') ? [i] : []
+    )
+  return []
+}
 
 function legal(validate: Validate, tag: Binding, remove?: number) {
   try {
@@ -70,8 +82,10 @@ export function growthOffers(
       return
     if (candidates.some((c) => labelOf(c.tag) === labelOf(tag))) return
     relevant.add(labelOf(tag))
-    let remove: number | undefined
-    if (!funded && !preferred(balance(tag))) {
+    const replaced = superseded(p, tag.id)
+    if (replaced.length > 1 || (funded && replaced.length)) return
+    let remove: number | undefined = replaced[0]
+    if (remove === undefined && !funded && !preferred(balance(tag))) {
       // Prefer exchanges within the same role. Every removal requires confirmation.
       const possible = p.bindings.flatMap((old, i) => {
         const sameRole =
@@ -211,7 +225,7 @@ export function growthOffers(
         !has('Attack')
       )
         offer('unique.deployment', 4)
-      if (p.fn === 'Reaction' && !p.labels.some((l) => l.endsWith(' Free'))) offer('unique.innate', 4)
+      if (p.fn === 'Reaction' && funded) offer('unique.innate', 4)
     }
   }
   // Give one of the three slots to a change of tactics when possible.
@@ -234,6 +248,14 @@ export function growthOffers(
   candidates = linkedOptions
   const result: Option[] = []
   if (alternative) candidates = []
+  // Reserve one optional slot more often as BP rises. Keep Innate in
+  // fillSlots at every BP, even if this preference roll misses.
+  if (!funded && p.fn === 'Reaction' && !has('Innate') && favorInnate(seed, p.points)) {
+    const tag = { id: 'unique.innate' }
+    const replaced = superseded(p, tag.id)
+    const remove = replaced[0]
+    if (replaced.length <= 1 && legal(validate, tag, remove)) result.push({ tag, remove, weight: 1 })
+  }
   while ((candidates.length || open.length) && result.length < 3) {
     const useOpen = open.length && (alternative || result.length === 2 || !candidates.length)
     const pool = useOpen ? open : candidates
@@ -312,7 +334,11 @@ function fillSlots(
       for (const tag of pool) {
         const name = labelOf(tag)
         if (used.has(name) || repeat !== families.has(tag.id)) continue
-        const remove = exchange ? removals.find((i) => legal(validate, tag, i)) : undefined
+        const replaced = superseded(p, tag.id)
+        if (replaced.length > 1 || (!exchange && replaced.length)) continue
+        const remove = exchange
+          ? (replaced.length ? replaced : removals).find((i) => legal(validate, tag, i))
+          : undefined
         if (exchange ? remove === undefined : !legal(validate, tag)) continue
         choices.push({ tag, remove, weight: 1 })
         if (choices.length === 3) return

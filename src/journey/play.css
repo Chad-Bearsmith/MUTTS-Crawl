@@ -176,7 +176,7 @@
   right: 4rem;
 }
 .play :is(.leather, .overlay, .desk) :is(button, .file, select):not(.tip, .tag, .hint, .skill-name),
-.play .group-play aside :is(.page > button, .pair button, .use, .stepper button, .waiting button),
+.play .group-play aside :is(.page > button, .pair button, .use, .stepper button, .command),
 .play dialog :is(.menu, .pair) > button {
   background-color: var(--secondary2);
   border: 1rem solid var(--line);
@@ -820,7 +820,7 @@
   background: var(--light);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
-.play .enemy img {
+.play .facing-left img {
   transform: scaleX(-1);
 }
 .play .fighter {
@@ -831,7 +831,7 @@
 .play .fighter.guarding img {
   transform: translateY(2rem);
 }
-.play .fighter.guarding .enemy img {
+.play .fighter.guarding .facing-left img {
   transform: translateY(2rem) scaleX(-1);
 }
 .play .group-play aside {
@@ -1016,9 +1016,9 @@
   bottom: 0;
 }
 .play dialog[aria-label='Journey Menu'] {
-  transform: scale(var(--game-scale));
+  transform: rotate(var(--game-rotation, 0deg)) scale(var(--game-scale)) translateX(340rem);
   position: fixed;
-  left: calc(var(--game-left) + 340rem * var(--game-scale));
+  left: var(--game-left);
   top: var(--game-top);
   width: 140rem;
   max-width: 140rem;

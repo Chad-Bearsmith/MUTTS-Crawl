@@ -1,6 +1,6 @@
 # Skill & Build Design Guide
 
-**MUTTS Crawl · Revision 5 · Starting characters, Enemies and Independent Skills**
+**MUTTS Crawl · Revision 6 · Starting characters, Enemies and Independent Skills**
 
 ## Scope and authority
 
@@ -25,6 +25,28 @@ That is the pitch for **The Last Hive**. It needs one directly damaging Action. 
 - [Hinder] and [Misfortune] are eligible for both Attack Tag rewards and upgrades at 40 BP each. Reserve [Unlucky] for explicitly thematic designs. Evaluate the resulting Disadvantage and retain a reliable alternative.
 - **Resolve each effect.** [Remove X] automatically selects the named condition when eligible. Other Remove Tags allow zero picks even when a match exists. With a mixed purchase, skipping the optional part keeps the named removal and all other effects. Explicit prerequisites remain binding.
 - **Reactions spend real opportunities.** Compare a paid Oppose with acting again or keeping an AP. Verify whose event opens the window and whether the Enemy policy actually responds.
+
+## Check what each Tag changes
+
+**Designer clarification for Review 14.** An ordinary [Reactive] [Self Only] Reaction already requires its user to be targeted. The user cannot be the initiator and the only legal recipient is the user. Leave [If Targeted] off that purchase. Show an event that would stop working when a Restriction is added before counting its BP credit. Follow the actual [trigger and recipient rules](../src/rules/events.ts) for [Dynamic] or [Target Self].
+
+- On a [Reactive] [Source Only] counterattack, [If Targeted] can be essential. An enemy attacking somebody else must not trigger a personal riposte.
+- On a [Self-Active] response to the user's own Attack, [If Not Targeted] can prevent a self-trigger. Include an example with the initiator among multiple recipients.
+- Check the full list of Range Tags after growth. [Any] already covers the numerical distances. Check a direct Attack before offering [Unopposable]. [Oppose] cannot answer an Attack in the first place. [Undefendable] has a different, costly effect.
+
+### High-BP review
+
+Price the whole turn. Record purchased BP, Tag cost, printed Skill Total, active Boons, first-use cost and the next legal use. Show what happens against an opponent who moves first and against one that can keep answering. Repeat the check for each Independent Skill with the right AP payer.
+
+1. **Follow the second Attack.** A guard that costs 0 AP can still be unavailable due to Cooldown, wounds, range, a spent resource or a missed trigger. Price [Innate] in place of [1 Free] and check whether the resulting roll can oppose enough Degrees. The exchange costs another 25 BP before other changes. Removing a credited restriction also reduces the Total.
+2. **Give protection a second job when it fits.** A moving guard can leave the attacker's reach. [Hidden] reduces incoming effects from other users. A typed [Reduce X] covers a narrower threat. Price the effect on every Boon sharing the Passive. [Boost Defend] and [Fortune Defend] can strengthen the same guard in different ways.
+3. **Test the attacker's answer.** Try narrowing reach, freeing BP from an incidental effect, paying for [Undefendable] on a particular strike, or supporting a signature when its trigger occurs. Show the cost of losing the old effect. Check a target with no Defend as well as one with a strong repeatable guard.
+4. **Check the opening AP grant.** A large Stamina Support and a large Attack Support can concentrate the entire plan in the first turn. Test whether a real wound condition creates a second phase. Keep ordinary AP, Initiative and all legal player decisions intact.
+5. **Offer choices during growth.** Compare keeping the BP, removing a Tag and adding or exchanging a Tag. Expose the full cost and any remaining restriction. Preserve three distinct legal choices when available. Never assume the player will automatically rebuild a starting purchase.
+
+**[Innate] is available at every BP where the Skill can legally afford it.** Favor it progressively, including on Independent Skills. The [approved Review 14 implementation](BUILD-REVIEW-14.md#approved-follow-up) favors a repeatable route on 10% of eligible draws at 100 BP, 35% at 125 BP and 60% at 150 BP. These are design weights. Never impose a minimum BP, reserve it for a particular tier or require it on every Build. Use an explicit exchange for [N Free]. A remaining Cooldown or resource cost still matters.
+
+Keep a clear reason for the alternative. A limited guard may have a stronger roll or deliver a second effect. Repeated uses can be worth the cost on a supported moving guard. Check both against real opening sequences. Preserve the ordinary option to keep BP or remove a Tag before committing to a different plan.
 
 ## Reading order
 

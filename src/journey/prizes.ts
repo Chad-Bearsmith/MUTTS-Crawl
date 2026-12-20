@@ -1,5 +1,6 @@
 // Build Review 10. A prize buys one permanent purchase. A new companion's
 // creation budget is separate from later grants made to its own inventory.
+import { favorInnate } from '../rules/innate.ts'
 import { nameKey } from '../naming.ts'
 import { compile, stream, type Purchase } from '../rules/construction.ts'
 import { type Binding } from '../rules/library.ts'
@@ -95,7 +96,13 @@ export function prize(
     )
     const existing = newBody ? owner.filter((q) => q.labels.includes('Shared')) : kit
     if (existing.some((q) => signature(q) === signature(p))) return
-    if (otherThan && signature(otherThan) === signature(p)) return
+    // A different timing roll on the same Warden is still the same
+    // reward choice. Compare the final name including any inventory suffix.
+    if (
+      otherThan &&
+      (signature(otherThan) === signature(p) || fresh(new Set(used), title) === otherThan.name)
+    )
+      return
     choices.push({ weight, role, skill: p })
   }
   const key = r.pick(['restriction.cooldown-2', { id: 'restriction.charges', n: 5 }])
@@ -105,6 +112,9 @@ export function prize(
   const onHit = x('trigger.on-x', element)
   const onOwner = damage.length ? onHit : 'trigger.on-attack'
   const clean = 'effect.remove-bane'
+  // A high-tier Skill can afford to protect the next hit too. Keep limited
+  // cleanses and companion intercepts as distinct, situational alternatives.
+  const repeat = favorInnate(seed, points)
   if (otherThan && !newBody) {
     // Self-contained ways to change plans. A shared AP pool or an
     // unfamiliar Damage type must not force another purchase first.
@@ -126,8 +136,10 @@ export function prize(
         id: 'restriction.charges',
         n: 3,
       })
-    if (!otherThan.labels.includes('Defend'))
-      add(3, 'Keeper', 'Turn the Tide', reaction, ...guard, clean, free, self, 'restriction.cooldown-2')
+    if (!otherThan.labels.includes('Defend')) {
+      const timing = repeat ? ['unique.innate'] : [free, 'restriction.cooldown-2']
+      add(3, 'Keeper', 'Turn the Tide', reaction, ...guard, clean, ...timing, self)
+    }
     if (!otherThan.labels.includes('Regenerate'))
       add(
         3,
@@ -189,8 +201,7 @@ export function prize(
         ...guard,
         notMe,
         'restriction.recipient-only',
-        free,
-        cd,
+        ...(repeat ? ['unique.innate'] : [free, cd]),
         'range.same-zone',
         'range.distance-1'
       )
@@ -240,8 +251,28 @@ export function prize(
       )
   }
   if (!newBody && !otherThan) {
-    if (!has('Defend'))
-      add(5, 'Guard', image + ' Buckler', reaction, ...guard, free, self, cd, 'unique.lucky')
+    if (!has('Defend')) {
+      if (repeat) add(5, 'Guard', image + ' Buckler', reaction, ...guard, 'unique.innate', self)
+      else add(5, 'Guard', image + ' Buckler', reaction, ...guard, free, self, cd, 'unique.lucky')
+    } else if (points >= 150 && !hasPassive('Hidden')) {
+      const exposed = elements.filter((t) => !hasPassive('Reduce ' + t))
+      const weakness = exposed.find((t) =>
+        actor.catalog.some(
+          ({ purchase }) => purchase.fn === 'Flaw' && purchase.labels.includes('Amplify ' + t)
+        )
+      )
+      const resist = weakness ?? exposed.find((t) => t === element)
+      add(
+        4,
+        'Ward',
+        image + ' Mantle',
+        passive,
+        'boon.hidden',
+        ...(hasPassive('Boost Defend') || hasPassive('Boost') ? [] : [boost('Defend')]),
+        ...(hasPassive('Fortune Defend') || hasPassive('Fortune') ? [] : [fortune('Defend')]),
+        ...(resist ? [x('boon.reduce-x', resist)] : [])
+      )
+    }
     if (!hasPassive('Regenerate'))
       add(
         has('Recover') ? 2 : 6,

@@ -1,4 +1,4 @@
-import { arrangeZone } from '../formation.ts'
+import { arrangeZone, facesLeft } from '../formation.ts'
 import { type Look } from './cast.ts'
 import type { Beat, Run } from './run.ts'
 import { zones, roman } from './generate.ts'
@@ -61,6 +61,11 @@ export function EncounterField({
       }))
     )
   })
+  const positions = new Map(slots.flatMap((slot) => [...slot]))
+  // Never animate an earlier action toward the next decision's target.
+  const pending = beat ? beat.facing : c.state.stack.at(-1)?.event
+  const source = pending?.source ?? acting
+  const targets = pending?.targets ?? (beat ? [] : [target])
   return (
     <section className="field expedition" aria-label="Encounter Battlefield">
       <div className="scenery" aria-hidden="true" />
@@ -89,6 +94,7 @@ export function EncounterField({
           const look = run.cast[id],
             u = field.find((a) => a.id === id)!
           const hit = beat?.changes[id]
+          const left = facesLeft(u, field, positions, source, targets)
 
           const chosen = target === id && !deploying
           return (
@@ -112,7 +118,9 @@ export function EncounterField({
               disabled={!!beat}
               onClick={() => (deploying ? inspect(id) : aim(id))}
             >
-              <span className={u.allied ? 'ally' : 'enemy'}>
+              <span
+                className={(u.allied ? 'ally' : 'enemy') + (left ? ' facing-left' : ' facing-right')}
+              >
                 <Figure look={look} face={false} />
               </span>
               <i />

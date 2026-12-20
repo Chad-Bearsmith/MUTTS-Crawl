@@ -4,7 +4,7 @@
 
 ## Getting Started
 
-The installed app requests fullscreen landscape at launch. In a phone browser, the first title-menu choice also requests fullscreen when supported. If you exit or decline, the game waits until the next launch to ask again. Use **Settings → Toggle Fullscreen** to switch manually where the browser allows it. Some devices control the installed app’s fullscreen mode themselves.
+Play on your phone in landscape. The installed app requests fullscreen at launch. A mobile browser requests it when you first tap the game and tries again on interaction after a browser exit. Your browser can still refuse fullscreen or leave its controls visible. If the phone stays in portrait, the game turns the entire view sideways so you can play with the phone held horizontally. On desktop, use **Settings → Toggle Fullscreen** where supported.
 
 The game always fits the largest whole multiple of 960 × 540 physical pixels inside the safe area. Fullscreen can double the game size when hiding browser controls frees enough space for 1920 × 1080. Extra space stays outside the frame.
 
@@ -13,6 +13,12 @@ Choose New Journey, choose a character and enter a name. Open Rolled Builds and 
 Walk with the arrow keys, WASD, the direction pad or taps on open ground. Tap a site to approach it. Movement stops quietly at obstacles. Space, E or Enter interacts nearby. A fresh Space dismisses a message. M opens the map or Journal. Esc opens the Journey Menu. On a touch screen, tap the small map to read the Journal even beside a door. Choose Downtime there. The landscape view needs at least 960 × 540 physical pixels after safe insets.
 
 In combat, deploy, choose a Skill and select a legal target. Move and End Turn are in the side panel. Check the Battle Log for rolls, Damage Value and ongoing effects. The Journey Menu includes the Bestiary. Each encountered form gets one headshot and name across local Journeys. There are no entry details, counts or unlocks.
+
+**Confirm Each Result** is on by default. Continue, Space or Enter advances the result without spending AP. The game saves your place if you leave during an enemy turn. Turn it off in **Settings** to play through results automatically. Reactions, Critical choices and other decisions still wait for you. This preference applies to all Journeys on this device.
+
+The Reaction panel shows current damage, the defeat threshold, AP, the incoming effect and the cost of each available response. Tap the Skill name for details. A Defend that can only affect an incoming roll disappears after resolution. A Reaction with another applicable effect can remain available.
+
+Use **Turn Results** to review an enemy sequence. Open **Battle Log** to see the actions and changes to Banes and Boons. Select **Rolls** for the numbers behind an action and its Defend. Opponents face each other even when they change sides or share a Combat Zone.
 
 To leave a fight, open **Menu → Flee** and confirm the destination. Escape opens the menu on a keyboard. Fleeing always succeeds and costs no AP. Resolve any pending Critical choice first. Once you are Defeated or combat is over, you can no longer flee.
 
@@ -30,7 +36,7 @@ Try equipment to change tactics without spending a permanent Skill Reward. Equip
 
 ## Saves and Offline Play
 
-Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. The 0.8.7 playtest uses new `journey-v15` saves. These include the seed, generator revision, draft, identity and decisions. The same seed now generates different starting choices. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
+Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtest 0.8.8 uses `journey-v17` saves. Generated Skills and the order of Upgrade and Reaction choices have changed. Saves include the seed, generator revision, draft, identity, decisions and position in any unread combat results. Earlier playtest Journeys cannot resume or be imported. You can still export or delete them in Manage Saves. Browser storage belongs to this device and site. Export a copy before clearing it.
 
 The first visit downloads the complete game for offline use, including music. Allow about 75 MB of free storage. Keep the page open until installation finishes. In Settings, adjust Music and Sound Effects independently from 0% to 100%. Each starts at the original mix level. Use the On/Off buttons to mute either channel without losing its setting. These preferences apply to every Journey on the device. Choose Install Update in Settings when an update is waiting.
 

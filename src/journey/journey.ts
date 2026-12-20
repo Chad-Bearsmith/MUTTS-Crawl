@@ -9,7 +9,7 @@ import { party, stepParty, settleFight, relieve, type Party, type PartyCommand }
 import type { Reference } from '../rules/progression.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { expedition, type Contract } from '../encounters/generate.ts'
-import { play, type Run } from '../encounters/run.ts'
+import { play, type Run, type Beat } from '../encounters/run.ts'
 import type { Look } from '../encounters/cast.ts'
 import { models, townResidents } from './characters.ts'
 import {
@@ -266,7 +266,7 @@ function flaw(j: Journey, a: Extract<Act, { type: 'flaw' }>) {
   if (!cost) j.relief--
   j.message = p.name + (partial ? ' weakened' : ' removed') + ' · −' + cost + '¤'
 }
-function act(j: Journey, a: Act) {
+function act(j: Journey, a: Act, playback?: Beat[]) {
   if ((a.type === 'reward' || a.type === 'evolve') && typeof a.accept !== 'boolean')
     throw Error('Expected decision')
   if (a.type === 'flaw' && !['reward', 'remove', 'reduce'].includes(a.method))
@@ -283,7 +283,7 @@ function act(j: Journey, a: Act) {
   if (j.battle) {
     if (a.type === 'pick') {
       if (!Number.isSafeInteger(a.index) || a.index < 0) throw Error('Invalid decision')
-      j.battle = play(j.battle, a.index)
+      j.battle = play(j.battle, a.index, playback)
       return
     }
     if (a.type === 'finish' || a.type === 'flee') return settle(j, a.type)
@@ -399,10 +399,11 @@ export function advance(before: Journey, a: Act): Journey {
   if (j.party !== before.party) j.looks = partyLooks(j.party, j.seed, j.looks)
   return j
 }
-export const slot = 'journey-v15'
-export function encode({ seed, choice, identity, history }: Journey) {
+export const slot = 'journey-v17'
+export function encode({ seed, choice, identity, history, battle }: Journey) {
   return JSON.stringify({
     version: slot,
+    unread: battle?.review?.length || undefined,
     generator: generatorVersion,
     seed,
     choice,
@@ -424,12 +425,27 @@ export function restore(json: string) {
     throw Error('Invalid Journey')
   const j = journey(data.seed, data.choice, data.identity)
   let ticks = 0
+  // Reconstruct unread results from the final pick only. Never import a
+  // combat snapshot or replay a confirmation as an additional command.
+  const playback: Beat[] = []
   for (const a of data.history) {
     if (a.type === 'stride' || a.type === 'walk' || a.type === 'wait') ticks += a.count ?? 1
     if (ticks > 500000) throw Error('Journey too long')
     const old = j.party
-    if (act(j, a) === 'story') throw Error('Invalid Journey command')
+    if (act(j, a, data.unread && a === data.history.at(-1) ? playback : undefined) === 'story')
+      throw Error('Invalid Journey command')
     if (j.party !== old) j.looks = partyLooks(j.party, j.seed, j.looks)
+  }
+  if (data.unread !== undefined) {
+    const results = playback.filter((b) => b.confirm)
+    if (
+      !j.battle ||
+      !Number.isSafeInteger(data.unread) ||
+      data.unread < 1 ||
+      data.unread > results.length
+    )
+      throw Error('Invalid combat result position')
+    j.battle.review = results.slice(-data.unread)
   }
   j.history = data.history
   return j

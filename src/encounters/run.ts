@@ -1,9 +1,9 @@
 import type { Party } from '../rules/party.ts'
-import { combat, reportStep, type Combat, type Input } from '../rules/combat.ts'
-import { active, nameOf } from '../rules/conditions.ts'
+import { combat, reportStep, type Combat } from '../rules/combat.ts'
+import { freshEntry, record, type Entry } from './journal.ts'
 import { cast, type Look } from './cast.ts'
-import { decision, member, type Decision } from './decisions.ts'
-import { expedition, roman, type Contract } from './generate.ts'
+import { decision, type Decision } from './decisions.ts'
+import { expedition, type Contract } from './generate.ts'
 
 export type Run = {
   stage?: import('../bellwater.ts').Region
@@ -14,7 +14,8 @@ export type Run = {
   tiers: Record<string, import('../rules/creation.ts').EnemyPackage>
   picks: number[]
   lastAction?: { id: string; name: string; target?: string }
-  log: string[]
+  log: Entry[]
+  review?: Beat[]
   next: Decision
 }
 export function begin(
@@ -36,137 +37,42 @@ export function begin(
   const c = combat(spec, prior?.field),
     art = cast(c, contract.kind, allies)
   const tiers = Object.fromEntries(spec.enemies.map((e, i) => [e.id, spec.tiers[i]]))
-  const log = c.order.map((o) => art[o.id].name + ' · Initiative ' + o.score)
+  const log = c.order.map((o) => freshEntry(c, o.id, 'Initiative ' + o.score))
   return { belfry, contract, combat: c, cast: art, tiers, picks: [], log, next: decision(c) }
 }
-export function eventName(c: Combat) {
-  const frame = c.state.stack.at(-1)
-  if (!frame) return ''
-  const [id, name, kind] = JSON.parse(frame.skill)
-  return !id ? (kind === 'Damage' ? 'Recurring' : 'Regenerate') : (name ?? 'Move')
-}
-
 export type Beat = {
   combat: Combat
-  text: string
+  log: Entry[]
+  entry: Entry
+  confirm: boolean
   defend?: string
   attack?: string
-  missed: string[]
+  facing: { source: string; targets: readonly string[] }
   changes: Record<string, number>
 }
-function describe(
-  run: Run,
-  cmd: Input,
-  { next, result }: ReturnType<typeof reportStep>
-): Beat | undefined {
-  const prev = run.combat,
-    before = prev.state
-  const actor = 'id' in cmd ? cmd.id : (prev.critical?.use.id ?? before.time.active)
-  const who = (id: string) => run.cast[id]?.name ?? id
-  const frame = before.stack.at(-1)
-  const lines: string[] = []
-  const missed: string[] = []
-  const changes: Record<string, number> = {}
-  const used = cmd.type === 'use' ? cmd : prev.critical?.use
-  let defend: string | undefined
-  let attack: string | undefined
-  if (used) {
-    const roll =
-      next.critical?.roll ??
-      (result && typeof result === 'object' && 'degrees' in result ? result : undefined)
-    const tags =
-      member(prev, used.id).catalog.find((i) => i.purchase.name === used.name)?.purchase.labels ?? []
-    const target = [
-      used.choice.zones?.map((z) => 'Zone ' + roman[z]).join(', '),
-      used.choice.targets.map(who).join(', '),
-    ]
-      .filter(Boolean)
-      .join(' · ')
-    if (tags.includes('Defend') && !next.critical) defend = used.id
-    if (tags.includes('Attack') && !next.critical) attack = used.id
-    const extra =
-      cmd.type === 'critical'
-        ? {
-            double: 'Double Degrees',
-            free: 'Spend No AP',
-            flair: 'Advantage',
-            own: 'Lose Own AP',
-            owner: 'Lose Owner AP',
-          }[cmd.effect]
-        : ''
-    lines.push(
-      who(used.id) +
-        ' · ' +
-        (member(prev, used.id).catalog.find((i) => i.purchase.name === used.name)?.purchase
-          .displayName ?? used.name) +
-        (target && target !== who(used.id) ? ' → ' + target : '') +
-        (extra ? ' · ' + extra : '') +
-        (roll
-          ? ' · ' +
-            (roll.critical ? 'Critical ' : '') +
-            'Roll ' +
-            roll.used +
-            ' · Degrees ' +
-            roll.degrees
-          : '') +
-        (used.choice.delayUntil ? ' · Delayed' : '')
-    )
-  } else if (cmd.type === 'pass' && frame && !frame.event.resolved) {
-    if (result && typeof result === 'object' && 'success' in result)
-      lines.push(who(frame.event.source) + ' · ' + eventName(prev) + ' · ' + result.final)
-    if (result && typeof result === 'object' && 'results' in result) {
-      for (const group of result.results) {
-        const effects = frame.use.parts.find((part) => part.id === group.id)!.effects
-        for (const [index, out] of group.results.entries()) {
-          const effect = effects[index].effect
-          if (effect.kind === 'Damage' && !out.success && frame.event.tags.includes('Attack'))
-            missed.push(group.id)
-          const label =
-            effect.kind === 'Damage'
-              ? effect.label + ' Damage'
-              : 'condition' in effect
-                ? nameOf(effect.condition)
-                : effect.kind
-          if (effect.kind === 'Move' && out.success) continue
-          lines.push(
-            who(group.id) +
-              ' · ' +
-              label +
-              ' · ' +
-              (out.success ? out.final : 'Failed') +
-              (effects[index].wait ? ' · Delayed' : '')
-          )
-        }
-      }
-    }
-  } else if (cmd.type === 'task') lines.push(who(actor) + ' · ' + cmd.name)
-  else if (cmd.type === 'summon') lines.push(who(actor) + (cmd.zone ? ' deployed' : ' withdrawn'))
-  else if (cmd.type === 'activate')
-    lines.push(who(actor) + ' · ' + cmd.name + (cmd.enable ? ' activated' : ' deactivated'))
-  else if (cmd.type === 'end' && prev.stage === 'turn') lines.push(who(actor) + ' ended turn')
-  else if (cmd.type === 'release')
-    lines.push('Released ' + JSON.parse(before.skills[cmd.index].rolled.key)[1])
-  else if (cmd.type === 'accept') lines.push('Survived · ' + prev.offer!.name)
-  else if (cmd.type === 'confirm') lines.push('Death confirmed')
-  for (const u of next.state.field) {
-    const old = member(prev, u.id),
-      name = who(u.id)
-    if (u.zone !== old.zone && !u.removed) lines.push(name + ' · Zone ' + roman[u.zone])
-    if (u.damage !== old.damage) {
-      changes[u.id] = u.damage - old.damage
-      lines.push(name + ' · Damage ' + u.damage + '/' + u.threshold)
-    }
-    if (u.defeated !== old.defeated) lines.push(name + (u.defeated ? ' Defeated' : ' recovered'))
-    if (u.ap !== old.ap) lines.push(name + ' · ' + u.ap + ' AP')
-    const status = active(old.conditions)
-    for (const x of active(u.conditions)) {
-      if (!status.some((b) => nameOf(b) === nameOf(x) && b.magnitude === x.magnitude))
-        lines.push(name + ' · ' + nameOf(x) + ' · Magnitude ' + x.magnitude)
-    }
-  }
 
-  if (!lines.length) return
-  return { combat: next, text: lines.join('  /  '), attack, defend, missed, changes }
+// A beat captures only what has happened at that point. A later command in
+// the same automatic chain must never leak into an earlier result or log.
+function animate(beats: Beat[], combat: Combat, log: Entry[], entry: Entry) {
+  const changes: Record<string, number> = {}
+  for (const c of entry.changes) if (c.kind === 'Damage') changes[c.id] = c.after! - c.before!
+  const { source, targets } = entry
+  const attack = entry.pending && entry.forecast.some((t) => t.kind === 'Damage') ? source : undefined
+  const defend = entry.pending && entry.forecast.some((t) => t.kind === 'Defend') ? source : undefined
+  const hit = entry.results.some((t) => t.kind === 'Damage')
+  const confirm = !!entry.action && !entry.pending
+  const moving = entry.changes.some((c) => c.kind === 'Zone')
+  if (!attack && !defend && !hit && !confirm && !moving && !Object.keys(changes).length) return
+  beats.push({
+    combat,
+    log: log.slice(),
+    entry,
+    confirm,
+    changes,
+    attack,
+    defend,
+    facing: { source, targets },
+  })
 }
 
 // Only the index of a presented decision is stored. Rerun mandatory events and AI
@@ -190,22 +96,11 @@ export function play(run: Run, pick?: number, beats?: Beat[]): Run {
       : selected?.cmd.type === 'end'
         ? undefined
         : run.lastAction
-  let state = { ...run, lastAction }
+  let state: Run = { ...run, lastAction, review: undefined }
   for (let i = 0; i < 1000; i++) {
     const step = reportStep(state.combat, cmd)
-    const beat = describe(state, cmd, step)
-    if (beat) {
-      log.push('R' + state.combat.state.time.round + ' · ' + beat.text)
-      if (
-        beat.attack ||
-        beat.defend ||
-        beat.missed.length ||
-        Object.keys(beat.changes).length ||
-        cmd.type === 'move' ||
-        cmd.type === 'deploy'
-      )
-        beats?.push(beat)
-    }
+    const entry = record(log, state.combat, cmd, step)
+    if (entry && beats) animate(beats, step.next, log, entry)
     const next = decision(step.next)
     state = { ...state, combat: step.next, next, log, picks }
     if (!next.auto) return state
@@ -223,7 +118,7 @@ export function startContract(
   const run = begin(contract, prior, allies, belfry, specialistBuild)
   return run.next.auto ? play(run) : run
 }
-export const slot = 'encounters-v9'
+export const slot = 'encounters-v11'
 export function exportRun(s: Run) {
   return JSON.stringify({ version: slot, ...s.contract, picks: s.picks })
 }

@@ -1,7 +1,7 @@
 import { availableArt, castArt, creatures } from '../src/creatures.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { arrangeZone, formation, feet, type Positions } from '../src/formation.ts'
+import { arrangeZone, facesLeft, formation, feet, type Positions } from '../src/formation.ts'
 import type { Unit } from '../src/engine.ts'
 import { roster } from '../src/independent.ts'
 
@@ -91,4 +91,33 @@ test('eight layered figures keep their double-density size and distinct baseline
   assert.equal(new Set(slots.map((slot) => slot.y)).size, 8)
   for (const slot of slots)
     assert.ok(slot.width === 64 && slot.height === 64 && slot.y <= 246 && slot.y >= 110)
+})
+
+test('battle poses track opponents, crossovers, selected targets and same-zone anchors', () => {
+  const hero = { id: 'hero', allied: true, defeated: false }
+  const west = { id: 'west', allied: false, defeated: false }
+  const east = { id: 'east', allied: false, defeated: false }
+  const field = [hero, west, east]
+  const slots = new Map([
+    ['hero', { x: 102 }],
+    ['west', { x: 34 }],
+    ['east', { x: 238 }],
+  ])
+  const left = (unit: typeof hero, source = '', targets: string[] = []) =>
+    facesLeft(unit, field, slots, source, targets)
+  assert.equal(left(hero), true)
+  assert.equal(left(west), false)
+  assert.equal(left(east), true)
+  assert.equal(left(hero, 'hero', ['east']), false)
+  assert.equal(left(hero, 'east', ['hero']), false)
+  assert.equal(left(hero, 'hero', ['hero']), true)
+  slots.set('hero', { x: 306 })
+  assert.equal(left(east), false)
+  assert.equal(left(hero), true)
+  slots.set('hero', { x: 36 })
+  assert.equal(left(hero), true)
+  west.defeated = true
+  assert.equal(left(hero), false)
+  slots.delete('east')
+  assert.equal(left(hero), false)
 })

@@ -17,24 +17,41 @@ export function Tip({ label, help, tag = false }: { label: string; help: string;
   }
   function show() {
     const el = box.current!
-    const r = trigger.current!.getBoundingClientRect()
-    const frame = trigger.current!.closest('.game-window')?.getBoundingClientRect()
+    const rotated = document.documentElement.hasAttribute('data-rotated')
+    const bounds = (node: Element) => {
+      const b = node.getBoundingClientRect()
+      return rotated
+        ? {
+            left: b.top,
+            top: -b.right,
+            bottom: -b.left,
+            right: b.bottom,
+            width: b.height,
+            height: b.width,
+          }
+        : b
+    }
+    const r = bounds(trigger.current!)
+    const windowNode = trigger.current!.closest('.game-window')
+    const frame = windowNode && bounds(windowNode)
     const scale = frame ? frame.width / 960 : 1
     const left = (frame?.left ?? 0) + 8
     const right = (frame?.right ?? innerWidth) - 8
     const bottom = (frame?.bottom ?? innerHeight) - 6
     const header = trigger.current!.closest('dialog')?.querySelector('header')
-    const head = Math.max((frame?.top ?? 0) + 6, (header?.getBoundingClientRect().bottom ?? 0) + 2)
+    const head = Math.max((frame?.top ?? 0) + 6, header ? bounds(header).bottom + 2 : -Infinity)
     document.querySelectorAll<HTMLElement>('.tip:popover-open').forEach((other) => {
       if (other !== el) other.hidePopover()
     })
     el.style.maxWidth = (right - left) / scale + 'px'
     el.style.maxHeight = `min(189rem, ${(bottom - head) / scale}px)`
     el.showPopover()
-    const { width, height } = el.getBoundingClientRect()
-    el.style.left = Math.max(left, Math.min(right - width, r.left + (r.width - width) / 2)) + 'px'
+    const { width, height } = bounds(el)
+    const x = Math.max(left, Math.min(right - width, r.left + (r.width - width) / 2))
     const top = r.top - height - 5 >= head ? r.top - height - 5 : r.bottom + 5
-    el.style.top = Math.max(head, Math.min(bottom - height, top)) + 'px'
+    const y = Math.max(head, Math.min(bottom - height, top))
+    el.style.left = (rotated ? -y : x) + 'px'
+    el.style.top = (rotated ? x : y) + 'px'
   }
   return (
     <>

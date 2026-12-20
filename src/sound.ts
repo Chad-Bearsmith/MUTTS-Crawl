@@ -103,10 +103,15 @@ export function pulse(name: Cue) {
       .then((b) => start(b, ctx!.currentTime, false, 0.52, 'effects'))
       .catch(() => {})
 }
+// Victory belongs to the end of the visible sequence, even if the
+// engine already knows the outcome of a later automatic action.
+function displayedStage(j: Journey) {
+  return j.battle?.review?.length ? 'turn' : j.battle?.combat.stage
+}
 export function scene(j?: Journey): Loop | undefined {
   if (!j || j.place === 'dead') return
   if (j.battle) {
-    if (['won', 'dead', 'survived'].includes(j.battle.combat.stage)) return
+    if (['won', 'dead', 'survived'].includes(displayedStage(j)!)) return
     return j.battle.contract.kind === 'Boss' ? 'Warden-of-the-Deep' : 'Combat'
   }
   return j.dungeon
@@ -121,7 +126,7 @@ export function transition(before: Journey | undefined, j?: Journey): Intro | un
   if (!before || !j) return
   if (!before.dungeon?.complete && j.dungeon?.complete) return 'Dungeon-Clear'
   if (!before.battle && j.battle) return 'To-Arms'
-  if (before.battle?.combat.stage !== 'won' && j.battle?.combat.stage === 'won') return 'Victory'
+  if (displayedStage(before) !== 'won' && displayedStage(j) === 'won') return 'Victory'
 }
 // Keep an ending cue intact across a prompt dismissal or the Town Lift.
 // The new loop can decode while it waits. Muting or quitting cancels both.

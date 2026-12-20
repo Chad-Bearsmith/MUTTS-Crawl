@@ -41,7 +41,7 @@ function trial(contract) {
   if (moved) row.moved++
   if (healed) row.healed++
   if (!answered) row.unanswered++
-  if (contract.seed === 1 && importRun(exportRun(run)).log.join('\n') !== run.log.join('\n'))
+  if (contract.seed === 1 && JSON.stringify(importRun(exportRun(run)).log) !== JSON.stringify(run.log))
     throw Error('Replay mismatch')
 }
 for (let seed = 1; seed <= count; seed++) {

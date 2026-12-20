@@ -1,5 +1,6 @@
 // Build Review 09. Profile first, purchases second. No encounter, appearance,
 // or future rolls enter this draw. Profiles are never stored on the character.
+import { favorInnate } from './innate.ts'
 import { compile, stream, type Purchase } from './construction.ts'
 import { extend, boonCosts, type Build } from './build.ts'
 import { checkDefaultStarter } from './packages.ts'
@@ -147,7 +148,21 @@ export function assembleStarter(card: Card, seed = card.seed): Build {
     r.pick([wound, n('restriction.over-n-10-wounded', 2), n('restriction.over-n-10-wounded', 3)])
   const window = () => r.pick([cd, rest, n('restriction.charges', 4)])
   function guard(name: string, ...tags: Tag[]) {
-    react(name, 'trigger.on-attack', 'opposition.defend', other, self, free, ...tags)
+    // Leave the shared and resource engines intact. On a supported
+    // personal guard, clear the cooldown when buying repeated uses.
+    const repeat =
+      favorInnate(card.seed, 100) &&
+      !tags.includes('unique.shared') &&
+      !tags.some((t) => typeof t === 'object' && t.id === 'restriction.use-n-x')
+    react(
+      name,
+      'trigger.on-attack',
+      'opposition.defend',
+      other,
+      self,
+      repeat ? 'unique.innate' : free,
+      ...(repeat ? tags.filter((t) => t !== cd && t !== rest) : tags)
+    )
   }
   function mend(name: string, ...tags: Tag[]) {
     action(name, recover, 'range.self', ...tags, window())

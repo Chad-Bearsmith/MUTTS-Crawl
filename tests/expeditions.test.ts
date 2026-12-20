@@ -202,8 +202,15 @@ test('SRD 33 Move, Reaction timing and Critical Success · pause on both sides o
   const r = checkpoint(0, [1, 1, 1, 1, 1, 0])
   assert.equal(r.next.title, 'Reaction')
   assert.equal(r.next.options[0].label, 'Stop the Clock')
-  assert.equal(replay(play(r, 1)).next.title, 'After Resolution')
-  const critical = checkpoint(0, [1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 3, 1])
+  // Stop the Clock has no eligible Bane here. Its remaining Defend
+  // cannot oppose a settled event. The next prompt is a new attack.
+  const next = replay(play(r, 1))
+  assert.equal(next.next.title, 'Reaction')
+  assert.ok(next.log.length > r.log.length)
+  const counter = checkpoint(1, [1, 1, 1])
+  assert.equal(replay(counter).next.title, 'After Resolution')
+  assert.ok(counter.next.options[0].skill?.labels.includes('Bolster'))
+  const critical = checkpoint(0, [1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 3, 1])
   assert.equal(critical.next.title, 'Critical Success')
   assert.equal(critical.next.options.length, 3)
   for (let i = 0; i < 3; i++) replay(play(critical, i))

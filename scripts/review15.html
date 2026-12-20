@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MUTTS Crawl • Build Review 15</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#151320;--card:#211f31;--muted:#c1bbd1;--line:#41394d;--gold:#ffcf84;--aqua:#80e2cd;--text:#faf4e2}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1030px;margin:auto;padding:35px 22px 55px}header{border-top:3px solid var(--gold);padding-top:18px}
+h1,h2,h3,p{margin:0 0 .65rem}h1,h2{font-family:Georgia,serif;line-height:1.1}
+h1{font-size:clamp(2.2rem,5.2vw,4rem);margin:20px 0}h2{font-size:1.9rem;margin-top:32px}
+p{max-width:80ch;color:var(--muted)}b,strong{color:var(--text)}h3{color:var(--gold);font-size:1rem}
+.eyebrow,.tag{font-size:.78rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
+.tag{color:var(--aqua)}.flex,nav{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+nav{justify-content:start;margin-top:15px}a{color:var(--aqua);text-underline-offset:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
+article,.card{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:18px}
+article{border-top:3px solid var(--aqua)}article b{display:block;font-size:2.05rem;color:var(--aqua);line-height:1.3;margin:.2rem 0}
+article p{font-size:.91rem;margin:0}label{display:block;font-size:.85rem;color:var(--muted);font-weight:600}
+select{display:block;max-width:100%;width:100%;font:inherit;font-size:1rem;background:var(--bg);padding:10px 8px;color:var(--text);margin:5px 0 0;border:1px solid #82708f;border-radius:5px}
+select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold)}
+.inputs{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:12px;margin-bottom:16px}
+.scroll{overflow:auto;margin:12px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.94rem}
+th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line);line-height:1.4;white-space:nowrap}
+th{font-size:.8rem;color:var(--muted);font-weight:600}th:first-child,td:first-child{text-align:left;padding-left:2px}
+td:first-child{font-weight:650}td:last-child{padding-right:3px}
+.meter{display:inline-block;height:9px;border-radius:2px;background:#41394d;width:100px;overflow:hidden;margin-right:10px}
+.meter i{display:block;background:var(--aqua);height:100%}
+small,footer,.note{font-size:.86rem;color:var(--muted)}footer,details{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+summary{cursor:pointer;color:var(--gold);font-weight:650}details p{margin-top:10px}
+#note{color:var(--aqua)}#journeys select{max-width:360px}#journeys td:nth-child(2){text-align:left}
+@media(max-width:740px){main{padding:18px 13px}.grid,.inputs{grid-template-columns:1fr;gap:10px}.card,article{padding:13px}.meter{display:none}article b{font-size:1.65rem}th,td{padding:10px 7px}table{font-size:.86rem}.eyebrow,.tag{font-size:.73rem}}
+</style>
+<main>
+<header><div class="flex"><span class="eyebrow">MUTTS Crawl &nbsp; / &nbsp; Build Review 15</span><span class="tag">Offline study · Journey v16</span></div>
+<h1>Can the player answer?</h1>
+<p>Kiln and Molting can end a fight before the player gets a turn. We followed real Training and Improvement choices, then replayed the same opponents to separate surviving the opening from winning the fight.</p>
+<nav><a href="#compare">Compare trials</a><a href="#journeys">Inspect a Journey</a><a href="#method">Read the method</a></nav>
+</header>
+<section class="grid">
+<article><h3>Innate access</h3><b>18 / 20</b><p>Journeys saw an Innate offer on their main Defend. Sixteen accepted under the 60 Total strategy.</p></article>
+<article><h3>Player wins against Bosses</h3><b>14 / 160</b><p>On that route, 16 characters reached 200. Four wins came after the Boss moved first.</p></article>
+<article><h3>Two repeatable Defends</h3><b>1 → 14</b><p>Player responses in 33 Boss-first openings when adding the Buckler to the personal guard. Three Builds qualified.</p></article>
+</section>
+<p><strong>Recommendation</strong> &nbsp;Keep the approved curve. Review both plans before relying on them for mandatory Heroic Boss fights. A second Innate Defend helped two Builds, but the Seal Cutter lost all 16 even with both.</p>
+<h2 id="compare">Compare trials</h2>
+<section class="card">
+<div class="inputs">
+<label>Study<select id="study">
+<option value="test">Heroic Boss · 16 shared starts</option>
+<option value="support">Passive support · 8 shared starts</option>
+<option value="fresh">New opponents per seed</option>
+<option value="controls">Other Heroic Bosses</option>
+<option value="layer">Use or skip Tideglass Buckler</option>
+<option value="fork">Same Improvement menu</option>
+<option value="earlier">Earlier tiers</option>
+<option value="pilot">Deployment and tactics</option>
+</select></label>
+<label>Opponent<select id="opponent"></select></label>
+<label>Initiative<select id="lead"><option value="all">Either side first</option><option value="enemy0">Boss or Elite first</option><option value="player">Player first</option></select></label>
+</div>
+<p class="note" id="note"></p><div class="scroll" tabindex="0" role="region" aria-label="Trial comparison">
+<table><thead><tr><th>Comparison</th><th>Fights</th><th>Player wins</th><th>Win rate</th><th>Acted second</th><th>Won second</th></tr></thead><tbody id="results"></tbody></table>
+</div>
+<p class="note" id="num" aria-live="polite"></p>
+<p class="note">The last two columns count only fights led by the opponent. Acting means choosing a normal command other than End Turn on the first player turn. Reactions alone do not count.</p>
+</section>
+<h2>Two different problems</h2>
+<section class="card">
+<h3>Kiln · Getting through the first half</h3>
+<p>Shut the Vent can Defend while Kiln is below half wounds. Its main Attack reaches through three zones of separation or farther, depending on the draw. Extra distance bought little time. A damaging opener that gets through the guard is valuable.</p>
+<h3>Molting · Making the first hit count</h3>
+<p>Shed Skin needs a wound. A light hit can open the guard for every later Attack. Use a strong opening if one is available. Hardened Core adds protection as wounds climb. The pilot found no general gain from always selecting the highest printed Attack Total.</p>
+<p class="note">These are design observations. The automated player used available commands and visible state. It received no list of Enemy Skills or Flaws.</p>
+</section>
+<section id="journeys"><h2>Inspect a Journey</h2>
+<div class="card">
+<label>Starting character<select id="seed"></select></label>
+<p id="profile" style="margin-top:14px"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Progression by route"><table>
+<thead><tr><th>Route</th><th>Main Defend</th><th>Clears / attempts</th><th>Power</th><th>Skill BP</th><th>Total</th><th>Innate</th><th>Boss wins</th></tr></thead>
+<tbody id="history"></tbody></table></div>
+<p class="note" id="extra"></p>
+<p class="note">Shown at first entry into the 200 band or after 72 attempts. Power stays hidden in play. The Innate column gives the Skill BP before an accepted exchange, or indicates arrival through purchased equipment or the starting Build. Wins use the ten shared Heroic Boss draws. A dash means no trial.</p>
+</div></section>
+<section id="method"><h2>How to read this review</h2>
+<details open><summary>Growth choices</summary>
+<p><strong>Keep</strong> saves Improvement BP and declines Innate exchanges. <strong>Exchange</strong> takes Innate when the resulting Total is at least 60. Both clear Cooldown when doing so leaves 60 or more. This floor is a test choice. The game imposes no such requirement.</p>
+<p><strong>Refine</strong> first removes one of Unopposable, Unreactable or Unreducable from an Attack or Defend when doing so returns BP to the roll. The character gives up that protection. <strong>Support</strong> also tries to buy an offered Hidden, Boost Initiative, Fortune Defend or Boost Defend on a Passive, retaining at least 8 Magnitude.</p>
+</details>
+<details><summary>Where the numbers come from</summary>
+<p id="audit"></p><p>Journeys share starting seeds and can diverge after one choice. The initial roster repeats Review 12 and includes strong progressors. Rested duels use fresh combat instances and keep earned Flaws. The study excludes consecutive guardian attrition. These counts describe an automated sample and cannot establish human win rates.</p>
+</details>
+<footer>For design review · No playtest changes · Normal Initiative, AP and Hold Fast throughout</footer></section>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+const [cols,pool,bits]=data.duels;
+const rows=Array.from({length:bits.length/cols.length},(_,i)=>Object.fromEntries(cols.map((k,j)=>[k,pool[j][bits.charCodeAt(i*cols.length+j)-65]])));
+const journeys=data.routes[1].map(a=>Object.fromEntries(data.routes[0].map((k,i)=>[k,a[i]])));
+const named={keep:"Keep",take:"Exchange",trim:"Refine",support:"Support",free:"Keep 1 Free",innate:"Take Innate",far:"Start farther",kite:"Move away",press:"Prioritize Attack","far-kite-press":"Combine all three",base:"Usual choices",skip:"Skip Buckler"};
+const notes={
+ test:"Same 16 starting seeds and ten opponents per route. The extra Refine character who reached 200 is visible in the Journey list.",
+ support:"Same eight starting seeds per route. Six bought at least one of the targeted Boons. Two followed Refine unchanged.",
+ fresh:"Four new Kilns and four new Moltings per seed, shared across the 16 Exchange and Refine pairs.",
+ controls:"The same 16 Exchange checkpoints faced two new examples of each comparison plan per seed.",
+ layer:"Three qualifying Builds faced eight new opponents per plan. Only the decision to use the equipped Buckler changes.",
+ fork:"Last eligible 1 Free exchange at a completed town return per seed and tier. Both branches pay their real Tag costs. Includes low Totals.",
+ earlier:"First rested Exchange checkpoint in each band. Three common draws per plan. Initiative varies substantially between draw sets.",
+ pilot:"Eight Exchange checkpoints. Three opponents per plan, five tactics. Commands stay identical until a tactic applies."};
+const eligible=r=>journeys.filter(a=>a.route===r&&a.power>=200).map(a=>a.seed);
+function options(id,list){el(id).replaceChildren(...list.map(([k,l])=>new Option(l,k)))}
+function study(){
+ const k=el("study").value;
+ options("opponent",[["all","Both"],...(k==="controls"?["Breakwater","Marksman"]:["Kiln","Molting"]).map(v=>[v,v])]);
+ update()
+}
+function update(){
+ const k=el("study").value,o=el("opponent").value,l=el("lead").value;
+ const group=["layer","pilot"].includes(k)?"mode":k==="earlier"?"band":"route";
+ const sample={controls:"fresh",support:"test"}[k]||k;
+ let starts=eligible(k==="support"?"support":"take");
+ let list=rows.filter(r=>r.sample===sample&&(o==="all"||o===r.plan)&&(l==="all"||l===r.first));
+ if(["test","support","fresh","controls"].includes(k)) list=list.filter(r=>starts.includes(r.seed)&&(k==="support"||r.route!=="support")&&(["Kiln","Molting"].includes(r.plan)===(k!=="controls")));
+ const order=["keep","take","trim","support","base","skip","far","kite","press","far-kite-press","free","innate",150,175,200];
+ const buckets=new Map();
+ for (const r of list){
+  const key=k==="fork"?r.band+" · "+named[r.route]:r[group];
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(r)
+ }
+ el("note").textContent=notes[k];
+ el("results").innerHTML=[...buckets.keys()].sort((a,b)=>k==="fork"?a.localeCompare(b):order.indexOf(a)-order.indexOf(b)).map(key=>{
+  const g=buckets.get(key),s=g.filter(r=>r.first==="enemy0");
+  const w=g.filter(r=>r.won).length,rate=(100*w/g.length).toFixed(1);
+  const ratio=f=>s.length?s.filter(a=>a[f]).length+" / "+s.length:"–";
+  const name=k==="layer"&&key==="base"?"Use both":key===150?"Basic Boss":key===175?"Heroic Elite":named[key]||key;
+  return '<tr><td>'+name+'</td><td>'+g.length+'</td><td>'+w+'</td><td><span class="meter"><i style="width:'+rate+'%"></i></span>'+rate+'%</td><td>'+ratio("acted")+'</td><td>'+ratio("won")+'</td></tr>'
+ }).join("");
+ el("num").textContent=new Set(list.map(r=>r.seed)).size+" starting seeds · "+list.length+" fight results across displayed rows."
+}
+function journey(){
+ const s=Number(el("seed").value),j=journeys.filter(r=>r.seed===s);
+ el("profile").textContent=j[0].plan+" · Seed "+s;
+ el("history").innerHTML=j.map(r=>{
+   const battles=rows.filter(d=>d.sample==="test"&&d.seed===s&&d.route===r.route);
+   const wins=battles.length?battles.filter(d=>d.won).length+" / "+battles.length:"–";
+   return "<tr>"+[named[r.route],r.name||"–",r.clears+" / "+r.attempt,r.power.toFixed(1),r.bp,r.total,r.at||(r.innate?"Other source":"No"),wins].map(v=>"<td>"+v+"</td>").join("")+"</tr>"
+ }).join("");
+ const a=j.find(r=>r.route==="take"),t=j.find(r=>r.route==="trim"),p=j.find(r=>r.route==="support");
+ el("extra").textContent="Innate offers on Exchange · "+a.offers+". Protection Tags removed on Refine · "+t.cuts+"."+(p?" Passive purchases on Support · "+(p.support||"None")+".":"")
+}
+options("seed",journeys.filter(r=>r.route==="take").map(a=>[a.seed,a.plan+" · "+a.seed]));
+el("seed").value="86";
+el("seed").onchange=journey;
+el("study").onchange=study;
+el("lead").onchange=el("opponent").onchange=update;
+el("audit").textContent=journeys.length+" routes from 20 starts. Replayed "+data.commands.toLocaleString("en-US")+" saved commands and checked the earned parties at each tested tier. The trial file contains "+rows.length.toLocaleString("en-US")+" results including alternate choices.";
+study();journey()
+</script>
+</html>

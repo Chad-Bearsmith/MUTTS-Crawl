@@ -258,7 +258,6 @@ export function starter(role: Starter, seed: number) {
         'trigger.on-attack',
         'trigger.on-oppose',
         ...blink,
-        'restriction.if-targeted',
         free,
         n('restriction.charges', 3)
       )

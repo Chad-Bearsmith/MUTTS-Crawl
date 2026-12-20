@@ -118,7 +118,9 @@ test('Review 10 · 12 tier ceilings change the prize, never the roll or FP accou
         limit
       )
       assert.ok(flaws.every((p) => p.labels.some((l) => l.startsWith('Amplify '))))
-      assert.ok(skills[0].labels.includes('1 Free') && !skills[0].labels.includes('Attack'))
+      assert.equal(skills[0].labels.includes('1 Free'), !skills[0].labels.includes('Innate'))
+      if (skills[0].labels.includes('Innate')) assert.ok(skills[0].labels.includes('Defend'))
+      assert.ok(!skills[0].labels.includes('Attack'))
       const next = stepParty(s, companion)
       for (const recipient of [undefined, skill.name]) {
         const grant = bonus(next, { ...t, kind: 'Skill' }, recipient)
@@ -161,7 +163,7 @@ test('Review 10 · all three exchanges show their cost and require confirmation'
 test('Review 10 · both broad Banes stay in funded and affordable paid pools', () => {
   const s = journey(23, 0).party
   const got = new Set<string>()
-  for (const seed of [90, 485]) {
+  for (const seed of [90, 1221]) {
     const a = bonus(s, drop(seed, 1))
     assert.ok(a?.type === 'awardTag')
     got.add(a.tag.id)
@@ -199,7 +201,12 @@ test('An earlier prize or equipment replay cannot replace the current Journey ru
   for (const j of [pending, equipment]) {
     const raw = encode(j)
     assert.deepEqual(restore(raw), j)
-    for (const version of ['journey-v14', 'journey-v14-review09', 'review11-journey-v15']) {
+    for (const version of [
+      'journey-v15',
+      'journey-v14',
+      'journey-v14-review09',
+      'review11-journey-v15',
+    ]) {
       assert.throws(() => restore(JSON.stringify({ ...JSON.parse(raw), version })), /Invalid Journey/)
     }
   }

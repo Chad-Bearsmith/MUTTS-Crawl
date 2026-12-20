@@ -63,16 +63,19 @@
   padding: 1rem 4rem;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .fighter.strike .ally {
+  .fighter.strike .facing-right {
     animation: stride 320ms ease-in-out;
   }
-  .fighter.strike .enemy {
+  .fighter.strike .facing-left {
     animation: stride 320ms ease-in-out reverse;
     --step: -7rem;
   }
   .fighter.impact span {
     animation: stride 220ms ease-in-out;
     --step: 3rem;
+  }
+  .fighter.impact .facing-right {
+    --step: -3rem;
   }
   @keyframes stride {
     50% {

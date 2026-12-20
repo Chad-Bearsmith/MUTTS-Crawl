@@ -276,9 +276,12 @@ export function Explore(props: Options) {
           }
           onPointerDown={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
+            const rotated = document.documentElement.hasAttribute('data-rotated')
+            const x = (e.clientX - r.left) / r.width
+            const y = (e.clientY - r.top) / r.height
             route(
-              Math.floor(((e.clientX - r.left) * 680) / r.width),
-              Math.floor(((e.clientY - r.top) * 540) / r.height)
+              Math.floor((rotated ? y : x) * 680),
+              Math.min(539, Math.floor((rotated ? 1 - x : y) * 540))
             )
           }}
         />

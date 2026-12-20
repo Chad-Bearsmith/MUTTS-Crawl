@@ -15,9 +15,28 @@ import { approach, visit, use } from './play-route.ts'
 import { here, progress, gate } from '../src/dungeon/explore.ts'
 import { options, recovery, limited } from '../src/dungeon/downtime.ts'
 import { informedChoice } from './reviewPolicy.mjs'
-const [first = 0, count = 3, length = 12] = process.argv.slice(2).map(Number)
 const samples = new Set()
-function play(seed) {
+export function camp(j, onScene) {
+  const send = (a) => (j = advance(j, a))
+  if (!j.party.field.some((u) => u.damage) || j.dungeon.scenes >= 3) return j
+  send({ type: 'beginCamp' })
+  onScene?.()
+  for (const { id } of j.party.field) {
+    const skill = j.party.field
+      .find((u) => u.id === id)
+      .catalog.map((x) => x.purchase)
+      .find((p) => recovery(p) && !limited(p) && options(j.party, id, p.name).length)?.name
+    if (skill) send({ type: 'activity', actor: id, skill, targets: options(j.party, id, skill)[0] })
+    else send({ type: 'activity', actor: id })
+    if (j.camp.offer) {
+      send({ type: 'campDefeat', choice: 'consequence' })
+      return j
+    }
+  }
+  return send({ type: 'endCamp' })
+}
+
+export function play(seed, length, checkpoint, improveStamina = false, policy = {}) {
   let j = journey(seed, seed % 3)
   const send = (a) => (j = advance(j, a))
   const totals = {}
@@ -26,6 +45,10 @@ function play(seed) {
     while (j.evolution || j.party.pending || j.party.phase === 'improve') {
       if (j.evolution) send({ type: 'evolve', accept: true })
       else if (j.party.pending) {
+        if (policy.upgrade) {
+          send(policy.upgrade(j))
+          continue
+        }
         // Half the players take low-cost offers. The others keep the BP.
         const p = j.party.pending
         const add =
@@ -39,7 +62,14 @@ function play(seed) {
         send({ type: 'upgrade', add })
       } else {
         bump('improve')
-        send({ type: 'improve', skill: j.party.marks[0] })
+        const [mark] = j.party.marks
+        const stamina =
+          !mark.independent &&
+          mark.name === 'Health' &&
+          (typeof improveStamina === 'function' ? improveStamina(j) : improveStamina)
+            ? j.party.marks.find((m) => !m.independent && m.name === 'Stamina')
+            : undefined
+        send({ type: 'improve', skill: stamina ?? mark })
       }
     }
   }
@@ -49,7 +79,11 @@ function play(seed) {
     assert.equal(Object.keys(j.battle.tiers).length, 1)
     while (j.battle.next.options.length) {
       const { combat: c, next, picks } = j.battle
-      assert(picks.length < 700, 'Combat took too long')
+      if (picks.length >= 700 && policy.flee?.(c)) {
+        send({ type: 'flee' })
+        return false
+      }
+      assert(picks.length < (policy.flee ? 720 : 700), 'Combat took too long')
       const o = informedChoice(c, next, used, c.seed),
         a = o.cmd
       if (a.type === 'activate') used.activation = true
@@ -65,24 +99,6 @@ function play(seed) {
       improve()
     }
     return won
-  }
-  function camp() {
-    if (!j.party.field.some((u) => u.damage) || j.dungeon.scenes >= 3) return
-    send({ type: 'beginCamp' })
-    bump('camp')
-    for (const { id } of j.party.field) {
-      const skill = j.party.field
-        .find((u) => u.id === id)
-        .catalog.map((x) => x.purchase)
-        .find((p) => recovery(p) && !limited(p) && options(j.party, id, p.name).length)?.name
-      if (skill) send({ type: 'activity', actor: id, skill, targets: options(j.party, id, skill)[0] })
-      else send({ type: 'activity', actor: id })
-      if (j.camp.offer) {
-        send({ type: 'campDefeat', choice: 'consequence' })
-        return
-      }
-    }
-    send({ type: 'endCamp' })
   }
   function dungeon() {
     const bp = powerBand(j.party.build)
@@ -127,7 +143,7 @@ function play(seed) {
         }
         send({ type: 'engage', index: i })
         if (!fight(d.level === d.depth - 1 ? 'final' : 'stair')) return
-        if (d.level < d.depth - 1) camp()
+        if (d.level < d.depth - 1) j = camp(j, () => bump('camp'))
         if (!j.dungeon) return
       }
       assert.equal(gate(j.dungeon), '')
@@ -146,8 +162,10 @@ function play(seed) {
     )
     const train = []
     let available = j.party.wealth
-    for (const { ref, p } of pool.sort(
-      (a, b) => Number(b.p.fn === 'Passive') - Number(a.p.fn === 'Passive')
+    for (const { ref, p } of pool.sort((a, b) =>
+      policy.priority
+        ? policy.priority(b.p) - policy.priority(a.p)
+        : Number(b.p.fn === 'Passive') - Number(a.p.fn === 'Passive')
     )) {
       if (train.length >= 3) break
       const price = trainingFee(j.party, ref)
@@ -214,6 +232,7 @@ function play(seed) {
           bump('purchase')
         }
       }
+      if (checkpoint?.(j, n + 1)) return
     }
     // Optional stress test. Fork from an earned town state, then take the
     // real entrance exit before trying the next seed. No free improvements.
@@ -262,4 +281,7 @@ function play(seed) {
     throw err
   }
 }
-for (let i = first; i < first + count; i++) play(i)
+if (import.meta.main) {
+  const [first = 0, count = 3, length = 12] = process.argv.slice(2).map(Number)
+  for (let i = first; i < first + count; i++) play(i, length)
+}

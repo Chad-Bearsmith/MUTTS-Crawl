@@ -212,6 +212,17 @@ function uses(c: Combat, u: Unit, reaction: boolean) {
               if (!(e instanceof Error)) throw e
               continue
             }
+            // A resolved event cannot receive opposition. Keep a combined
+            // Reaction when its selected targets still get another effect.
+            if (
+              reaction &&
+              c.state.stack.at(-1)?.event.resolved &&
+              has('Defend') &&
+              !preview.parts.some((part) =>
+                part.effects.some(({ effect }) => !['Defend', 'Oppose', 'Support'].includes(effect.kind))
+              )
+            )
+              continue
             const detail = [
               choice.damage,
               choice.omit && 'Ignore ' + p.labels[choice.omit[0]],
