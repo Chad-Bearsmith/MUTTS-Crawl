@@ -219,3 +219,84 @@ test.describe('mobile browser controls', () => {
     await button(page, 'Close').tap()
   })
 })
+
+// A 2316 × 1080 phone at DPR 3. In the installed app Android may remove
+// both bars from the entire CSS viewport, including svh and lvh.
+test.describe('installed phone window', () => {
+  test.use({
+    screen: { width: 772, height: 360 },
+    viewport: { width: 772, height: 360 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  })
+  for (const display of ['fullscreen', 'standalone']) {
+    test(
+      display + ' retains the measured 2× frame under Android system bars',
+      async ({ page, context }) => {
+        await page.addInitScript((mode) => {
+          const media = window.matchMedia.bind(window)
+          window.matchMedia = (q) => media(q === '(display-mode: ' + mode + ')' ? 'all' : q)
+          Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+          document.addEventListener('readystatechange', () => {
+            if (document.readyState === 'interactive') document.body.style.paddingLeft = '32px'
+          })
+        }, display)
+        const session = await context.newCDPSession(page)
+        async function resize(width: number, height: number, x = 0, y = 0) {
+          await session.send('Emulation.setDeviceMetricsOverride', {
+            width,
+            height,
+            deviceScaleFactor: 3,
+            mobile: true,
+            screenWidth: 772,
+            screenHeight: 360,
+            positionX: x,
+            positionY: y,
+            screenOrientation: { type: 'landscapePrimary', angle: 90 },
+          })
+          await expect
+            .poll(() => page.evaluate(() => [innerWidth, innerHeight]))
+            .toEqual([width, height])
+          await page.evaluate(
+            () =>
+              new Promise((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))
+              )
+          )
+        }
+        await page.goto('./')
+        await resize(772, 360)
+        await button(page, 'Settings').tap()
+        const start = await pixels(page)
+        expect(start.slice(2)).toEqual([1920, 1080])
+        const back = button(page, 'Back')
+        const target = (await back.boundingBox())!
+        for (const [w, h, x, y] of [
+          [760, 349, 0, 11],
+          [727, 332, 0, 28],
+          [772, 360, 0, 0],
+          [727, 332, 45, 28],
+          [772, 360, 0, 0],
+        ]) {
+          await resize(w, h, x, y)
+          const [left, top, width, height] = await pixels(page)
+          expect([left + x * 3, top + y * 3, width, height]).toEqual(start)
+          const box = (await back.boundingBox())!
+          expect(box.x + x).toBeCloseTo(target.x, 1)
+          expect(box.y + y).toBeCloseTo(target.y, 1)
+        }
+        await resize(727, 332, 0, 28)
+        await back.tap()
+        await expect(button(page, 'New Journey')).toBeVisible()
+        // A materially smaller split window must still fit and pause as usual.
+        await resize(480, 260)
+        expect((await pixels(page)).slice(2)).toEqual([960, 540])
+        await resize(300, 160)
+        await expect(page.getByRole('status')).toContainText('Enlarge')
+        await resize(772, 360)
+        expect((await pixels(page)).slice(2)).toEqual([1920, 1080])
+      }
+    )
+  }
+})

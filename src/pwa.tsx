@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Modal } from './Modal.tsx'
+import { appWindow } from './Fullscreen.tsx'
 import { Label } from './journey/Art.tsx'
 
 type InstallRequest = Event & {
@@ -7,15 +8,6 @@ type InstallRequest = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-function appWindow() {
-  // A phone browser entering DOM fullscreen is still an installable tab.
-  return (
-    (navigator as Navigator & { standalone?: boolean }).standalone ||
-    matchMedia('(display-mode: standalone)').matches ||
-    matchMedia('(display-mode: minimal-ui)').matches ||
-    (!document.fullscreenElement && matchMedia('(display-mode: fullscreen)').matches)
-  )
-}
 function appleBrowser() {
   return (
     (/iPhone|iPad|iPod/.test(navigator.userAgent) ||

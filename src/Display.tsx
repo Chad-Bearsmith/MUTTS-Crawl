@@ -1,5 +1,5 @@
 import { Activity, useLayoutEffect, useState, type ReactNode } from 'react'
-import { followMobileFullscreen, mobileDisplay } from './Fullscreen.tsx'
+import { appWindow, followMobileFullscreen, mobileDisplay } from './Fullscreen.tsx'
 import { fitScreen } from './pixels.ts'
 
 // Browsers may reserve orientation locking for installed or fullscreen apps.
@@ -14,6 +14,38 @@ async function lockLandscape() {
     // The mobile renderer keeps the landscape canvas oriented itself.
   }
 }
+// Installed Android apps can lose a status strip and a navigation strip
+// from the layout viewport itself. Retain only a frame we actually fitted
+// on this screen. Never infer a larger initial scale from screen dimensions.
+type AppFrame = {
+  width: number
+  height: number
+  screenX: number
+  screenY: number
+  left: number
+  top: number
+  orientation: number
+  rotated: boolean
+  dpr: number
+}
+
+function underSystemBars(frame: AppFrame, width: number, height: number, dpr: number) {
+  // Bound the allowance to one system bar per axis in CSS pixels. A split
+  // window or keyboard that changes the layout more needs its own fit.
+  const limit = 64
+  return (
+    dpr === frame.dpr &&
+    frame.orientation === screen.orientation?.angle &&
+    frame.rotated === width < height &&
+    width <= frame.width &&
+    height <= frame.height &&
+    frame.width - width <= limit &&
+    frame.height - height <= limit &&
+    Math.abs(screen.width - frame.width) <= limit &&
+    Math.abs(screen.height - frame.height) <= limit
+  )
+}
+
 export function Display({ children }: { children: ReactNode }) {
   const [frame, set] = useState<ReturnType<typeof fitScreen>>()
   useLayoutEffect(() => {
@@ -29,9 +61,16 @@ export function Display({ children }: { children: ReactNode }) {
       document.body.append(bounds)
     }
     const full = matchMedia('(display-mode: fullscreen)')
+    const installed = mobile && appWindow()
+    let appFrame: AppFrame | undefined
+    function place(left: number, top: number) {
+      root.style.setProperty('--game-left', left + 'px')
+      root.style.setProperty('--game-top', top + 'px')
+    }
     let layout = ''
     let resolution: MediaQueryList
     function measure() {
+      if (document.hidden && appFrame) return
       const viewport = window.visualViewport
       const zoom = viewport?.scale ?? 1
       const dpr = window.devicePixelRatio * zoom
@@ -39,6 +78,16 @@ export function Display({ children }: { children: ReactNode }) {
       const box = stable ? bounds.getBoundingClientRect() : null
       const width = box?.width ?? viewport?.width ?? innerWidth
       const height = box?.height ?? viewport?.height ?? innerHeight
+      const immersive = stable && (installed || full.matches || !!document.fullscreenElement)
+      if (immersive && appFrame && underSystemBars(appFrame, width, height, dpr)) {
+        // The OS can move the window as well as resize it. Keep the image
+        // and touch coordinates in physical screen space through every step.
+        const dx = Math.min(appFrame.width - width, Math.max(0, window.screenX - appFrame.screenX))
+        const dy = Math.min(appFrame.height - height, Math.max(0, window.screenY - appFrame.screenY))
+        place((appFrame.left - Math.round(dx * dpr)) / dpr, (appFrame.top - Math.round(dy * dpr)) / dpr)
+        return
+      }
+      appFrame = undefined
       // Ignore transient offsets and system-bar insets for an unchanged
       // layout. Re-read the safe area on rotation (including a 180° turn),
       // display-mode changes, real resizes and density changes.
@@ -50,6 +99,7 @@ export function Display({ children }: { children: ReactNode }) {
           screen.orientation?.angle,
           !!document.fullscreenElement,
           full.matches,
+          immersive,
         ].join('/')
         if (key === layout) return
         layout = key
@@ -79,11 +129,23 @@ export function Display({ children }: { children: ReactNode }) {
         const y = rotated ? next.left : next.top
         root.toggleAttribute('data-rotated', rotated)
         root.style.setProperty('--game-scale', String(next.scale / dpr))
-        root.style.setProperty(
-          '--game-left',
-          x / dpr + (stable ? 0 : (viewport?.offsetLeft ?? 0)) + 'px'
+        if (immersive) {
+          appFrame = {
+            width,
+            height,
+            screenX: window.screenX,
+            screenY: window.screenY,
+            left: x,
+            top: y,
+            orientation: screen.orientation?.angle,
+            rotated,
+            dpr,
+          }
+        }
+        place(
+          x / dpr + (stable ? 0 : (viewport?.offsetLeft ?? 0)),
+          y / dpr + (stable ? 0 : (viewport?.offsetTop ?? 0))
         )
-        root.style.setProperty('--game-top', y / dpr + (stable ? 0 : (viewport?.offsetTop ?? 0)) + 'px')
       }
       set(next)
       resolution?.removeEventListener('change', measure)

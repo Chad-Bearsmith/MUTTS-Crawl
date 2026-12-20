@@ -4,6 +4,16 @@ async function enterFullscreen() {
   await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
 }
 
+export function appWindow() {
+  // A phone browser entering DOM fullscreen is still an installable tab.
+  return (
+    (navigator as Navigator & { standalone?: boolean }).standalone ||
+    matchMedia('(display-mode: standalone)').matches ||
+    matchMedia('(display-mode: minimal-ui)').matches ||
+    (!document.fullscreenElement && matchMedia('(display-mode: fullscreen)').matches)
+  )
+}
+
 export function mobileDisplay() {
   return (
     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
