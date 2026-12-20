@@ -135,6 +135,14 @@ export function compile(
     throw Error('Missing Independent')
   if (fn === 'Universal' && !['Health', 'Stamina'].includes(name)) throw Error('Unknown Universal')
   checkStructure(compact, purpose === 'Reward')
+  // A Passive that raises its own wound threshold can oscillate forever.
+  // Reject that purchase during offer validation, including funded Tags.
+  if (
+    fn === 'Passive' &&
+    has(list, 'restriction.over-n-10-wounded') &&
+    labels.some((l) => ['Boost', 'Boost Health', 'Boost Universal'].includes(l))
+  )
+    throw Error('Health would change this Passive’s own Wounded threshold')
   if (
     fn === 'Passive' &&
     list.some((b) => ['Range', 'Trigger', 'Opposition', 'Effect'].includes(lookup(b.id).category))
@@ -209,7 +217,9 @@ export function stream(seed: number) {
 }
 type Stream = ReturnType<typeof stream>
 const pool = (category: string) =>
-  tags.filter((t) => t.category === category && t.contexts.includes('Skill')).map((t) => t.id)
+  tags
+    .filter((t) => allowedInCrawl(t.id) && t.category === category && t.contexts.includes('Skill'))
+    .map((t) => t.id)
 const damage = pool('Damage'),
   boons = pool('Boon'),
   banes = pool('Bane')
@@ -374,6 +384,11 @@ export function generateSkill(seed: number, request: Request = {}): Purchase {
   const supplied = request.required ?? []
   for (const t of supplied) {
     const id = typeof t === 'string' ? t : t.id
+    let nested = typeof t === 'string' ? undefined : t.x
+    while (typeof nested === 'object' && nested) {
+      if (!allowedInCrawl(nested.id)) throw Error('Reference only in Crawl: ' + nested.id)
+      nested = nested.x
+    }
     if (!allowedInCrawl(id)) throw Error('Reference only in Crawl: ' + id)
   }
   const pool = tags.filter(

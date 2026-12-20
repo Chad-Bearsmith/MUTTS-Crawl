@@ -93,6 +93,13 @@ export function priceTags(bindings: Binding[], stunt = false) {
   return integer(cost + Math.min(60, trigger) + (stunt ? 10 : 0))
 }
 
+// The price of an added Damage Tag depends on the Attack it joins.
+export function additionCost(existing: Binding[], tag: Binding) {
+  if (lookup(tag.id).category !== 'Damage') return quote(tag)
+  const damage = existing.filter((b) => lookup(b.id).category === 'Damage')
+  return priceTags([...damage, tag]) - priceTags(damage)
+}
+
 // Structural checks from Skill Tags and R28. These do not establish
 // meaningful Restriction credit, valid narrative bindings or engine support.
 export function checkStructure(bindings: Binding[], reward = false) {

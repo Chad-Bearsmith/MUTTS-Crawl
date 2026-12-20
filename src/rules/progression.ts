@@ -129,11 +129,17 @@ function candidate(p: Purchase, t: Definition) {
 }
 export function offers(p: Purchase, seed: number, scope: Context, validate: (b: Binding) => void) {
   const r = stream(seed)
-  const pool = tags.filter((t) => candidate(p, t))
+  const hasCompel = p.bindings.some((b) => b.id === 'bane.compel' || b.id === 'bane.compel-x')
+  const pool = tags.filter((t) => {
+    if (t.id === 'bane.compel' || (hasCompel && t.id === 'bane.compel-x')) return false
+    return candidate(p, t)
+  })
   const choices: Binding[] = []
   while (pool.length && choices.length < 3) {
     const [tag] = pool.splice(r.draw(pool.length), 1)
     try {
+      // Draw and reject to keep unrelated seeded choices stable.
+      if (tag.id === 'boon.reduce-fatigue') continue
       const b = bind(r, tag.id, scope)
       if (p.labels.includes(labelOf(b)) || b.z || (typeof b.x === 'object' && b.x.z)) continue
       validate(b)
@@ -149,6 +155,26 @@ export function offers(p: Purchase, seed: number, scope: Context, validate: (b: 
 // Live solo encounters expose these choices. Leave options needing a
 // second target, extra command parameters or a GM to the full compiler.
 export function liveAddition(p: Purchase, b: Binding) {
+  if (
+    [
+      'boon.boost-x-universal-or-category',
+      'boon.fortune-x-universal-or-category',
+      'boon.boost-x-damage-bane-boon',
+      'boon.fortune-x-damage-bane-boon',
+    ].includes(b.id)
+  )
+    return p.fn === 'Passive' || p.labels.includes('Bolster')
+  if (b.id.startsWith('damage.') || b.id === 'effect.remove-boon') return p.labels.includes('Attack')
+  if (b.id === 'effect.remove-bane') return !p.labels.includes('Attack')
+  if (b.id === 'boon.hidden' || b.id === 'boon.reduce-x')
+    return p.fn === 'Passive' || p.labels.includes('Bolster')
+  if (b.id === 'bane.hinder' || b.id === 'bane.misfortune')
+    return p.labels.includes('Attack') && !p.bindings.some((t) => t.id === b.id)
+  if (b.id === 'bane.compel' || b.id === 'bane.compel-x')
+    return (
+      b.id === 'bane.compel-x' &&
+      !p.bindings.some((t) => t.id === 'bane.compel' || t.id === 'bane.compel-x')
+    )
   if (b.id.startsWith('range.')) return !p.labels.includes('Self') && b.id !== 'range.self'
   if (b.id === 'independent.autonomous-n') return b.n! <= 2
   if (b.id === 'independent.self-directed') return p.labels.some((l) => l.startsWith('Autonomous '))
@@ -163,14 +189,12 @@ export function liveAddition(p: Purchase, b: Binding) {
     'bane.hinder-x-function',
     'bane.misfortune-x-function',
     'bane.reduce-recover',
-    'bane.compel',
     'boon.boost-x-function',
     'boon.fortune-x-function',
     'boon.regenerate',
     'boon.reduce-bane',
     'boon.boost-initiative',
     'boon.amplify-recover',
-    'boon.reduce-fatigue',
     'unique.shared',
     'unique.lucky',
     'unique.unerring',

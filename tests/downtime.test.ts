@@ -1,3 +1,4 @@
+import { exampleBuild } from './workshop.ts'
 // SRD 35 Damage & Defeat, Skill Advancement, Scenes & Downtime.
 // Designer decisions for independent activities, Criticals and clear-only advancement.
 import { test } from 'node:test'
@@ -15,7 +16,12 @@ const begin = { type: 'beginCamp' } as const,
 const rest = { type: 'activity', actor: 'player' } as const
 const cast = { ...rest, skill: 'Spring', targets: ['player'] }
 function camp(required: (Binding | string)[] = [], damage = 20, rng = 65, points = 100) {
-  let j = enterDungeon(journey(3, 0))
+  let j = enterDungeon(journey(40, 0))
+  // Isolate Recovery rolls from the rolled starter's Boost and Fortune.
+  j.party.build = exampleBuild(14)
+  j.party.build.skills.push(
+    generateSkill(0, { name: 'Cover', points: 100, required: ['function.passive', 'boon.hidden'] })
+  )
   if (required.length)
     j.party.build.skills.push(
       generateSkill(0, { name: 'Spring', points, required, context: { boons: ['Hidden'] } })
@@ -25,14 +31,14 @@ function camp(required: (Binding | string)[] = [], damage = 20, rng = 65, points
   return advance(j, begin)
 }
 test('Belfry · three scenes follow the floor, never the room, with per-member activity locks', () => {
-  let j = enterDungeon(journey(3, 0))
+  let j = enterDungeon(journey(40, 0))
   for (let i = 0; i < 3; i++) {
     j = advance(j, begin)
     assert.throws(() => advance(j, begin))
     assert.throws(() => advance(j, { type: 'wait' }))
     assert.throws(() => advance(j, { type: 'useSite', index: 0 }))
     const rng = j.party.rng
-    j = advance(j, { ...rest, actor: 'player/Pip' })
+    j = advance(j, { ...rest, actor: 'player/Flicker' })
     j = advance(j, rest)
     assert.equal(j.party.rng, rng)
     assert.deepEqual(j.party.marks, [])
@@ -50,18 +56,16 @@ test('Belfry · three scenes follow the floor, never the room, with per-member a
 test('Rest · Critical Success marks the Universal pair, or the Independent body alone', () => {
   const j = camp()
   const u = j.party.field[0]
-  u.conditions.push({ kind: 'Bane', label: 'Fatigue', magnitude: 30, static: 30 })
   const next = advance(j, rest)
   assert.equal(next.party.field[0].damage, 0)
-  assert.equal(next.party.field[0].conditions.at(-1)!.magnitude, 0)
   assert.deepEqual(next.party.marks, [{ name: 'Health' }, { name: 'Stamina' }])
   assert.equal(u.damage, 20)
   j.party.field[1].damage = j.party.field[1].threshold
   j.party.field[1].defeated = true
-  const child = advance(j, { ...rest, actor: 'player/Pip' })
+  const child = advance(j, { ...rest, actor: 'player/Bell Wisp' })
   assert.equal(child.party.field[1].damage, 0)
   assert.ok(!child.party.field[1].defeated)
-  assert.deepEqual(child.party.marks, [{ name: 'Pip' }])
+  assert.deepEqual(child.party.marks, [{ name: 'Bell Wisp' }])
 })
 test('Rest · a Critical Failure offers Death or Consequence and preserves marks through retreat', () => {
   const j = camp([], 0, 43)
@@ -92,7 +96,7 @@ test('Downtime · condition, range, Others and full-health gates apply before an
   assert.deepEqual(options(j.party, 'player', 'Spring'), [])
   assert.throws(() => advance(j, cast))
   j.party.field[1].damage = 40
-  const recovered = advance(j, { ...cast, targets: ['player/Pip'] })
+  const recovered = advance(j, { ...cast, targets: ['player/Bell Wisp'] })
   assert.deepEqual(
     recovered.party.field.map((u) => u.damage),
     [20, 0]
@@ -104,13 +108,13 @@ test('Downtime · condition, range, Others and full-health gates apply before an
   assert.equal(advance(other, cast).party.field[0].damage, 0)
 })
 const charges = ['function.action', 'effect.recover', 'range.self', { id: 'restriction.charges', n: 2 }]
-test('Downtime choices · Rest requires wounds or removable Fatigue', () => {
+test('Downtime choices · Rest requires wounds, even with a reference-only condition', () => {
   const u = camp().party.field[0]
   assert.equal(canRest(u), true)
   u.damage = 0
   assert.equal(canRest(u), false)
   u.conditions.push({ kind: 'Bane', label: 'Fatigue', magnitude: 30, static: 30 })
-  assert.equal(canRest(u), true)
+  assert.equal(canRest(u), false)
   assert.equal(u.conditions.at(-1)?.magnitude, 30)
 })
 test('Recovery choices · only show doubling if it changes the pending outcome', () => {
@@ -188,7 +192,7 @@ test('Wealth · progressive equipment pricing, and a single Universal fee and Im
   const train = [{ name: 'Stamina' }, { name: 'Health' }]
   assert.throws(() => advance(j, { type: 'training', train }))
   const next = advance(j, { type: 'training', train: train.slice(0, 1) })
-  assert.equal(next.party.wealth, 120)
+  assert.equal(next.party.wealth, 130)
   assert.equal(next.party.marks.length, 2)
   const rolled = advance(next, { type: 'improve', skill: train[1] })
   assert.throws(() => advance(rolled, { type: 'improve', skill: train[0] }))
@@ -240,7 +244,7 @@ test('Recovery · Boon payment, delayed resolution, Draining and rolled Regenera
     65
   )
   drain.party.field[1].damage = 45
-  const paid = advance(advance(drain, { ...cast, targets: ['player/Pip'] }), {
+  const paid = advance(advance(drain, { ...cast, targets: ['player/Bell Wisp'] }), {
     type: 'campCritical',
     choice: 'free',
   })

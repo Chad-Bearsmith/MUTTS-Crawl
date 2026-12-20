@@ -1,9 +1,10 @@
-import { nameKey, skillName } from '../naming.ts'
-import { extend } from '../rules/build.ts'
-import { generateSkill, stream, type Purchase } from '../rules/construction.ts'
+import { outfitter } from './equipment.ts'
+import { budget, type EnemyPackage } from '../rules/creation.ts'
+import { growthOffers } from '../rules/growth.ts'
+import { prize } from './prizes.ts'
+import { stream } from '../rules/construction.ts'
 import { type Party, type PartyCommand, stepParty } from '../rules/party.ts'
-import { liveAddition, offers, type Reference } from '../rules/progression.ts'
-import { tags } from '../rules/library.ts'
+import { type Reference } from '../rules/progression.ts'
 import { appearance, forms, hero, type Look } from '../encounters/cast.ts'
 
 // SRD 35, Skill Advancement and Wealth & Rewards. Price each purchase
@@ -65,150 +66,42 @@ export function resale(s: Party, ref: Reference) {
     price: Math.ceil(value / 4),
   }
 }
-const damage = tags
-  .filter((t) => t.category === 'Damage' && t.contexts.includes('Skill'))
-  .map((t) => t.id)
-const attack = (id: string) => ['function.action', 'effect.attack', id, 'range.any']
-export function stock(seed: number, wins: number, kiln = false) {
-  const r = stream(roll(seed, wins, 0x91d3e127))
-  const passive = r.pick([
-    'boon.boost-initiative',
-    'boon.reduce-bane',
-    'boon.regenerate',
-    'boon.fortune',
-  ] as const)
-  const strike = kiln ? 'damage.fire' : r.pick(damage)
-  const tiers = stream(roll(seed, wins, 0x411acb63))
-  const get = (
-    category: 'tonic' | 'crook' | 'accessory',
-    name: string,
-    required: (string | { id: string; n: number })[]
-  ) => {
-    const points =
-      category === 'tonic'
-        ? tiers.pick([10, 25, 50])
-        : category === 'crook'
-          ? tiers.pick([100, 125, 150])
-          : tiers.pick([50, 75, 100])
-    return {
-      price: price(points),
-      skill: generateSkill(r.draw(2 ** 32), {
-        purpose: 'Reward',
-        name,
-        points,
-        required: [...required, 'reward-unique.transferable'],
-      }),
-    }
-  }
-  const title = (
-    {
-      'boon.boost-initiative': 'Swiftwater Ring',
-      'boon.reduce-bane': 'Warding Mantle',
-      'boon.regenerate': 'Bloom Pendant',
-      'boon.fortune': 'Lucky Bracelet',
-    } as const
-  )[passive]
-  return [
-    get('accessory', title, ['function.passive', passive]),
-    get('tonic', r.pick(['Dewdrop Tonic', 'Springwater Tonic', 'Rainfall Tonic']), [
-      'function.action',
-      'effect.recover',
-      'range.self',
-      { id: 'reward.uses', n: 5 },
-    ]),
-    get('crook', strike[7].toUpperCase() + strike.slice(8) + ' Crook', attack(strike)),
-  ]
+export function stock(seed: number, wins: number, kiln = false, party?: Party) {
+  const r = stream(roll(seed, wins, 0x411acb63))
+  const bands = [r.pick([50, 75, 100]), r.pick([10, 25, 50]), r.pick([100, 125, 150])]
+  return outfitter(roll(seed, wins, 0x91d3e127), bands, kiln, party).map((skill) => ({
+    skill,
+    price: price(skill.points),
+  }))
 }
 export type Bonus = Extract<PartyCommand, { type: 'awardTag' | 'awardSkill' }>
-export function drop(seed: number, wins: number) {
+export function drop(seed: number, wins: number, tier: EnemyPackage = 'Basic Foe') {
   const r = stream(roll(seed, wins, 0x48ae19cb))
   const d = r.draw(200)
   return {
+    tier,
     kind: d === 0 ? 'Independent' : d < 10 ? 'Skill' : d < 50 ? 'Tag' : 'Wealth',
     seed: r.draw(2 ** 32),
     relief: r.draw(100) === 0,
   } as const
 }
-export function bonus(s: Party, roll: ReturnType<typeof drop>): Bonus | undefined {
+export function bonus(s: Party, roll: ReturnType<typeof drop>, recipient?: string): Bonus | undefined {
   const { kind, seed } = roll
+  if (recipient !== undefined && kind !== 'Skill') throw Error('Invalid Reward recipient')
   if (kind === 'Wealth') return
+  if (kind !== 'Tag') return prize(s, seed, budget(roll.tier).limit, kind === 'Independent', recipient)
   const r = stream(seed)
   const list = inventory(s)
-  const used = new Set(list.map(({ p }) => nameKey(p.name)))
-  if (kind === 'Tag') {
-    const scope = list.map((i) => i.p).reduce(extend, {})
-    const pool = list.filter(
-      ({ p }) => !['Universal', 'Flaw'].includes(p.fn) && !p.labels.includes('No Improvement')
-    )
-    while (pool.length) {
-      const [{ p, ref }] = pool.splice(r.draw(pool.length), 1)
-      const choices = offers(p, r.draw(2 ** 32), scope, (tag) => {
-        if (!liveAddition(p, tag)) throw Error('Unavailable in solo play')
-        stepParty(s, { type: 'awardTag', skill: ref, tag })
-      })
-      if (choices.length) return { type: 'awardTag', skill: ref, tag: r.pick(choices) }
-    }
-    return
+  const pool = list.filter(
+    ({ p }) => !['Universal', 'Flaw'].includes(p.fn) && !p.labels.includes('No Improvement')
+  )
+  while (pool.length) {
+    const [{ p, ref }] = pool.splice(r.draw(pool.length), 1)
+    const list = growthOffers(s, ref, p, r.draw(2 ** 32), 'funded', (tag) => {
+      stepParty(s, { type: 'awardTag', skill: ref, tag })
+    })
+    if (list.length) return { type: 'awardTag', skill: ref, tag: r.pick(list).tag }
   }
-  const independent = kind === 'Independent'
-  const fresh = damage.filter((id) => !list.some(({ p }) => p.bindings.some((b) => b.id === id)))
-  const strike = attack(r.pick(fresh.length ? fresh : damage))
-  const required = independent
-    ? strike
-    : r.pick([
-        [...strike, r.pick(['bane.immobile', 'bane.blind', 'bane.reduce-recover', 'bane.recurring-x'])],
-        [...strike, r.pick(['unique.unerring', 'unique.lucky'])],
-        ['function.action', 'effect.recover', 'range.self', r.pick(['unique.unerring', 'unique.lucky'])],
-        [
-          'function.passive',
-          r.pick(['boon.regenerate', 'boon.fortune', 'boon.reduce-bane', 'boon.boost-initiative']),
-        ],
-        [
-          'function.action',
-          'effect.bolster',
-          r.pick(['boon.regenerate', 'boon.hidden', 'boon.fortune']),
-          'range.self',
-        ],
-        [
-          'function.reaction',
-          'opposition.defend',
-          'trigger.on-attack',
-          'range.self-only',
-          'restriction.reactive',
-          r.pick(['unique.lucky', 'unique.unerring', 'unique.innate']),
-        ],
-      ])
-  const p = generateSkill(seed, {
-    purpose: independent ? 'Skill' : 'Reward',
-    independent,
-    points: 100,
-    required,
-  })
-  p.name = skillName(seed, 'prize', p.labels, 'Storm Ferry', used)
-  if (!independent) return { type: 'awardSkill', skill: p }
-  const root =
-    r.pick(['Briar', 'Copper', 'Whistle', 'Moss', 'Reed', 'Lantern', 'River', 'Thistle']) +
-    ' ' +
-    r.pick(['Echo', 'Piper', 'Warden', 'Herald', 'Scout'])
-  let name = root
-  for (let i = 2; used.has(nameKey(name)); i++) name = root + ' ' + i
-  const skill = generateSkill(seed, {
-    purpose: 'Reward',
-    points: 100,
-    name,
-    required: ['function.independent'],
-  })
-  const flaw = generateSkill(seed, {
-    purpose: 'Flaw',
-    independent: true,
-    points: 100,
-    name: 'Unsteady',
-    required: [
-      r.pick(['flaw.if-wounded', 'flaw.if-not-wounded']),
-      r.pick(['bane.blind', 'bane.immobile', 'flaw-bane.hinder-initiative']),
-    ],
-  })
-  return { type: 'awardSkill', skill, independent: { skills: [p], flaws: [flaw] } }
 }
 export function partyLooks(s: Party, seed: number, previous: Record<string, Look> = {}) {
   const looks: Record<string, Look> = { player: previous.player ?? appearance(hero, 0, 'Rowan') }
@@ -228,4 +121,40 @@ export function nextLook(before: Look) {
   return form
     ? appearance(form, before.drawing, before.name)
     : appearance(before.form, 1 - before.drawing, before.name)
+}
+
+// Victory still awards at most one prize. A second, fixed preview is
+// independent of the primary draw, including its RNG and recipient.
+export function otherBonus(s: Party, table: ReturnType<typeof drop>, first: Bonus): Bonus | undefined {
+  const seed = (table.seed ^ 0xc3bc06ad) >>> 0
+  if (first.type === 'awardSkill') {
+    const other = prize(
+      s,
+      seed,
+      first.skill.points,
+      !!first.independent,
+      first.recipient,
+      first.independent?.skills[0] ?? first.skill
+    )
+    return other.type === 'awardSkill' && other.skill.name !== first.skill.name ? other : undefined
+  }
+  const r = stream(seed)
+  const pool = inventory(s).filter(
+    ({ p }) => !['Universal', 'Flaw'].includes(p.fn) && !p.labels.includes('No Improvement')
+  )
+  while (pool.length) {
+    const [{ p, ref }] = pool.splice(r.draw(pool.length), 1)
+    const [option] = growthOffers(
+      s,
+      ref,
+      p,
+      r.draw(2 ** 32),
+      'funded',
+      (tag) => {
+        stepParty(s, { type: 'awardTag', skill: ref, tag })
+      },
+      { alternative: true }
+    )
+    if (option) return { type: 'awardTag', skill: ref, tag: option.tag }
+  }
 }

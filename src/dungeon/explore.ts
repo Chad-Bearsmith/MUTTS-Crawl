@@ -1,3 +1,4 @@
+import { requiredFights, opponentTier, encounterKind } from '../encounters/scaling.ts'
 import { center, dungeonGrid, step, pass, cell, px, py } from '../exploration/navigation.ts'
 import {
   at,
@@ -39,11 +40,35 @@ export type Belfry = {
   complete: boolean
   opponent?: number
 }
-export function discover(seed: number, cycle: number, moon = false): Belfry {
+export function discover(seed: number, cycle: number, moon = false, ceiling = 100): Belfry {
   const { root, depth, goal } = design(moon ? derive(seed, 'moonlit') : seed, cycle)
   const maps = Array.from({ length: depth }, (_, i) =>
     floor(root, i, i === depth - 1 ? goal : undefined)
   )
+  const mandatory = requiredFights(root, depth, ceiling)
+  for (const [level, map] of maps.entries()) {
+    // Reserve the last spawn by the stair or objective, like the seal.
+    // No new blocking cells in corridors, no change to map or loot streams.
+    if (level >= depth - mandatory) {
+      const guard = map.spawns.at(-1)!
+      guard.guardian = true
+      guard.mood = 'Stationary'
+      guard.home = map.end
+      guard.pos = map.end + at(2, 1)
+      guard.seed = derive(map.seed, 'enemy/' + map.end)
+    }
+    for (const e of map.spawns) {
+      e.tier = opponentTier(
+        e.seed,
+        ceiling,
+        !e.guardian ? 'ordinary' : level === depth - 1 ? 'final' : 'guard',
+        // Three required fights spread the pressure over three floors.
+        // At 175 BP the stairs lead from a Basic Foe to a Basic Elite.
+        mandatory === 3 ? depth - level : 1
+      )
+      e.kind = encounterKind(e.tier)
+    }
+  }
   const floors = maps.map((m) => ({
     seen: [],
     positions: m.spawns.map((e) => e.pos),
@@ -173,9 +198,8 @@ export function gate(d: Belfry) {
   if (!f.key) return 'Find the brass key on this floor.'
   if (d.level === d.depth - 1) {
     if (d.goal === 'bell' && !f.drained) return 'Drain the water with the wheel before ringing the bell.'
-    if (d.goal === 'seal' && here(d).spawns.some((e, i) => e.guardian && f.positions[i]))
-      return 'Defeat the guardian first.'
   }
+  if (here(d).spawns.some((e, i) => e.guardian && f.positions[i])) return 'Defeat the guardian first.'
   return ''
 }
 export function travel(d: Belfry, forward: boolean) {

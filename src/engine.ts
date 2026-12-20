@@ -425,7 +425,7 @@ function modifiers(
     [name, ...(k?.list ?? (typeof id === 'string' ? ['Health', 'Independent'] : ['Universal']))],
     target !== id,
     s.round === 1 && name === 'Stamina',
-    k?.list.includes('Remove Hinder Attack') ? 'Hinder Attack' : selected
+    selected
   )
 }
 export function adjustedTotal(s: State, id: Unit, k: Skill, target: Unit = id) {
@@ -435,8 +435,6 @@ export function restriction(s: State, source: Unit, index: number, target: Unit)
   const a = getActor(s, source),
     usage = a.uses[index]
   const k = skillOf(s, source, index)
-  if (k.list.includes('Remove Bane') && !active(a.conditions).some((c) => c.kind === 'Bane'))
-    return 'No Bane'
   for (const tag of k.list) {
     const affected = tag.startsWith('If Target ') ? getActor(s, target) : a
     if (blockedByDamage(tag, affected.damage, threshold(affected), defeated(affected)))
@@ -539,10 +537,15 @@ function enumerate(s: State): Order[] {
 }
 export function legal(s: State): Command[] {
   switch (s.phase) {
-    case 'remove':
-      return active(getActor(s, s.removing!.source).conditions)
-        .filter((c) => c.kind === 'Bane')
-        .map((c) => ('remove:' + nameOf(c)) as Command)
+    case 'remove': {
+      const order = s.removing!
+      return [
+        ...active(getActor(s, order.source).conditions)
+          .filter((c) => c.kind === 'Bane' && !c.environment && !c.permanent)
+          .map((c) => ('remove:' + nameOf(c)) as Command),
+        'remove:',
+      ]
+    }
     case 'move':
       return zones
         .filter((z) => Math.abs(getActor(s, s.pending!.target).zone - z) <= s.pending!.distance!)
@@ -884,8 +887,8 @@ function afterPayment(s: State, r: Roll) {
       const amount = success ? Math.min(a.damage, final) : 0
       a.damage -= amount
       log(s, p.target, 'Recover · Damage Value reduced by ' + amount + ' · ' + damageRatio(a))
-    } else {
-      const selected = p.selected ?? 'Hinder Attack'
+    } else if (p.selected) {
+      const selected = p.selected
       const { final, success } = result(s, p, {
         kind: 'Remove',
         selected: { kind: 'Bane', name: selected },
@@ -955,10 +958,17 @@ function execute(s: State, order: Order, selected?: string) {
     return
   }
   const skill = skillOf(s, side, id)
-  if (skill.list.includes('Remove Bane') && !selected) {
-    s.phase = 'remove'
-    s.removing = order
-    return
+  if (skill.list.includes('Remove Hinder Attack') || skill.list.includes('Remove Bane')) {
+    const eligible = active(getActor(s, side).conditions).filter(
+      (c) => c.kind === 'Bane' && !c.environment && !c.permanent
+    )
+    if (skill.list.includes('Remove Hinder Attack')) {
+      if (eligible.some((c) => nameOf(c) === 'Hinder Attack')) selected = 'Hinder Attack'
+    } else if (selected === undefined && eligible.length) {
+      s.phase = 'remove'
+      s.removing = order
+      return
+    }
   }
   const r: Roll = {
     ...roll(s, side, skill.name, skill.total, skill, target, selected),

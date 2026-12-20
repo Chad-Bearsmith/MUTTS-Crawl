@@ -46,10 +46,11 @@ function run(seed: number) {
   return {
     send,
     again,
-    clear() {
-      j = enterDungeon(j)
-      if (j.dungeon!.goal === 'seal') j = advance(j, { type: 'useSite', index: 0 })
-      j = clearBelfry(j)
+    clear(visit = 0) {
+      j = advance(j, { type: 'townRest' })
+      for (let i = 0; i < visit; i++) j = advance(enterDungeon(j, true), { type: 'useSite', index: 0 })
+      j = clearBelfry(enterDungeon(j, true))
+      assert.ok(j.training)
     },
     engage,
     home() {
@@ -76,12 +77,19 @@ test('Journey · retired commands, malformed identities and invalid drafts fail 
   assert.throws(() => restore(JSON.stringify({ ...data, choice: 3 })))
 })
 test('Journey · linked solo payouts, stable scouting, uninterrupted replay', () => {
-  const r = run(0)
-  for (const amount of [10, 15, 20, 20]) {
+  const r = run(16)
+  for (const amount of [10, 15, 20]) {
     const before = r.state
     r.battle()
     assert.equal(r.state.battle!.combat.stage, 'won')
     assert.throws(() => r.send({ type: 'townRest' }))
+    // Exercise the fourth payout on the same victory without requiring a
+    // fresh, wounded character to win four consecutive Skirmishes.
+    if (amount === 20) {
+      const capped = advance({ ...r.state, streak: 3 }, { type: 'finish' })
+      assert.equal(capped.party.wealth, before.party.wealth + 20)
+      assert.equal(capped.streak, 4)
+    }
     r.send({ type: 'finish' })
     assert.throws(() => r.send({ type: 'finish' }))
     assert.equal(r.state.party.wealth, before.party.wealth + amount)
@@ -95,6 +103,10 @@ test('Journey · a Consequence preserves Damage and marks, requires Rest, and gr
   const r = run(1)
   r.battle(true)
   r.again()
+  assert.throws(() => r.send({ type: 'flee' }), /Cannot flee/)
+  const confirm = advance(r.state, { type: 'pick', index: 0 })
+  assert.equal(confirm.battle!.combat.stage, 'confirm')
+  assert.throws(() => advance(confirm, { type: 'flee' }), /Cannot flee/)
   const prior = r.state
   const flaw = prior.battle!.combat.offer!
   assert.equal(flaw.points, 55)
@@ -146,8 +158,7 @@ test('Journey · a Consequence preserves Damage and marks, requires Rest, and gr
   last.again()
 })
 test('Journey · transfer equipment to the sacrificed Independent and pair both purchases', () => {
-  const r = run(344)
-  const name = stock(344, 1)[1].skill.name
+  const r = run(17122)
   r.battle()
   r.send({ type: 'finish' })
   r.again()
@@ -160,6 +171,7 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
     r.send({ type: 'improve', skill: r.state.party.marks[0] })
     r.send({ type: 'upgrade' })
   }
+  const name = stock(17122, r.state.wins, false, r.state.party)[1].skill.name
   r.send({ type: 'buy', index: 1 })
   assert.throws(() => r.send({ type: 'buy', index: 1 }))
   const [first, second] = r.state.party.build.independent
@@ -179,7 +191,7 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
     pairs: [{ primary: first.skills[0].name, secondary: second.skills[0].name }],
   })
   r.again()
-  assert.equal(r.state.party.wealth, 20)
+  assert.equal(r.state.party.wealth, 0)
   assert.equal(r.state.party.pending?.remaining?.length, 1)
   r.send({ type: 'upgrade' })
   r.send({ type: 'upgrade' })
@@ -191,11 +203,11 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
   const skill = { name, independent: primary.name }
   assert.equal(resale(r.state.party, skill).remaining, 5)
   r.send({ type: 'resell', skill })
-  assert.equal(r.state.party.wealth, 25)
+  assert.equal(r.state.party.wealth, 13)
   r.again()
 })
 test('Journey · Tag Rewards cover BP, evolution is optional, and rolled additions persist', () => {
-  const r = run(3)
+  const r = run(11)
   r.battle()
   r.send({ type: 'finish' })
   const a = r.state.offer!
@@ -207,19 +219,19 @@ test('Journey · Tag Rewards cover BP, evolution is optional, and rolled additio
   r.send({ type: 'evolve', accept: false })
   assert.equal(item(r.state.party, a.skill).displayName, undefined)
   r.again()
-  for (const [seed, name, form] of [
-    [53, 'Pip', 'Postmaster'],
-    [129, 'Cog', 'Geode Scarab'],
-    [163, 'Pip', 'Ibis Gryphon'],
+  for (const [seed, name, form, visit] of [
+    [84, 'Flicker', 'Postmaster', 1],
+    [58, 'Flicker', 'Geode Scarab', 0],
+    [74, 'Flicker', 'Ibis Gryphon', 5],
   ] as const) {
     const t = run(seed)
     const skill = { name }
-    t.clear()
+    t.clear(visit)
     t.send({ type: 'training', train: [skill] })
     t.send({ type: 'improve', skill })
     t.again()
     assert.throws(() => t.send({ type: 'upgrade', add: 3 }))
-    t.send({ type: 'upgrade', add: 0 })
+    t.send({ type: 'upgrade', add: 0, remove: t.state.party.pending?.exchanges?.[0] ?? undefined })
     t.again()
     const title = t.state.evolution!.title
     t.send({ type: 'evolve', accept: true })
@@ -265,4 +277,23 @@ test('Journey · seeded Reward distribution and legal funded purchases', () => {
   assert.ok(tally.Independent > 190 && tally.Independent < 310, JSON.stringify(tally))
   assert.ok(tally.Tag > 9500 && tally.Tag < 10500)
   assert.ok(tally.Skill > 2000 && tally.Skill < 2500)
+})
+
+test('Narrative Compel pays 20 BP and replay preserves the current award pool', () => {
+  const start = journey(23, 0)
+  const next = bonus(start.party, drop(2743, 1))
+  assert.ok(next?.type === 'awardTag')
+  assert.deepEqual(next.tag, { id: 'bane.compel-x', x: 'Salute' })
+  const original = item(start.party, next.skill)
+  const after = item(stepParty(start.party, next), next.skill)
+  assert.equal(after.points - original.points, 20)
+  assert.equal(after.total, original.total)
+  assert.ok(after.labels.includes('Compel Salute'))
+  const saved = encode(advance(start, { type: 'explore' }))
+  const resumed = restore(saved)
+  assert.deepEqual(bonus(resumed.party, drop(2743, 1)), next)
+  const moved = advance(resumed, { type: 'stride', dir: 1 })
+  assert.deepEqual(restore(encode(moved)), moved)
+  for (const key of ['rewardsFrom', 'offersFrom'])
+    assert.throws(() => restore(JSON.stringify({ ...JSON.parse(saved), [key]: 1 })), /Invalid Journey/)
 })

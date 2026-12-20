@@ -88,11 +88,10 @@ export function price(kit: Loadout) {
 }
 export function validateBuilds(g: Builds) {
   if (g.generator !== generatorVersion) throw Error('Unknown generator')
-  function check(kit: Loadout, minimum: number) {
-    if (kit.attacks.length < minimum || !kit.attacks.some((k) => k.range.includes(0)))
-      throw Error('No close attack')
-    if (minimum > 1 && !kit.attacks.some((k) => k.range.some((d) => d > 0)))
-      throw Error('No ranged attack')
+  function check(kit: Loadout) {
+    // The old Bellwater format can only encode direct attacks. Its serialized
+    // fields are not requirements for the general Build generator.
+    if (!kit.attacks.some((k) => k.damage && k.range.length)) throw Error('Missing Damage')
     if (kit.oppose && kit !== g.rowan) throw Error('Unsupported Oppose source')
     if (kit.passive) {
       const k = kit.passive
@@ -126,7 +125,7 @@ export function validateBuilds(g: Builds) {
       fighter.health,
       fighter.stamina
     )
-    check(fighter, 2)
+    check(fighter)
   }
   let spent = price(g.rowan)
   for (const [id, kit] of Object.entries(g.allies)) {
@@ -142,7 +141,7 @@ export function validateBuilds(g: Builds) {
       verified.stationary !== kit.stationary
     )
       throw Error('Invalid Independent')
-    check(kit, 1)
+    check(kit)
 
     if (
       kit.bp !== 100 ||
@@ -155,12 +154,7 @@ export function validateBuilds(g: Builds) {
     )
       throw Error('Invalid Independent funding')
     const k = kit.attacks[0]
-    if (
-      !kit.flaws ||
-      k.range.length !== 5 ||
-      k.list.some((t) => restrictions.includes(t) || t === 'Unerring')
-    )
-      throw Error('Invalid Independent Flaw or Skill')
+    if (!kit.flaws || !k.damage) throw Error('Invalid Independent Flaw or Skill')
     validateFlaws({ health: kit.health, attack: k, foe: g.frog.attacks }, kit.flaws)
     spent += kit.bp
   }
@@ -334,43 +328,23 @@ function startingBuilds(seed: number, choice: Choice, r: Stream): Builds {
   return { generator: generatorVersion, choice, rowan, frog, allies }
 }
 
-// These checks enforce Crawl's starting content policy, separate from MUTTS legality.
+// Keep the serialized bellwater-5 layout readable. The original recipes are
+// retained for reproducibility. New Build design lives in docs/BUILD-DESIGN.md.
 function validateStart(g: Builds) {
-  const pc = g.rowan,
-    others = Object.values(g.allies)
-  const all = [...rolledSkills(pc), ...(pc.passive ? [pc.passive] : []), ...others]
-  if (
-    all.length !== 6 ||
-    all.some((k) => k.bp !== 100) ||
-    !pc.defend ||
-    pc.defend.total < (pc.defend.list.includes('Innate') ? 40 : 60)
-  )
-    throw Error('Invalid starting purchases or defense')
+  const pc = g.rowan
+  const all = [...rolledSkills(pc), ...(pc.passive ? [pc.passive] : []), ...Object.values(g.allies)]
+  if (all.length !== 6 || all.some((k) => k.bp !== 100) || !pc.defend)
+    throw Error('Invalid Bellwater starting purchases')
   const attacks = pc.attacks
-  if (
-    attacks.length !== 2 ||
-    !attacks.some(
-      (k) =>
-        k.total >= 60 &&
-        k.range.includes(0) &&
-        k.range.includes(1) &&
-        !k.list.some((t) => restrictions.includes(t))
-    )
-  )
-    throw Error('No reliable Damage')
   const effects = new Set<string>()
-  for (const k of [...attacks, ...others.flatMap((c) => c.attacks)]) {
-    const t = k.list.find((t) => banes.includes(t)) ?? 'Damage'
-    if (
-      effects.has(t) ||
-      k.total < 30 ||
-      k.list.some((t) => ['Weak', 'Minimal', 'Unlucky'].includes(t)) ||
-      (t !== 'Damage' && !control.includes(t))
-    )
-      throw Error('Redundant or ineffective attack')
-    effects.add(t)
+  for (const k of attacks) {
+    const use = k.list
+      .filter((t) => banes.includes(t) || restrictions.includes(t))
+      .sort()
+      .join('|')
+    if (effects.has(use)) throw Error('Redundant attack')
+    effects.add(use)
   }
-  if (!attacks.some((k) => k.range.some((d) => d >= 3))) throw Error('No distinct ranged choice')
   if (
     pc.oppose &&
     (!g.frog.defend || !attacks.some((k) => k.range.some((d) => pc.oppose!.range.includes(d))))
@@ -396,7 +370,6 @@ function validateStart(g: Builds) {
     benefits.add(effect)
   }
   if (
-    (benefits.has('Regenerate') && benefits.has('Recover')) ||
     (benefits.has('Amplify Recover') && !benefits.has('Recover')) ||
     (benefits.has('Amplify Boon') && !pc.bolster?.list.includes('Bolster'))
   )

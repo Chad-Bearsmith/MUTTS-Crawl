@@ -1,16 +1,9 @@
 import type { Journey } from '../journey/journey.ts'
-import { clearFatigue } from '../rules/advancement.ts'
 import type { Unit } from '../rules/runtime.ts'
 import { downtime } from './downtime.ts'
 
 export function canRest(u: Unit) {
-  if (u.damage > 0) return true
-  const conditions = structuredClone(u.conditions)
-  clearFatigue(conditions)
-  return conditions.some((c, i) => {
-    const before = u.conditions[i]
-    return c.magnitude !== before.magnitude || (c.static ?? 0) !== (before.static ?? 0)
-  })
+  return u.damage > 0
 }
 
 // Only preview a roll that is already pending. Downtime has no spendable AP.

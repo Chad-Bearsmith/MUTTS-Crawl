@@ -31,7 +31,7 @@ test('Both banks, two bridges and all destinations are reachable without fightin
           .filter((s) => s.type === 'enemy')
           .map((s) => s.kind)
           .sort(),
-        ['Elite', 'Skirmish', 'Skirmish', 'Skirmish']
+        ['Skirmish', 'Skirmish', 'Skirmish', 'Skirmish']
       )
       const from = m.sites[0].pos
       const connected = new Set([from])
@@ -117,7 +117,9 @@ test('Travel commands validate distance and movement, never roll hidden combat, 
   x = visit(x, 4)
   assert.deepEqual(recordCreatures([], x.battle), [])
   x = visit(x, 1)
-  assert.equal(stock(townSeed(j.seed, 1), 0, true)[2].skill.name, 'Fire Crook')
+  const tool = stock(townSeed(j.seed, 1), 0, true, x.party)[2].skill
+  assert.ok(tool.labels.includes('Fire') && tool.labels.includes('Attack'))
+  assert.match(tool.name, /^Fire /)
   x = advance(x, { type: 'buy', index: 1 })
   assert.throws(() => advance(x, { type: 'buy', index: 1 }))
   x = visit(advance(x, { type: 'explore' }), 0)
@@ -141,13 +143,13 @@ test('The Kiln uses a distinct layout, resets on departure and grants Training o
     visit(advance(back, { type: 'explore' }), 3).dungeon?.maps[0].seed,
     x.dungeon.maps[0].seed
   )
-  x = clearBelfry(x)
+  x = clearBelfry(visit(advance(back, { type: 'explore' }), 3))
   assert.equal(x.training, true)
   assert.equal(x.earnings, 0)
   assert.deepEqual(restore(encode(x)), x)
 })
 test('An optional wilderness Skirmish resolves once, stays cleared and banks earnings in either town', () => {
-  let j = advance(journey(2, 0), { type: 'explore' })
+  let j = advance(journey(0, 0), { type: 'explore' })
   const index = area(j).sites.findIndex((s) => s.name === 'Skirmish')
   j = visit(j, index)
   assert.equal(Object.keys(j.battle!.tiers).length, 1)

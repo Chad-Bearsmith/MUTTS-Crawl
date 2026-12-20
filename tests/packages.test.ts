@@ -6,6 +6,8 @@ import { assemble, checkDefaultStarter, funding } from '../src/rules/packages.ts
 import { party } from '../src/rules/party.ts'
 import { members } from '../src/rules/combat.ts'
 import { refresh, finishScene } from '../src/rules/runtime.ts'
+import { compile } from '../src/rules/construction.ts'
+import { enemyFlaws } from '../src/rules/enemyFlaws.ts'
 import { rollEffects } from '../src/rules/conditions.ts'
 
 test('Character Creation, R01 designer packages · Wealth, dedicated BP and general purchases stay separate', () => {
@@ -107,6 +109,17 @@ test('Flaw Rules · Enemy weaknesses apply to real rolls or recurring Damage, gr
   const seen = new Set<string>()
   for (let seed = 0; seed < 12; seed++) {
     const b = generateEnemy(seed, 'Mythic Boss')
+    // Exercise the Bellwater rules subset explicitly. Standard opponents
+    // now use exploitable weaknesses instead of these self-penalties.
+    const attack = b.skills[0].name
+    b.skills = b.skills.filter((p) => p.fn !== 'Flaw')
+    for (const f of enemyFlaws(seed, 2700, { attack, damage: b.skills[0].labels[2] })) {
+      b.skills.push(
+        compile(f.name, f.points, [{ id: 'flaw.function' }, ...f.tags, f.bane], {
+          context: { skills: b.skills.map((p) => p.name) },
+        })
+      )
+    }
     const [u] = members('enemy', b, false)
     u.damage = 1
     refresh(u)
@@ -117,8 +130,7 @@ test('Flaw Rules · Enemy weaknesses apply to real rolls or recurring Damage, gr
       assert.ok(!c.inactive && c.magnitude > p.magnitude!)
       seen.add(c.label)
       if (c.label === 'Recurring X') continue
-      const names =
-        c.x === 'Stamina' ? ['Stamina'] : c.x === 'Defend' ? ['Shell', 'Defend'] : ['Flash', 'Attack']
+      const names = c.x === 'Stamina' ? ['Stamina'] : c.x === 'Defend' ? ['Defend'] : [attack, 'Attack']
       const effects = rollEffects([c], names, true)
       assert.ok(effects.delta < 0 || effects.misfortune.length > 0, c.label)
     }

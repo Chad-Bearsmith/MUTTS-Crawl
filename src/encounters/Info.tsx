@@ -9,10 +9,18 @@ import { roman } from './generate.ts'
 import type { Run } from './run.ts'
 
 function rules(b: Binding): string {
+  if (b.id === 'bane.compel-x' || b.id === 'bane.compel')
+    return 'Applies Compel at Final Degrees of Success / 5. Before acting each turn, spend 1 AP once for all Compels and reduce each by 1. The description has no additional effect.'
   const t = lookup(b.id)
   const x = typeof b.x === 'object' ? labelOf(b.x) : b.x
   const condition = conditions.find((c) => c.kind === t.category && c.label === t.label)
-  const words = [t.ruleText, condition?.ruleText]
+  const selection =
+    b.id === 'effect.remove-specific'
+      ? 'Automatically selects its named condition if eligible.'
+      : b.id.startsWith('effect.remove')
+        ? 'You can select nothing and still resolve the other effects.'
+        : ''
+  const words = [selection, t.ruleText, condition?.ruleText]
     .filter(Boolean)
     .join(' ')
     .replace(/\(X specified [^)]+\)/g, (match) => x ?? match)

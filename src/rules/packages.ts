@@ -10,8 +10,8 @@ import {
 } from './creation.ts'
 import { generateLoadout, extend, type Build } from './build.ts'
 import { stream, type Purchase, type Request } from './construction.ts'
-import { concrete, type Context } from './bindings.ts'
-import { lookup } from './library.ts'
+import type { Context } from './bindings.ts'
+import { checkDistinctChoices, hasDamagePlan } from './buildPolicy.ts'
 
 type Plan = {
   package: CharacterPackage
@@ -130,9 +130,7 @@ export function assemble(seed: number, plan: Plan) {
   return { build, ledger }
 }
 
-// These are Crawl-specific starter requirements, separate from the
-// approved packages. Restrict the reliable attack check to a self-sufficient
-// Action, usable without any rolled prerequisite or a second actor.
+// See docs/BUILD-DESIGN.md for the whole-Build checks beyond this structural screen.
 export function checkDefaultStarter(b: Build) {
   const { left, spent } = funding('Flexible Basic', b)
   if (
@@ -146,26 +144,8 @@ export function checkDefaultStarter(b: Build) {
     if (flawPoints(child.flaws) < 100 || !child.skills.some((p) => p.points === 100))
       throw Error('Unfunded Independent')
   }
-  const actions = b.skills.filter((p) => p.fn === 'Action' || p.fn === 'Reaction')
-  const signatures = new Set<string>()
-  for (const p of actions) {
-    const signature = JSON.stringify(
-      p.bindings
-        .map(concrete)
-        .map((b) => JSON.stringify([b.id, b.n, b.x, b.z]))
-        .sort()
-    )
-    if (signatures.has(signature)) throw Error('Duplicate choice')
-    signatures.add(signature)
-  }
-  const reliable = actions.some(
-    (p) =>
-      p.fn === 'Action' &&
-      p.labels.includes('Any') &&
-      p.bindings.some((t) => lookup(t.id).category === 'Damage') &&
-      !p.bindings.some((t) => lookup(t.id).category === 'Restriction')
-  )
-  if (!reliable) throw Error('Missing reliable Damage')
+  checkDistinctChoices(b)
+  if (!hasDamagePlan(b, 'player')) throw Error('Missing reliable Damage')
   if (
     !b.skills.some((p) =>
       p.labels.some((t) => ['Defend', 'Recover', 'Regenerate', 'Boost Health'].includes(t))

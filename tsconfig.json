@@ -19,6 +19,7 @@
     "scripts/check-routes.ts",
     "scripts/check-playable.ts",
     "scripts/rebuild-browser.ts",
+    "scripts/review11-browser.ts",
     "*.ts"
   ]
 }

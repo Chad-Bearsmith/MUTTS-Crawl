@@ -66,16 +66,20 @@ export function cast(c: Combat, kind: Kind, allies?: Record<string, Look>) {
     const pick = nameRoll(c.seed, u.id)
     const r = stream(
       (c.seed ^
-        Math.imul(u.allied ? Object.keys(result).length : 1 + Number(u.id.slice(5)), 0x584a3bc5)) >>>
+        Math.imul(
+          u.allied || u.owner ? Object.keys(result).length : 1 + Number(u.id.slice(5)),
+          0x584a3bc5
+        )) >>>
         0
     )
     const pool = forms.filter(
       (f) =>
         f.family !== 'golem' &&
         !used.has(f.family) &&
-        (f.pool === 'shared' || f.pool === (u.allied ? 'independent' : 'enemy'))
+        (f.pool === 'shared' || f.pool === (u.allied || u.owner ? 'independent' : 'enemy'))
     )
-    const form = kind === 'Boss' && !u.allied ? forms.find((f) => f.family === 'golem')! : r.pick(pool)
+    const form =
+      kind === 'Boss' && !u.allied && !u.owner ? forms.find((f) => f.family === 'golem')! : r.pick(pool)
     used.add(form.family)
     const damage = u.catalog.map((i) => damageOf(i.purchase.labels)).find(Boolean)
     const prefix = pick(damage ? damageWords[damage] : 'Bridge River Mill')

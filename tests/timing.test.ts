@@ -1,6 +1,6 @@
+import { exampleBuild, examples } from './workshop.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { generateBuild } from '../src/rules/build.ts'
 import { initiative } from '../src/rules/rounds.ts'
 import { compile, generateSkill, stream, type Purchase } from '../src/rules/construction.ts'
 import { tags, type Binding } from '../src/rules/library.ts'
@@ -309,12 +309,12 @@ test('Designer Initiative ruling · draw Stamina for each character before resol
   const result = initiative(f, 51)
   for (const u of f) assert.equal(result.find((e) => e.id === u.id)?.die, r.draw(100) + 1)
 })
-test('Seeded starter generation · execute linked Z producers, Use N X, and symbolic Reaction triggers', () => {
+test('Workshop purchases · execute linked Z producers, Use N X, and symbolic Reaction triggers', () => {
   const names = new Set<string>(),
     costs = new Set<number>()
   let delays = 0
-  for (let i = 0; i < 300; i++) {
-    const b = generateBuild(i)
+  for (const i of examples) {
+    const b = exampleBuild(i)
     const response = b.skills.find((p) => p.labels.some((l) => l.startsWith('On Use N ')))
     const delayed = b.skills.find((p) => p.labels.includes('Delay'))
     if (!response && !delayed) continue
@@ -384,8 +384,14 @@ test('Crawl Remove ruling · Delay and Delayed N use the removal pool at target 
       assert.equal(a.ap, 5)
       if (deferTargets) {
         b.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 3 })
-        assert.throws(() => release(q, item, at, field, locked), /removal/)
-        b.conditions.length = 0
+        assert.throws(
+          () =>
+            release(q, item, at, field, {
+              ...locked,
+              remove: { B: [{ kind: 'Boon', name: 'Hidden' }] },
+            }),
+          /removal/
+        )
         assert.throws(() => release(q, item, at, field, { targets: ['missing'] }), /targets/)
         assert.equal(q.length, 1)
       } else {
@@ -398,7 +404,7 @@ test('Crawl Remove ruling · Delay and Delayed N use the removal pool at target 
       assert.equal(b.damage, p.total! - 1)
       assert.deepEqual(
         b.conditions.map((c) => c.magnitude),
-        deferTargets ? [] : [3]
+        [3]
       )
       assert.equal(q.length, 0)
       assert.equal(a.ap, 5)
@@ -561,4 +567,46 @@ test('Trigger Events and R11 · mandatory Innate loop terminates, next non-Innat
     assert.equal(s.stack.length, 0)
     assert.deepEqual(trace, ['Echo', 'Chime', 'Echo', 'Chime', 'Echo', 'Chime'])
   }
+})
+
+test('Crawl · Remove X selects automatically when targets lock and leaves flexible Remove optional', () => {
+  for (const timing of [{ id: 'unique.delay' }, delayed])
+    for (const defer of [false, true])
+      for (const present of [false, true]) {
+        const p = compile('Dispel', 100, [
+          { id: 'function.action' },
+          { id: 'effect.attack' },
+          { id: 'damage.fire' },
+          { id: 'effect.remove-specific', x: 'Hidden' },
+          { id: 'effect.remove-boon' },
+          timing,
+          { id: 'range.any' },
+        ])
+        const a = fighter('A', p),
+          b = fighter('B'),
+          field = [a, b]
+        const add = () => b.conditions.push({ kind: 'Boon', label: 'Hidden', magnitude: 3 })
+        if (present) add()
+        b.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 4 })
+        const targets = { targets: ['B'] }
+        const item = useSkill(
+          field,
+          a,
+          p.name,
+          {
+            ...time,
+            ...(defer ? future : targets),
+            ...(timing === delayed ? {} : { delayUntil: { type: 'indefinite' as const } }),
+          },
+          1
+        ).scheduled!
+        if (!present) add()
+        const at = timing === delayed ? { type: 'turnStart' as const, number: 2, owner: 'A' } : early
+        const frame = release([item], item, at, field, defer ? targets : undefined)!
+        finish(field, frame)
+        // Hidden applies to the whole resolution snapshot, including the hit removing it.
+        assert.equal(b.damage, p.total! - 1 - 3)
+        assert.equal(b.conditions.find((c) => c.label === 'Hidden')?.magnitude, present || defer ? 0 : 3)
+        assert.equal(b.conditions.find((c) => c.label === 'Boost')?.magnitude, 4)
+      }
 })

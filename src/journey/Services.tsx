@@ -3,12 +3,14 @@ import { createPortal } from 'react-dom'
 import { createContext, useContext, type ReactNode, useState } from 'react'
 import { Skill } from '../encounters/Info.tsx'
 import { Figure } from '../encounters/Field.tsx'
+import { training } from '../rules/advancement.ts'
+import type { Purchase } from '../rules/construction.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { fusionQuote, rewardTagged, type Pair, type Reference } from '../rules/progression.ts'
 import { relieve, stepParty, trainingFee, type Party } from '../rules/party.ts'
 import { townSeed } from '../world/region.ts'
 import { inventory, item, resale, same, stock } from './goods.ts'
-import { removal, type Journey, type Act } from './journey.ts'
+import { removal, otherOffer, type Journey, type Act } from './journey.ts'
 export const CommandSlot = createContext<HTMLDivElement | null>(null)
 export function Controls({ children }: { children: ReactNode }) {
   const slot = useContext(CommandSlot)
@@ -73,8 +75,8 @@ export function Rest({ j, send }: Screen) {
   return (
     <>
       <p>
-        Restore the whole party and clear Fatigue. Improvement marks carry over until you complete a
-        dungeon and return safely.
+        Fully restore the party. Improvement marks carry over until you complete a dungeon and return
+        safely.
       </p>
       <Controls>
         <button className="gold" onClick={() => send({ type: 'townRest' })}>
@@ -141,6 +143,11 @@ export function Training({ j: { party: s }, send }: Screen) {
     </>
   )
 }
+function strength(p: Purchase) {
+  if (p.fn === 'Independent') return 'Threshold ' + 3 * p.total!
+  if (p.fn === 'Passive') return 'Magnitude ' + p.magnitude + ' · ' + p.remainder + '/5 BP saved'
+  return 'Total ' + p.total
+}
 export function Improve({ j: { party: s }, send }: Screen) {
   const pending = s.pending
   const [add, choose] = useState<number>()
@@ -163,7 +170,23 @@ export function Improve({ j: { party: s }, send }: Screen) {
   const { skill, gain, choices, die } = pending
   const p = item(s, skill)
   const action = { type: 'upgrade', add, remove } as const
-  const preview = attempt(() => item(stepParty(s, action), skill))
+  const preview = attempt(() => {
+    const next = stepParty(s, action)
+    const defeated = next.field.filter(
+      (u) => u.defeated && s.field.some((old) => old.id === u.id && !old.defeated)
+    )
+    return { skill: item(next, skill), defeated }
+  })
+  const exchange = add === undefined ? undefined : pending.exchanges?.[add]
+  function select(i?: number) {
+    choose(i)
+    omit(i === undefined ? undefined : (pending?.exchanges?.[i] ?? undefined))
+  }
+  const base = item(stepParty(s, { type: 'upgrade' }), skill)
+  const fee = trainingFee(s, skill),
+    nextFee = training(
+      (p.fn === 'Universal' ? s.build.universal.reduce((v, q) => v + q.points, 0) : p.points) + gain
+    )
   return (
     <>
       <h3>
@@ -173,43 +196,76 @@ export function Improve({ j: { party: s }, send }: Screen) {
       <Skill p={p} />
       {p.fn !== 'Universal' && (
         <>
-          <h3>Optional Upgrade</h3>
-          <div className="picks">
-            {choices.map((b, i) => (
-              <button key={i} aria-pressed={i === add} onClick={() => choose(i === add ? undefined : i)}>
-                [{labelOf(b)}]
-              </button>
-            ))}
-            <button aria-pressed={add === undefined} onClick={() => choose(undefined)}>
-              No Addition
-            </button>
-          </div>
-          <label>
-            Remove{' '}
-            <select
-              value={remove ?? ''}
-              onChange={(e) => omit(e.target.value === '' ? undefined : +e.target.value)}
-            >
-              <option value="">None</option>
-              {p.labels.map(
-                (l, i) =>
-                  i > 0 && (
-                    <option value={i} key={i}>
-                      [{l}]
-                    </option>
+          {!choices.length && <p>No new Tag offered. Keep the BP or remove a Tag.</p>}
+          {choices.length > 0 && (
+            <>
+              <h3>Optional Upgrade</h3>
+              <div className="growth-list">
+                <button aria-pressed={add === undefined} onClick={() => select()}>
+                  No Addition <span>{strength(base)}</span>
+                </button>
+                {choices.map((b, i) => {
+                  const removed = pending.exchanges?.[i] ?? undefined
+                  const next = item(stepParty(s, { type: 'upgrade', add: i, remove: removed }), skill)
+                  return (
+                    <button
+                      key={i}
+                      aria-pressed={i === add}
+                      onClick={() => select(i === add ? undefined : i)}
+                    >
+                      <span>
+                        {removed !== undefined && <>[{p.labels[removed]}] → </>}[{labelOf(b)}]
+                      </span>
+                      <span>{strength(next)}</span>
+                    </button>
                   )
-              )}
-            </select>
-          </label>
+                })}
+              </div>
+            </>
+          )}
+          {exchange == null && (
+            <label>
+              Remove a Tag (optional){' '}
+              <select
+                value={remove ?? ''}
+                onChange={(e) => omit(e.target.value === '' ? undefined : +e.target.value)}
+              >
+                <option value="">None</option>
+                {p.labels.map(
+                  (l, i) =>
+                    i > 0 && (
+                      <option value={i} key={i}>
+                        [{l}]
+                      </option>
+                    )
+                )}
+              </select>
+            </label>
+          )}
         </>
       )}
-      <h3>Result</h3>
+      <h3>
+        Result <small>Training · {fee === nextFee ? fee : fee + ' → ' + nextFee} Wealth</small>
+      </h3>
       {preview.value ? (
         <>
-          <Skill p={preview.value} />
+          {preview.value.defeated.map((u) => (
+            <p role="alert" key={u.id}>
+              {u.body?.displayName ?? u.body?.name ?? 'Your character'} will be Defeated at the new
+              Threshold of {u.threshold}.
+            </p>
+          ))}
+          <Skill p={preview.value.skill} />
+          {remove !== undefined && (
+            <p>
+              Lose [{p.labels[remove]}]
+              {add !== undefined ? ' · Gain [' + labelOf(choices[add]) + ']' : ''}
+            </p>
+          )}
+          {p.fn === 'Passive' && <p>{strength(preview.value.skill)} across all Boons.</p>}
           {p.fn === 'Independent' && (
             <p>
-              Base Defeat Threshold · {3 * p.total!} → {3 * preview.value.total!}
+              Base Defeat Threshold · {3 * p.total!} → {3 * preview.value.skill.total!}
             </p>
           )}
         </>
@@ -218,7 +274,7 @@ export function Improve({ j: { party: s }, send }: Screen) {
       )}
       <Controls>
         <button className="gold" disabled={!preview.value} onClick={() => send(action)}>
-          Confirm +{gain} BP
+          {exchange != null ? 'Confirm Exchange' : 'Confirm +' + gain + ' BP'}
         </button>
       </Controls>
     </>
@@ -231,21 +287,23 @@ export function Market({ j, send }: Screen) {
       <h3>
         New Stock After Victory<small>{s.wealth}¤</small>
       </h3>
-      {stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town).map(({ skill, price }, index) => {
-        const sold = j.sold.includes(index + 3 * j.world.town)
-        const owned = s.build.skills.some((p) => p.name === skill.name)
-        return (
-          <div key={index} className="service">
-            <Skill p={skill} />
-            <button
-              disabled={sold || owned || s.wealth < price}
-              onClick={() => send({ type: 'buy', index })}
-            >
-              {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
-            </button>
-          </div>
-        )
-      })}
+      {stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town, j.party).map(
+        ({ skill, price }, index) => {
+          const sold = j.sold.includes(index + 3 * j.world.town)
+          const owned = s.build.skills.some((p) => p.name === skill.name)
+          return (
+            <div key={index} className="service">
+              <Skill p={skill} />
+              <button
+                disabled={sold || owned || s.wealth < price}
+                onClick={() => send({ type: 'buy', index })}
+              >
+                {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
+              </button>
+            </div>
+          )
+        }
+      )}
       <h3>Owned Equipment</h3>
 
       {inventory(s)
@@ -475,31 +533,91 @@ export function Flaws({ j, send }: Screen) {
   )
 }
 export function Prize({ j, send }: Screen) {
-  const a = j.offer!
+  const [recipient, setRecipient] = useState('')
   const s = j.party
+  const [alternate, setAlternate] = useState(false)
+  const first = j.alternatives?.find((g) => g.recipient === recipient) ?? j.offer!
+  const other = otherOffer(j, recipient || undefined)
+  const a = alternate && other ? other : first
+  const describe = (b: typeof first) => (b.type === 'awardSkill' ? b.skill.name : labelOf(b.tag))
+  function chooseOwner(name: string) {
+    setRecipient(name)
+    setAlternate(false)
+  }
+  const target = recipient ? (item(s, { name: recipient }).displayName ?? recipient) : j.identity.name
+  const before = a.type === 'awardTag' ? item(s, a.skill) : undefined
+  const after = a.type === 'awardTag' ? item(stepParty(s, a), a.skill) : undefined
   return (
     <>
       <h3>{j.message.replaceAll('¤', ' Wealth')}</h3>
+      {j.alternatives && (
+        <div className="picks" role="group" aria-label="Choose who gains a Skill">
+          <button aria-pressed={!recipient} onClick={() => chooseOwner('')}>
+            {j.identity.name} · Player
+          </button>
+          {j.alternatives.map((g) => (
+            <button
+              key={g.recipient}
+              aria-pressed={recipient === g.recipient}
+              onClick={() => chooseOwner(g.recipient!)}
+            >
+              {item(s, { name: g.recipient! }).displayName ?? g.recipient} · Independent
+            </button>
+          ))}
+        </div>
+      )}
+      {other && (
+        <div className="picks" role="group" aria-label="Choose one Reward">
+          <button aria-pressed={!alternate} onClick={() => setAlternate(false)}>
+            {describe(first)}
+          </button>
+          <button aria-pressed={alternate} onClick={() => setAlternate(true)}>
+            {describe(other)}
+          </button>
+        </div>
+      )}
       {a.type === 'awardSkill' ? (
         <>
           <Skill p={a.skill} />
+          {a.independent && <h3>Companion Skill &amp; Weaknesses</h3>}
           {a.independent &&
             [...a.independent.skills, ...a.independent.flaws].map((p) => <Skill key={p.name} p={p} />)}
         </>
       ) : (
         <>
           <h3>
-            {owner(a.skill)}Tag Reward · [{labelOf(a.tag)}]
+            {owner(a.skill)}Add [{labelOf(a.tag)}]
+            <small>+{after!.points - before!.points} BP included</small>
           </h3>
-          <Skill p={item(s, a.skill)} />
-          <h3>After Reward</h3>
-          <Skill p={item(stepParty(s, a), a.skill)} />
+          <Skill p={after!} />
+          {training(before!.points) !== training(after!.points) && (
+            <p>
+              Training · {training(before!.points)} → {training(after!.points)} Wealth
+            </p>
+          )}
+          {strength(before!) !== strength(after!) ? (
+            <p>
+              {strength(before!)} → {strength(after!)}
+            </p>
+          ) : (
+            after!.fn === 'Independent' && <p>{strength(after!)}</p>
+          )}
         </>
       )}
       <Controls>
         <button onClick={() => send({ type: 'reward', accept: false })}>Decline Bonus</button>
-        <button className="gold" onClick={() => send({ type: 'reward', accept: true })}>
-          Accept Reward
+        <button
+          className="gold"
+          onClick={() =>
+            send({
+              type: 'reward',
+              accept: true,
+              ...(recipient ? { recipient } : {}),
+              ...(alternate && other ? { alternate: true as const } : {}),
+            })
+          }
+        >
+          {j.alternatives ? 'Give to ' + target : 'Accept Reward'}
         </button>
       </Controls>
     </>

@@ -116,7 +116,12 @@ export function conditionFromTag(
         : t.label.startsWith('Z ')
           ? 'Z'
           : t.label
-  const x = t.label === 'Control' ? source : t.label === 'Compel' ? 'Spend 1 AP' : (b.z ?? b.x)
+  const x =
+    t.label === 'Control'
+      ? source
+      : t.label === 'Compel' || t.label === 'Compel X'
+        ? 'Spend 1 AP'
+        : (b.z ?? b.x)
   if ((/\b[ZX]\b/.test(label) && (typeof x !== 'string' || !x.trim())) || typeof x === 'object')
     throw Error('Specify X')
   return { condition: { kind, label, x, magnitude: 0 }, delay: 0, cumulative: false }

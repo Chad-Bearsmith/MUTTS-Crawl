@@ -389,6 +389,10 @@ function use(c: Combat, a: Use, decision?: Critical) {
 export function finished(c: Combat) {
   return c.stage === 'objective' || c.stage === 'won' || c.stage === 'dead' || c.stage === 'survived'
 }
+// Crawl escape is a Journey decision. A pending Critical must settle its costs first.
+export function canFlee(c: Combat) {
+  return !finished(c) && !c.offer && !c.critical && !find(c, 'player').defeated
+}
 function apply(c: Combat, a: Input) {
   const s = c.state
   if (finished(c)) throw Error('Combat over')
@@ -521,8 +525,10 @@ export function replayCombat(spec: Setup, inputs: Input[], prior?: Unit[]) {
 
 // Preserve the final event state for inspection. Return a separate scene
 // snapshot with temporary effects, resettable uses and removal locks cleared.
-export function afterCombat(c: Combat) {
-  if (!finished(c)) throw Error('Unfinished combat')
+export function afterCombat(c: Combat, exit: 'finish' | 'flee' = 'finish') {
+  if (exit === 'flee') {
+    if (!canFlee(c)) throw Error('Cannot flee now')
+  } else if (!finished(c)) throw Error('Unfinished combat')
   const field = structuredClone(c.state.field)
   for (const u of field) {
     u.ap = 0

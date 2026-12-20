@@ -2,7 +2,10 @@
 import { at, derive, directions, X, Y, distance, path } from '../dungeon/layout.ts'
 import { stream } from '../rules/construction.ts'
 import { placeName } from '../settingNames.ts'
-import type { SoloKind } from '../encounters/generate.ts'
+import type { EnemyPackage } from '../rules/creation.ts'
+import type { Build } from '../rules/build.ts'
+import { opponentTier, powerBand, encounterKind } from '../encounters/scaling.ts'
+import { specialist, type SoloKind } from '../encounters/generate.ts'
 import type { Region } from '../bellwater.ts'
 
 export type Town = 0 | 1
@@ -10,7 +13,7 @@ type Stop = { pos: number; name: string; story: string } & (
   | { type: 'town'; id: Town }
   | { type: 'dungeon'; kiln: boolean }
   | { type: 'vista' }
-  | { type: 'enemy'; kind: SoloKind; stage: Region }
+  | { type: 'enemy'; kind: SoloKind; tier: EnemyPackage; stage: Region }
 )
 export type MapData = {
   width: number
@@ -79,7 +82,7 @@ function plant(m: MapData) {
     }
   return m
 }
-export function valley(seed: number, arrivals = 0, epochs: number[] = []) {
+export function valley(seed: number, arrivals = 0, tiers: EnemyPackage[] = []) {
   const m = grid(derive(seed, 'valley'), 'Windmill Hills', 60, 38)
   const r = stream(m.seed)
   let center = 30
@@ -155,14 +158,15 @@ export function valley(seed: number, arrivals = 0, epochs: number[] = []) {
     road(m, [sw, a, ne, b][id], pos)
     m.sites.push({ type: 'vista', pos, name: sights[id][0], story: sights[id][1] })
   })
-  const kinds: SoloKind[] = ['Skirmish', 'Skirmish', 'Skirmish', 'Elite']
   const stages: Region[] = ['bellwater', 'causeway', 'meadow', 'forge']
   ;[at(left + 3, south - 1), at(23, north + 2), at(38, north - 2), at(right + 3, south + 2)].forEach(
     (pos, i) => {
       road(m, pos, [sw, nw, ne, se][i])
-      const kind = kinds.splice(r.draw(kinds.length), 1)[0]
+      const tier = tiers[m.sites.length] ?? 'Basic Foe'
+      const kind = encounterKind(tier)
       m.sites.push({
         type: 'enemy',
+        tier,
         kind,
         stage: stages[i],
         pos,
@@ -174,11 +178,6 @@ export function valley(seed: number, arrivals = 0, epochs: number[] = []) {
   // Additional entrances open on the dry eastern plain. Preserve the
   // original geography and its random stream, even after many clears.
   plant(m)
-  for (const [i, s] of m.sites.entries())
-    if (s.type === 'enemy' && epochs[i]) {
-      s.kind = epochs[i] >= 3 ? 'Boss' : 'Elite'
-      s.name = s.kind
-    }
   // Reserve separation from the kiln in the south and the arch above it.
   // The fronts lie just north of their spurs, never on the ring road.
   const annexes = [at(right - 7, 16), at(right + 3, 34)]
@@ -203,13 +202,23 @@ export type World = {
   foot?: number
   completions: number
   epochs: number[]
+  tiers: EnemyPackage[]
+  rivals: (Build | undefined)[]
   town: Town
   pos: number
   facing: number
   cleared: number[]
   fighting?: number
 }
-export const home = (): World => ({
+export const home = (initial?: { seed: number; build: Build }): World => ({
+  tiers: [],
+  rivals: initial
+    ? valley(initial.seed).sites.map((site, i) =>
+        site.type === 'enemy'
+          ? specialist(trailSeed(initial.seed, i), site.tier, initial.build)
+          : undefined
+      )
+    : [],
   town: 0,
   completions: 0,
   epochs: [],
@@ -223,3 +232,29 @@ export function near(w: World, m: MapData) {
   return m.sites.findIndex((s, i) => available(w, m, i) && distance(s.pos, w.pos) <= 1)
 }
 export const route = (m: MapData, from: number, to: number) => path(from, to, (p) => m.land.has(p))
+
+// Refill only cleared sites. Keep the selected package even when the party
+// later trains, sells equipment, or returns from another Expedition.
+export function repopulate(w: World, seed: number, build: Build): World {
+  const completions = w.completions + 1,
+    epochs = w.epochs.slice()
+  const next = {
+    ...w,
+    completions,
+    epochs,
+    tiers: w.tiers.slice(),
+    rivals: w.rivals.slice(),
+    cleared: [],
+  }
+  const ceiling = powerBand(build)
+  for (const i of w.cleared) {
+    epochs[i] = completions
+    const draw = trailSeed(seed, i, completions)
+    next.tiers[i] = opponentTier(draw, ceiling)
+    next.rivals[i] = specialist(draw, next.tiers[i], build)
+  }
+  return next
+}
+export function trailSeed(seed: number, i: number, epoch?: number) {
+  return derive(seed, 'trail/' + i + (epoch ? '/clear/' + epoch : ''))
+}

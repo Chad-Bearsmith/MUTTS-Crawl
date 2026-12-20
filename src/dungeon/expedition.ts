@@ -5,6 +5,9 @@ import type { Journey } from '../journey/journey.ts'
 import { castTraders } from '../journey/characters.ts'
 import { stock } from '../journey/goods.ts'
 import { stepParty } from '../rules/party.ts'
+import { repopulate } from '../world/region.ts'
+import { specialist } from '../encounters/generate.ts'
+import { powerBand } from '../encounters/scaling.ts'
 import { startContract } from '../encounters/run.ts'
 import { derive, distance } from './layout.ts'
 import { change, discover, gate, here, mist, move, progress, tick, travel } from './explore.ts'
@@ -18,10 +21,16 @@ export type ExpeditionAct =
 export function opponent(j: Journey, i: number) {
   const d = j.dungeon!,
     e = here(d).spawns[i]
-  return startContract({ kind: e.kind, seed: e.seed, choice: j.choice }, j.party, j.looks, {
-    mist: mist(d, e),
-    kiln: d.kiln,
-  })
+  return startContract(
+    { kind: e.kind, seed: e.seed, choice: j.choice, tier: e.tier },
+    j.party,
+    j.looks,
+    {
+      mist: mist(d, e),
+      kiln: d.kiln,
+    },
+    e.rival
+  )
 }
 export function visit(
   j: Journey,
@@ -36,14 +45,9 @@ export function visit(
           ? derive(j.seed, 'kiln')
           : j.seed
     const moon = !a.kiln && derive(seed, 'moon/' + j.visits) % 4 === 0
-    j.dungeon = discover(seed, j.visits++, moon)
-    if (a.entrance >= 12) {
-      // Later approaches use existing solo packages and physical slots.
-      for (const m of j.dungeon.maps) {
-        const first = m.spawns.find((e) => !e.guardian)
-        if (first) first.kind = a.entrance === 12 ? 'Elite' : 'Boss'
-      }
-    }
+    j.dungeon = discover(seed, j.visits++, moon, powerBand(j.party.build))
+    for (const map of j.dungeon.maps)
+      for (const e of map.spawns) e.rival = specialist(e.seed, e.tier, j.party.build, mist(j.dungeon, e))
     if (j.world.foot !== undefined) j.dungeon.foot = center(j.dungeon.pos)
     castTraders(j.dungeon.maps, j.identity.model, j.residents)
     if (a.kiln) {
@@ -140,7 +144,7 @@ export function visit(
       const index = a.buy
       if (index === undefined || !Number.isInteger(index) || f.sold.includes(index))
         throw Error('Choose available equipment')
-      const ware = stock(t.seed, 0)[index]
+      const ware = stock(t.seed, 0, false, j.party)[index]
       if (!ware) throw Error('Unknown equipment')
       const { price } = ware
       j.party = stepParty(j.party, { type: 'buyEquipment', price, skill: ware.skill })
@@ -152,7 +156,7 @@ export function visit(
     case 'chest':
     case 'secret': {
       f.taken = [...f.taken, t.pos]
-      const gear = stock(t.seed, 0)[derive(t.seed, 'gear') % 3].skill
+      const gear = stock(t.seed, 0, false, j.party)[derive(t.seed, 'gear') % 3].skill
       if (
         (t.kind === 'secret' || derive(t.seed, 'item') % 3 === 0) &&
         !j.party.build.skills.some((p) => p.name === gear.name)
@@ -175,11 +179,7 @@ export function visit(
       }
       if (d.complete) return back()
       d.complete = true
-      const w = j.world,
-        completions = w.completions + 1,
-        epochs = w.epochs.slice()
-      for (const i of w.cleared) epochs[i] = completions
-      j.world = { ...w, completions, epochs, cleared: [] }
+      j.world = repopulate(j.world, j.seed, j.party.build)
       f.unlocked = true
       grant(30, (d.kiln ? 'Kiln' : 'Belfry') + ' complete · Town Lift ready')
       return

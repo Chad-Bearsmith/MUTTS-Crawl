@@ -401,7 +401,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
           ) : (
             <>
               <p>Ferry Trader · {j.party.wealth}¤ available. Spend Expedition earnings first.</p>
-              {stock(m.sites[focus].seed, 0).map(({ skill, price }, buy) => (
+              {stock(m.sites[focus].seed, 0, false, j.party).map(({ skill, price }, buy) => (
                 <div className="service" key={buy}>
                   <Skill p={skill} />
                   <button

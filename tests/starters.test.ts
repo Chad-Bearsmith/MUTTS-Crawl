@@ -105,12 +105,19 @@ test('SRD Move · one movement, legal destinations survive reload, Immobile prev
   assert.equal(t.actors[0].ap, s.actors[0].ap)
 })
 test('SRD Remove Bane · select before the roll and reduce only the chosen Bane', () => {
-  let s = until(start(29), (s) => legal(s).includes('use:0:0:0:2'))
+  let s = until(
+    start(29),
+    (s) =>
+      legal(s).includes('use:0:0:0:2') &&
+      active(s.actors[0].conditions).some((c) => nameOf(c) === 'Misfortune Attack')
+  )
   assert.ok(actionsOf(s.builds!.rowan)[2].list.includes('Remove Bane'))
   const pending = step(s, 'use:0:0:0:2')
   assert.equal(pending.rng, s.rng)
   assert.deepEqual(readSave(serialize(pending)), pending)
   assert.throws(() => step(pending, 'remove:Blind'))
+  const keep = step(pending, 'remove:')
+  assert.ok(active(keep.actors[0].conditions).some((c) => nameOf(c) === 'Misfortune Attack'))
   pending.actors[0].conditions.push({ kind: 'Bane', label: 'Immobile', magnitude: 3 })
   s = step(pending, 'remove:Misfortune Attack')
   assert.deepEqual(

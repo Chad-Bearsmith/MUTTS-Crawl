@@ -103,7 +103,11 @@ for (let seed = 0; seed < count; seed++) {
           bump('evolutions')
           send({ type: 'evolve', accept: true })
         } else if (j.party.pending)
-          send({ type: 'upgrade', add: j.party.pending.choices.length ? 0 : undefined })
+          send({
+            type: 'upgrade',
+            add: j.party.pending.choices.length ? 0 : undefined,
+            remove: j.party.pending.exchanges?.[0] ?? undefined,
+          })
         else send({ type: 'improve', skill: j.party.marks[0] })
       }
       send({ type: 'townRest' })

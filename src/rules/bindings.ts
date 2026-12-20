@@ -15,7 +15,12 @@ export type Context = {
 export function allowedInCrawl(id: string) {
   const t = lookup(id)
   return (
-    t.category !== 'Expertise' && id !== 'function.expertise' && id !== 'reward-restriction.no-stunt'
+    id !== 'bane.compel' &&
+    id !== 'boon.reduce-fatigue' &&
+    id !== 'flaw-bane.amplify-fatigue' &&
+    t.category !== 'Expertise' &&
+    id !== 'function.expertise' &&
+    id !== 'reward-restriction.no-stunt'
   )
 }
 export function labelOf(b: Binding, omitN = false): string {
@@ -31,7 +36,7 @@ export function reference(b: Binding): string | undefined {
   const t = lookup(b.x.id)
   if (t.label.startsWith('Z ')) return b.x.z
   if (t.label === 'Cumulative X' || t.label === 'Delayed N X') return reference(b.x)
-  return labelOf(b.x)
+  return labelOf(concrete(b.x))
 }
 export function aliases(b: Binding): string[] {
   const { label } = lookup(b.id)
@@ -41,11 +46,17 @@ export function aliases(b: Binding): string[] {
 }
 const grouped = (category: string) =>
   tags
-    .filter((t) => t.category === category && t.contexts.includes('Skill') && !t.parameters.length)
+    .filter(
+      (t) =>
+        (t.id === 'bane.compel' || allowedInCrawl(t.id)) &&
+        t.category === category &&
+        t.contexts.includes('Skill') &&
+        !t.parameters.length
+    )
     .map((t) => t.label)
 const fixed = {
   damage: grouped('Damage'),
-  banes: grouped('Bane'),
+  banes: grouped('Bane').map((label) => (label === 'Compel' ? 'Compel Spend 1 AP' : label)),
   boons: grouped('Boon'),
   categories: ['Health', 'Stamina', ...['Trigger', 'Opposition', 'Effect'].flatMap(grouped)],
 }
@@ -61,8 +72,9 @@ export function pricedReference(id: string) {
   return wrappers.has(id)
 }
 export function domains(id: string, ctx: Context): readonly string[] {
-  const bane = ctx.banes ?? [...fixed.banes, ...(ctx.customBanes ?? [])],
-    boon = ctx.boons ?? [...fixed.boons, ...(ctx.customBoons ?? [])]
+  const usable = (name: string) => !['Fatigue', 'Reduce Fatigue', 'Amplify Fatigue'].includes(name)
+  const bane = (ctx.banes ?? [...fixed.banes, ...(ctx.customBanes ?? [])]).filter(usable),
+    boon = (ctx.boons ?? [...fixed.boons, ...(ctx.customBoons ?? [])]).filter(usable)
   const either = [...bane, ...boon]
   const damage = [...fixed.damage, ...either]
   if (id.endsWith('-universal-or-category')) return fixed.categories
@@ -78,7 +90,7 @@ export function domains(id: string, ctx: Context): readonly string[] {
     case 'bane.recurring-x':
       return fixed.damage
     case 'bane.compel-x':
-      return ['Spend 1 AP']
+      return ['Bow', 'Kneel', 'Count Stars', 'Salute', 'Sing', 'Keep Still', 'Dance', 'Ring the Bell']
     case 'bane.amplify-x':
     case 'boon.reduce-x':
       return [...fixed.damage, ...bane]
@@ -158,7 +170,8 @@ export function accepts(id: string, category: string) {
 export function validateBinding(b: Binding, ctx: Context = {}, symbolic = false, depth = 0) {
   if (depth > tags.length) throw Error('Recursive binding')
   const t = lookup(b.id)
-  if (!allowedInCrawl(b.id)) throw Error('Reference only in Crawl: ' + b.id)
+  // Keep the old 40 BP binding readable when replaying or repricing a saved Skill.
+  if (b.id !== 'bane.compel' && !allowedInCrawl(b.id)) throw Error('Reference only in Crawl: ' + b.id)
   for (const key of Object.keys(b))
     if (
       key !== 'id' &&
@@ -168,10 +181,17 @@ export function validateBinding(b: Binding, ctx: Context = {}, symbolic = false,
       throw Error('Unexpected variable in ' + t.label)
   for (const p of t.parameters) {
     if (p.name === 'Z') {
-      if (!b.z?.trim() || b.z !== b.z.trim() || tags.some((t) => t.label === b.z))
+      if (b.z === 'Fatigue' || !b.z?.trim() || b.z !== b.z.trim() || tags.some((t) => t.label === b.z))
         throw Error('Expected unique Z')
     } else if (p.name === 'X') {
-      if (typeof b.x === 'object' && b.x) {
+      if (b.id === 'bane.compel-x') {
+        // Flavor text never selects a command, target, Skill, AP amount or payer.
+        if (
+          b.x !== 'Spend 1 AP' &&
+          (typeof b.x !== 'string' || !/^[\p{L}][\p{L} ’'\-]{0,31}$/u.test(b.x) || b.x !== b.x.trim())
+        )
+          throw Error('Invalid Compel description')
+      } else if (typeof b.x === 'object' && b.x) {
         const child = lookup(b.x.id)
         if (!accepts(b.id, child.category) || !child.contexts.includes('Skill'))
           throw Error('Invalid nested X for ' + t.label)
@@ -185,6 +205,9 @@ export function validateBinding(b: Binding, ctx: Context = {}, symbolic = false,
   quote(b)
 }
 export function concrete(b: Binding): Binding {
+  // Keep the purchased narrative on the sheet. All rules, including Remove X,
+  // conditional Tags and duplicate checks, see one Compel condition.
+  if (b.id === 'bane.compel-x') return { ...b, x: 'Spend 1 AP' }
   if (typeof b.x !== 'object') return b
   return { ...b, x: pricedReference(b.id) ? concrete(b.x) : reference(b) }
 }

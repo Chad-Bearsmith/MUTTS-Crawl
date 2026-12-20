@@ -31,6 +31,11 @@ The [batch plan](ASSET-REBUILD.md) follows 8.5. [Batch 04d](VISUAL-REVIEW.md#bat
 
 **Goal.** Use the rebuilt Journey and playtest feedback to refine builds, encounters and progression before expanding the asset catalog.
 
+- [x] Approve [situational encounters and Enemy intelligence](BUILD-REVIEW-07.md), [standard Enemy recipes](BUILD-REVIEW-08.md) and [starting character Builds](BUILD-REVIEW-09.md) for the next playtest. Keep higher-tier balancing and the full Rewards and Upgrades review separate.
+
+- [x] Implement and test [Build Review 10](BUILD-REVIEW-10.md) locally. Check tier budgets, permanent Skills for either owner, alternative tactics, funded Tags, Improvement and Fusion choices, equipment and replay.
+- [x] Designer approved the final Review 10 implementation for the next playtest. Improvement and Fusion offer three distinct Tags whenever legal, including costly options. All 5,417 sampled menus offered three choices. Higher-tier combat balancing remains separate.
+- [x] The designer approved [Build Review 11](BUILD-REVIEW-11.md). Integrate the solo encounter budgets, persistent opponents and mandatory guardians with Reviews 07–10 for the 0.8.7 refinement playtest. Keep groups headless. Revisit three-guardian routes and Heroic Boss fights with additional developed Builds.
 - [ ] Test the [approved eight-region overworld target](GENERATION.md#overworld-size-target) across several seeds. Review destination spacing, travel time and mobile performance alongside replacement placement, new dungeon frequency, map capacity and encounter tiers over repeated clears. Confirm the final dimensions and pacing before full regional production.
 - [ ] Compare full runs and matched seeds across builds, regions and routes. Review BP allocation, Independent Skill tradeoffs, synergies, encounter difficulty, Wealth, rewards, evolution and progression pacing.
 - [ ] Fix invalid content, record simulations and human playtests, and seek approval for material design changes. Preserve MUTTS rulings. Publish and verify the refinement playtest on main and Pages. Review the results before Milestone 10.
@@ -179,9 +184,11 @@ Goal · Play a complete Bellwater region on a fresh Journey with no unlock requi
 
 ### Starting builds
 
-Spend 600 Skill BP on six 100 BP Skills, with reliable Damage, survivability, distinct choices and satisfied dependencies. Start without personal Flaws. Independent Skills are rare. Each costs one purchase and uses its own 100 Flaw Points to fund a 100 BP Skill. Bellwater rolls 1 in 32 for each of three purchases after two attacks and Defend. The headless starter rolls once at 1 in 32. Neither sampling rate sets the final odds.
+The [Skill & Build Design Guide](BUILD-DESIGN.md) governs generated player, Enemy and Independent Builds. Require a practical Damage plan, survival, purposeful support and reachable synergies across the whole Build. A second Attack must change the decision both mechanically and thematically. Earlier draft shapes and all-range filters are superseded. Preserve the approved creation budgets and existing Journey seeds.
 
 ### Milestone 4.5 build review
+
+**Historical results for the earlier recipes.** These frequencies and purchase patterns set no requirements for future Builds.
 
 Seeds 1–1,000 produced the following counts. Reproduce with `generateBuild(seed)` in `src/rules/build.ts` and `validateBuilds(generate(seed, choice))` for each Bellwater choice in `src/generation.ts`.
 
@@ -280,6 +287,6 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 
 **Autonomous timing is approved.** Deployment grants no AP. The first grant occurs at the beginning of the owner’s first Surprise or normal turn.
 
-**Rest is approved.** Towns fully restore the party. Dungeons allow three Downtime Scenes, with Rest and Recovery Skills. Crawl omits Intervals and Fatigue from a missed Rest. Both settlements in Windmill Hills offer Rest.
+**Rest is approved.** Towns fully restore the party. Dungeons allow three Downtime Scenes, with Rest and Recovery Skills. Crawl omits Intervals and Fatigue entirely. Both settlements in Windmill Hills offer Rest.
 
 **Journey generation and regeneration are approved.** Follow the [event rules](GENERATION.md#journey-generation-and-regeneration) for persistent geography, fresh dungeon visits, Enemy replacement, new entrances and harder encounters. Only the Bestiary persists as an optional collection. Landmarks have no visit state. Review map size, Expedition length, shop prices and reward frequency through play.

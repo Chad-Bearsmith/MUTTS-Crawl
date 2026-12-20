@@ -1,3 +1,4 @@
+import { exampleBuild, exampleSetup } from './workshop.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fight, fromCombat, party, stepParty as step } from '../src/rules/party.ts'
@@ -8,7 +9,7 @@ import { active } from '../src/rules/conditions.ts'
 import { generateSkill } from '../src/rules/construction.ts'
 
 test('Skill Advancement · only mark a Skill once, pay before rolling, then upgrade at most once', () => {
-  let s = fromCombat(simulate(setup(0)).combat, 1)
+  let s = fromCombat(simulate({ ...exampleSetup(0), seed: 19 }).combat, 1)
   const attack = { name: 'Starfall' },
     passive = { name: 'Halo' }
   assert.deepEqual(s.marks, [attack])
@@ -40,7 +41,7 @@ test('Skill Advancement · only mark a Skill once, pay before rolling, then upgr
   assert.equal(s.field[0].conditions.find((t) => t.origin === 'Halo')?.static, halo.magnitude)
 })
 test('Independent Improvement uses the purchased Skill, marks the body on Health and never grants more Flaw BP', () => {
-  const c = simulate(setup(14)).combat
+  const c = simulate({ ...exampleSetup(14), seed: 25 }).combat
   c.state.field[1].marks.push('Health')
   let s = fromCombat(c, 2)
   assert.deepEqual(s.marks, [{ name: 'Tin Chorus', independent: 'Bell Wisp' }, { name: 'Bell Wisp' }])
@@ -56,7 +57,7 @@ test('Independent Improvement uses the purchased Skill, marks the body on Health
   assert.equal(s.field[1].threshold, s.field[1].body!.total! * 3)
 })
 test('Crawl Defeat · surviving preserves the offered Flaw and Damage until separate recovery', () => {
-  const c = simulate(setup(1, 'Basic Elite')).combat
+  const c = simulate(exampleSetup(1, 'Basic Elite')).combat
   const s = fromCombat(c, 17)
   assert.equal(s.build.skills.filter((p) => p.fn === 'Flaw').length, 1)
   assert.equal(s.field[0].catalog.filter((i) => i.purchase.fn === 'Flaw').length, 1)
@@ -67,8 +68,8 @@ test('Crawl Defeat · surviving preserves the offered Flaw and Damage until sepa
 })
 
 test('Scene transitions · replay into another encounter retains Damage, marks and Wealth', () => {
-  const s = party(generateBuild(0), 43, 78)
-  const spec = setup(0)
+  const s = party(exampleBuild(0), 43, 78)
+  const spec = { ...exampleSetup(0), seed: 19 }
   const { commands, combat } = simulate(spec)
   assert.equal(fight(s, spec, commands.slice(0, 8)).party, undefined)
   const next = fight(s, spec, commands).party!
@@ -84,7 +85,7 @@ test('Scene transitions · replay into another encounter retains Damage, marks a
 })
 
 test('Independent Rewards · no separate Wealth cost or later top-up for Flaw-funded purchases', () => {
-  const start = party(generateBuild(0), 9)
+  const start = party(exampleBuild(0), 9)
   const body = generateSkill(5, {
     name: 'Fennel',
     purpose: 'Reward',
@@ -135,7 +136,7 @@ test('Independent Rewards · no separate Wealth cost or later top-up for Flaw-fu
 })
 
 test('Town Rest · no Intervals, missed-rest Fatigue, tabletop activities or recovery rolls', () => {
-  let s = party(generateBuild(14), 43, 72)
+  let s = party(exampleBuild(14), 43, 72)
   for (let i = 0; i < 30; i++) s = step(s, { type: 'activeScene' })
   assert.ok(!('intervals' in s) && !('activities' in s) && !('lessons' in s))
   for (const type of [
@@ -161,7 +162,6 @@ test('Town Rest · no Intervals, missed-rest Fatigue, tabletop activities or rec
     assert.ok(!active(u.conditions).some((c) => c.label === 'Fatigue'))
     u.damage = u.threshold
     u.defeated = true
-    u.conditions.push({ kind: 'Bane', label: 'Fatigue', magnitude: 4, static: 4 })
   }
   const next = step(s, { type: 'townRest' })
   for (const u of next.field) {
@@ -173,12 +173,12 @@ test('Town Rest · no Intervals, missed-rest Fatigue, tabletop activities or rec
   assert.equal(next.wealth, 72)
   assert.deepEqual(next.build, s.build)
   assert.deepEqual(next.marks, s.marks)
-  assert.ok(fight(next, setup(0), []).combat)
+  assert.ok(fight(next, exampleSetup(0), []).combat)
 })
 
 test('Skill Upgrade · preserve the only source of a purchased [Use N X] without rerolling Improvement', () => {
   const skill = { name: 'Glowseed' }
-  const paid = step(party(generateBuild(5), 41), { type: 'training', train: [skill] })
+  const paid = step(party(exampleBuild(5), 41), { type: 'training', train: [skill] })
   const choice = step(paid, { type: 'improve', skill })
   const remove = choice.build.skills
     .find((p) => p.name === skill.name)!
@@ -222,7 +222,7 @@ test('Dungeon clear · all three offers are legal, repeatable and optional, neve
 })
 test('Dungeon clear · Training Universal Skills grants BP without inventing eligible Tags', () => {
   const skill = { name: 'Health' }
-  const initial = party(generateBuild(0), 15)
+  const initial = party(exampleBuild(0), 15)
   const rest = step(initial, { type: 'training', train: [skill] })
   assert.equal(rest.wealth, 90)
   const rolled = step(rest, { type: 'improve', skill })
@@ -239,7 +239,7 @@ test('Town rest · a consumed Reward cannot leave an unresolvable mark', () => {
     name: 'Pearl',
     required: ['function.action', 'effect.recover', 'range.self', { id: 'reward.uses', n: 2 }],
   })
-  const s = step(party(generateBuild(0), 22), { type: 'awardSkill', skill })
+  const s = step(party(exampleBuild(0), 22), { type: 'awardSkill', skill })
   s.marks = [{ name: 'Pearl' }, { name: 'Starfall' }]
   s.field[0].catalog.find((i) => i.purchase.name === 'Pearl')!.uses.permanent = 2
   const next = step(s, { type: 'townRest' })

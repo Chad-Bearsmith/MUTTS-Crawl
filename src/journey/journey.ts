@@ -1,6 +1,6 @@
 import { generatorVersion } from '../generation.ts'
-import { home, townSeed, type World } from '../world/region.ts'
-import { travel, type TravelAct } from '../world/travel.ts'
+import { home, townName, townSeed, type World } from '../world/region.ts'
+import { area, nearestTown, travel, type TravelAct } from '../world/travel.ts'
 import { downtime, type Camp, type CampAct } from '../dungeon/downtime.ts'
 import { visit, finishVisit, type ExpeditionAct } from '../dungeon/expedition.ts'
 import type { Belfry } from '../dungeon/explore.ts'
@@ -14,6 +14,7 @@ import type { Look } from '../encounters/cast.ts'
 import { models, townResidents } from './characters.ts'
 import {
   bonus,
+  otherBonus,
   inventory,
   drop,
   item,
@@ -34,8 +35,9 @@ export type Act =
   | Service
   | Extract<PartyCommand, { type: 'training' }>
   | { type: 'pick'; index: number }
-  | { type: 'finish' }
-  | { type: 'reward' | 'evolve'; accept: boolean }
+  | { type: 'finish' | 'flee' }
+  | { type: 'reward'; accept: boolean; recipient?: string; alternate?: true }
+  | { type: 'evolve'; accept: boolean }
   | { type: 'buy'; index: number }
   | { type: 'resell'; skill: Reference }
   | { type: 'flaw'; name: string; method: 'reduce' | 'remove' | 'reward' }
@@ -61,6 +63,8 @@ export type Journey = {
   message: string
   battle?: Run
   offer?: Bonus
+  otherOffers?: Bonus[]
+  alternatives?: Extract<Bonus, { type: 'awardSkill' }>[]
   evolution?: Evolution
   relief: number
 }
@@ -103,7 +107,7 @@ export function journey(
     residents: townResidents(seed, identity.model),
     looks,
     history: [],
-    world: home(),
+    world: home({ seed, build: b }),
     place: 'town',
     sold: [],
     earnings: 0,
@@ -116,7 +120,7 @@ export function journey(
 }
 export const payout = (j: Journey) => Math.min(20, 10 + j.streak * 5)
 export const removal = (points: number) => 10 * points
-function survived(j: Journey, name: string) {
+function unsafeReturn(j: Journey) {
   delete j.dungeon
   j.world = { ...j.world, fighting: undefined }
   j.party.wealth -= j.earnings
@@ -124,13 +128,17 @@ function survived(j: Journey, name: string) {
   j.earnings = 0
   j.place = 'town'
   j.streak = 0
+  return loss
+}
+function survived(j: Journey, name: string) {
+  const loss = unsafeReturn(j)
   j.message = 'Survived · ' + name + ' · Lost ' + loss + '¤. Rest before leaving.'
 }
-function settle(j: Journey) {
+function settle(j: Journey, exit: 'finish' | 'flee') {
   const battle = j.battle!
-  if (!finished(battle.combat)) throw Error('Unfinished encounter')
+  if (exit === 'finish' && !finished(battle.combat)) throw Error('Unfinished encounter')
+  const s = settleFight(j.party, battle.combat, exit).party
   delete j.battle
-  const s = settleFight(j.party, battle.combat).party
   if (!s) {
     delete j.dungeon
     j.place = 'dead'
@@ -138,6 +146,16 @@ function settle(j: Journey) {
     return
   }
   j.party = s
+  if (exit === 'flee') {
+    const town = nearestTown(j)
+    const loss = unsafeReturn(j)
+    j.world.town = town
+    j.world.pos = area(j).sites[town].pos
+    j.world.facing = 0
+    delete j.world.foot
+    j.message = 'Fled to ' + townName(j.seed, town) + '.' + (loss ? ' Lost ' + loss + '¤.' : '')
+    return
+  }
   const inside = j.place === 'belfry'
   if (inside) finishVisit(j, battle.combat.stage !== 'survived')
   if (battle.combat.stage === 'survived') {
@@ -155,12 +173,30 @@ function settle(j: Journey) {
   j.sold = []
   j.party = stepParty(s, { type: 'awardWealth', amount: pay })
   j.message = 'Victory · +' + pay + '¤'
-  const table = drop(j.seed, j.wins)
+  const tiers = Object.values(battle.tiers)
+  if (tiers.length !== 1) throw Error('Journey victory needs one Enemy tier')
+  const table = drop(j.seed, j.wins, tiers[0])
   if (table.relief && j.party.build.skills.some((p) => p.fn === 'Flaw')) {
     j.relief++
     j.message += ' · Free Flaw Removal'
   }
   j.offer = bonus(j.party, table)
+  if (table.kind === 'Skill' && j.party.build.independent.length) {
+    j.alternatives = j.party.build.independent.map(({ ownerSkill }) => {
+      const grant = bonus(j.party, table, ownerSkill)
+      if (grant?.type !== 'awardSkill') throw Error('Invalid Skill Reward')
+      return grant
+    })
+  }
+  if (j.offer) {
+    const others = [j.offer, ...(j.alternatives ?? [])].flatMap(
+      (a) => otherBonus(j.party, table, a) ?? []
+    )
+    if (others.length) j.otherOffers = others
+  }
+}
+export function otherOffer(j: Journey, recipient?: string) {
+  return j.otherOffers?.find((b) => (b.type === 'awardSkill' ? b.recipient : undefined) === recipient)
 }
 function evolve(j: Journey, ref: Reference, tag: string) {
   const p = item(j.party, ref)
@@ -191,7 +227,7 @@ function evolve(j: Journey, ref: Reference, tag: string) {
     Fortune: 'Blessing',
   }
   const suffix =
-    terms[tag] ??
+    terms[tag.startsWith('Compel ') ? 'Compel' : tag] ??
     (tag.startsWith('Autonomous')
       ? 'Awakened'
       : tag.startsWith('Boost')
@@ -250,7 +286,7 @@ function act(j: Journey, a: Act) {
       j.battle = play(j.battle, a.index)
       return
     }
-    if (a.type === 'finish') return settle(j)
+    if (a.type === 'finish' || a.type === 'flee') return settle(j, a.type)
     throw Error('Finish the encounter first')
   }
   if (j.evolution) {
@@ -267,12 +303,21 @@ function act(j: Journey, a: Act) {
   }
   if (j.offer) {
     if (a.type !== 'reward') throw Error('Choose a Reward')
-    const offer = j.offer
+    if (a.alternate !== undefined && (a.alternate !== true || !a.accept))
+      throw Error('Invalid alternate Reward')
+    const offer = a.alternate
+      ? otherOffer(j, a.recipient)
+      : a.recipient === undefined
+        ? j.offer
+        : j.alternatives?.find((g) => g.recipient === a.recipient)
+    if (!offer || (!a.accept && a.recipient !== undefined)) throw Error('Choose an offered recipient')
     if (a.accept) {
       j.party = stepParty(j.party, offer)
       if (offer.type === 'awardTag') evolve(j, offer.skill, labelOf(offer.tag))
       else j.message += ' · ' + offer.skill.name
     }
+    delete j.otherOffers
+    delete j.alternatives
     delete j.offer
     return
   }
@@ -308,7 +353,7 @@ function act(j: Journey, a: Act) {
     case 'flaw':
       return flaw(j, a)
     case 'buy': {
-      const ware = stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town)[a.index]
+      const ware = stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town, j.party)[a.index]
       if (!Number.isInteger(a.index) || !ware || j.sold.includes(a.index + 3 * j.world.town))
         throw Error('Unavailable item')
       const { price } = ware
@@ -354,14 +399,23 @@ export function advance(before: Journey, a: Act): Journey {
   if (j.party !== before.party) j.looks = partyLooks(j.party, j.seed, j.looks)
   return j
 }
-export const slot = 'journey-v11'
+export const slot = 'journey-v15'
 export function encode({ seed, choice, identity, history }: Journey) {
-  return JSON.stringify({ version: slot, generator: generatorVersion, seed, choice, identity, history })
+  return JSON.stringify({
+    version: slot,
+    generator: generatorVersion,
+    seed,
+    choice,
+    identity,
+    history,
+  })
 }
 export function restore(json: string) {
   const data = JSON.parse(json)
   if (
     data?.version !== slot ||
+    'rewardsFrom' in data ||
+    'offersFrom' in data ||
     data.generator !== generatorVersion ||
     !data.identity ||
     !Array.isArray(data.history) ||

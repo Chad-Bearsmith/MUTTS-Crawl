@@ -1,10 +1,10 @@
+import { exampleBuild, exampleSetup } from './workshop.ts'
 import { rollUniversal, payMovement } from '../src/rules/rounds.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { generateSkill, compile } from '../src/rules/construction.ts'
 import { party, stepParty, rollReward } from '../src/rules/party.ts'
-import { generateBuild } from '../src/rules/build.ts'
-import { stepCombat, setup, combat, type Input } from '../src/rules/combat.ts'
+import { stepCombat, combat, type Input } from '../src/rules/combat.ts'
 import { decide } from '../src/rules/simulation.ts'
 import { active, reduce } from '../src/rules/conditions.ts'
 import { refresh, finishScene } from '../src/rules/runtime.ts'
@@ -36,7 +36,7 @@ const lamp = generateSkill(6, {
   ],
 })
 function rewards() {
-  let s = party(generateBuild(14), 9)
+  let s = party(exampleBuild(14), 9)
   for (const skill of [flask, lamp]) s = stepParty(s, { type: 'awardSkill', skill })
   return s
 }
@@ -66,7 +66,7 @@ test('Wealth & Rewards · transfer of a Skill and all Attached purchases preserv
   assert.throws(() => stepParty(s, transfer))
 })
 test('Wealth & Rewards · either recipient or giver pays once, final use still resolves after losing both Skills', () => {
-  const spec = { ...setup(14), player: rewards().build, surprise: ['player'] }
+  const spec = { ...exampleSetup(14), player: rewards().build, surprise: ['player'] }
   let c = combat(spec)
   for (let i = 0; i < 7; i++) c = stepCombat(c, decide(c))
   const [from, to, enemy] = c.state.field
@@ -94,7 +94,7 @@ test('No Reset · partially depleted Static Magnitude persists and exhaustion re
     points: 50,
     required: ['function.passive', 'boon.hidden', 'reward-restriction.no-reset'],
   })
-  const s = stepParty(party(generateBuild(0), 9), { type: 'awardSkill', skill })
+  const s = stepParty(party(exampleBuild(0), 9), { type: 'awardSkill', skill })
   const u = s.field[0]
   reduce(u.conditions, 'Boon', 'Hidden', 3)
   finishScene(u)
@@ -106,7 +106,7 @@ test('No Reset · partially depleted Static Magnitude persists and exhaustion re
   assert.ok(!next.build.skills.some((p) => p.name === 'Mist'))
 })
 test('Wealth & Rewards · award Wealth or add the absolute cost of a Tag to one purchase', () => {
-  let s = party(generateBuild(0), 7)
+  let s = party(exampleBuild(0), 7)
   s = stepParty(s, { type: 'awardWealth', amount: 45 })
   assert.equal(s.wealth, 145)
   const tag = { id: 'restriction.cooldown-1' }
@@ -118,7 +118,7 @@ test('Wealth & Rewards · award Wealth or add the absolute cost of a Tag to one 
 })
 
 test('Shared, Shared Only and Attached To · transfer updates both parties and preserves owner use history', () => {
-  const spec = setup(14)
+  const spec = exampleSetup(14)
   const shared = generateSkill(4, {
     name: 'Pearl',
     purpose: 'Reward',
@@ -147,7 +147,7 @@ test('Shared, Shared Only and Attached To · transfer updates both parties and p
       'reward-restriction.no-improvement',
     ],
   })
-  spec.enemies[0].build = generateBuild(14)
+  spec.enemies[0].build = exampleBuild(14)
   spec.player.skills.push(shared, held)
   const c = combat(spec)
   const [owner, child, other, peer] = c.state.field
@@ -187,7 +187,7 @@ test('Independent Reward · No Improvement also applies to the body’s Health r
     purpose: 'Reward',
     required: ['function.independent', 'reward-independent.no-improvement', 'independent.stationary'],
   })
-  const s = stepParty(party(generateBuild(0), 0), { type: 'awardSkill', skill })
+  const s = stepParty(party(exampleBuild(0), 0), { type: 'awardSkill', skill })
   assert.throws(() => stepParty(s, { type: 'training', train: [{ name: 'Bell' }] }), /Ineligible/)
   const child = s.field[1]
   rollUniversal(child, 'Health', 11)
@@ -212,18 +212,18 @@ test('N Uses and Shared · an exhausted inherited copy stays lost across party r
       { id: 'reward.uses', n: 1 },
     ],
   })
-  let s = stepParty(party(generateBuild(14), 1), { type: 'awardSkill', skill: p })
+  let s = stepParty(party(exampleBuild(14), 1), { type: 'awardSkill', skill: p })
   const child = s.field[1]
   child.catalog.find((i) => i.purchase.name === p.name)!.uses.permanent++
   refresh(child)
   s = stepParty(s, { type: 'awardSkill', skill: flask })
-  const field = combat({ ...setup(14), player: s.build }, s.field).state.field
+  const field = combat({ ...exampleSetup(14), player: s.build }, s.field).state.field
   assert.ok(!field[1].catalog.some((i) => i.purchase.name === p.name))
   assert.ok(field[0].catalog.some((i) => i.purchase.name === p.name))
 })
 
 test('Crawl shops · buy Transferable equipment, charge once, preserve No Improvement', () => {
-  const s = party(generateBuild(14), 113, 55)
+  const s = party(exampleBuild(14), 113, 55)
   const skill = generateSkill(4, {
     name: 'Moonlight',
     points: 100,
@@ -267,7 +267,7 @@ test('Equipment sales · a lost Transferable takes attachments with it and canno
 })
 
 test('Crawl Rewards · only explicitly rare slots roll a new Skill, independently of the party RNG', () => {
-  const initial = party(generateBuild(0), 7)
+  const initial = party(exampleBuild(0), 7)
   const ordinary = [{ type: 'awardWealth' as const, amount: 7 }]
   const rare = { oneIn: 20, award: { type: 'awardSkill' as const, skill: flask } }
   let count = 0
@@ -298,7 +298,7 @@ test('Designer ruling · every N Uses Reward includes No Improvement exactly onc
       () => compile(skill.name, skill.points, missing, { purpose: 'Reward' }),
       /No Improvement/
     )
-    const initial = party(generateBuild(0), 5)
+    const initial = party(exampleBuild(0), 5)
     assert.throws(
       () => stepParty(initial, { type: 'awardSkill', skill: { ...skill, bindings: missing } }),
       /No Improvement/

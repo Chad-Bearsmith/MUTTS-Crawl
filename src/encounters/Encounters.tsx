@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Modal } from '../Modal.tsx'
 import { Label, StackedLabel, Vitals } from '../journey/Art.tsx'
 
 import { pulse, unlock } from '../sound.ts'
-import { finished } from '../rules/combat.ts'
+import { canFlee, finished } from '../rules/combat.ts'
 import { active } from '../rules/conditions.ts'
 import { roman } from './generate.ts'
 import { play, eventName, type Run, type Beat } from './run.ts'
@@ -39,6 +39,7 @@ function RoleMark({ target = false }: { target?: boolean }) {
 }
 type Dialog =
   | 'Journey Menu'
+  | 'Flee Combat?'
   | 'Choose Target'
   | 'Battle Log'
   | 'Acting'
@@ -58,6 +59,8 @@ export type Props = {
     saved: boolean
     change: (run: Run) => void
     finish: () => void
+    fleeTo: string
+    flee: () => void
     tools: React.ReactNode
   }
   update?: () => void
@@ -87,6 +90,18 @@ export function Encounters({ audio, link }: Props) {
   const run = link.run
   const [modal, open] = useState<Dialog | null>(null)
   const [detail, inspect] = useState('')
+  const menuButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (modal || detail) return
+    function escape(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || menuButton.current?.closest('[inert]'))
+        return
+      e.preventDefault()
+      open('Journey Menu')
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [modal, detail])
   const [history, queue] = useState<Beat[]>([])
   const [zone, deploy] = useState(2)
   const [focus, control] = useState(run.lastAction?.id ?? 'player')
@@ -311,7 +326,7 @@ export function Encounters({ audio, link }: Props) {
             <Label max={90}>{'Battle Log · Round ' + view.state.time.round}</Label>
           </button>
           <i title={link.saved ? 'Saved Locally' : 'Saving Encounter'} className="saved" />
-          <button aria-label="Menu" onClick={() => open('Journey Menu')}>
+          <button ref={menuButton} aria-label="Menu" onClick={() => open('Journey Menu')}>
             ☰
           </button>
         </div>
@@ -508,12 +523,25 @@ export function Encounters({ audio, link }: Props) {
               <button onClick={() => open('Combatants')}>Combatants</button>
               <button onClick={() => open('Turn Order')}>Turn Order</button>
               <button onClick={() => open('Battle Log')}>Battle Log</button>
+              {canFlee(c) && <button onClick={() => open('Flee Combat?')}>Flee</button>}
 
               {!!s.belfry?.mist && <p>Mist · Magnitude 5 [Blind] · Zone {roman[s.belfry.mist]}</p>}
               <div className="battle-tools" onClick={close}>
                 {link.tools}
               </div>
             </div>
+          ) : modal === 'Flee Combat?' ? (
+            <>
+              <p>
+                Return to {link.fleeTo} without a victory or rewards? Your wounds remain.
+                {s.belfry && ' This ends your dungeon visit.'}
+              </p>
+              {link.earnings > 0 && <p>You’ll lose {link.earnings} unbanked Wealth.</p>}
+              <div className="pair">
+                <button onClick={close}>Cancel</button>
+                <button onClick={link.flee}>Flee</button>
+              </div>
+            </>
           ) : modal === 'Combatants' ? (
             list(field, 'inspect')
           ) : modal === 'Choose Target' ? (

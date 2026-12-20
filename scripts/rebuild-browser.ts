@@ -1,3 +1,4 @@
+import { clearGuard } from './belfry.ts'
 // Exercise travel, touch and saves on the same build that goes to Pages.
 import { preview } from 'vite'
 import { chromium } from '@playwright/test'
@@ -104,19 +105,34 @@ try {
   const canvas = page.locator('.explore-field canvas')
   const image = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL())
   const before = await image()
+  // A map chunk can await its worker with the same intermediate frame
+  // repeated. Wait for the actual displacement before reversing the route.
+  const patch = (dx: number, dy: number) =>
+    canvas.evaluate(
+      (c: HTMLCanvasElement, [dx, dy]) => {
+        const ctx = c.getContext('2d')!
+        return new Uint32Array(ctx.getImageData(100 + dx, 100 + dy, 80, 64).data.buffer).join(',')
+      },
+      [dx, dy]
+    )
+  const origin = await patch(0, 0)
+  async function reached(dx: number, dy: number, message: string) {
+    const until = Date.now() + 5000
+    while (Date.now() < until) {
+      if (dx || dy ? (await patch(dx, dy)) === origin : (await image()) === before) return
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+    }
+    assert.fail(message)
+  }
   await page.keyboard.press('ArrowDown')
-  await page.waitForTimeout(150)
-  assert.ok(before !== (await image()), 'First arrow should work')
+  await reached(0, -8, 'First arrow should move one step')
   await page.keyboard.press('ArrowUp')
-  await page.waitForTimeout(150)
-  assert.ok(before === (await image()), 'Return to identical world pixels')
+  await reached(0, 0, 'Return to identical world pixels')
   // Return facing east so that even the asymmetric player pixels match.
   await canvas.tap({ position: { x: 276, y: 316 } })
-  await page.waitForTimeout(550)
-  assert.ok(before !== (await image()), 'Tap on open ground follows an 8 px route')
+  await reached(64, 0, 'Tap on open ground follows all eight steps')
   await canvas.tap({ position: { x: 404, y: 316 } })
-  await page.waitForTimeout(550)
-  assert.ok(before === (await image()), 'Reverse tap returns the exact same scene')
+  await reached(0, 0, 'Reverse tap returns the exact same scene')
   await page.keyboard.press('m')
   await page.getByRole('dialog').waitFor()
   await page.keyboard.press('Space')
@@ -200,7 +216,7 @@ try {
       await page.getByRole('dialog').waitFor({ state: 'hidden' })
       await snap('open-chest')
       const after = use(j, 4)
-      await resume(approach(use(after, 2), 1))
+      await resume(approach(clearGuard(use(after, 2)), 1))
       await page.keyboard.press('Space')
       await page
         .getByRole('dialog')

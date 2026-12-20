@@ -1,6 +1,6 @@
 {
   "name": "mutts-crawl",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,10 +8,12 @@
   },
   "scripts": {
     "dev": "vite",
+    "test:review11": "node --test --test-isolation=none tests/scaling.test.ts",
+    "test:review11:browser": "node scripts/review11-browser.ts",
     "check": "tsc --noEmit",
     "test": "node --test --test-isolation=none tests/*.test.ts",
     "build": "vite build && node scripts/cache.mjs",
-    "test:playable": "node scripts/check-playable.ts && node scripts/rebuild-browser.ts",
+    "test:playable": "node scripts/check-playable.ts && node scripts/rebuild-browser.ts && node scripts/review11-browser.ts",
     "check:routes": "node scripts/check-routes.ts",
     "preview": "vite preview",
     "test:browser": "playwright test",

@@ -1049,10 +1049,10 @@
 .play dialog[aria-label='Journey Menu'] .menu {
   display: flex;
   flex-direction: column;
-  gap: 5rem;
+  gap: 2rem;
 }
 .play dialog[aria-label='Journey Menu'] .menu button {
-  min-height: 23rem;
+  min-height: 22rem;
   width: 100%;
   font: 14rem/1 var(--face);
   background-color: var(--secondary2);
@@ -1063,7 +1063,7 @@
   text-align: center;
   font: 12rem/1 var(--face);
   color: var(--light);
-  margin: 4rem 0;
+  margin: 0;
 }
 .play dialog[aria-label='Journey Menu']::backdrop {
   background: none;
@@ -1239,4 +1239,23 @@
   box-shadow:
     inset 0 2rem var(--cream),
     inset 0 -3rem #a15233;
+}
+
+.play .desk .growth-list {
+  display: grid;
+  gap: 3rem;
+  margin: 4rem 0;
+}
+.play .desk .growth-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2rem 5rem;
+  padding: 4rem 6rem;
+  text-align: left;
+}
+.play .desk .growth-list button > span:last-child {
+  color: var(--gold);
+  font-size: 12rem;
 }

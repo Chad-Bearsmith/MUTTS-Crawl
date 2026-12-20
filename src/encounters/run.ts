@@ -11,7 +11,7 @@ export type Run = {
   contract: Contract
   combat: Combat
   cast: Record<string, Look>
-  tiers: Record<string, string>
+  tiers: Record<string, import('../rules/creation.ts').EnemyPackage>
   picks: number[]
   lastAction?: { id: string; name: string; target?: string }
   log: string[]
@@ -21,9 +21,10 @@ export function begin(
   contract: Contract,
   prior?: Party,
   allies?: Record<string, Look>,
-  belfry?: Run['belfry']
+  belfry?: Run['belfry'],
+  specialistBuild?: Party['build']
 ): Run {
-  const spec = expedition(contract, prior?.build)
+  const spec = expedition(contract, prior?.build, specialistBuild)
   if (belfry?.mist)
     spec.environments = {
       Mist: {
@@ -75,7 +76,12 @@ function describe(
       (result && typeof result === 'object' && 'degrees' in result ? result : undefined)
     const tags =
       member(prev, used.id).catalog.find((i) => i.purchase.name === used.name)?.purchase.labels ?? []
-    const target = used.choice.targets.map(who).join(', ')
+    const target = [
+      used.choice.zones?.map((z) => 'Zone ' + roman[z]).join(', '),
+      used.choice.targets.map(who).join(', '),
+    ]
+      .filter(Boolean)
+      .join(' · ')
     if (tags.includes('Defend') && !next.critical) defend = used.id
     if (tags.includes('Attack') && !next.critical) attack = used.id
     const extra =
@@ -135,6 +141,8 @@ function describe(
     }
   } else if (cmd.type === 'task') lines.push(who(actor) + ' · ' + cmd.name)
   else if (cmd.type === 'summon') lines.push(who(actor) + (cmd.zone ? ' deployed' : ' withdrawn'))
+  else if (cmd.type === 'activate')
+    lines.push(who(actor) + ' · ' + cmd.name + (cmd.enable ? ' activated' : ' deactivated'))
   else if (cmd.type === 'end' && prev.stage === 'turn') lines.push(who(actor) + ' ended turn')
   else if (cmd.type === 'release')
     lines.push('Released ' + JSON.parse(before.skills[cmd.index].rolled.key)[1])
@@ -209,12 +217,13 @@ export function startContract(
   contract: Contract,
   prior?: Party,
   allies?: Record<string, Look>,
-  belfry?: Run['belfry']
+  belfry?: Run['belfry'],
+  specialistBuild?: Party['build']
 ) {
-  const run = begin(contract, prior, allies, belfry)
+  const run = begin(contract, prior, allies, belfry, specialistBuild)
   return run.next.auto ? play(run) : run
 }
-export const slot = 'encounters-v5'
+export const slot = 'encounters-v9'
 export function exportRun(s: Run) {
   return JSON.stringify({ version: slot, ...s.contract, picks: s.picks })
 }

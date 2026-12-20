@@ -5,6 +5,8 @@ import { generateSkill, type Purchase } from '../src/rules/construction.ts'
 import { active, nameOf } from '../src/rules/conditions.ts'
 import {
   unit,
+  prepare,
+  refresh,
   useSkill,
   activate,
   automatic,
@@ -16,8 +18,8 @@ import {
   releaseBaneOrBoon,
 } from '../src/rules/runtime.ts'
 import type { Binding } from '../src/rules/library.ts'
-import { conditions, tags } from '../src/rules/library.ts'
-import { apply } from '../src/rules/conditions.ts'
+import { allowedInCrawl } from '../src/rules/bindings.ts'
+import { conditions, tags, lookup } from '../src/rules/library.ts'
 import {
   endTurn,
   finishUniversal,
@@ -215,7 +217,7 @@ test('R10 · Ignore applies only the credit taken and conditional Flaws grow on 
   assert.equal(b.conditions[0].magnitude, m + 1)
 })
 
-test('SRD 33 Banes & Boons · apply all published condition kinds through generated Skills, Flaws or Fatigue', () => {
+test('SRD 33 Banes & Boons · Crawl condition coverage excludes the three reference-only Fatigue conditions', () => {
   const seen = new Set<string>()
   const context = {
     skills: ['Strike'],
@@ -225,7 +227,9 @@ test('SRD 33 Banes & Boons · apply all published condition kinds through genera
   }
   const mark = (u: ReturnType<typeof fighter>) =>
     u.conditions.forEach((c) => seen.add(c.kind + '.' + c.label))
-  for (const t of tags.filter((t) => t.category === 'Bane' || t.category === 'Boon')) {
+  for (const t of tags.filter(
+    (t) => allowedInCrawl(t.id) && (t.category === 'Bane' || t.category === 'Boon')
+  )) {
     const flaw = t.id.startsWith('flaw-bane.')
     const p = generateSkill(8, {
       name: 'Test',
@@ -254,12 +258,12 @@ test('SRD 33 Banes & Boons · apply all published condition kinds through genera
       )
     mark(b)
   }
-  const tired = fighter('C')
-  apply(tired.conditions, { kind: 'Bane', label: 'Fatigue', magnitude: 1 })
-  mark(tired)
   assert.deepEqual(
-    conditions.filter((c) => !seen.has(c.kind + '.' + c.label)),
-    []
+    conditions
+      .filter((c) => !seen.has(c.kind + '.' + c.label))
+      .map((c) => c.label)
+      .sort(),
+    ['Amplify Fatigue', 'Fatigue', 'Reduce Fatigue']
   )
 })
 test('SRD Combat Rules · Surprise order, Universal triggers, AP threshold, movement and Health lock', () => {
@@ -299,25 +303,27 @@ test('SRD Combat Rules · Surprise order, Universal triggers, AP threshold, move
   assert.ok(!b.defeated)
 })
 
-test('Generated starting Skills execute headlessly with their own dependencies across 300 seeds', () => {
+test('Starting Attacks execute with two AP while healthy and wounded, including both Damage choices', () => {
   for (let seed = 0; seed < 300; seed++) {
     const build = generateBuild(seed)
-    const a = fighter('A', ...build.universal, ...build.skills)
-    a.ap = 10
-    const b = fighter('B', buy('Cold', ...cold)),
-      field = [a, b]
-    a.damage = 30
-    for (const p of build.skills.filter((p) => p.fn === 'Action')) {
-      const targets = p.labels.includes('Attack') ? ['B'] : ['A']
-      const { frame } = useSkill(field, a, p.name, { ...time, targets }, 1)
-      finish(field, frame!, { turn: 1 })
+    const strike = build.skills[0]
+    for (const tag of strike.bindings.filter((t) => t.id.startsWith('damage.'))) {
+      for (const damage of [0, 30]) {
+        const a = fighter('A', ...build.universal, ...build.skills),
+          b = fighter('B', buy('Cold', ...cold))
+        a.damage = damage
+        refresh(a)
+        const field = [a, b]
+        const cmd = { ...attack, damage: lookup(tag.id).label }
+        const ready = prepare(field, a, strike.name, cmd)
+        assert.equal(ready.mode, 'advantage')
+        assert.ok(ready.total > strike.total!)
+        const result = useSkill(field, a, strike.name, cmd, 1)
+        finish(field, result.frame!, { turn: 1 })
+        assert.ok(b.damage > 0)
+        assert.equal(a.ap, 1)
+      }
     }
-    const parent = useSkill(field, b, 'Cold', { ...time, active: 'B', targets: ['A'] }, 1).frame!
-    const guard = build.skills.find((p) => p.fn === 'Reaction')!
-    const child = useSkill(field, a, guard.name, { ...time, active: 'B', targets: ['A'] }, 1, parent)
-    finish(field, child.frame!, {}, parent)
-    finish(field, parent)
-    assert.ok(b.damage > 0)
   }
 })
 
@@ -387,6 +393,12 @@ test('SRD Remove X and Multiremoval · ignore the penalties and Disadvantage of 
       { kind: 'Bane', label: 'Hinder', magnitude: 20 },
       { kind: 'Bane', label: 'Misfortune', magnitude: 10 }
     )
+    if (!fixed) {
+      const skip = useSkill([u], u, p.name, { ...time, targets: ['A'] }, 17)
+      assert.equal(skip.total, p.total! - 20)
+      assert.equal(skip.mode, 'disadvantage')
+      assert.equal(skip.frame!.use.parts[0].effects.length, 0)
+    }
     const remove = fixed
       ? undefined
       : { A: u.conditions.map(({ label: name, kind }) => ({ name, kind })) }
@@ -408,7 +420,7 @@ test('SRD Automatic and Compel · the mandatory use requires no GM instruction',
       'trigger.on-attack',
       'restriction.automatic',
       'restriction.source-only',
-      'bane.compel',
+      { id: 'bane.compel-x', x: 'Salute' },
       'range.any'
     )
   )

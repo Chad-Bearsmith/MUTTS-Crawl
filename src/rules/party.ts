@@ -1,20 +1,28 @@
+import { growthOffers } from './growth.ts'
 // SRD 35 Skill Advancement, Damage & Defeat and Scenes & Downtime.
 // Town recovery, scene cleanup and dungeon-clear advancement are separate.
 import { handover, reconcileRewards, retainLosses } from './rewards.ts'
 import { random } from '../random.ts'
-import { clearFatigue, improvementGain, training } from './advancement.ts'
+import { improvementGain, training } from './advancement.ts'
 import { boonCosts, extend, type Build } from './build.ts'
 import { aliases, type Context, labelOf, accepts } from './bindings.ts'
-import { members, afterCombat, type Combat, type Setup, type Input, replayCombat } from './combat.ts'
+import {
+  members,
+  afterCombat,
+  finished,
+  type Combat,
+  type Setup,
+  type Input,
+  replayCombat,
+} from './combat.ts'
 import { active } from './conditions.ts'
 import { compile, stream, type Purchase } from './construction.ts'
 import { budget } from './creation.ts'
-import { quote, type Binding } from './library.ts'
+import { additionCost, type Binding } from './library.ts'
 import { finishScene, refresh, type Unit } from './runtime.ts'
 
 import {
   fusionQuote,
-  liveAddition,
   ownedSkills,
   rewardTagged,
   offers,
@@ -22,7 +30,12 @@ import {
   type Reference,
 } from './progression.ts'
 type Gain = { skill: Reference; gain: number }
-type Improvement = Gain & { die?: number; choices: Binding[]; remaining?: Gain[] }
+type Improvement = Gain & {
+  die?: number
+  choices: Binding[]
+  exchanges?: (number | null)[]
+  remaining?: Gain[]
+}
 type Independent = Build['independent'][number]
 export type Party = {
   build: Build
@@ -108,12 +121,11 @@ export function fight(s: Party, spec: Omit<Setup, 'player'>, inputs: Input[]) {
   const c = replayCombat({ ...spec, player: s.build }, inputs, s.field)
   return settleFight(s, c)
 }
-export function settleFight(s: Party, c: Combat) {
-  if (c.stage === 'dead') return { combat: c }
-  if (c.stage !== 'objective' && c.stage !== 'won' && c.stage !== 'survived') return { combat: c }
+export function settleFight(s: Party, c: Combat, exit: 'finish' | 'flee' = 'finish') {
+  if (exit === 'finish' && (c.stage === 'dead' || !finished(c))) return { combat: c }
   const next = structuredClone(s)
   next.build = structuredClone(c.player)
-  next.field = afterCombat(c).filter((u) => u.allied)
+  next.field = afterCombat(c, exit).filter((u) => u.allied)
   reconcileRewards(next.build, next.field)
   collect(next)
   return { combat: c, party: next }
@@ -276,6 +288,8 @@ function upgrade(s: Party, a: { add?: number; remove?: number }) {
   const bindings = p.bindings.filter((_, i) => i !== a.remove)
   if (a.add !== undefined) {
     if (!Number.isInteger(a.add) || !choices[a.add]) throw Error('Choose an offered Tag')
+    const required = s.pending!.exchanges?.[a.add]
+    if (required != null && required !== a.remove) throw Error('Confirm the offered Tag exchange')
     bindings.push(choices[a.add])
   }
   const uncredited = p.uncredited.filter((l) => bindings.some((b) => labelOf(b) === l))
@@ -298,8 +312,26 @@ function offerUpgrade(s: Party, ref: Reference, gain: number, die?: number) {
   // Check the unchanged Tags too, so even an empty offer can be declined.
   upgrade(structuredClone(s), {})
   if (p.fn === 'Universal') return
+  if (s.live) {
+    const list = growthOffers(
+      s,
+      ref,
+      p,
+      random(s, 2 ** 32),
+      gain,
+      (b, remove) => {
+        const candidate = structuredClone(s)
+        candidate.pending!.choices = [b]
+        upgrade(candidate, { add: 0, remove })
+        checkDependencies(s, candidate)
+      },
+      { scope: upgradeContext(s.build, p) }
+    )
+    s.pending.choices = list.map((o) => o.tag)
+    if (list.some((o) => o.remove !== undefined)) s.pending.exchanges = list.map((o) => o.remove ?? null)
+    return
+  }
   s.pending.choices = offers(p, random(s, 2 ** 32), context(s.build), (b) => {
-    if (s.live && !liveAddition(p, b)) throw Error('Requires a different combat interface')
     const candidate = structuredClone(s)
     candidate.pending!.choices = [b]
     upgrade(candidate, { add: 0 })
@@ -330,6 +362,7 @@ export type PartyCommand =
   | { type: 'transfer'; from: string; to: string; name: string }
   | {
       type: 'awardSkill'
+      recipient?: string
       skill: Purchase
       context?: Context
       independent?: Omit<Independent, 'ownerSkill'>
@@ -420,6 +453,27 @@ function act(s: Party, a: PartyCommand) {
       const p = a.skill
       if (p.purpose !== 'Reward' || ['Universal', 'Flaw'].includes(p.fn))
         throw Error('Expected a Skill Reward')
+      // Post-creation grants never draw on the body's original FP budget.
+      if (a.type === 'awardSkill' && a.recipient !== undefined) {
+        const child = s.build.independent.find((i) => i.ownerSkill === a.recipient)
+        if (!child || a.independent || p.fn === 'Independent' || rewardTagged(p))
+          throw Error('Invalid Independent Reward')
+        const granted = compile(p.name, p.points, p.bindings, {
+          purpose: 'Reward',
+          independent: true,
+          context: context(s.build),
+        })
+        if (
+          granted.fn === 'Independent' ||
+          granted.fn === 'Universal' ||
+          granted.fn === 'Flaw' ||
+          s.field.some((u) => [...u.catalog, ...u.held].some((i) => i.purchase.name === p.name))
+        )
+          throw Error('Invalid Independent Skill')
+        child.skills.push(granted)
+        sync(s)
+        return
+      }
       const granted = compile(p.name, p.points, p.bindings, {
         purpose: 'Reward',
         context: context(s.build, a.context),
@@ -442,7 +496,8 @@ function act(s: Party, a: PartyCommand) {
     }
     case 'awardTag': {
       const p = purchase(s, a.skill)
-      const updated = compile(p.name, p.points + Math.abs(quote(a.tag)), [...p.bindings, a.tag], {
+      const cost = additionCost(p.bindings, a.tag)
+      const updated = compile(p.name, p.points + Math.abs(cost), [...p.bindings, a.tag], {
         purpose: p.purpose,
         context: context(s.build, a.context),
         independent: !!a.skill.independent,
@@ -458,8 +513,6 @@ function act(s: Party, a: PartyCommand) {
       // The town event is explicit. It cannot run during combat and is
       // never inferred from an encounter ending or a number of scenes.
       for (const u of s.field) {
-        clearFatigue(u.conditions)
-        u.conditions = u.conditions.filter((c) => c.label !== 'Fatigue')
         u.damage = 0
         u.removed = false
       }

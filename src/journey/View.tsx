@@ -1,6 +1,7 @@
 import { Explore } from '../exploration/Explore.tsx'
 import { FullscreenToggle, useTitleFullscreen } from '../Fullscreen.tsx'
 import { townName } from '../world/region.ts'
+import { nearestTown } from '../world/travel.ts'
 
 import { useBestiary } from './useBestiary.ts'
 import { Downtime } from '../dungeon/Downtime.tsx'
@@ -379,6 +380,8 @@ export function JourneyView(props: Omit<Props, 'link'>) {
           link={{
             run: j.battle,
             earnings: j.earnings,
+            fleeTo: townName(j.seed, nearestTown(j)),
+            flee: () => send({ type: 'flee' }),
             pay: payout(j),
             saved: safe,
             tools,

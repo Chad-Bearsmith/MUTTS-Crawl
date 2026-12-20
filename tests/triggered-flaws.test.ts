@@ -1,15 +1,15 @@
+import { exampleBuild } from './workshop.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { generateSkill } from '../src/rules/construction.ts'
 import { tags, type Binding } from '../src/rules/library.ts'
 import { members } from '../src/rules/combat.ts'
-import { generateBuild } from '../src/rules/build.ts'
 import { deploy, refresh, finishScene } from '../src/rules/runtime.ts'
 import { reduce } from '../src/rules/conditions.ts'
 import type { Notice } from '../src/rules/flaws.ts'
 
 function group(binding: Binding) {
-  const b = generateBuild(0)
+  const b = exampleBuild(0)
   const names = ['Cog', 'Pip']
   for (const name of names) {
     b.skills.push(generateSkill(1, { name, required: ['function.independent', 'independent.summon'] }))

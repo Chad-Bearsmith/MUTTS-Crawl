@@ -85,4 +85,8 @@ export function intervalWithoutRest(all: Condition[]) {
     before.static! += m
   } else all.push({ ...added, static: m, magnitude: m })
 }
-export { rest } from '../src/rules/advancement.ts'
+import { rest as heal } from '../src/rules/advancement.ts'
+export function rest(all: Condition[], damage: number, threshold: number, roll: () => Roll) {
+  for (const c of all) if (c.label === 'Fatigue' && !c.environment) c.static = c.magnitude = 0
+  return heal(damage,threshold,roll)
+}

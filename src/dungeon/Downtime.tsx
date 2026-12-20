@@ -15,7 +15,7 @@ export function Downtime({ j, send }: Screen) {
           {scenes - n} of {scenes} Scenes Left
         </h3>
         <p>
-          One activity each, in any order. Rest clears Fatigue. If wounded, roll Health. A Critical
+          One activity each, in any order. If wounded, Rest to roll Health. A Critical
           Failure increases Damage Value and can cause Defeat.
         </p>
         <p>
@@ -123,7 +123,7 @@ export function Downtime({ j, send }: Screen) {
             </h3>
             {used === undefined && canRest(u) && (
               <button onClick={() => send({ type: 'activity', actor })}>
-                {u.damage ? 'Rest · Roll Health' : 'Rest · Clear Fatigue'}
+                Rest · Roll Health
               </button>
             )}
             {used !== undefined && <p>{used ? 'Chosen Skill · ' + used : 'Activity complete.'}</p>}

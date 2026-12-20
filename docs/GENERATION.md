@@ -4,6 +4,12 @@
 
 Bellwater applies these rules to generated Skill names and starting choices. [Setting examples](../src/settingNames.ts) test naming for future content. The [development guide](GUIDE.md#journey) describes the current headless pilot. The following world rules guide the playable rebuild.
 
+## Build generation
+
+Use the [Skill & Build Design Guide](BUILD-DESIGN.md) for player, Enemy and Independent Skills, relationships, Restrictions and Flaws. Apply these naming rules after checking the Build. Keep seed behavior stable within a revision. Use a separate version when replayed choices change. See [Build Review 07](BUILD-REVIEW-07.md) for situational encounters, [Build Review 08](BUILD-REVIEW-08.md) for standard Enemies and [Build Review 09](BUILD-REVIEW-09.md) for starting choices.
+
+All three Journey slots use the same [starting draft](../src/rules/starters.ts). Compare the opener, defensive response, follow-up and reach before compiling purchases. Keep the companion draw rare, and ensure the owner can attack without the companion. Recheck any changes with the [draft audit](../scripts/review09-audit.mjs) and [Basic Foe comparisons](../scripts/review09.mjs).
+
 ## Journey Generation and Regeneration
 
 **Approved design.** Generate locally during play. Each new Journey gets its own seed. Within a generator version, the same seed and decisions must reproduce the same world, encounters and rewards offline.
@@ -15,12 +21,15 @@ Bellwater applies these rules to generated Skill names and starting choices. [Se
 | Enter a dungeon from the overworld | Generate a fresh Expedition with floors, routes, goals, gates, Enemies and their builds, loot, traders where applicable and three Downtime Scenes. | Keep the entrance, identity, regional theme and approved local art. Re-entering the same dungeon produces a new visit. |
 | Defeat a dungeon Enemy, take treasure or open a path | Record the change for the current Expedition. | Preserve cleared encounters, remaining Enemies, maps, loot, gates, water levels and remaining Downtime across floors, saves and reloads. |
 | Complete a dungeon | Once per completed Expedition, replace defeated overworld Enemies with newly generated encounters by the next overworld visit. Positions may change. Progression can also bring new dungeon entrances into the world. | Keep existing routes and destinations usable. The completed Expedition remains intact until departure. |
+| Flee combat | Return to the nearest town by four-way map distance from the overworld position, which stays at the entrance during a dungeon visit. Ties favor the last town. Forfeit unbanked Wealth and reset the victory streak. | No win, Flaw or reward. The overworld Enemy remains available with its original seed. |
 | Leave a dungeon | Discard that Expedition on departure, including retreat or Consequence. Apply the existing [exit, Wealth and defeat rules](../AGENTS.md#dungeon-decisions). | Leaving an uncleared dungeon grants no world refresh. Only a clear followed by safe return offers Training and Improvement. |
 | Continue, import, Rest or revisit a town | Resume the recorded world. | None of these actions rerolls the world or counts as a dungeon completion. |
 
 Track dungeon visits, dungeon completions and individual combat wins separately. Derive new encounters and entrances from stable identities and the relevant event. Replay each change exactly once, including when saving between completing a goal and leaving. Keep new arrivals visible and avoidable. Check the player’s position, occupied space, town access and return routes before placement.
 
-Introduce harder encounters and dungeon tiers as the character progresses. Use approved MUTTS creation packages and legal builds. Keep progression within the Journey and all content eligible from the first Journey. Review tier thresholds, replacement distribution, the frequency of new entrances and long-run map capacity in [Milestone 9](PLAN.md#codex-plan--milestone-9--build-and-run-refinement). A clear need not add an entrance every time.
+Apply [Build Review 11](BUILD-REVIEW-11.md) at site creation. Sample the highest five eligible BP investments once per Expedition or overworld refill. Keep the selected package and any [situational Enemy](BUILD-REVIEW-07.md) fixed through changes to equipment, party purchases and Mist. Determine the actual Environmental Zone from the current water level when combat starts. Leave group formations in simulations. Every Expedition requires at least one visible guardian victory. A relic or bell can still be protected by a Basic Foe.
+
+Review replacement distribution, the frequency of new entrances and long-run map capacity in [Milestone 9](PLAN.md#codex-plan--milestone-9--build-and-run-refinement). A clear need not add an entrance every time.
 
 ## Overworld Size Target
 

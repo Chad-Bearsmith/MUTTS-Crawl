@@ -9,12 +9,15 @@ import {
   type Input,
 } from '../rules/combat.ts'
 import { lookup } from '../rules/library.ts'
-import { active, nameOf } from '../rules/conditions.ts'
+import { nameOf } from '../rules/conditions.ts'
 import { removalPool } from '../rules/resolution.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { windowFor } from '../rules/encounter.ts'
 import type { Unit } from '../rules/runtime.ts'
-import { choose, decide } from '../rules/simulation.ts'
+import { best, deployment, moveScore, planTurn } from './tactics.ts'
+import { concrete } from '../rules/bindings.ts'
+import { canInitiate } from '../rules/declaration.ts'
+import { decide } from '../rules/simulation.ts'
 import { roman, zones } from './generate.ts'
 
 type Use = Extract<Input, { type: 'use' }>
@@ -135,7 +138,7 @@ function targetPlans(c: Combat, bindings: Purchase['bindings']) {
         : [base]
       // Explosive recipients are locked by Zone rather than by explicit ID.
       for (const t of remove.length ? (explode ? pool : selected) : []) {
-        const pool = removalPool(t.conditions)
+        const pool = removalPool(t.conditions, remove)
         const n = bindings.some((b) => lookup(b.id).label === 'Multiremoval')
           ? pool.length
           : Math.min(pool.length, remove.length)
@@ -156,6 +159,17 @@ function uses(c: Combat, u: Unit, reaction: boolean) {
     if (p.fn !== (reaction ? 'Reaction' : 'Action') || p.labels.includes('Automatic')) continue
     if (c.stage === 'deploymentSkills' && !p.labels.includes('Deployment')) continue
     const has = (label: string) => p.bindings.some((b) => lookup(b.id).label === label)
+    if (
+      reaction &&
+      !has('Ignore') &&
+      !canInitiate(
+        p.bindings.map(concrete),
+        u,
+        c.state.field.filter((t) => !t.removed),
+        c.state.stack.at(-1)?.event
+      )
+    )
+      continue
     const damage = p.bindings.map((b) => lookup(b.id)).filter((t) => t.category === 'Damage')
     const attribute = has('Exhausting N')
       ? (p.bindings.find((b) => lookup(b.id).label === 'Exhausting N')?.n ?? 1)
@@ -238,12 +252,17 @@ function special(c: Combat, u: Unit): Option[] {
   }
   for (const { purchase: p } of u.catalog) {
     if (p.labels.includes('Activated')) {
+      const price = p.bindings.find((b) => b.id === 'restriction.x-activation')?.x
+      const cost =
+        typeof price === 'object' && price.id === 'restriction.draining-n'
+          ? ' · ' + price.n + ' Damage'
+          : ''
       for (const enable of [false, true]) {
         const names = u.conditions.filter((x) => x.origin === p.name && !!x.off === enable).map(nameOf)
         for (const boons of [...names.map((n) => [n]), ...(names.length > 1 ? [names] : [])])
           add(
             { type: 'activate', id, name: p.name, boons, enable },
-            (enable ? 'Enable ' : 'Disable ') + p.name + ' · ' + boons.join(', ')
+            (enable ? 'Enable ' : 'Disable ') + p.name + (enable ? cost : '') + ' · ' + boons.join(', ')
           )
       }
     }
@@ -285,17 +304,17 @@ function releaseOptions(c: Combat, cmd: Extract<Input, { type: 'release' | 'reso
   }
   return result
 }
-function actions(c: Combat) {
+function actions(c: Combat, owner = 'player') {
   const options: Option[] = []
   const deployment = c.stage === 'deploymentSkills'
-  for (const u of c.state.field.filter((u) => u.allied)) {
+  for (const u of c.state.field.filter((u) => (u.owner ?? u.id) === owner)) {
     const id = u.id
     if (!deployment && u.body?.labels.includes('Summon')) {
       const destinations = !u.removed
         ? [null]
         : u.body.labels.includes('Detached')
           ? zones
-          : [member(c, 'player').zone]
+          : [member(c, owner).zone]
       for (const zone of destinations)
         for (const on of zone === null ? [{}] : activationChoices(u)) {
           const activated = Object.keys(on).length ? on : undefined
@@ -334,52 +353,45 @@ function actions(c: Combat) {
   if (deployment && !options.length) return automatic({ type: 'end' })
   c.state.skills.forEach((s, index) => {
     const cmd: Input = { type: 'release', index }
-    if (s.rolled.use.tags.includes('Delay') && member(c, s.owner).allied)
+    if (s.rolled.use.tags.includes('Delay') && (member(c, s.owner).owner ?? s.owner) === owner)
       options.push(...releaseOptions(c, cmd, 'Release · ' + JSON.parse(s.rolled.key)[1]))
   })
   options.push({ label: deployment ? 'Finish Deployment' : 'End Turn', cmd: { type: 'end' } })
   return { title: deployment ? 'Deployment Skills' : 'Your Turn', options }
 }
 
-function enemyTurn(c: Combat, actor: Unit): Input {
-  const targets = c.state.field.filter((t) => t.allied && available(t))
-  // Prefer a finishing opportunity, then use distance and current defenses.
-  const weight = (t: Unit) =>
-    t.threshold - t.damage + 14 * Math.abs(actor.zone - t.zone) + (t.owner ? 45 : 0)
-  targets.sort((a, b) => weight(a) - weight(b))
-  const target = targets[0]
-  if (!target || !actor.ap) return { type: 'end' }
-  const selected = choose(c, actor, target, false)
-  const gap = Math.abs(actor.zone - target.zone)
-  if (
-    gap > 1 &&
-    actor.ap > 1 &&
-    (!selected ||
-      actor.catalog.some(
-        ({ purchase: p }) =>
-          p.name === selected.name &&
-          p.labels.includes('Attack') &&
-          p.labels.includes('Any') &&
-          !p.bindings.some((b) => b.id.startsWith('bane.'))
-      )) &&
-    !active(actor.conditions).some((b) => b.label === 'Immobile')
-  ) {
-    const move: Input = {
-      type: 'move',
-      id: actor.id,
-      zone: actor.zone + Math.sign(target.zone - actor.zone),
-    }
-    if (legal(c, move)) return move
-  }
-  if (selected) return selected
-  for (const other of targets.slice(1)) {
-    const next = choose(c, actor, other, false)
-    if (next) return next
-  }
-  return { type: 'end' }
-}
-
+// Playtest saves store the index of a decision. Keep every existing option
+// (including Move, End and Pass) in place and append the new skip choices.
+// Pair legal alternatives only, so an empty pool never adds a prompt.
 export function decision(c: Combat): Decision {
+  const next = pendingDecision(c)
+  const key = (cmd: Input) => {
+    if ((cmd.type === 'use' || cmd.type === 'release' || cmd.type === 'resolve') && cmd.choice)
+      return JSON.stringify({ ...cmd, choice: { ...cmd.choice, remove: undefined } })
+  }
+  const selectable = new Set<string>()
+  for (const { cmd } of next.options) {
+    if ((cmd.type === 'use' || cmd.type === 'release' || cmd.type === 'resolve') && cmd.choice?.remove)
+      selectable.add(key(cmd)!)
+  }
+  if (!selectable.size) return next
+  const skipped: Option[] = []
+  const options = next.options.filter((o) => {
+    const cmd = o.cmd
+    if (
+      (cmd.type === 'use' || cmd.type === 'release' || cmd.type === 'resolve') &&
+      cmd.choice &&
+      !cmd.choice.remove &&
+      selectable.has(key(cmd)!)
+    ) {
+      skipped.push({ ...o, label: o.label + ' · Skip optional Remove' })
+      return false
+    }
+    return true
+  })
+  return { ...next, options: [...options, ...skipped] }
+}
+function pendingDecision(c: Combat): Decision {
   const s = c.state,
     actor = member(c, s.time.active)
   if (finished(c)) return { title: 'Encounter Complete', options: [] }
@@ -424,10 +436,9 @@ export function decision(c: Combat): Decision {
   }
   if (c.stage === 'deploy') {
     if (actor.allied) return placements(c)
-    const free = deploymentZones(c)
-    const preferred = [5, 4, 3, 2, 1][Number(actor.id.slice(5)) % 5]
-    const zone = free.find((z) => z === preferred) ?? free.at(-1)!
-    return automatic(deployments(c, { type: 'deploy', zone }, '')[0].cmd)
+    const base = deployment(c, actor, deploymentZones(c))
+    const modes = deployments(c, base, '')
+    return automatic(modes.at(-1)!.cmd)
   }
   const w = windowFor(s)
   if (w.compel && actor.allied && w.compel.payers.length > 1) {
@@ -478,18 +489,11 @@ export function decision(c: Combat): Decision {
   if (frame) {
     const event = frame.event
     const options = s.field.filter((u) => u.allied && available(u)).flatMap((u) => uses(c, u, true))
-    // Resolve an Enemy response as a new declaration, with its own Reaction window.
-    let advance: Input = { type: 'pass' }
-    for (const target of event.targets) {
-      const t = member(c, target)
-      if (!t || t.allied || !available(t)) continue
-      const response = choose(c, t, member(c, event.source) ?? t, true)
-      if (response) {
-        advance = response
-        break
-      }
-    }
-    if (advance.type === 'use') return automatic(advance)
+    // An observer need not be targeted. All responses go through the
+    // same declaration, preview, timing and AP gates as a player's.
+    const responses = s.field.filter((u) => !u.allied && available(u)).flatMap((u) => uses(c, u, true))
+    const response = best(c, responses)
+    if (response) return automatic(response)
     if (options.length)
       return {
         title: w.phase === 'before' ? 'Reaction' : 'After Resolution',
@@ -512,7 +516,26 @@ export function decision(c: Combat): Decision {
       if (steps.some((x) => member(stepCombat(c, x.cmd), id).zone !== member(c, id).zone))
         return { title: 'Move To', options: steps }
     }
-    return automatic(advance)
+    if (
+      !event.resolved &&
+      frame.movement === undefined &&
+      event.tags.includes('Move') &&
+      member(c, event.source)?.allied === false
+    ) {
+      const destinations: Record<string, number> = {}
+      for (const id of event.targets) {
+        const legalZones = zones.filter((z) =>
+          legal(c, { type: 'pass', choices: { destinations: { ...destinations, [id]: z } } })
+        )
+        const from = member(c, id).zone
+        const z = legalZones.sort(
+          (a, b) => moveScore(c, id, b) - moveScore(c, id, a) || Math.abs(a - from) - Math.abs(b - from)
+        )[0]
+        if (z !== undefined) destinations[id] = z
+      }
+      if (Object.keys(destinations).length) return automatic({ type: 'pass', choices: { destinations } })
+    }
+    return automatic({ type: 'pass' })
   }
   if (w.health.length > 1)
     return {
@@ -524,5 +547,5 @@ export function decision(c: Combat): Decision {
     }
   if (w.health.length || w.stamina) return automatic(decide(c))
   if (actor.allied) return actions(c)
-  return automatic(c.stage === 'deploymentSkills' ? { type: 'end' } : enemyTurn(c, actor))
+  return automatic(planTurn(c, actor, actions(c, actor.id).options))
 }

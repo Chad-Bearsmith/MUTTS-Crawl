@@ -1,3 +1,4 @@
+import { clearGuard } from './belfry.ts'
 // Sample real decisions through validated replay. No fixture routes exist in the game.
 import { preview } from 'vite'
 import { chromium } from '@playwright/test'
@@ -37,7 +38,7 @@ for (let seed = 0; seed < 28; seed++) {
   }
   if (cases.has('survived') && cases.has('Critical Success') && cases.has('Rewards')) break
 }
-let cleared = use(use(use(use(visit(journey(0, 0), 3), 3), 4), 2), 1)
+let cleared = use(clearGuard(use(use(use(visit(journey(0, 0), 3), 3), 4), 2)), 1)
 if (cleared.dungeon?.complete) keep('Training', use(cleared, 1))
 console.log([...cases.keys()])
 const server = await preview({ preview: { host: '127.0.0.1', port: 4213, strictPort: true } })
@@ -126,7 +127,7 @@ try {
     await page.locator('.saves button').first().click()
   }
   // Play through a real encounter without injecting decisions or editing combat state.
-  const field = advance(journey(0, 0), { type: 'explore', native: true })
+  const field = advance(journey(53, 0), { type: 'explore', native: true })
   const first = area(field).sites.findIndex((s) => s.type === 'enemy')
   await open(approach(field, first))
   await page.locator('.explore-field canvas').waitFor()
@@ -157,8 +158,7 @@ try {
   await btn('Return to Title').click()
   await btn('Continue').click()
   await page.locator('.saves button').filter({ hasText: 'Combat' }).first().click()
-  await attack.click()
-  await attack.click()
+  for (let n = 0; n < 2; n++) await attack.click()
   await btn('Collect Rewards').waitFor()
   await page.waitForFunction(() =>
     (window as typeof window & { sounds: { duration: number }[] }).sounds.some(

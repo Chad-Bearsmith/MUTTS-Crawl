@@ -1,36 +1,50 @@
 import { step, cell, pass, inReach } from '../exploration/navigation.ts'
 import { departure, worldGrid } from '../exploration/valley.ts'
-import { derive, directions } from '../dungeon/layout.ts'
+import { derive, directions, distance } from '../dungeon/layout.ts'
 import { visit } from '../dungeon/expedition.ts'
 import { startContract } from '../encounters/run.ts'
 import type { Journey } from '../journey/journey.ts'
-import { valley, near, type MapData } from './region.ts'
+import { valley, near, trailSeed, type MapData } from './region.ts'
 export type TravelAct =
   | { type: 'explore'; native?: true }
   | { type: 'stride'; dir: number; count?: number }
   | { type: 'interact'; index: number }
 const cache = new Map<string, MapData>()
 export function area(j: Journey) {
-  const { epochs, completions } = j.world
+  const { tiers, completions } = j.world
   const arrivals = Math.min(2, Math.floor(completions / 2))
-  const key = [j.seed, arrivals, ...epochs].join('/')
+  const key = [j.seed, arrivals, ...tiers].join('/')
   if (!cache.has(key)) {
     if (cache.size >= 6) cache.clear()
-    cache.set(key, valley(j.seed, arrivals, epochs))
+    cache.set(key, valley(j.seed, arrivals, tiers))
   }
   return cache.get(key)!
+}
+// The overworld position stays at the entrance throughout a dungeon visit.
+// Use four-way map distance, keeping the last town on a tie.
+export function nearestTown(j: Journey) {
+  const { sites } = area(j)
+  const { pos, town } = j.world
+  let nearest = town
+  for (const site of sites)
+    if (site.type === 'town' && distance(pos, site.pos) < distance(pos, sites[nearest].pos))
+      nearest = site.id
+  return nearest
 }
 export function challenge(j: Journey, i: number) {
   const s = area(j).sites[i]
   if (s?.type !== 'enemy') throw Error('Unknown Enemy')
   const run = startContract(
     {
-      seed: derive(j.seed, 'trail/' + i + (j.world.epochs[i] ? '/clear/' + j.world.epochs[i] : '')),
+      seed: trailSeed(j.seed, i, j.world.epochs[i]),
       choice: j.choice,
       kind: s.kind,
+      tier: s.tier,
     },
     j.party,
-    j.looks
+    j.looks,
+    undefined,
+    j.world.rivals[i]
   )
   run.stage = s.stage
   return run

@@ -1,6 +1,7 @@
+import { exampleSetup } from './workshop.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { combat, setup, stepCombat, replayCombat, type Input, type Setup } from '../src/rules/combat.ts'
+import { combat, stepCombat, replayCombat, type Input, type Setup } from '../src/rules/combat.ts'
 import { decide } from '../src/rules/simulation.ts'
 import { fight, party } from '../src/rules/party.ts'
 import { assess } from '../src/rules/objectives.ts'
@@ -16,7 +17,8 @@ function begin(spec: Setup) {
 }
 test('SRD Combat Objectives · spend AP at the controls, preserve the scene and replay without defeating the Enemy', () => {
   const spec: Setup = {
-    ...setup(14),
+    ...exampleSetup(14),
+    seed: 3,
     surprise: ['player'],
     objectives: [{ kind: 'task', name: 'Gate', allied: true, zone: 2, points: 2, endsCombat: true }],
   }
@@ -41,7 +43,8 @@ test('SRD Combat Objectives · spend AP at the controls, preserve the scene and 
 })
 test('SRD Combat Objectives · area protection, occupied zones and Environmental effects use the state on the field', () => {
   const spec: Setup = {
-    ...setup(14),
+    ...exampleSetup(14),
+    seed: 3,
     surprise: ['player'],
     environments: {
       mist: {

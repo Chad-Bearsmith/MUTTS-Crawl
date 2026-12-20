@@ -48,7 +48,7 @@ test('Crawl Remove ruling · a missing match leaves Move and an otherwise legal 
   }
 })
 
-test('Crawl Remove ruling · select available matches per target and never count a condition twice', () => {
+test('Crawl Remove ruling · choose any subset per target and never count a condition twice', () => {
   const a = actor('a'),
     b = actor('b')
   const field = [a, b]
@@ -60,7 +60,7 @@ test('Crawl Remove ruling · select available matches per target and never count
   const blind = { kind: 'Bane' as const, name: 'Blind' }
   const boost = { kind: 'Boon' as const, name: 'Boost' }
   a.conditions.push({ kind: 'Bane', label: 'Blind', magnitude: 5 })
-  assert.throws(() => declareUse(skill, a, field, { targets }), /removal/)
+  assert.ok(declareUse(skill, a, field, { targets }).parts.every((p) => !p.effects.length))
   const use = declareUse(skill, a, field, { targets, remove: { a: [blind] } })
   assert.deepEqual(
     use.parts.map((p) => p.effects.length),
@@ -72,7 +72,10 @@ test('Crawl Remove ruling · select available matches per target and never count
   )
   a.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 4 })
   for (const selection of [[blind], [boost]])
-    assert.throws(() => declareUse(skill, a, field, { targets, remove: { a: selection } }), /removal/)
+    assert.equal(
+      declareUse(skill, a, field, { targets, remove: { a: selection } }).parts[0].effects.length,
+      1
+    )
   const both = declareUse(skill, a, field, { targets, remove: { a: [boost, blind] } })
   resolveUse(rolledUse(both, 'Clear', roll(10)), field)
   assert.deepEqual(
@@ -255,8 +258,88 @@ test('SRD Targeting · mixed Remove declarations allocate a distinct selection p
     const use = declareUse(tags, a, [a], { targets: ['a'], remove: { a: choices } })
     assert.equal(use.parts[0].effects.length, 2)
   }
-  assert.throws(() => declareUse(tags, a, [a], { targets: ['a'], remove: { a: [picked[0]] } }))
+  assert.equal(
+    declareUse(tags, a, [a], { targets: ['a'], remove: { a: [picked[0]] } }).parts[0].effects.length,
+    1
+  )
   assert.throws(() =>
     declareUse(tags, a, [a], { targets: ['a'], remove: { a: [picked[0], picked[0]] } })
   )
+})
+
+test('Crawl · each flexible Remove accepts zero picks even with eligible matches and preserves Move', () => {
+  for (const removes of [
+    bind('effect.remove'),
+    bind('effect.remove-bane'),
+    bind('effect.remove-boon'),
+    bind('effect.remove', 'unique.multiremoval'),
+  ]) {
+    const a = actor('a')
+    a.conditions.push(
+      { kind: 'Bane', label: 'Blind', magnitude: 2 },
+      { kind: 'Boon', label: 'Hidden', magnitude: 3 }
+    )
+    const tags = [...bind('function.action', 'effect.move', 'range.self'), ...removes]
+    const before = structuredClone(a.conditions)
+    for (const remove of [undefined, { a: [] }]) {
+      const use = declareUse(tags, a, [a], { targets: ['a'], remove })
+      const frame = rolledUse(use, 'Step', roll(29))
+      assert.deepEqual(
+        frame.event.effects.map((e) => e.kind),
+        ['Move']
+      )
+      resolveUse(frame, [a], { destinations: { a: a.zone + 1 } })
+      assert.deepEqual(a.conditions, before)
+    }
+    assert.equal(a.zone, 3)
+    const all = a.conditions.map((c) => ({ kind: c.kind, name: c.label }))
+    if (removes.length === 1)
+      assert.throws(() => declareUse(tags, a, [a], { targets: ['a'], remove: { a: all } }), /selection/)
+    if (removes[0].id !== 'effect.remove') {
+      const wrong = removes[0].id === 'effect.remove-boon' ? all[0] : all[1]
+      assert.throws(
+        () => declareUse(tags, a, [a], { targets: ['a'], remove: { a: [wrong] } }),
+        /selection/
+      )
+    }
+  }
+})
+
+test('Crawl · mandatory Reaction can leave a matching Boon alone', () => {
+  const a = actor('a'),
+    b = actor('b')
+  b.conditions.push({ kind: 'Boon', label: 'Hidden', magnitude: 3 })
+  const tags = bind(
+    'function.reaction',
+    'trigger.on-attack',
+    'restriction.automatic',
+    'restriction.source-only',
+    'effect.remove-boon',
+    'range.any'
+  )
+  const event = { kind: 'Action' as const, tags: ['Attack'], targets: ['a'], source: 'b', effects: [] }
+  const use = declareUse(tags, a, [a, b], { targets: [] }, event)
+  assert.deepEqual(use.parts, [{ id: 'b', effects: [] }])
+})
+
+test('Remove X reserves the named condition once without consuming flexible capacity', () => {
+  const a = actor('a')
+  a.conditions.push(
+    { kind: 'Bane', label: 'Blind', magnitude: 2 },
+    { kind: 'Bane', label: 'Immobile', magnitude: 2 }
+  )
+  const tags = [
+    ...bind('function.action', 'effect.remove-bane', 'range.self'),
+    { id: 'effect.remove-specific', x: { id: 'bane.blind' } },
+  ]
+  const names = (picks: string[]) =>
+    declareUse(tags, a, [a], {
+      targets: ['a'],
+      remove: { a: picks.map((name) => ({ kind: 'Bane', name })) },
+    }).parts[0].effects.flatMap(({ effect }) => (effect.kind === 'Remove' ? [effect.selected.name] : []))
+  assert.deepEqual(names([]), ['Blind'])
+  assert.deepEqual(names(['Immobile']), ['Blind', 'Immobile'])
+  assert.deepEqual(names(['Blind', 'Immobile']), ['Blind', 'Immobile'])
+  a.conditions[0].permanent = true
+  assert.deepEqual(names([]), [])
 })

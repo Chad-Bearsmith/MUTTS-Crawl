@@ -1,97 +1,40 @@
 // SRD 33 Character Creation, Enemy Rules.
-// The seed fixes opposition independently of draft choice or artwork.
-import { generate, rolledSkills, type Choice } from '../generation.ts'
-import { binding } from '../skills.ts'
-import { independentTags, independents } from '../independent.ts'
-import { generateFlaws } from '../independentFlaws.ts'
+// The seed fixes ordinary Enemy Builds. Specialists use the context at generation.
+import type { Choice } from '../generation.ts'
 import { generateBuild, generateEnemy, type Build, type EnemyPackage } from '../rules/build.ts'
-import { compile, stream } from '../rules/construction.ts'
-import { lookup } from '../rules/library.ts'
+import { stream } from '../rules/construction.ts'
+import { checkDistinctChoices, hasDamagePlan } from '../rules/buildPolicy.ts'
 import { funding } from '../rules/packages.ts'
+import { selectRival } from './situations.ts'
 import { budget } from '../rules/creation.ts'
+import { encounterKind } from './scaling.ts'
 import type { Setup } from '../rules/combat.ts'
-import { damageOf, nameKey, skillName } from '../naming.ts'
+
+// The first draw is the solo Enemy's construction seed. Resolve conditional
+// purchases once at site creation, before inventory or water levels change.
+export function specialist(seed: number, tier: EnemyPackage, player: Build, mist?: number) {
+  return selectRival(stream(seed).draw(2 ** 32), tier, player, mist)?.build
+}
 
 export const kinds = ['Skirmish', 'Patrol', 'Elite', 'Boss'] as const
 export type Kind = (typeof kinds)[number]
 export type SoloKind = Exclude<Kind, 'Patrol'>
-export type Contract = { seed: number; choice: Choice; kind: Kind }
+export type Contract = { seed: number; choice: Choice; kind: Kind; tier?: EnemyPackage }
 export const zones = [1, 2, 3, 4, 5]
 export const roman = ['—', 'I', 'II', 'III', 'IV', 'V']
 
-// Compile Bellwater purchases into the same validated format as the full generator.
-// Rebind vulnerability choices to the actual opponents instead of the duel Frog.
-function bellwater(seed: number, enemies: Setup['enemies']): Build {
-  const { rowan, allies } = generate(seed, 0)
-  const universal = ['Health', 'Stamina'].map((name, i) =>
-    compile(name, i ? rowan.stamina : rowan.health, [{ id: 'function.universal' }])
-  )
-  const skills = [...rolledSkills(rowan), ...(rowan.passive ? [rowan.passive] : [])].map((k) =>
-    compile(k.name, k.bp, k.list.map(binding))
-  )
-  const foe = enemies.flatMap((e) =>
-    e.build.skills
-      .filter((p) => p.labels.includes('Attack') && damageOf(p.labels))
-      .map((p) => ({ damage: damageOf(p.labels)!, list: p.labels }))
-  )
-  // A parameterized Bane such as Hinder Defend is a valid external source
-  // for [If X] and [N On X] only when the group actually carries it.
-  const banes = enemies.flatMap(({ build }) =>
-    build.skills.flatMap((p) =>
-      p.labels.filter(
-        (_, i) => p.labels.includes('Attack') && lookup(p.bindings[i].id).category === 'Bane'
-      )
-    )
-  )
-  const r = stream((seed ^ 0x4c3cbcb1) >>> 0)
-  const independent: Build['independent'] = []
-  for (const id of Object.keys(allies) as (keyof typeof allies)[]) {
-    const k = allies[id]!,
-      ownerSkill = independents[id].name
-    skills.push(
-      compile(
-        ownerSkill,
-        k.bp,
-        k.list.map((t) =>
-          t.startsWith('Autonomous ')
-            ? { id: 'independent.autonomous-n', n: k.autonomous }
-            : { id: independentTags[t as keyof typeof independentTags].id }
-        )
-      )
-    )
-    const attack = k.attacks[0]
-    const flaws = generateFlaws(r, { attack, health: k.health, foe }).map((f) =>
-      compile(f.name, f.points, [{ id: 'flaw.function' }, ...f.tags, f.bane], {
-        independent: true,
-        context: { skills: [attack.name], banes },
-      })
-    )
-    independent.push({
-      ownerSkill,
-      skills: [compile(attack.name, attack.bp, attack.list.map(binding), { independent: true })],
-      flaws,
-    })
-  }
-  return { seed, universal, skills, independent }
-}
-
-function nameAttacks(skills: Build['skills'], seed: number) {
-  const used = new Set(skills.map((p) => nameKey(p.name)))
-  for (const p of skills) {
-    if (p.labels.includes('Attack') && damageOf(p.labels))
-      p.name = skillName(seed, p.name, p.labels, 'Storm Ferry', used)
-  }
-}
-
 export function expedition(
-  { seed, kind, choice }: Contract,
-  existing?: Build
+  { seed, kind, choice, tier }: Contract,
+  existing?: Build,
+  specialistBuild?: Build
 ): Setup & { tiers: EnemyPackage[] } {
   const r = stream(seed)
   if (!kinds.includes(kind) || ![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
   if (existing && kind === 'Patrol') throw Error('A Journey faces one Enemy at a time')
-  const tiers: EnemyPackage[] =
-    kind === 'Skirmish'
+  if (tier && (!existing || encounterKind(tier) !== kind)) throw Error('Invalid Journey package')
+  const tiers: EnemyPackage[] = tier
+    ? [tier]
+    : kind === 'Skirmish'
       ? ['Basic Foe']
       : kind === 'Boss'
         ? ['Basic Boss']
@@ -99,31 +42,19 @@ export function expedition(
           ? ['Basic Elite', ...(!existing && r.draw(2) ? ['Basic Foe' as const] : [])]
           : Array.from({ length: 2 + r.draw(2) }, () => 'Basic Foe' as const)
   const enemies = tiers.map((tier, i) => {
-    const build = generateEnemy(r.draw(2 ** 32), tier, nameAttacks)
+    const enemySeed = r.draw(2 ** 32)
+    const build = specialistBuild ?? generateEnemy(enemySeed, tier)
+    checkDistinctChoices(build)
     const { left } = funding(tier, build)
     if (
       left.earned ||
       left.general ||
       left.expertise !== budget(tier).expertise ||
-      !build.skills.some((p) => p.labels.includes('Attack') && p.labels.includes('Any'))
+      !hasDamagePlan(build, 'enemy')
     )
-      throw Error('Invalid enemy funding or reach')
+      throw Error('Invalid enemy funding or Damage plan')
     return { id: 'enemy' + i, build }
   })
-  const player =
-    existing ??
-    (choice === 0
-      ? bellwater(seed, enemies)
-      : generateBuild(choice === 1 ? seed : (seed ^ 0xbf1377ad) >>> 0))
-  if (!existing) {
-    if (choice !== 0) nameAttacks(player.skills, player.seed)
-    const { left } = funding('Flexible Basic', player)
-    if (
-      left.general ||
-      player.skills.length !== 6 ||
-      player.skills.some((p) => p.points !== 100 || p.fn === 'Flaw')
-    )
-      throw Error('Invalid starter')
-  }
+  const player = existing ?? generateBuild(seed, choice)
   return { seed, tiers, player, enemies }
 }

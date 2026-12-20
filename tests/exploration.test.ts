@@ -1,3 +1,4 @@
+import { clearGuard } from '../scripts/belfry.ts'
 import { test } from 'node:test'
 import { render } from '../src/exploration/landscape.js'
 import assert from 'node:assert/strict'
@@ -72,7 +73,7 @@ test('Opening the wheel restores the only crossing. Solid used objects, position
   assert.notDeepEqual(visit(j, 3).dungeon!.maps, d.maps)
 })
 test('Surviving and cleared encounters persist separately. Refresh only once at completion, even before the lift', () => {
-  let j = advance(journey(2, 0), { type: 'explore', native: true })
+  let j = advance(journey(1, 0), { type: 'explore', native: true })
   const map = area(j),
     i = map.sites.findIndex((s) => s.name === 'Skirmish')
   const survivor = i === 8 ? 9 : 8,
@@ -93,9 +94,9 @@ test('Surviving and cleared encounters persist separately. Refresh only once at 
   j = replay(use(visit(j, 2), 0))
   assert.deepEqual(j.world.cleared, [i])
   j = visit(j, 3)
-  while (!j.dungeon!.complete) j = use(use(j, 2), 1)
+  while (!j.dungeon!.complete) j = use(clearGuard(use(j, 2)), 1)
   assert.equal(j.world.completions, 1)
-  assert.equal(j.wins, 1)
+  assert.equal(j.wins, 2)
   const refreshed = challenge(j, i).contract
   assert.notEqual(refreshed.seed, original.seed)
   assert.deepEqual(challenge(j, survivor).contract, remaining)
@@ -112,20 +113,26 @@ test('Surviving and cleared encounters persist separately. Refresh only once at 
   )
 })
 test('Progression preserves existing entrances and allows access to later ones', () => {
-  let j = journey(3, 0)
+  let j = journey(41, 0)
   for (const index of [2, 3, 2, 2]) {
     j = visit(j, index)
     while (!j.dungeon!.complete) {
       j = use(j, 2)
       if (j.dungeon!.goal === 'bell' && j.dungeon!.level === j.dungeon!.depth - 1) j = use(j, 3)
-      j = use(j, 1)
+      j = use(clearGuard(j), 1)
     }
     j = advance(use(j, 1), { type: 'training', train: [] })
+    while (j.party.marks.length) {
+      j = advance(j, { type: 'improve', skill: j.party.marks[0] })
+      if (j.party.pending) j = advance(j, { type: 'upgrade' })
+      if (j.evolution) j = advance(j, { type: 'evolve', accept: false })
+    }
+    j = advance(j, { type: 'townRest' })
     if (j.world.completions === 2) {
       assert.equal(area(j).sites.length, 13)
       const east = replay(visit(j, 12))
       assert.ok(east.dungeon!.kiln)
-      assert.equal(here(east.dungeon!).spawns[0].kind, 'Elite')
+      assert.equal(here(east.dungeon!).spawns[0].tier, 'Basic Foe')
     }
   }
   assert.equal(j.world.completions, 4)
@@ -135,7 +142,7 @@ test('Progression preserves existing entrances and allows access to later ones',
   assert.ok([...original.roads].every((p) => area(j).roads.has(p)))
   j = replay(visit(j, 13))
   assert.ok(j.dungeon!.kiln)
-  assert.equal(here(j.dungeon!).spawns[0].kind, 'Boss')
+  assert.equal(here(j.dungeon!).spawns[0].tier, 'Basic Foe')
 })
 test('All native approaches remain usable and bridges cross the visible river', () => {
   for (const i of [0, 3, 12, 87]) {

@@ -59,7 +59,9 @@ export function encounter(
   seed: number,
   environments: Record<string, Environment> = {}
 ): Encounter {
+  const excluded = (label: string) => ['Fatigue', 'Reduce Fatigue', 'Amplify Fatigue'].includes(label)
   if (
+    field.some((u) => u.conditions.some((c) => excluded(c.label))) ||
     !Number.isInteger(seed) ||
     seed < 0 ||
     seed > 0xffffffff ||
@@ -75,7 +77,7 @@ export function encounter(
       field.some((u) => u.id === id) ||
       !env.zones.length ||
       env.zones.some((z) => !Number.isInteger(z) || z < 1 || z > 5) ||
-      env.effects.some((c) => c.label.includes('Environmental'))
+      env.effects.some((c) => excluded(c.label) || c.label.includes('Environmental'))
     )
       throw Error('Invalid Environmental Zone')
   }
@@ -284,8 +286,8 @@ function inputs(s: Encounter, id: string, name: string, choice: Declaration) {
 }
 // Same gates as declare, with no dice drawn and no event claimed.
 export function preview(s: Encounter, id: string, name: string, choice: Declaration) {
-  const { total, mode, cost } = prepare(...inputs(s, id, name, choice), s.stack.at(-1))
-  return { total, mode, ap: cost.required }
+  const { total, mode, cost, use } = prepare(...inputs(s, id, name, choice), s.stack.at(-1))
+  return { total, mode, ap: cost.required, parts: use.parts }
 }
 export function declare(s: Encounter, id: string, name: string, choice: Declaration) {
   const next = { rng: s.rng }

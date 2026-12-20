@@ -70,7 +70,15 @@ test('Crawl Remove ruling · playtest offers a clean target immediately and on v
       type: 'critical',
       effect: held.critical.roll.degrees >= 0 ? 'double' : 'own',
     })
-  const release = decision(held).options.find((o) => o.cmd.type === 'release' && o.target === enemy.id)
+  member(held, enemy.id).conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 6 })
+  const releases = decision(held).options.filter(
+    (o) => o.cmd.type === 'release' && o.target === enemy.id
+  )
+  assert.equal(releases.length, 2)
+  assert.ok(releases[0].label.includes('Boost'))
+  const release = releases
+    .filter((o) => o.label.includes('Skip optional Remove'))
+    .find((o) => o.cmd.type === 'release' && o.target === enemy.id)
   assert.ok(release)
   const next = stepCombat(held, release.cmd)
   assert.equal(next.state.skills.length, 0)
@@ -81,7 +89,7 @@ test('Crawl Remove ruling · playtest offers a clean target immediately and on v
   assert.equal(next.state.rng, held.state.rng)
   assert.equal(member(next, player.id).ap, member(held, player.id).ap)
 
-  // Mixed area: one bare recipient and one with a required selection.
+  // Mixed area: one bare recipient and one with an optional selection.
   enemy.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 6 })
   const purge = decision(c).options.find(
     (o) => o.skill?.name === 'Purge' && o.cmd.type === 'use' && o.cmd.choice.includeSelf
@@ -89,6 +97,16 @@ test('Crawl Remove ruling · playtest offers a clean target immediately and on v
   assert.ok(purge && purge.cmd.type === 'use')
   assert.deepEqual(purge.cmd.choice.remove, { enemy0: [{ kind: 'Boon', name: 'Boost' }] })
   stepCombat(c, purge.cmd)
+  const skip = decision(c).options.find(
+    (o) =>
+      o.skill?.name === 'Purge' &&
+      o.cmd.type === 'use' &&
+      o.cmd.choice.includeSelf &&
+      o.label.includes('Skip optional Remove')
+  )
+  assert.ok(skip && skip.cmd.type === 'use')
+  assert.equal(skip.cmd.choice.remove, undefined)
+  stepCombat(c, skip.cmd)
 })
 
 test('SRD 33 Enemy Rules and R01 · each draft faces the same fully funded group', () => {
@@ -166,9 +184,9 @@ test('Crawl produces no combat Objectives and rejects retired contracts', () => 
     )
 })
 test('SRD 33 Deployment, Independent Skills, Skill Costs · every displayed action is legal and previews leave dice intact', () => {
-  const r = deploy({ seed: 133, kind: 'Patrol', choice: 0 }, 2)
-  assert.equal(r.combat.state.field.filter((u) => u.owner).length, 2)
-  assert.equal(r.combat.state.field.length, 6)
+  const r = deploy({ seed: 81, kind: 'Patrol', choice: 0 }, 2)
+  assert.equal(r.combat.state.field.filter((u) => u.owner).length, 1)
+  assert.equal(r.combat.state.field.length, 5)
   const before = structuredClone(r.combat)
   for (const o of r.next.options) stepCombat(r.combat, o.cmd)
   assert.deepEqual(r.combat, before)
@@ -178,20 +196,20 @@ function checkpoint(seed: number, picks: number[]) {
   return importRun(JSON.stringify({ version: slot, seed, kind: 'Skirmish', choice: 1, picks }))
 }
 test('SRD 33 Move, Reaction timing and Critical Success · pause on both sides of resolution and on a Critical', () => {
-  const movement = checkpoint(0, [0, 3])
+  const movement = checkpoint(10, [1, 4, 4, 1, 1, 1, 0, 0, 4, 2, 1, 0, 1, 0])
   assert.equal(movement.next.title, 'Move To')
   assert.equal(member(play(movement, 2).combat, 'player').zone, 3)
-  const r = checkpoint(0, [0, 3, 0, 1, 1, 1, 0])
+  const r = checkpoint(0, [1, 1, 1, 1, 1, 0])
   assert.equal(r.next.title, 'Reaction')
-  assert.equal(r.next.options[0].label, 'Reed Guard')
+  assert.equal(r.next.options[0].label, 'Stop the Clock')
   assert.equal(replay(play(r, 1)).next.title, 'After Resolution')
-  const critical = checkpoint(8, [0, 1, 1, 1, 1])
+  const critical = checkpoint(0, [1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 3, 1])
   assert.equal(critical.next.title, 'Critical Success')
   assert.equal(critical.next.options.length, 3)
   for (let i = 0; i < 3; i++) replay(play(critical, i))
 })
 test('Crawl Defeat ruling · preserve the pending Flaw, confirm Death, never auto-start another fight', () => {
-  const r = checkpoint(28, [0, 1, 1, 0])
+  const r = checkpoint(0, [0, 4, 2, 2, 2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 4, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2])
   assert.equal(r.next.title, 'Death or Consequence')
   assert.equal(play(play(r, 0), 1).combat.stage, 'dead')
   assert.deepEqual(play(play(r, 0), 0).combat.offer, r.combat.offer)

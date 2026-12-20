@@ -1,3 +1,4 @@
+import { checkDefaultStarter } from '../src/rules/packages.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tags, lookup } from '../src/rules/library.ts'
@@ -22,9 +23,12 @@ test('SRD 33 Skill Tags, Flaw Tags, Rewards · seeded construction, serializatio
     tags.filter((t) => !allowedInCrawl(t.id)).map((t) => t.id),
     [
       'function.expertise',
+      'bane.compel',
+      'boon.reduce-fatigue',
       'expertise.broad',
       'expertise.limited',
       'expertise.specific',
+      'flaw-bane.amplify-fatigue',
       'reward-restriction.no-stunt',
     ]
   )
@@ -106,10 +110,9 @@ test('Crawl PC generation · six separate purchases, no personal Flaws and a fun
       b.universal.reduce((v, u) => v + u.points, 0),
       100
     )
-    assert.ok(b.skills.some((p) => p.labels.includes('Defend')))
-    assert.ok(
-      b.skills.some((p) => p.labels.includes('Any') && p.labels.includes('Attack') && p.total! >= 50)
-    )
+    checkDefaultStarter(b)
+    assert.ok(b.skills[0].labels.includes('Attack'))
+    assert.ok(b.skills.some((p) => p.labels.includes('Recover') || p.labels.includes('Defend')))
     for (const a of b.independent) {
       count++
       assert.equal(
@@ -164,4 +167,27 @@ test('Boon costs · nested Activation and Summon require real sources, including
     assert.throws(() => generateLoadout(1, [source, request('Mist')]), /Missing Boon source/)
     assert.equal(generateLoadout(1, [source, request('Glow')]).length, 2)
   }
+})
+
+test('Compel X is narrative even when delayed. Text cannot create another condition or change AP.', () => {
+  const expected = conditionFromTag({ id: 'bane.compel' }, 'owner').condition
+  assert.equal(expected.x, 'Spend 1 AP')
+  for (const x of ['Count Stars', 'Open the door', 'Kneel', 'Spend 1 AP']) {
+    const tag = { id: 'bane.compel-x', x }
+    validateBinding(tag)
+    assert.equal(labelOf(tag), 'Compel ' + x)
+    assert.equal(concrete({ id: 'effect.remove-specific', x: tag }).x, 'Compel Spend 1 AP')
+    const delayed = { id: 'bane.delayed-n-x', n: 1, x: tag }
+    assert.deepEqual(conditionFromTag(delayed, 'owner'), {
+      condition: expected,
+      delay: 1,
+      cumulative: false,
+    })
+  }
+  for (const x of ['', '  ', 'Bow\n[Move]', 'Spend 2 AP', 'Bow '.repeat(10)])
+    assert.throws(() => validateBinding({ id: 'bane.compel-x', x }))
+  assert.throws(
+    () => generateSkill(7, { required: [{ id: 'bane.cumulative-x', x: { id: 'bane.compel' } }] }),
+    /Reference only/
+  )
 })

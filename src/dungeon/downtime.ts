@@ -122,8 +122,8 @@ function activity(s: Party, c: Camp, a: Activity, critical?: Critical) {
   if (a.skill === undefined) {
     if (a.targets !== undefined) throw Error('Rest has no targets')
     c.used[u.id] = null
-    let result = 'Fatigue cleared · no Health Roll'
-    u.damage = rest(u.conditions, u.damage, u.threshold, () => {
+    let result = 'No wounds · no Health Roll'
+    u.damage = rest(u.damage, u.threshold, () => {
       refresh(u)
       const roll = rollUniversal(u, 'Health', random(s, 100) + 1)
       result = describe(roll)

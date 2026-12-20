@@ -1,3 +1,4 @@
+import { requiredPermanentMagnitude } from '../src/rules/flaws.ts'
 import { beginTurn } from '../src/rules/runtime.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -275,10 +276,10 @@ test('Static Boons · Activated, X Activation, Permanent, Stackable and Defeat g
 
 test('R22 and R26 · Permanent Flaws price duration and priority differently from numerical penalties', () => {
   const context = { skills: ['Shine'], customBanes: ['Ash'] }
+  assert.equal(requiredPermanentMagnitude({ id: 'bane.compel' }), 40)
   for (const bane of [
     { id: 'bane.control' },
-    { id: 'bane.compel' },
-    { id: 'bane.compel-x', x: 'Spend 1 AP' },
+    { id: 'bane.compel-x', x: 'Ring the Bell' },
     { id: 'flaw-bane.disable-x', x: 'Shine' },
     { id: 'flaw-bane.inactivate-x', x: 'Hidden' },
     { id: 'bane.z-bane', z: 'Ash' },

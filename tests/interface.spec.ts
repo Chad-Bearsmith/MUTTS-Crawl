@@ -1,7 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { advance, journey, encode, type Journey } from '../src/journey/journey.ts'
-import { visit } from '../scripts/play-route.ts'
+import { approach, use, visit } from '../scripts/play-route.ts'
+import { stock } from '../src/journey/goods.ts'
 import { pick } from '../scripts/policy.ts'
+import { clearBelfry } from '../scripts/belfry.ts'
+import { here } from '../src/dungeon/explore.ts'
+import { finished } from '../src/rules/combat.ts'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 test.use({ viewport: { width: 960, height: 540 }, hasTouch: true })
@@ -23,6 +27,37 @@ async function loadJourney(page: Page, j: Journey) {
   expect(await overflow()).toBe(0)
   await page.locator('.saves button').click()
 }
+
+test('Flee · keyboard cancel, touch confirm, dungeon loss and saved town return', async ({ page }) => {
+  const looted = use(visit(journey(0, 0), 2), 5)
+  const j = advance(approach(looted, 0, true), { type: 'engage', index: 0 })
+  await loadJourney(page, j)
+  await expect(button(page, 'Deploy')).toBeVisible()
+  await page.keyboard.press('Escape')
+  const menu = page.getByRole('dialog', { name: 'Journey Menu' })
+  await expect(menu).toBeVisible()
+  await expect(menu).toContainText('Mist')
+  expect(await menu.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+  await button(page, 'Flee').press('Enter')
+  const prompt = page.getByRole('dialog', { name: 'Flee Combat?' })
+  await expect(prompt).toContainText('Bellwater')
+  await expect(prompt).toContainText('7 unbanked Wealth')
+  await expect(prompt).toContainText('ends your dungeon visit')
+  await button(page, 'Cancel').press('Enter')
+  await expect(button(page, 'Deploy')).toBeVisible()
+  await button(page, 'Menu').tap()
+  await menu.getByRole('button', { name: 'Flee' }).tap()
+  await prompt.getByRole('button', { name: 'Flee' }).tap()
+  await expect(button(page, 'Leave Town')).toBeEnabled()
+  await expect(page.getByRole('status')).toContainText('Lost 7 Wealth')
+  await button(page, 'Menu').tap()
+  await expect(button(page, 'Return to Title')).toBeEnabled()
+  await page.reload()
+  await button(page, 'Continue').tap()
+  await page.locator('.saves button').tap()
+  await expect(button(page, 'Leave Town')).toBeEnabled()
+  await expect(page.locator('.group-play')).toHaveCount(0)
+})
 
 test('Earlier combat choices stay out of Continue and the original file remains exportable', async ({
   page,
@@ -291,4 +326,130 @@ test.describe('landscape phone at 2× physical output', () => {
     await expect(button(page, 'North')).toBeEnabled()
     await checkPanel(page)
   })
+  test('Market · inspect adaptive equipment and buy the displayed tonic by touch', async ({ page }) => {
+    const start = journey(0, 0)
+    const list = stock(0, 0, false, start.party)
+    await loadJourney(page, start)
+    await button(page, 'Market').tap()
+    const desk = page.locator('.desk')
+    for (const { skill } of list) await expect(desk).toContainText(skill.name)
+    if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/market.png' })
+    const tonic = list[1]
+    const buy = desk.getByRole('button', { name: 'Buy ' + tonic.skill.name + ' · ' + tonic.price + '¤' })
+    await expect(buy).toBeEnabled()
+    expect(await desk.locator('.scroll').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+    await buy.tap()
+    await expect(desk).toContainText('Sold')
+    await expect(desk).toContainText('Owned Equipment')
+  })
+})
+
+// Build Review 10. Import real decision logs, then use only normal controls.
+function afterVictory(seed: number, choice: Journey['choice']) {
+  let j = visit(journey(seed, choice), 8)
+  while (!finished(j.battle!.combat)) {
+    const b = j.battle!
+    j = advance(j, { type: 'pick', index: b.next.options.indexOf(pick(b)) })
+  }
+  return advance(j, { type: 'finish' })
+}
+test('Rewards · choose the alternate funded Tag, then keep the Skill name', async ({ page }) => {
+  await loadJourney(page, afterVictory(11, 0))
+  const desk = page.locator('.desk')
+  await expect(desk).toContainText('Drink Deep')
+  await button(page, 'Reduce Fire').tap()
+  await expect(desk).toContainText('Deep Roots')
+  await expect(desk).toContainText('+5 BP included')
+  await expect(desk).not.toContainText('Drink Deep')
+  await expect(desk).toContainText('105 BP')
+  expect(await desk.locator('.scroll').evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0)
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/tag.png' })
+  await button(page, 'Accept Reward').tap()
+  await expect(desk).toContainText('Gained [Reduce Fire]')
+  await button(page, 'Keep Deep Roots').tap()
+  await expect(desk).toHaveCount(0)
+})
+test('Rewards · preview owners, choose an Independent and keep the prize on reload', async ({
+  page,
+}) => {
+  const j = afterVictory(196, 2)
+  const prize = j.alternatives![0]
+  await loadJourney(page, j)
+  const desk = page.locator('.desk')
+  await expect(desk).toContainText('Mist Mantle')
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/player.png' })
+  await button(page, 'Latch · Independent').tap()
+  await expect(desk).toContainText(prize.skill.name)
+  await expect(desk).not.toContainText('Mist Mantle')
+  const choices = desk.getByRole('group', { name: 'Choose one Reward' }).getByRole('button')
+  await expect(choices).toHaveCount(2)
+  await choices.last().tap()
+  await expect(choices.last()).toHaveAttribute('aria-pressed', 'true')
+  await expect(desk.locator('.skill-label').first()).not.toContainText(prize.skill.name)
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/alternate.png' })
+  await choices.first().tap()
+  expect(await desk.locator('.scroll').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/companion.png' })
+  await button(page, 'Give to Latch').tap()
+  await expect(desk).toHaveCount(0)
+  await button(page, 'Menu').tap()
+  await expect(page.getByText('Saved Locally', { exact: true })).toBeAttached()
+  await page.reload()
+  await button(page, 'Continue').tap()
+  await page.locator('.saves button').first().tap()
+  await expect(page.locator('.explore-field canvas')).toBeVisible()
+  await expect(desk).toHaveCount(0)
+})
+test('Improvement · disclose the exchange, remove it and keep the BP', async ({ page }) => {
+  const skill = { name: 'Flicker' }
+  const returned = use(visit(journey(84, 0), 3), 0)
+  const j = advance(
+    advance(clearBelfry(visit(returned, 3)), { type: 'training', train: [skill] }),
+    {
+      type: 'improve',
+      skill,
+    }
+  )
+  await loadJourney(page, j)
+  const desk = page.locator('.desk')
+  const list = desk.locator('.growth-list')
+  await expect(list.getByRole('button')).toHaveCount(4)
+  await expect(list).toContainText('Threshold 126')
+  await list.getByRole('button', { name: /Detached.*Autonomous 1/ }).tap()
+  await expect(desk).toContainText('120 → 6')
+  await expect(button(page, 'Confirm Exchange')).toBeEnabled()
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/tradeoff.png' })
+  await list.getByRole('button', { name: /Detached.*Reset/ }).press('Enter')
+  await expect(button(page, 'Confirm Exchange')).toBeEnabled()
+  await expect(desk).toContainText('120 → 81')
+  expect(await desk.locator('.scroll').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/upgrade.png' })
+  await list.getByRole('button', { name: /No Addition/ }).tap()
+  await expect(desk.getByRole('combobox')).toBeEnabled()
+  await expect(desk).toContainText('120 → 126')
+  await button(page, 'Confirm +2 BP').tap()
+  await expect(list).toHaveCount(0)
+})
+
+test('Ferry Trader · the displayed stock matches the current party and purchase slots', async ({
+  page,
+}) => {
+  const j = visit(journey(0, 0), 2)
+  const sites = here(j.dungeon!).sites
+  const index = sites.findIndex((a) => a.kind === 'merchant')
+  const at = approach(j, index)
+  const list = stock(sites[index].seed, 0, false, at.party)
+  expect(list[2].skill.name).not.toEqual(stock(sites[index].seed, 0)[2].skill.name)
+  await loadJourney(page, at)
+  await button(page, 'Ferry Trader').click()
+  const dialog = page.getByRole('dialog')
+  for (const { skill } of list) await expect(dialog).toContainText(skill.name)
+  await dialog
+    .getByRole('button', { name: /^Buy ·/ })
+    .nth(1)
+    .click()
+  await expect(dialog).toHaveCount(0)
+  await button(page, 'Ferry Trader').click()
+  await expect(dialog.locator('.service').nth(1)).toContainText('Sold')
+  await expect(dialog.locator('.service').nth(2)).toContainText(list[2].skill.name)
 })

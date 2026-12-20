@@ -35,7 +35,12 @@ export function Explore(props: Options) {
   const [ready, setReady] = useState(false),
     [failed, error] = useState(false)
   const [popup, show] = useState<Popup>()
-  const motion = useRef({ held: -1, queue: [] as number[], target: undefined as Mark | undefined })
+  const motion = useRef({
+    held: -1,
+    queue: [] as number[],
+    target: undefined as Mark | undefined,
+    sentFrom: undefined as typeof j | undefined,
+  })
   const current = motion.current
   const locked = props.paused || !!popup || !ready || failed
   const near = closest(j)
@@ -62,7 +67,17 @@ export function Explore(props: Options) {
     if (!inReach(foot(j), o) || !usable(j, o)) return
     const title = names(j, o)
     if (o.kind === 'enemy')
-      return show({ title: art!.enemies.get(o.i)!.name, mark: o, confirm: 'Fight' })
+      return show({
+        title: art!.enemies.get(o.i)!.name,
+        mark: o,
+        message:
+          d && here(d).spawns[o.i].guardian
+            ? d.level === d.depth - 1
+              ? 'This guardian protects the objective.'
+              : 'Defeat this guardian to use the stairs.'
+            : undefined,
+        confirm: 'Fight',
+      })
     if (!d) {
       const s = area(j).sites[o.i]
       if (s.type === 'vista') return show({ title, message: s.story })
@@ -85,6 +100,7 @@ export function Explore(props: Options) {
   const live = useRef({ j, locked, send, interact, journal, popup, open })
   useLayoutEffect(() => {
     live.current = { j, locked, send, interact, journal, popup, open }
+    if (current.sentFrom !== j) current.sentFrom = undefined
     if (locked) stop()
     if (art) panel(bar.current!.getContext('2d')!, j, action)
   })
@@ -131,12 +147,16 @@ export function Explore(props: Options) {
             started = true
             setReady(true)
           }
-          if (locked || document.hidden || x !== px(from) || y !== py(from)) return
+          // React can commit a step after the next animation frame. Consuming
+          // another waypoint against the old position would skip a cell.
+          if (locked || document.hidden || current.sentFrom === j || x !== px(from) || y !== py(from))
+            return
           const dir =
             current.held >= 0 ? current.held : step.indexOf((current.queue.shift() ?? 0) - from)
           if (dir >= 0) {
             if (!pass(grid(j), from + step[dir])) return stop()
             carry = Math.min(8, Math.max(0, delta - Math.abs(mx) - Math.abs(my)))
+            current.sentFrom = j
             send({ type: j.dungeon ? 'walk' : 'stride', dir })
           } else if (current.target) {
             const o = current.target
@@ -166,7 +186,10 @@ export function Explore(props: Options) {
     if (live.current.locked) return
     current.held = dir
     const { j, send } = live.current
-    if (pass(grid(j), foot(j) + step[dir])) send({ type: j.dungeon ? 'walk' : 'stride', dir })
+    if (pass(grid(j), foot(j) + step[dir])) {
+      current.sentFrom = j
+      send({ type: j.dungeon ? 'walk' : 'stride', dir })
+    }
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -313,6 +336,14 @@ export function Explore(props: Options) {
                     {progress(d).key ? 'Brass Key Found' : 'Find the Brass Key'} ·{' '}
                     {progress(d).drained ? 'Passage Open' : 'Find the Sluice Wheel'}
                   </p>
+                  {!(d.goal === 'seal' && d.level === d.depth - 1) &&
+                    here(d).spawns.some((s, i) => s.guardian && progress(d).positions[i]) && (
+                      <p>
+                        {d.level === d.depth - 1
+                          ? 'Defeat the guardian at the objective.'
+                          : 'Defeat the guardian at the stairs.'}
+                      </p>
+                    )}
                   {d.scenes < 3 && (
                     <button
                       onClick={() => {
@@ -339,7 +370,7 @@ export function Explore(props: Options) {
               <p>{j.earnings} Wealth at Risk</p>
             </>
           ) : popup.shop && d ? (
-            stock(here(d).sites[popup.mark!.i].seed, 0).map(({ skill, price }, buy) => (
+            stock(here(d).sites[popup.mark!.i].seed, 0, false, j.party).map(({ skill, price }, buy) => (
               <div className="service" key={buy}>
                 <Skill p={skill} />
                 {progress(d).sold.includes(buy) ? (

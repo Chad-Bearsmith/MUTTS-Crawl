@@ -1,7 +1,7 @@
+import { exampleBuild } from './workshop.ts'
 // Designer rulings on fusion, shops, Training and [Independent] purchases.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { generateBuild } from '../src/rules/build.ts'
 import { generateSkill } from '../src/rules/construction.ts'
 import { party, stepParty as step, fight, type Party } from '../src/rules/party.ts'
 import { fusionQuote } from '../src/rules/progression.ts'
@@ -16,7 +16,7 @@ function add(s: Party, points: number, required: string[] = ['function.passive',
   })
 }
 test('Fusion · round up, pay once by original primary BP, preserve marks and choose an Upgrade', () => {
-  const s = add(party(generateBuild(0), 123), 101)
+  const s = add(party(exampleBuild(0), 123), 101)
   s.marks = [primary, secondary]
   const cost = fusionQuote(s.build, primary, secondary)
   assert.deepEqual(cost.main, { cost: 50, points: 126, gain: 26 })
@@ -53,7 +53,7 @@ test('Fusion · round up, pay once by original primary BP, preserve marks and ch
   assert.equal(passive.magnitude! * 5 + passive.remainder! + passive.cost, 126)
 })
 test('Fusion · no downgrade, no self-fusion, no orphaned costs, Universal Skills or Flaws', () => {
-  const s = party(generateBuild(5), 22)
+  const s = party(exampleBuild(5), 22)
   assert.throws(() => step(s, { ...fuse, secondary: primary }))
   assert.throws(() => step(s, { ...fuse, secondary: { name: 'Health' } }))
   assert.throws(
@@ -71,14 +71,14 @@ test('Fusion · no downgrade, no self-fusion, no orphaned costs, Universal Skill
   const high = add(s, 150)
   assert.throws(() => step(high, { ...fuse, primary: secondary, secondary: primary }), /increase/)
   const flaw = generateSkill(3, { purpose: 'Flaw', name: 'Moon', required: ['bane.blind'] })
-  const b = generateBuild(0)
+  const b = exampleBuild(0)
   b.skills.push(flaw)
   assert.throws(() => step(party(b, 4), fuse), /fusion/)
   assert.equal(s.wealth, 100)
   assert.equal(s.build.skills.length, 6)
 })
 test('Fusion · remove secondary Independent and its own Flaws and Skills with no BP refund', () => {
-  const s = add(party(generateBuild(14), 43), 101, ['function.independent', 'independent.summon'])
+  const s = add(party(exampleBuild(14), 43), 101, ['function.independent', 'independent.summon'])
   const child = { name: 'Bell Wisp' }
   const spell = { name: 'Tin Chorus', independent: 'Bell Wisp' }
   s.marks = [child, spell]
@@ -100,7 +100,7 @@ test('Fusion · remove secondary Independent and its own Flaws and Skills with n
   assert.equal(lost.build.skills.length, 6)
 })
 test('Fusion and sales · check Reward Tags on either ingredient, regardless of how obtained', () => {
-  const s = party(generateBuild(0), 4)
+  const s = party(exampleBuild(0), 4)
   for (const extra of [
     'reward-restriction.no-improvement',
     'reward-unique.transferable',
@@ -119,7 +119,7 @@ test('Fusion and sales · check Reward Tags on either ingredient, regardless of 
 })
 
 test('Independent fusion · player pairs, full cost, separate Upgrades, remaining equipment and Flaws', () => {
-  let s = party(generateBuild(0), 196, 34080)
+  let s = party(exampleBuild(0), 196, 34080)
   for (const [body, names] of [
     ['Pearl', ['Fog', 'Sun', 'Stone']],
     ['Ash', ['Soot', 'Ember', 'Snow']],
@@ -225,7 +225,7 @@ test('Independent fusion · player pairs, full cost, separate Upgrades, remainin
 
 test('Upgrade and fusion · retain already bound Bane names, including nested Delayed effects', () => {
   for (const seed of [8, 59]) {
-    const s = party(generateBuild(seed), seed)
+    const s = party(exampleBuild(seed), seed)
     const trained = step(s, { type: 'training', train: [primary] })
     const rolled = step(trained, { type: 'improve', skill: primary })
     const upgraded = step(rolled, { type: 'upgrade', add: seed % 3 })

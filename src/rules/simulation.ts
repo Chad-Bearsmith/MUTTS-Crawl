@@ -1,3 +1,4 @@
+import { lookup } from './library.ts'
 // Deterministic policy for the generated PC and Enemy purchases.
 // Test both sides with public declarations. Never inspect future rolls.
 import {
@@ -53,13 +54,17 @@ export function choose(c: Combat, u: Unit, target: Unit, reaction: boolean) {
     else if (
       has('Remove Bane') &&
       u.ap > 1 &&
-      removalPool(dest.conditions).some((c) => c.kind === 'Bane')
+      removalPool(dest.conditions, p.bindings).some((c) => c.kind === 'Bane')
     )
       score = 500
     else continue
     const choice: Use['choice'] = { targets: [dest.id] }
-    if (has('Remove Bane') || has('Remove Boon')) {
-      const options = removalPool(dest.conditions).filter((b) => b.kind === (attack ? 'Boon' : 'Bane'))
+    const types = p.bindings.filter((b) => b.id.startsWith('damage.'))
+    if (types.length > 1) choice.damage = lookup(types[0].id).label
+    if (p.labels.some((l) => l.startsWith('Remove'))) {
+      const options = removalPool(dest.conditions, p.bindings).filter(
+        (b) => b.kind === (attack ? 'Boon' : 'Bane')
+      )
       if (options.length)
         choice.remove = { [dest.id]: options.slice(0, has('Multiremoval') ? options.length : 1) }
     }

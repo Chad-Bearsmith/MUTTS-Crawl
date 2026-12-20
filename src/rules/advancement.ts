@@ -1,7 +1,6 @@
 // SRD Skill Advancement and Wealth & Rewards. Crawl trains after a dungeon clear.
 import { resolveRoll } from '../dice.ts'
 import { lookup, type Binding } from './library.ts'
-import { reduce, type Condition } from './conditions.ts'
 function points(bp: number) {
   if (!Number.isSafeInteger(bp) || bp <= 0) throw Error('Invalid BP')
   return bp
@@ -14,10 +13,6 @@ export function improvementGain(total: number, die: number) {
     throw Error('Invalid Improvement')
   const { critical, degrees } = resolveRoll(die, total, 'ordinary')
   return (degrees >= 0 ? 2 : 4) + Number(critical)
-}
-export function clearFatigue(all: Condition[]) {
-  reduce(all, 'Bane', 'Fatigue', Number.MAX_SAFE_INTEGER)
-  for (const c of all) if (c.label === 'Fatigue' && !c.environment) c.static = 0
 }
 export type Reward = { id: string; owner: string; bindings: Binding[] }
 export function transfer(
@@ -53,14 +48,12 @@ export function transfer(
   for (const r of group) r.owner = recipient
 }
 
-// Damage & Defeat → Resting. Clear Fatigue before querying Health.
+// Damage & Defeat → Resting. Only wounds allow a Roll.
 export function rest(
-  all: Condition[],
   damage: number,
   threshold: number,
   rollHealth: () => ReturnType<typeof resolveRoll>
 ) {
-  clearFatigue(all)
   if (!damage) return 0
   const r = rollHealth()
   if (r.degrees < 0) return r.critical ? Math.min(threshold, damage - r.degrees) : damage
