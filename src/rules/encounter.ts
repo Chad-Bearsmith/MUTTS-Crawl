@@ -104,7 +104,7 @@ export function encounter(
 }
 // Expose [Interactable] zones only to targeting. Each occupies all its
 // listed zones with one ID and one shared set of Magnitudes.
-function targets(s: Encounter) {
+export function targets(s: Encounter) {
   const field = s.field.slice()
   for (const [id, env] of Object.entries(s.environments)) {
     if (!env.interactable || !env.effects.length) continue

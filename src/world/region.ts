@@ -1,3 +1,5 @@
+import { outdoorPlan, type OutdoorPlan, type Outdoor } from '../encounters/zonePlan.ts'
+import { tx, ty, arrivalsFor } from './scale.ts'
 import { expandedArea, atlasTown, type Geography } from './atlas.ts'
 // The geography owns the routes. Painting and combat never draw from its stream.
 import { at, derive, directions, X, Y, distance, path } from '../dungeon/layout.ts'
@@ -203,7 +205,22 @@ export function valley(seed: number, arrivals = 0, tiers: EnemyPackage[] = []) {
   }
   return m
 }
+// Derive the exact field at site creation. Visiting another town or adding
+// a dungeon entrance cannot repaint a surviving encounter.
+function battlefield(map: MapData, site: Extract<Stop, { type: 'enemy' }>): Outdoor {
+  if (site.stage === 'causeway')
+    return map.sites.some(
+      (s) =>
+        s.art === 5 && Math.abs(ty(s.pos) - ty(site.pos)) <= 6 && Math.abs(tx(s.pos) - tx(site.pos)) < 14
+    )
+      ? 'Autumn Weir'
+      : 'Ferry Crossing'
+  if (site.stage === 'forge') return 'Ember Foundry'
+  return site.stage === 'bellwater' ? 'Riverside Plaza' : 'Windmill Hills'
+}
+
 export type World = {
+  terrain?: (OutdoorPlan | undefined)[]
   regional?: boolean
   foot?: number
   completions: number
@@ -222,25 +239,25 @@ export function home(initial?: {
   build: Build
   original?: boolean
   regional?: boolean
+  zones?: boolean
 }): World {
   const map = initial && (initial.regional ? expandedArea(initial.seed, 0, []) : valley(initial.seed))
+  const terrain: (OutdoorPlan | undefined)[] | undefined = initial?.zones ? [] : undefined
   return {
+    terrain,
     regional: initial?.regional,
     tiers: [],
     groups: [],
     rivals:
       initial && map
-        ? map.sites.map((site, i) =>
-            site.type === 'enemy'
-              ? specialist(
-                  trailSeed(initial.seed, i),
-                  site.tier,
-                  initial.build,
-                  undefined,
-                  initial.original
-                )
-              : undefined
-          )
+        ? map.sites.map((site, i) => {
+            if (site.type !== 'enemy') return
+            const seed = trailSeed(initial.seed, i)
+            const rival = specialist(seed, site.tier, initial.build, undefined, initial.original)
+            const encounter = { seed, tier: site.tier, rival }
+            if (terrain) terrain[i] = outdoorPlan(encounter, initial.build, battlefield(map, site))
+            return encounter.rival
+          })
         : [],
     town: 0,
     completions: 0,
@@ -267,11 +284,14 @@ export function repopulate(w: World, seed: number, build: Build, original = fals
     completions,
     epochs,
     tiers: w.tiers.slice(),
+    terrain: w.terrain?.slice(),
     groups: w.groups.slice(),
     rivals: w.rivals.slice(),
     cleared: [],
   }
   const ceiling = powerBand(build)
+  const map =
+    w.terrain && w.cleared.length ? expandedArea(seed, arrivalsFor(completions), w.tiers) : undefined
   for (const i of w.cleared) {
     epochs[i] = completions
     const draw = trailSeed(seed, i, completions)
@@ -282,6 +302,13 @@ export function repopulate(w: World, seed: number, build: Build, original = fals
         { seed: draw, tier: next.tiers[i], rival: next.rivals[i] },
         powerValue(build)
       )
+    if (next.terrain && map) {
+      const site = map.sites[i]
+      if (site.type !== 'enemy') throw Error('Missing Enemy site')
+      const encounter = { seed: draw, tier: next.tiers[i], group: next.groups[i], rival: next.rivals[i] }
+      next.terrain[i] = outdoorPlan(encounter, build, battlefield(map, site))
+      next.rivals[i] = encounter.rival
+    }
   }
   return next
 }

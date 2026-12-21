@@ -67,10 +67,10 @@ export function resale(s: Party, ref: Reference) {
     price: Math.ceil(value / 4),
   }
 }
-export function stock(seed: number, cycle: number, kiln = false, party?: Outfit) {
+export function stock(seed: number, cycle: number, kiln = false, party?: Outfit, zones = false) {
   const r = stream(roll(seed, cycle, 0x411acb63))
   const bands = [r.pick([50, 75, 100]), r.pick([10, 25, 50]), r.pick([100, 125, 150])]
-  return outfitter(roll(seed, cycle, 0x91d3e127), bands, kiln, party).map((skill) => ({
+  return outfitter(roll(seed, cycle, 0x91d3e127), bands, kiln, party, zones).map((skill) => ({
     skill,
     price: price(skill.points),
   }))

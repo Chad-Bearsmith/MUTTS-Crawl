@@ -1,3 +1,5 @@
+import { targets as recipients } from '../rules/encounter.ts'
+import { coverage, type SourceIcon } from './Source.tsx'
 import { Label, Rail, StackedLabel } from '../journey/Art.tsx'
 import type { EnemyPackage } from '../rules/creation.ts'
 import type { Look } from './cast.ts'
@@ -62,6 +64,7 @@ export function Approach({
 export type Picker = { ids: string[]; zone?: number; page: number }
 export function TargetPicker({
   run,
+  sourceIcon,
   sets,
   picker,
   setPicker,
@@ -73,6 +76,7 @@ export function TargetPicker({
   back,
 }: {
   run: Run
+  sourceIcon: SourceIcon
   sets: Aim[]
   picker: Picker
   setPicker: (p: Picker) => void
@@ -84,8 +88,11 @@ export function TargetPicker({
   back: () => void
 }) {
   const { ids, zone, page } = picker
-  const units = run.combat.state.field.filter(
-    (u) => !u.removed && (zone === undefined || u.zone === zone)
+  const units = recipients(run.combat.state).filter(
+    (u) =>
+      !u.removed &&
+      (!u.environmentalZones || sets.some((s) => s.ids.includes(u.id))) &&
+      (zone === undefined || (u.environmentalZones ?? [u.zone]).includes(zone))
   )
   const start = page * 4
   const max = Math.max(0, ...sets.map((s) => s.ids.length))
@@ -118,21 +125,34 @@ export function TargetPicker({
               aria-pressed={selected}
               onClick={() => take(u.id)}
             >
-              <Row
-                enemy={!u.allied}
-                look={run.cast[u.id]}
-                stat={'Zone ' + roman[u.zone] + '   ' + u.damage + ' / ' + u.threshold}
-                status={
-                  blocked ||
-                  (area && u.id === caster
-                    ? selected
-                      ? 'Self included'
-                      : 'Include Self'
-                    : selected
-                      ? 'Selected'
-                      : 'Available')
-                }
-              />
+              {u.environmentalZones ? (
+                <>
+                  <span className="source-slot">{sourceIcon(u.id)}</span>
+                  <span className="who">
+                    <StackedLabel big max={77}>
+                      {u.id}
+                    </StackedLabel>
+                    <span>{coverage(u.environmentalZones)}</span>
+                    <em>{blocked || (selected ? 'Selected' : 'Interactable')}</em>
+                  </span>
+                </>
+              ) : (
+                <Row
+                  enemy={!u.allied}
+                  look={run.cast[u.id]}
+                  stat={'Zone ' + roman[u.zone] + '   ' + u.damage + ' / ' + u.threshold}
+                  status={
+                    blocked ||
+                    (area && u.id === caster
+                      ? selected
+                        ? 'Self included'
+                        : 'Include Self'
+                      : selected
+                        ? 'Selected'
+                        : 'Available')
+                  }
+                />
+              )}
             </button>
           )
         })}

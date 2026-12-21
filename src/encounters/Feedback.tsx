@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Modal } from '../Modal.tsx'
 import { Label, StackedLabel } from '../journey/Art.tsx'
+import { coverage } from './Source.tsx'
 import { Figure } from './Field.tsx'
 import { Skill } from './Info.tsx'
 import { member, type Option } from './decisions.ts'
@@ -16,7 +17,8 @@ import {
 import type { Run, Beat } from './run.ts'
 import './feedback.css'
 
-const name = (s: Run, id: string) => s.cast[id]?.name ?? 'Effect'
+const name = (s: Run, id: string) =>
+  s.cast[id]?.name ?? (s.combat.state.environments[id] ? id : 'Effect')
 const targets = (s: Run, e: Entry) =>
   e.targets
     .filter((id) => id !== e.source)
@@ -105,6 +107,14 @@ function Changes({ run, changes, small = false }: { run: Run; changes: Change[];
   })
 }
 function Readout({ run, id }: { run: Run; id: string }) {
+  const terrain = run.combat.state.environments[id]
+  if (terrain)
+    return (
+      <div className="terrain-readout">
+        <Label big>{id}</Label>
+        <Label>{terrain.effects.length ? coverage(terrain.zones) : 'Cleared'}</Label>
+      </div>
+    )
   const u = member(run.combat, id) ?? member(run.combat, 'player')
   return (
     <div className="readout">
@@ -269,8 +279,16 @@ export function Reaction({
         ) : (
           event.targets.map((target) => {
             const u = member(c, target)
-            if (!u) return <div key={target}>Environmental Zone</div>
             const parts = effects.filter((x) => x.id === target)
+            if (!u)
+              return (
+                <div key={target}>
+                  {name(run, target)}
+                  {parts.map((x, i) => (
+                    <div key={i}>{effectText(x)}</div>
+                  ))}
+                </div>
+              )
             const dmg = parts
               .filter((x) => x.kind === 'Damage' && x.success && !x.delayed)
               .reduce((a, x) => a + x.value, 0)

@@ -1,8 +1,16 @@
 # Procedural Generation and Naming
 
+Use the [Environmental Zones design and generation guide](ENVIRONMENTAL-ZONES.md) for terrain studies. The [earlier frequency audit](BUILD-REVIEW-31C.md) records the previous draft. Develop original designs from local features. Include [Interactable] where the source can be disrupted. Mark affected columns only. Live Journey generation still uses dungeon Mist only.
+
 **Build the facts first. Name what the player can see.** Handcraft words, visual motifs, room pieces, Tags and constraints. Let the seed combine them. Prefer a precise, familiar name over an unusual one that gives the wrong impression.
 
 Bellwater applies these rules to generated Skill names and starting choices. [Setting examples](../src/settingNames.ts) test naming for future content. The [development guide](GUIDE.md#journey) describes the current headless pilot. The following world rules guide the playable rebuild.
+
+## Environmental encounter design
+
+Assign one location-compatible theme to the entire generated Expedition. Draw one to three related designs once and keep their mechanics consistent across floors. Recurrence is allowed. Vary the columns when legal. Leave room for a wholly clear visit. The reduced draw chances are 15% for overworld fights, 25% for optional dungeon fights and 10% for required guardians. Use the guardian rule on every required floor.
+
+Use the [34 approved sources](ENVIRONMENTAL-ZONES.md) in new Journeys starting at `crawl-64-v6`. Bind each plan to its battlefield before exploration. Keep opposing bodies, flood gates and drainage in the placement checks. Use the approved centered **EZ** marker for inspection. Preserve existing v17 histories on their recorded generator.
 
 ## Build generation
 

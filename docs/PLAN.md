@@ -1,5 +1,64 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Environmental Zones release 0.8.19
+
+Goal — Ship the approved 31d, 31e and 31f v2 design in generated Journeys.
+
+- [x] Bind sources, opponents and artwork at creation. Respect the flood gates, visit themes, guardian rules and replacement seeds.
+- [x] Connect the approved centered EZ frame, inspection, legal targeting and Enemy decisions. Keep existing save replays stable.
+- [x] Exercise earned removal, deployment, movement, drainage, replay, UI and offline operation. Run the release checks.
+- Release on main through the Pages workflow. Its run for this commit records the checks and deployment result. See [release checks](ENVIRONMENTAL-ZONES.md#release-checks--0819).
+
+## Codex Plan · Build Review 31f — Environmental Zone lettering
+
+Goal — Keep the adaptive inset and replace the drawings with existing game lettering. Submit for designer review before integration.
+
+- [x] Compare EZ, i and ? in identical encounters without resetting the turn.
+- [x] Review padding, occupied columns, inspection and the target list at gameplay scale.
+- [x] Center the visible EZ lettering inside the unchanged frame. [31f v2 and the combat study approved](VISUAL-REVIEW.md#build-review-31f--environmental-zone-lettering). Live playtest unchanged.
+
+## Codex Plan · Build Review 31e — Interactable sources, Enemy decisions and inspection
+
+[Combat review and evidence](BUILD-REVIEW-31E.md) · Combat review complete locally. Targeting, Enemy decisions and inspection approved with the centered 31f v2 EZ marker. The nine drawings are retired.
+
+Goal — Exercise source targeting, movement and removal in actual combat. Show new inspection artwork only in a separate review.
+
+- [x] Verify legal targets, shared Magnitudes, timing, replay and the Battle Log.
+- [x] Test Enemy positioning and choice of effect against varied occupants, range and AP.
+- [x] Check free inspection under affected banners, crowded fields, keyboard, touch and native scale.
+- [x] Submit the tested review before publication.
+
+## Codex Plan · Build Review 31d — Dungeon themes and encounter frequency
+
+[Guide and results](ENVIRONMENTAL-ZONES.md) · [Isolated study](../scripts/zone-study/themes/plan.mjs) · Approved. No playtest release.
+
+Goal — Give a single generated dungeon one consistent environmental theme and one to three related designs. Reduce the frequency of environmental encounters.
+
+- [x] Expand the authoring and generation guide. Keep repetition that helps players recognize an effect.
+- [x] Compare generator revisions across fresh and repeat visits. Verify geography, field identity, drainage, deployment bounds and replay.
+- [x] Check representative fights, shared effects and interaction, then record measured results and remaining limitations.
+- [x] Deliver a guide and evidence for review. Keep proposals outside the playable build and do not publish assets.
+
+## Codex Plan · Build Review 31c — Environmental Zone generation audit
+
+Goal — Measure how often the proposed Zones appear, affect combat and can be targeted.
+
+- [x] Retire both Study 02 icon designs. Keep clear columns unmarked.
+- [x] Compare the draft with SRD rules, generated sites, flood gates, visit strategies and deployment limits.
+- [x] Replay paired battles, check access to Remove and isolate integration gaps. See the [audit](BUILD-REVIEW-31C.md).
+- [ ] Review the findings before revising the generator or proposing artwork. The playtest still uses dungeon Mist only.
+
+## Codex Plan · Build Review 31b — Environmental Zones
+
+Goal — Generate original sources, include [Interactable] and mark only affected Combat Zones.
+
+- [x] Separate the designer’s reference examples from original proposals in the [design and generation guide](BUILD-REVIEW-31B.md).
+- [x] Verify the shared source, all four Remove variants, occupancy, site draws, drainage and two deployment policies.
+- [x] Compare two banner treatments in deployment, combat and crowded formations. Verify complete removal leaves no controls.
+- [x] Both banner treatments rejected. Review 31c evaluates the proposed mechanics. Integration remains pending.
+
+Study 01 and its icon set are superseded by the centered EZ marker.
+
 ## Codex Plan · Build Review 30 — Selections, Markets and Environmental Zones
 
 Goal — Apply SRD 40–41 selection timing, refill town shelves on dungeon completion and evaluate the eleven proposed Environmental Zones in isolation.
@@ -8,7 +67,7 @@ Goal — Apply SRD 40–41 selection timing, refill town shelves on dungeon comp
 - [x] Separate town sales from battle payouts. Verify retreat, clear, lift, dungeon merchants and v17 replays.
 - [x] Exercise the proposed layouts and rules, identify targeting and visibility gaps and keep proposals outside the playable build.
 
-[Review 30](BUILD-REVIEW-30.md) · Release scope for 0.8.18 covers selection rules and town Markets. Publication and live file checks passed. The designer excluded [Interactable] Environmental Zones. Review Mist and six other sources along with the revised display before integration.
+[Review 30](BUILD-REVIEW-30.md) · Release scope for 0.8.18 covers selection rules and town Markets. Publication and live file checks passed. The earlier exclusion of [Interactable] was superseded in Review 31b.
 
 ## Codex Plan · Build Review 29b — Regional geography and routes
 

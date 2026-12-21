@@ -73,6 +73,12 @@ export function canInitiate(bindings: Binding[], who: Recipient, field: Recipien
     }
   })
 }
+export function canTargetEnvironment(bindings: Binding[]) {
+  const effects = bindings
+    .map((b) => lookup(b.id))
+    .filter((t) => t.category === 'Effect' || t.category === 'Opposition')
+  return effects.length > 0 && effects.every((t) => t.label.startsWith('Remove'))
+}
 export function targetPool(bindings: Binding[], who: Recipient, field: Recipient[], event?: Event) {
   const labels = bindings.map((b) => lookup(b.id).label)
   return field.filter((target) => {
@@ -84,10 +90,7 @@ export function targetPool(bindings: Binding[], who: Recipient, field: Recipient
     )
       return false
     if (target.environmentalZones) {
-      const effects = bindings
-        .map((b) => lookup(b.id))
-        .filter((t) => t.category === 'Effect' || t.category === 'Opposition')
-      if (!effects.length || effects.some((t) => !t.label.startsWith('Remove'))) return false
+      if (!canTargetEnvironment(bindings)) return false
       if (labels.some((t) => t.startsWith('If Target ') && t !== 'If Target X')) return false
     }
     return bindings.every((b) => {

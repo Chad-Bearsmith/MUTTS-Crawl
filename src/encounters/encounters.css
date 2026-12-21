@@ -180,9 +180,6 @@
 .tower .columns small {
   white-space: nowrap;
 }
-.tower .mist {
-  color: #a5ffef;
-}
 
 .removal-list {
   display: grid;
@@ -209,4 +206,123 @@
   grid-template-columns: 1fr 2fr;
   gap: 4rem;
   margin-top: 6rem;
+}
+
+.play .expedition .source-mark {
+  position: absolute;
+  z-index: 600;
+  top: 24rem;
+  width: 24rem;
+  height: 24rem;
+  min-height: 0;
+  padding: 4rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+
+.play .expedition .source-mark:before {
+  content: '';
+  position: absolute;
+  inset: 1rem;
+  background: var(--secondary0);
+  clip-path: var(--corners);
+  box-shadow:
+    inset 0 0 0 1rem var(--line),
+    inset 0 0 0 2rem var(--edge3),
+    inset 0 0 0 3rem var(--secondary2);
+}
+.play .zone-letter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 16rem;
+  height: 16rem;
+  color: var(--cream);
+  text-shadow: none;
+}
+/* Exclude Label's last shadow column and row from grid centering. */
+.play .zone-letter > .bitmap {
+  margin: 0 -1rem -1rem 0;
+}
+.play .expedition .source-mark:is(:hover, :focus-visible, [data-targeted='true']):before {
+  box-shadow:
+    inset 0 0 0 1rem var(--line),
+    inset 0 0 0 2rem var(--light);
+  background: var(--primary1);
+}
+.play .expedition .source-mark:is(:hover, :focus-visible, [data-targeted='true']) {
+  outline: 0;
+  background: none;
+}
+/* The field uses a CSS background, so the canvas rule doesn't cover it. */
+.play .expedition .scenery {
+  image-rendering: pixelated;
+}
+.play .columns .beside-source {
+  left: 46rem;
+  top: 28rem;
+}
+.play .source-slot {
+  display: grid;
+  place-items: center;
+  min-width: 36rem;
+  height: 36rem;
+}
+.play .battle-card .card-face.source-face {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+.play .source-face .bitmap:first-child {
+  color: var(--gold);
+}
+.play .source-info {
+  display: grid;
+  gap: 5rem;
+  margin-top: 5rem;
+  font: 9rem/1.25 var(--read);
+}
+.play .source-info :is(p, section) {
+  margin: 0;
+}
+.play .source-info section {
+  padding: 4rem 6rem;
+  background: var(--secondary1);
+}
+.play .source-info .source-range {
+  display: flex;
+  justify-content: space-between;
+  color: var(--gold);
+}
+.play .source-info :is(strong, .source-range) {
+  font: 14rem/1 var(--face);
+}
+.play .source-info :is(.Boon, .source-range span) {
+  color: #88ede0;
+}
+.play .source-info .Bane {
+  color: #ffad7a;
+}
+.play .terrain-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--secondary1);
+  padding: 6rem 1rem;
+  gap: 4rem;
+}
+.play .terrain-readout .bitmap:last-child {
+  color: var(--light);
+}
+.play .source-info .menu {
+  display: flex;
+  margin: 0;
+}
+.play .source-info .menu button {
+  width: 100%;
 }

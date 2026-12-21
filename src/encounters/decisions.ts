@@ -13,11 +13,12 @@ import { nameOf } from '../rules/conditions.ts'
 import { stagedRemoval, removalMenu, helpfulRemovals, selection, type RemovalMenu } from './removals.ts'
 import { chooseTargets, removalPool } from '../rules/resolution.ts'
 import type { Purchase } from '../rules/construction.ts'
-import { windowFor } from '../rules/encounter.ts'
+import { windowFor, targets as recipients } from '../rules/encounter.ts'
 import { relativeField, type Unit } from '../rules/runtime.ts'
+import { removalValue } from './terrain.ts'
 import { best, deployment, moveScore, planTurn } from './tactics.ts'
 import { concrete } from '../rules/bindings.ts'
-import { canInitiate } from '../rules/declaration.ts'
+import { canInitiate, canTargetEnvironment } from '../rules/declaration.ts'
 import { decide } from '../rules/simulation.ts'
 import { roman, zones } from './generate.ts'
 
@@ -119,8 +120,20 @@ function sets<T>(pool: readonly T[], n: number): T[][] {
   if (pool.length < n) return []
   return pool.flatMap((item, i) => sets(pool.slice(i + 1), n - 1).map((rest) => [item, ...rest]))
 }
+// Keep archived flat decisions and fights with no targetable source in their
+// original order. Source choices use the same second step as Multiremoval.
+function stageChoices(c: Combat, bindings: Purchase['bindings'], flat: boolean) {
+  return (
+    stagedRemoval(bindings, flat) ||
+    (!flat &&
+      canTargetEnvironment(bindings) &&
+      Object.values(c.state.environments).some((e) => e.interactable && e.effects.length))
+  )
+}
 function targetPlans(c: Combat, bindings: Purchase['bindings'], staged: boolean) {
-  const targets = c.state.field.filter((t) => !t.removed)
+  const targets = (canTargetEnvironment(bindings) ? recipients(c.state) : c.state.field).filter(
+    (t) => !t.removed
+  )
   const area = bindings.find((b) => b.id === 'unique.explosive-n' || b.id === 'unique.multitarget-n')
   const explode = area?.id === 'unique.explosive-n'
   const count = bindings.find((b) => b.id === 'unique.n-targets')?.n ?? 1
@@ -129,7 +142,9 @@ function targetPlans(c: Combat, bindings: Purchase['bindings'], staged: boolean)
   const remove = staged ? [] : bindings.filter((b) => lookup(b.id).label.startsWith('Remove'))
   const result: Use['choice'][] = []
   for (const zoneSet of area ? sets(zones, area.n!) : [[]]) {
-    const pool = area ? targets.filter((u) => zoneSet.includes(u.zone)) : targets
+    const pool = area
+      ? targets.filter((u) => (u.environmentalZones ?? [u.zone]).some((z) => zoneSet.includes(z)))
+      : targets
     const limit = area ? pool.length : Math.min(pool.length, count)
     const selections = explode ? [[]] : Array.from({ length: limit }, (_, i) => sets(pool, i + 1)).flat()
     for (const selected of selections) {
@@ -167,7 +182,7 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
       !canInitiate(
         p.bindings.map(concrete),
         u,
-        c.state.field.filter((t) => !t.removed),
+        recipients(c.state).filter((t) => !t.removed),
         c.state.stack.at(-1)?.event
       )
     )
@@ -177,7 +192,7 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
       ? (p.bindings.find((b) => lookup(b.id).label === 'Exhausting N')?.n ?? 1)
       : 1
     const omit = p.bindings.flatMap((b, i) => (b.id.startsWith('restriction.') ? [i] : []))
-    const staged = stagedRemoval(p.bindings, flat)
+    const staged = stageChoices(c, p.bindings, flat)
     const choices = targetPlans(c, p.bindings, staged)
     if (has('Interpose') && reaction)
       choices.push(...choices.map((choice) => ({ ...choice, interpose: true })))
@@ -215,7 +230,7 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
               if (!(e instanceof Error)) throw e
               continue
             }
-            const menu = staged ? removalMenu(c.state.field, preview.parts, p.bindings) : undefined
+            const menu = staged ? removalMenu(recipients(c.state), preview.parts, p.bindings) : undefined
             // A resolved event cannot receive opposition. Keep a combined
             // Reaction when its selected targets still get another effect.
             if (
@@ -229,7 +244,14 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
             )
               continue
             if (menu && !u.allied) {
-              const wanted = helpfulRemovals(menu, (id) => member(c, id).allied === u.allied)
+              const wanted = helpfulRemovals(
+                menu,
+                (id) => member(c, id)?.allied === u.allied,
+                (item) =>
+                  c.state.environments[item.target]
+                    ? removalValue(c, u, item.target, [item], 5)
+                    : undefined
+              )
               if (wanted.length) {
                 cmd.choice.remove = selection(menu.removals, wanted)
                 preview = previewUse(c, cmd)
@@ -316,7 +338,7 @@ function releaseOptions(
     cmd.type === 'release' ? c.state.skills[cmd.index] : job?.kind === 'delay' ? job.item : undefined
   if (!item || !('use' in item.rolled) || !item.rolled.use.plan) return result
   const { bindings, includeSelf } = item.rolled.use.plan
-  const staged = stagedRemoval(bindings, flat)
+  const staged = stageChoices(c, bindings, flat)
   for (const { targets, zones, remove, includeSelf: eligible } of targetPlans(c, bindings, staged)) {
     if (eligible !== undefined && eligible !== !!includeSelf) continue
     const action = { ...cmd, choice: { targets, zones, remove } }
@@ -325,9 +347,9 @@ function releaseOptions(
     if (staged) {
       const { use, deployment } = item.rolled
       const actor = member(c, use.source)
-      const present = relativeField(c.state.field, actor).filter((t) => !deployment || t.allied)
+      const present = relativeField(recipients(c.state), actor).filter((t) => !deployment || t.allied)
       const { parts } = chooseTargets(use, actor, present, action.choice)
-      menu = removalMenu(c.state.field, parts, bindings)
+      menu = removalMenu(recipients(c.state), parts, bindings)
     }
     result.push({
       cmd: action,

@@ -91,6 +91,7 @@ export function journey(
   legacy?: LegacyPool,
   offers:
     | typeof currentGenerator
+    | typeof regionalGenerator
     | typeof valleyGenerator
     | typeof singleTagGenerator
     | typeof priorOfferGenerator = currentGenerator
@@ -112,7 +113,7 @@ export function journey(
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
   if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
-  const regional = !legacy && offers === currentGenerator
+  const regional = !legacy && (offers === currentGenerator || offers === regionalGenerator)
   if (regional || (!legacy && offers === valleyGenerator)) s.mandatoryTags = true
   const looks = partyLooks(s, seed)
   looks.player = {
@@ -132,7 +133,13 @@ export function journey(
     history: [],
     rules41From: 0,
     market: restock(s, 0),
-    world: home({ seed, build: b, original: !!legacy, regional }),
+    world: home({
+      seed,
+      build: b,
+      original: !!legacy,
+      regional,
+      zones: regional && offers === currentGenerator,
+    }),
     place: 'town',
     sold: [],
     earnings: 0,
@@ -157,7 +164,8 @@ export function townStock(j: Journey, historical = false) {
     townSeed(j.seed, town, regional),
     historical ? j.wins : j.market.cycle,
     !!(town % 2),
-    historical ? j.party : j.market
+    historical ? j.party : j.market,
+    !!j.world.terrain && !historical
   )
 }
 export const payout = (j: Journey) => Math.min(20, 10 + j.streak * 5)
@@ -476,7 +484,10 @@ export const singleTagGenerator = 'crawl-64-v3'
 export const valleyGenerator = 'crawl-64-v4'
 // v5 assigns a regional map, residents, market seeds and encounter sites.
 // Commands store directions, so existing v17 Journeys retain their own map.
-export const currentGenerator = 'crawl-64-v5'
+export const regionalGenerator = 'crawl-64-v5'
+// v6 binds terrain and compatible opponents at site creation. Earlier
+// histories must keep their original Mist, stock and indexed combat choices.
+export const currentGenerator = 'crawl-64-v6'
 export function encode({
   seed,
   choice,
@@ -495,13 +506,15 @@ export function encode({
       legacy === true
         ? generatorVersion
         : (legacy ??
-          (world.regional
+          (world.terrain
             ? currentGenerator
-            : party.mandatoryTags
-              ? valleyGenerator
-              : party.expandedTags
-                ? singleTagGenerator
-                : priorOfferGenerator)),
+            : world.regional
+              ? regionalGenerator
+              : party.mandatoryTags
+                ? valleyGenerator
+                : party.expandedTags
+                  ? singleTagGenerator
+                  : priorOfferGenerator)),
     seed,
     choice,
     identity,
@@ -518,6 +531,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== regionalGenerator &&
       data.generator !== valleyGenerator &&
       data.generator !== singleTagGenerator &&
       data.generator !== priorOfferGenerator) ||
@@ -541,7 +555,8 @@ export function restore(json: string) {
         : undefined,
     data.generator === priorOfferGenerator ||
       data.generator === singleTagGenerator ||
-      data.generator === valleyGenerator
+      data.generator === valleyGenerator ||
+      data.generator === regionalGenerator
       ? data.generator
       : currentGenerator
   )

@@ -1,3 +1,4 @@
+import type { SourceIcon } from './Source.tsx'
 import { useRef, type MouseEvent } from 'react'
 import { arrangeZone, facesLeft } from '../formation.ts'
 import { type Look } from './cast.ts'
@@ -49,6 +50,7 @@ function painted(img: HTMLImageElement, x: number, y: number, left: boolean) {
 }
 export function EncounterField({
   run,
+  sourceIcon,
   beat,
   preview,
   acting,
@@ -60,6 +62,7 @@ export function EncounterField({
   aim,
 }: {
   run: Run
+  sourceIcon: SourceIcon
   beat?: Beat
   preview?: number
   acting: string
@@ -84,7 +87,8 @@ export function EncounterField({
     aim(id)
   }
   const c = beat?.combat ?? run.combat
-  const { field } = c.state
+  const { field, environments } = c.state
+  const sources = Object.entries(environments).filter(([, e]) => e.effects.length)
   const deploying = c.stage === 'deploy' && !beat
   const eligible = run.next.options.flatMap((o) => (o.cmd.type === 'deploy' ? [o.cmd.zone] : []))
   const slots = zones.map((z) => {
@@ -116,7 +120,7 @@ export function EncounterField({
             className={
               slots[i].has(acting)
                 ? 'actor-zone'
-                : marked.some((id) => slots[i].has(id))
+                : marked.some((id) => slots[i].has(id) || environments[id]?.zones.includes(z))
                   ? 'target-zone'
                   : ''
             }
@@ -125,15 +129,31 @@ export function EncounterField({
             onClick={() => (deploying ? deploy(z) : inspectZone(z))}
           >
             <b>{roman[z]}</b>
-            {(slots[i].size > 1 || run.belfry?.mist === z) && (
-              <small>
-                {slots[i].size > 1 ? slots[i].size : ''}
-                {run.belfry?.mist === z && <span className="mist"> [Blind] 5</span>}
+            {slots[i].size > 1 && (
+              <small
+                className={sources.some(([, e]) => e.zones.includes(z)) ? 'beside-source' : undefined}
+              >
+                {slots[i].size}
               </small>
             )}
           </button>
         ))}
       </div>
+      {zones.map((z) => {
+        const here = sources.filter(([, e]) => e.zones.includes(z))
+        return here.map(([id], i) => (
+          <button
+            key={z + '-' + id}
+            className="source-mark"
+            aria-label={'Inspect ' + id + ' · Zone ' + roman[z]}
+            data-targeted={marked.includes(id)}
+            style={{ left: (z - 1) * 68 + 34 - 12 * here.length + 24 * i + 'rem' }}
+            onClick={() => inspect(id)}
+          >
+            {sourceIcon(id)}
+          </button>
+        ))
+      })}
       {slots.flatMap((slot) =>
         Array.from(slot, ([id, pos]) => {
           const look = run.cast[id],

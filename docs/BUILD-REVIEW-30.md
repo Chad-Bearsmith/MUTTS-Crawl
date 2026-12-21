@@ -12,9 +12,9 @@
 
 ## Environmental Zones · proposed pool and display
 
-**Designer decision.** Exclude [Interactable] Environmental Zones from Crawl. Leave the tabletop source and isolated rules cases intact. Keep Zone inspection separate from Skill targeting. Never offer an environmental source as a removable target, give a combatant a removable environmental copy or require a particular Skill to escape. The six remaining examples plus Mist are the full review pool. No new sources are enabled in 0.8.18.
+**Historical proposal.** [Review 31b](BUILD-REVIEW-31B.md) supersedes the shared bar, the source list and the early exclusion of [Interactable]. All supplied examples below are references. Keep them out of new generation. Only affected Combat Zones receive inspection marks.
 
-The live generator currently produces one setup, Mist with [Blind] 5 in one of five Combat Zones in undrained Belfry and Kiln fights. Drainage clears it for the floor. The overworld has no combat terrain roll. A small label under the numeral can share space with the occupant count. The battle menu also lists Mist. The rules engine already supports independent sources, multiple effects, noncontiguous columns and overlaps.
+Playtest 0.8.18 generates Mist with [Blind] 5 in one of five Combat Zones in undrained Belfry and Kiln fights. Drainage clears it for the floor. The overworld has no combat terrain roll.
 
 ### Proposed first pool
 

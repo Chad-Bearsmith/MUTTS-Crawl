@@ -54,18 +54,30 @@ export function toggleRemoval(menu: RemovalMenu, checked: number[], i: number) {
   return [...checked.filter((k) => k !== replace), i].sort((a, b) => a - b)
 }
 
-// Tactics give the same base value to each helpful removal. Choose in pool
-// order up to the allowed count on each target, without enumerating subsets.
-export function helpfulRemovals(menu: RemovalMenu, friendly: (id: string) => boolean) {
+// Neutral sources can offer both kinds of useful removal. Rank per effect,
+// honour the typed slots and return the original, ordered menu indexes.
+export function helpfulRemovals(
+  menu: RemovalMenu,
+  friendly: (id: string) => boolean,
+  value?: (item: Removal) => number | undefined
+) {
   const { removals, limit } = menu
-  const used = new Map<string, number>()
-  return removals.flatMap(({ target, kind }, i) => {
-    if (friendly(target) !== (kind === 'Bane')) return []
-    const count = used.get(target) ?? 0
-    if (limit && count >= limit[kind] + limit.either) return []
-    used.set(target, count + 1)
-    return [i]
-  })
+  const used = new Map<string, Removal[]>()
+  return removals
+    .map((item, i) => ({
+      item,
+      i,
+      score: value?.(item) ?? (friendly(item.target) === (item.kind === 'Bane') ? 1 : 0),
+    }))
+    .filter((t) => t.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .flatMap(({ item, i }) => {
+      const next = [...(used.get(item.target) ?? []), item]
+      if (limit && !fitsRemoval(limit, next)) return []
+      used.set(item.target, next)
+      return [i]
+    })
+    .sort((a, b) => a - b)
 }
 
 export type PickIndex = number | { index: number; remove: number[] }

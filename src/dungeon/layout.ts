@@ -23,6 +23,7 @@ export type Feature =
 export type Site = { pos: number; kind: Feature; seed: number; model?: string }
 export type Room = { center: number; name: string; id: number }
 export type Spawn = {
+  terrain?: import('../encounters/zonePlan.ts').Placement
   pos: number
   home: number
   seed: number

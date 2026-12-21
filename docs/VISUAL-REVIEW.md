@@ -1,5 +1,32 @@
 # Visual Review
 
+## Build Review 31f · Environmental Zone lettering
+
+**Designer approved 31f v2 · centered EZ**, including the 31e combat interactions and frame. Only EZ is approved for integration. [Review entry](../scripts/zone-study/review/main.tsx) · [Production frame](../src/encounters/encounters.css) · [Browser checks](../scripts/zone-study/review/browser.mjs). The 0.8.19 game uses [EZ](../src/encounters/Encounters.tsx) with the shared frame and UI Revision 2 lettering. The offline review opens with EZ. The three controls below the field change the marker without disturbing the current encounter. No new production artwork.
+
+1. **Lettering.** Compared EZ, i and ? under the same banners in Sunken Kiln, Flooded Belfry and Windmill Hills. At 960×540 the large EZ and shadow used the full 32 px opening. The first pass centered the 24×16 px shadowed bitmap. In v2 the visible 22×14 px lettering moves one native pixel right and down. Screenshot measurements inside the 32×32 px opening confirm 5 px on both sides and 9 px above and below. At 2× these margins are 10 px and 18 px respectively. The browser checks measure the visible letters separately from the shadow in the frame and target list. The adaptive frame and 48×48 hit area are unchanged.
+2. **Placement.** The final review passed inspection and position checks for 91 layouts on seven battlefields. Reviewed the target list and a crowded Reaction with the count beside the marker. Clear columns remain empty. Changing letters preserved the selected shared source.
+3. **Controls and export.** Tested the standalone HTML in Chromium at 960×540 and 1920×1080, including Enter, Escape and simulated landscape touch at 844×390 CSS pixels with device scale 3. Checked inspection, partial and full removal, delayed choice, Enemy results, Deployment and pending Reactions. The 14 focused combat tests passed. The live playtest is unchanged.
+
+## Build Review 31e · Environmental Zones · Study 03
+
+**Drawings rejected.** All nine 16×16 designs are retired. Do not reuse them. Retain the [adaptive frame](../src/encounters/encounters.css) for the next study. The 31d guide and generation plan remain approved.
+
+1. **Source.** Checked silhouettes and color clusters at 16 px, 32 px and 6×. The bell, leaf, ward, steam, glass and gear identify dungeon themes. A pennant, wave and flame cover related outdoor settings. The first bare gear blended into the Kiln furnace. A dark inset with local panel trim separates it from the scenery.
+2. **Composition.** Inspected native field, target, roster, confirmation, Enemy example and group Reaction views. All seven field palettes use a centered 32×32 mark and a 48×48 inspection area below the banner. Counts sit to one side. All 91 occupied layouts passed hit and position checks. The reserved space clears one to eight combatant slots in each column.
+3. **Interaction and export.** Tested the bundled HTML in Chromium, including keyboard, desktop 1× and 2×, and simulated landscape touch at 2×. Inspection preserved pending decisions. Partial and complete removal updated the appropriate controls. Clear columns had no marker or keyboard stop. The [combat review](BUILD-REVIEW-31E.md) records the evidence and remaining release work.
+
+
+## Build Review 31b · Environmental Zones · Study 02
+
+**Rejected.** Both Pendant A and Book B are retired, along with Study 01. Do not reuse any of these treatments. Free inspection under affected banners remains the design goal. Clear columns get no inspection controls. [Review 31c](BUILD-REVIEW-31C.md) covers the generator independently of any artwork.
+
+Historical checks follow for the rejected study only.
+
+1. **Source.** Checked original Pendant A and Book B at 1× and 6× with each field’s existing jewels. Strengthened page edges and the gutter of the book. Tested the unboxed 16×16 master at 2× with a 32×32 extent centered at y = 72 under the appropriate banner.
+2. **Composition.** Reviewed Flooded Belfry, Windmill Hills and Ember Foundry across deployment, combat and eight occupants in III. Keep the marks away from the count, actors and target selector. Remove the entire inspection button when its final source effect disappears.
+3. **Export.** Checked 768 states and 864 inspections across Chromium 1200×800 @1, 1024×768 @2, 844×390 @2 and 915×412 @2.625. Verified keyboard, touch emulation, native minimum, clear gaps, partial removal and complete cleanup. Physical phones and live combat controls remain open.
+
 ## Build Review 21 · Multiple Enemy encounters
 
 [Interactive study and test routes](BUILD-REVIEW-21.md) · Designer approved the group count, roster, targeting, Reactions and results in `MUTTS-Build-Review-21.html`. Integrated in 0.8.13 using the approved assets. The encounter switcher and turn restart remain exclusive to the study. Checked earned two- and four-Enemy rosters at 960×540, including long names, count placement, two-page targeting and native portrait frames.

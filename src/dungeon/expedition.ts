@@ -6,6 +6,7 @@ import { castTraders } from '../journey/characters.ts'
 import { stock } from '../journey/goods.ts'
 import { stepParty } from '../rules/party.ts'
 import { repopulate } from '../world/region.ts'
+import { planDungeon, battleZones } from '../encounters/zonePlan.ts'
 import { specialist } from '../encounters/generate.ts'
 import { placeDungeonGroup } from '../encounters/groups.ts'
 import { powerBand, powerValue } from '../encounters/scaling.ts'
@@ -37,7 +38,8 @@ export function opponent(j: Journey, i: number) {
       mist: mist(d, e),
       kiln: d.kiln,
     },
-    e.rival
+    e.rival,
+    e.terrain && battleZones(e.terrain, j.party.build, progress(d).drained, e.guardian)
   )
 }
 export function visit(
@@ -56,7 +58,13 @@ export function visit(
     j.dungeon = discover(seed, j.visits++, moon, powerBand(j.party.build))
     for (const map of j.dungeon.maps)
       for (const e of map.spawns)
-        e.rival = specialist(e.seed, e.tier, j.party.build, mist(j.dungeon, e), !!j.legacy)
+        e.rival = specialist(
+          e.seed,
+          e.tier,
+          j.party.build,
+          j.world.terrain ? undefined : mist(j.dungeon, e),
+          !!j.legacy
+        )
     if (!j.legacy)
       placeDungeonGroup(
         j.dungeon.maps.flatMap((m) => m.spawns),
@@ -84,6 +92,7 @@ export function visit(
       for (const m of j.dungeon.maps)
         for (const r of m.rooms) r.name = names[(r.id + m.seed) % names.length]
     }
+    if (j.world.terrain) planDungeon(j.dungeon, j.seed, a.entrance, j.party.build)
     j.place = 'belfry'
     j.message = a.kiln
       ? 'Explore the Sunken Kiln.'
@@ -148,7 +157,9 @@ export function visit(
     case 'valve':
       if (f.drained) throw Error('Already drained')
       f.drained = true
-      j.message = 'Treasure passage open · the mist lifts.'
+      j.message = d.family
+        ? 'Treasure passage open · floor drained.'
+        : 'Treasure passage open · the mist lifts.'
       return
     case 'key':
       f.key = true

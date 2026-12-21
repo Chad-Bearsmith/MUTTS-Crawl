@@ -4,6 +4,7 @@ import { step, px, py, cell, pass, inReach } from '../exploration/navigation.ts'
 import { departure, worldGrid } from '../exploration/valley.ts'
 import { derive, directions, distance } from '../dungeon/layout.ts'
 import { visit } from '../dungeon/expedition.ts'
+import { battleZones } from '../encounters/zonePlan.ts'
 import { startContract } from '../encounters/run.ts'
 import type { Journey } from '../journey/journey.ts'
 import { valley, near, trailSeed, type MapData } from './region.ts'
@@ -40,6 +41,7 @@ export function nearestTown(j: Journey) {
 export function challenge(j: Journey, i: number) {
   const s = area(j).sites[i]
   if (s?.type !== 'enemy') throw Error('Unknown Enemy')
+  const plan = j.world.terrain?.[i]
   const run = startContract(
     {
       seed: trailSeed(j.seed, i, j.world.epochs[i]),
@@ -52,7 +54,8 @@ export function challenge(j: Journey, i: number) {
     j.party,
     j.looks,
     undefined,
-    j.world.rivals[i]
+    j.world.rivals[i],
+    plan && battleZones(plan, j.party.build)
   )
   run.stage = s.stage
   return run

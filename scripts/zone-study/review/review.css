@@ -1,0 +1,65 @@
+body {
+  display: block;
+  padding: 0;
+  background: #100e1b;
+  scrollbar-width: none;
+}
+body::-webkit-scrollbar {
+  display: none;
+}
+#root {
+  width: var(--w);
+  margin: 0 auto;
+}
+#root .game-window {
+  position: absolute;
+  top: 0;
+  left: var(--game-left);
+}
+.controls {
+  padding: calc(var(--h) + 22px) 14px 22px;
+  font: 16px/1.4 var(--read);
+  color: #dad1e0;
+}
+.eyebrow {
+  font: 18px/1 var(--face);
+  letter-spacing: 1.5px;
+  color: #8be0d2;
+}
+.review-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 12px 0 18px;
+}
+.review-actions :is(select, button) {
+  background: #362945;
+  border: 1px solid #746485;
+  font: 23px/1 var(--face);
+  padding: 7px 12px;
+  color: #fff1cc;
+}
+.review-actions button {
+  background: #18565e;
+}
+.controls h1 {
+  font: 30px/1 var(--face);
+  color: var(--gold);
+  margin: 8px 0;
+}
+.controls p {
+  margin: 4px 0;
+}
+.marker-choice {
+  display: flex;
+  gap: 3px;
+  margin-right: 8px;
+}
+.marker-choice button {
+  min-width: 46px;
+  background: #362945;
+}
+.marker-choice button[aria-pressed='true'] {
+  background: #18565e;
+  border-color: #ffd58d;
+}

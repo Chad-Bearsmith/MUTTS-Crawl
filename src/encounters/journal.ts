@@ -49,6 +49,15 @@ export type Entry = {
 
 function differences(prev: Combat, next: Combat) {
   const changes: Change[] = []
+  for (const [id, source] of Object.entries(prev.state.environments)) {
+    for (const e of source.effects) {
+      const name = nameOf(e)
+      const after = next.state.environments[id]?.effects.find(
+        (t) => t.kind === e.kind && nameOf(t) === name
+      )?.magnitude
+      if (after !== e.magnitude) changes.push({ id, kind: e.kind, name, before: e.magnitude, after })
+    }
+  }
   for (const u of next.state.field) {
     const id = u.id,
       old = prev.state.field.find((t) => t.id === id)
@@ -69,6 +78,16 @@ function differences(prev: Combat, next: Combat) {
       const same = (t: typeof x) => t.kind === kind && nameOf(t) === name
       const a = before.find(same)?.magnitude,
         b = after.find(same)?.magnitude
+      // A source reduction is recorded once, even when several occupants
+      // lose a copy. Keep changes caused by entering or leaving the terrain.
+      if (
+        old.zone === u.zone &&
+        changes.some(
+          (t) =>
+            prev.state.environments[t.id]?.zones.includes(u.zone) && t.kind === kind && t.name === name
+        )
+      )
+        continue
       if (a !== b)
         changes.push({
           id,
@@ -117,7 +136,7 @@ export function forecast(c: Combat, frame = c.state.stack.at(-1)): EffectResult[
     return []
   const initial = frame.event.initial
   return frame.use.parts.flatMap(({ id, effects }) => {
-    const u = c.state.field.find((t) => t.id === id)
+    const u = c.state.environments[id] ? { conditions: [] } : c.state.field.find((t) => t.id === id)
     const adjustments = frame.adjustments.get(id)
     if (!u || !adjustments) return []
     return effects.map(({ effect }, i) => {

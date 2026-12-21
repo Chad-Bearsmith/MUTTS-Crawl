@@ -1,8 +1,11 @@
 // Build Review 07. Rank legal declarations without querying the next die or
 // the opponent's purchases. The rules engine supplies recipients and costs.
+import { hazard, classic, removalValue } from './terrain.ts'
 import { resolveRoll } from '../dice.ts'
 import type { Combat, Input } from '../rules/combat.ts'
 import { active, adjustment, nameOf } from '../rules/conditions.ts'
+import { previewUse } from '../rules/combat.ts'
+import { syncEnvironment } from '../rules/encounter.ts'
 import { inRange } from '../rules/events.ts'
 import type { Unit } from '../rules/runtime.ts'
 import type { Option } from './decisions.ts'
@@ -16,13 +19,6 @@ function expected(total: number, mode: string) {
   for (let die = 1; die <= 100; die++) degrees += Math.max(0, resolveRoll(die, total, mode).degrees)
   return degrees / 100
 }
-function hazard(c: Combat, zone: number) {
-  return Object.values(c.state.environments)
-    .filter((e) => e.zones.includes(zone))
-    .flatMap((e) => e.effects)
-    .reduce((v, e) => v + (e.kind === 'Bane' ? 1 : -1) * e.magnitude, 0)
-}
-
 // Distance from a usable firing position, including point-blank blind spots.
 function gap(u: Unit, from: number, to: number) {
   const distances = u.catalog.flatMap(({ purchase: p }) =>
@@ -40,7 +36,7 @@ function gap(u: Unit, from: number, to: number) {
 }
 function danger(c: Combat, u: Unit, z: number) {
   const targets = c.state.field.filter((v) => v.allied !== u.allied && live(v))
-  return hazard(c, z) + 14 * Math.min(5, ...targets.map((t) => gap(u, z, t.zone)))
+  return hazard(c, u, z) + 14 * Math.min(5, ...targets.map((t) => gap(u, z, t.zone)))
 }
 
 export function rank(c: Combat, o: Option) {
@@ -76,7 +72,13 @@ export function rank(c: Combat, o: Option) {
   let score = 0
   for (const part of v.parts) {
     const t = at(c, part.id)
-    if (!t) continue
+    if (!t) {
+      const chosen = part.effects.flatMap(({ effect: e }) => (e.kind === 'Remove' ? [e.selected] : []))
+      const gain = removalValue(c, actor, part.id, chosen, Math.ceil(magnitude / 5))
+      // A gain across several occupied positions can outweigh one attack.
+      score += gain * 2.5
+      continue
+    }
     const friend = t.allied === actor.allied
     for (const { effect: e } of part.effects) {
       switch (e.kind) {
@@ -194,7 +196,8 @@ export function planTurn(c: Combat, actor: Unit, options: Option[]): Input {
       weak = hp(u) * 3 <= u.threshold
     const cost = u.body!.bindings.find((b) => b.id === 'independent.x-summon')?.x
     if (cmd.zone === null) {
-      if (weak && !u.defeated && !u.body!.labels.includes('Revive') && hazard(c, u.zone) > 0) return cmd
+      if (weak && !u.defeated && !u.body!.labels.includes('Revive') && hazard(c, u, u.zone) > 0)
+        return cmd
       continue
     }
     if (weak && !u.body!.labels.includes('Revive')) continue
@@ -210,11 +213,11 @@ export function planTurn(c: Combat, actor: Unit, options: Option[]): Input {
         (a): a is Extract<Input, { type: 'summon' }> =>
           a.type === 'summon' && a.id === u.id && a.zone !== null
       )
-    const value = (z: number) => hazard(c, z) + Math.abs(actor.zone - z) * 3
+    const value = (z: number) => hazard(c, u, z) + Math.abs(actor.zone - z) * 3
     return zones.sort((a, b) => value(a.zone!) - value(b.zone!))[0]
   }
   const selected = best(c, options)
-  if (selected) return selected
+  if (selected && classic(c)) return selected
   let approach: Input | undefined,
     improvement = 0
   for (const { cmd } of options) {
@@ -222,22 +225,92 @@ export function planTurn(c: Combat, actor: Unit, options: Option[]): Input {
     const u = family.find((t) => t.id === cmd.id)!
     if (known(u, 'Immobile')) continue
     const gain = danger(c, u, u.zone) - danger(c, u, cmd.zone)
+    if (!classic(c)) {
+      const payer = at(c, cmd.payer ?? cmd.id)
+      const benefit = hazard(c, u, u.zone) - hazard(c, u, cmd.zone)
+      // Do not give up a last action, a finishing hit or firing range to
+      // chase terrain. Compare the cost of stepping away with cleansing.
+      if (selected) {
+        if (payer.ap < 2 || selected.type !== 'use' || selected.id !== u.id) continue
+        const action = options.find((o) => o.cmd === selected)!
+        const value = rank(c, action)
+        if (action.preview!.ap >= payer.ap || value >= 45) continue
+        // When a step opens a shot, compare that opportunity with spending
+        // the turn weakening a shared modifier from outside firing range.
+        const advancing =
+          action.preview!.ap > 0 &&
+          gain > benefit &&
+          gain > 0 &&
+          action.preview!.parts.some((p) => p.effects.some((e) => e.effect.kind === 'Remove')) &&
+          field.some((t) => live(t) && t.allied !== u.allied && gap(u, cmd.zone, t.zone) < payer.ap - 1)
+        if (!advancing && (benefit < 8 || gain < 8)) continue
+        // Revalidate after moving without rolling, predicting Reactions
+        // or changing the real turn. Area targets can change on a step.
+        const moved = structuredClone(c)
+        at(moved, payer.id).ap--
+        at(moved, u.id).zone = cmd.zone
+        syncEnvironment(moved.state)
+        if (advancing) {
+          const shooter = at(moved, u.id)
+          const shot = shooter.catalog.some(({ purchase: p }) => {
+            if (p.fn !== 'Action' || !p.labels.includes('Attack')) return false
+            return field.some((t) => {
+              if (!live(t) || u.allied === t.allied) return false
+              try {
+                const v = previewUse(moved, {
+                  type: 'use',
+                  id: u.id,
+                  name: p.name,
+                  choice: { targets: [t.id], free: p.labels.includes('Innate') },
+                })
+                return expected(v.total, v.mode) + 8 > value
+              } catch {
+                return false
+              }
+            })
+          })
+          if (shot && gain > improvement) {
+            improvement = gain
+            approach = cmd
+            continue
+          }
+          if (benefit < 8 || gain < 8) continue
+        }
+        try {
+          const after = previewUse(moved, selected)
+          if (
+            after.parts.map((p) => p.id).join('/') !== action.preview!.parts.map((p) => p.id).join('/')
+          )
+            continue
+        } catch {
+          continue
+        }
+      } else if (gain === benefit && benefit <= 3) continue
+    }
     if (gain > improvement) {
       improvement = gain
       approach = cmd
     }
   }
-  return approach ?? { type: 'end' }
+  return approach ?? selected ?? { type: 'end' }
 }
 
 export function deployment(c: Combat, actor: Unit, allowed: number[]) {
   const preferred = 5 - ((Number(actor.id.slice(5)) || 0) % 5)
-  const value = (z: number) => Math.abs(preferred - z) + danger(c, actor, z)
+  const children = c.state.field.filter((t) => t.owner === actor.id)
+  const forced = (t: Unit) => t.body!.bindings.some((b) => b.id === 'independent.x-summon')
+  const detached = (t: Unit) => !classic(c) && t.body!.labels.includes('Detached')
+  const attached = classic(c) ? [] : children.filter((t) => !forced(t) && !detached(t))
+  const value = (z: number) =>
+    Math.abs(preferred - z) + danger(c, actor, z) + attached.reduce((sum, t) => sum + hazard(c, t, z), 0)
   const zone = [...allowed].sort((a, b) => value(a) - value(b))[0]
   const independents = Object.fromEntries(
-    c.state.field
-      .filter((t) => t.owner === actor.id)
-      .map((t) => [t.id, t.body?.bindings.some((b) => b.id === 'independent.x-summon') ? null : zone])
+    children.map((t) => {
+      if (forced(t)) return [t.id, null]
+      if (!detached(t)) return [t.id, zone]
+      const score = (z: number) => danger(c, t, z) + Math.abs(zone - z)
+      return [t.id, [...allowed].sort((a, b) => score(a) - score(b))[0]]
+    })
   )
   return { type: 'deploy', zone, independents } as const
 }
@@ -245,5 +318,6 @@ export function deployment(c: Combat, actor: Unit, allowed: number[]) {
 export function moveScore(c: Combat, id: string, z: number) {
   const u = at(c, id)
   const origin = at(c, c.state.stack.at(-1)!.event.source)
+  if (!classic(c) && u.allied !== origin.allied) return hazard(c, u, z, false)
   return (u.allied === origin.allied ? -1 : 1) * danger(c, u, z)
 }

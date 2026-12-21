@@ -32,10 +32,12 @@ export function begin(
   prior?: Party,
   allies?: Record<string, Look>,
   belfry?: Run['belfry'],
-  specialistBuild?: Party['build']
+  specialistBuild?: Party['build'],
+  sources?: Combat['state']['environments']
 ): Run {
   const spec = expedition(contract, prior?.build, specialistBuild)
-  if (belfry?.mist)
+  if (sources) spec.environments = structuredClone(sources)
+  else if (belfry?.mist)
     spec.environments = {
       Mist: {
         zones: [belfry.mist],
@@ -133,9 +135,10 @@ export function startContract(
   prior?: Party,
   allies?: Record<string, Look>,
   belfry?: Run['belfry'],
-  specialistBuild?: Party['build']
+  specialistBuild?: Party['build'],
+  sources?: Combat['state']['environments']
 ) {
-  const run = begin(contract, prior, allies, belfry, specialistBuild)
+  const run = begin(contract, prior, allies, belfry, specialistBuild, sources)
   return run.next.auto ? play(run) : run
 }
 const previous = 'encounters-v11'

@@ -24,7 +24,7 @@ function ware(points: number, name: string, ...tags: Tag[]) {
     { purpose: 'Reward' }
   )
 }
-export function outfitter(seed: number, bands: number[], kiln: boolean, party?: Outfit) {
+export function outfitter(seed: number, bands: number[], kiln: boolean, party?: Outfit, zones = false) {
   const r = stream(seed)
   const [small, flask, tool] = bands
   // Never let buying, selling, or passing a piece of gear reroll a shelf.
@@ -126,7 +126,12 @@ export function outfitter(seed: number, bands: number[], kiln: boolean, party?: 
         'range.self-only'
       )
     )
-  const implement = r.pick(gear)
+  // One in eight new Journey town shelves substitutes the approved
+  // four-charge tool. This draw cannot change the tonic or legacy stock.
+  const implement =
+    zones && stream((seed ^ 0x31ef) >>> 0).draw(8) === 0
+      ? ware(100, 'Unweave', action, 'range.any', 'effect.remove', charges)
+      : r.pick(gear)
   const charms = []
   const worn = (l: string) => permanent.some((p) => p.fn === 'Passive' && p.labels.includes(l))
   const link = implement.labels.includes('Attack')

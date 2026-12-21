@@ -1,4 +1,5 @@
 import { choose, exact, same, targets } from './targets.ts'
+import { SourceDetails, type SourceIcon } from './Source.tsx'
 import { TargetPicker, type Picker } from './Roster.tsx'
 import { useEffect, useRef, useState } from 'react'
 
@@ -8,7 +9,7 @@ import { Label, StackedLabel, Vitals } from '../journey/Art.tsx'
 import { pulse, unlock } from '../sound.ts'
 import { picked, toggleRemoval } from './removals.ts'
 import { canFlee, finished, previewUse } from '../rules/combat.ts'
-import { active } from '../rules/conditions.ts'
+import { active, nameOf } from '../rules/conditions.ts'
 import { roman } from './generate.ts'
 import { play, type Run, type Beat } from './run.ts'
 import { member, type Option } from './decisions.ts'
@@ -57,6 +58,7 @@ type Dialog =
   | 'Choose Deployment'
   | number
 export type Props = {
+  sourceIcon?: SourceIcon
   link: {
     run: Run
     confirmResults: boolean
@@ -127,8 +129,11 @@ function RemovalPicker({
             <span>{selectedItems.has(i) ? '✓' : '–'}</span>
             <span>
               {name}
+              {run.combat.state.environments[target]?.effects.map((e) =>
+                e.kind === kind && nameOf(e) === name ? ' ' + e.magnitude : ''
+              )}
               <small>
-                {run.cast[target].name} · {kind}
+                {run.cast[target]?.name ?? target} · {kind}
               </small>
             </span>
           </button>
@@ -155,7 +160,14 @@ function RemovalPicker({
   )
 }
 
-export function Encounters({ audio, link }: Props) {
+function environmentalMarker() {
+  return (
+    <span className="zone-letter" aria-hidden="true">
+      <Label max={16}>EZ</Label>
+    </span>
+  )
+}
+export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Props) {
   const run = link.run
   const [modal, open] = useState<Dialog | null>(null)
   const [removing, selectRemovals] = useState<Option>()
@@ -245,13 +257,13 @@ export function Encounters({ audio, link }: Props) {
   const uses = options.filter((o) => o.cmd.type === 'use' && user(o) === unit.id)
   const k =
     skills.find((p) => p.name === selected) ??
-    uses.find((o) => o.preview?.parts.some((t) => !member(c, t.id).allied))?.skill ??
+    uses.find((o) => o.preview?.parts.some((t) => member(c, t.id)?.allied === false))?.skill ??
     skills[0]
   const actions = uses.filter((o) => o.skill === k)
   const { sets, deferred } = targets(actions)
   const area = !!k?.bindings.some((b) => b.id === 'unique.explosive-n')
   const attack = !!k?.labels.includes('Attack')
-  const preferred = sets.filter((s) => s.ids.every((id) => member(c, id).allied !== attack))
+  const preferred = sets.filter((s) => s.ids.every((id) => member(c, id)?.allied === !attack))
   const defaults = preferred.length ? preferred : sets
   const initial = defaults.find((s) => s.ids.includes(target)) ?? defaults[0]
   const ids = picker?.ids ?? chosen ?? initial?.ids ?? []
@@ -320,7 +332,7 @@ export function Encounters({ audio, link }: Props) {
       o.preview?.parts
         .filter(
           (p) =>
-            member(c, p.id).allied && p.effects.some((e) => ['Damage', 'Bane'].includes(e.effect.kind))
+            member(c, p.id)?.allied && p.effects.some((e) => ['Damage', 'Bane'].includes(e.effect.kind))
         )
         .map((p) => cast[p.id].name) ?? []
     )
@@ -342,7 +354,8 @@ export function Encounters({ audio, link }: Props) {
       if (
         !picker &&
         !member(c, id).allied &&
-        (k.labels.includes('Self Only') || sets.every((s) => s.ids.every((t) => member(c, t).allied))) &&
+        (k.labels.includes('Self Only') ||
+          sets.every((s) => s.ids.every((t) => member(c, t)?.allied))) &&
         !attack
       ) {
         aim(id)
@@ -381,7 +394,10 @@ export function Encounters({ audio, link }: Props) {
         const legal = sets.filter((s) =>
           s.ids.every(
             (id) =>
-              !member(c, id).allied && (picker?.zone === undefined || member(c, id).zone === picker.zone)
+              !member(c, id)?.allied &&
+              (picker?.zone === undefined ||
+                member(c, id)?.zone === picker.zone ||
+                c.state.environments[id]?.zones.includes(picker.zone))
           )
         )
         if (!legal.length) return
@@ -404,6 +420,33 @@ export function Encounters({ audio, link }: Props) {
     return () => window.removeEventListener('keydown', key)
   })
   function card(id: string, asTarget = false) {
+    const source = c.state.environments[id]
+    if (source)
+      return (
+        <div className="status-card battle-card target-card">
+          <button
+            className="card-face source-face"
+            aria-label={'Inspect ' + id}
+            onClick={() => inspect(id)}
+          >
+            <Label big max={120}>
+              {id}
+            </Label>
+            {source.effects.map((e) => (
+              <Label key={nameOf(e)} max={120}>
+                {'[' + nameOf(e) + '] ' + e.magnitude}
+              </Label>
+            ))}
+          </button>
+          <button className="balance" aria-label="Choose Target" onClick={() => showList()}>
+            <span className="role-label">
+              <RoleMark target />
+              <Label>{ids.length > 1 ? ids.length + ' Targets' : 'Target'}</Label>
+            </span>
+            <Label max={50}>{source.zones.map((z) => roman[z]).join(' · ')}</Label>
+          </button>
+        </div>
+      )
     const u = member(c, id),
       count = active(u.conditions).length
     return (
@@ -455,9 +498,9 @@ export function Encounters({ audio, link }: Props) {
         : undefined
     const target =
       targets && targets.length > 1
-        ? ' → ' + targets.map((id) => cast[id].name).join(', ')
+        ? ' → ' + targets.map((id) => cast[id]?.name ?? id).join(', ')
         : o.target && (o.target !== id || o.cmd.type === 'resolve')
-          ? ' → ' + cast[o.target].name
+          ? ' → ' + (cast[o.target]?.name ?? o.target)
           : ''
     return (
       <button key={options.indexOf(o)} onClick={() => send(o)}>
@@ -522,6 +565,7 @@ export function Encounters({ audio, link }: Props) {
     >
       <EncounterField
         run={s}
+        sourceIcon={sourceIcon}
         beat={beat}
         preview={preview}
         acting={finished(view) ? '' : actor}
@@ -560,6 +604,7 @@ export function Encounters({ audio, link }: Props) {
           {picker && aiming ? (
             <TargetPicker
               run={s}
+              sourceIcon={sourceIcon}
               sets={sets}
               picker={picker}
               setPicker={setPicker}
@@ -848,10 +893,28 @@ export function Encounters({ audio, link }: Props) {
           choose={(indexes) => send(removing, indexes)}
         />
       )}
-      {detail && (
-        <Modal title={cast[detail].name} close={() => inspect('')}>
-          <RecordSheet run={visible} id={detail} />
-        </Modal>
+      {detail && view.state.environments[detail] ? (
+        <SourceDetails
+          source={view.state.environments[detail]}
+          name={detail}
+          selected={ids.includes(detail)}
+          close={() => inspect('')}
+          select={
+            !busy &&
+            aiming &&
+            sets.some((s) => s.ids.includes(detail)) &&
+            (!ids.includes(detail) || area || sets.some((s) => s.ids.length > 1)) &&
+            choose(sets, ids, detail, area, unit.id) !== ids
+              ? () => take(detail)
+              : undefined
+          }
+        />
+      ) : (
+        detail && (
+          <Modal title={cast[detail].name} close={() => inspect('')}>
+            <RecordSheet run={visible} id={detail} />
+          </Modal>
+        )
       )}
     </main>
   )

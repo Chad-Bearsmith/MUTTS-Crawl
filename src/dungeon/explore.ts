@@ -25,6 +25,7 @@ type Progress = {
   clock: number
 }
 export type Belfry = {
+  family?: import('../encounters/zonePlan.ts').Family
   foot?: number
   kiln?: boolean
   moon: boolean
@@ -190,7 +191,7 @@ export function tick(d: Belfry) {
   })
 }
 export function mist(d: Belfry, enemy: Spawn) {
-  return progress(d).drained ? undefined : 1 + (derive(enemy.seed, 'mist') % 5)
+  return d.family || progress(d).drained ? undefined : 1 + (derive(enemy.seed, 'mist') % 5)
 }
 export function gate(d: Belfry) {
   const f = progress(d)

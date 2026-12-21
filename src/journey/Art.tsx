@@ -45,6 +45,8 @@ const art: Record<PanelTheme, [string, string]> = {
 function region(j?: Journey): PanelTheme {
   if (j?.dungeon) return j.dungeon.kiln ? 'Sunken-Kiln' : 'Flooded-Belfry'
   if (j?.place === 'world') {
+    const plan = j.world.terrain?.[j.world.fighting ?? -1]
+    if (plan) return plan.place.replaceAll(' ', '-') as PanelTheme
     const sites = area(j).sites
     const site = sites[j.world.fighting ?? -1]
     const stage = j.battle?.stage
@@ -67,8 +69,8 @@ function region(j?: Journey): PanelTheme {
   return (j?.world.town ?? 0) % 2 ? 'Windmill-Hills' : 'Riverside-Plaza'
 }
 const Theme = createContext<PanelTheme>('Riverside-Plaza')
-export function Frame({ j, children }: { j?: Journey; children: ReactNode }) {
-  const t = region(j),
+export function Frame({ j, children, theme }: { j?: Journey; children: ReactNode; theme?: PanelTheme }) {
+  const t = theme ?? region(j),
     [field, leather] = art[t],
     p = panelPalette(t)
   const style: Record<string, string> = {
