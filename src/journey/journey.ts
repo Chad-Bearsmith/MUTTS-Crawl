@@ -91,6 +91,7 @@ export function journey(
   legacy?: LegacyPool,
   offers:
     | typeof currentGenerator
+    | typeof hazardGenerator
     | typeof variedZoneGenerator
     | typeof fixedZoneGenerator
     | typeof regionalGenerator
@@ -141,6 +142,7 @@ export function journey(
       build: b,
       original: !!legacy,
       regional,
+      revisedDungeons: !legacy && offers === currentGenerator,
       zoneVariants,
     }),
     place: 'town',
@@ -494,14 +496,16 @@ export const fixedZoneGenerator = 'crawl-64-v6'
 // v7 composes source effects. Keep fixed effects for v6 combat indices.
 export const variedZoneGenerator = 'crawl-64-v7'
 // v8 introduces pure hazards. Older recorded targets must keep their names.
-export const currentGenerator = 'crawl-64-v8'
+export const hazardGenerator = 'crawl-64-v8'
+// Keyless Bell and Seal floors change site indices. Preserve recorded routes.
+export const currentGenerator = 'crawl-64-v9'
 const zoneGenerators = {
   fixed: fixedZoneGenerator,
   varied: variedZoneGenerator,
-  hazards: currentGenerator,
+  hazards: hazardGenerator,
 }
 function zoneMode(generator: string) {
-  if (generator === currentGenerator) return 'hazards'
+  if (generator === currentGenerator || generator === hazardGenerator) return 'hazards'
   if (generator === variedZoneGenerator) return 'varied'
   if (generator === fixedZoneGenerator) return 'fixed'
 }
@@ -523,15 +527,17 @@ export function encode({
       legacy === true
         ? generatorVersion
         : (legacy ??
-          (world.zoneVariants
-            ? zoneGenerators[world.zoneVariants]
-            : world.regional
-              ? regionalGenerator
-              : party.mandatoryTags
-                ? valleyGenerator
-                : party.expandedTags
-                  ? singleTagGenerator
-                  : priorOfferGenerator)),
+          (world.revisedDungeons
+            ? currentGenerator
+            : world.zoneVariants
+              ? zoneGenerators[world.zoneVariants]
+              : world.regional
+                ? regionalGenerator
+                : party.mandatoryTags
+                  ? valleyGenerator
+                  : party.expandedTags
+                    ? singleTagGenerator
+                    : priorOfferGenerator)),
     seed,
     choice,
     identity,
@@ -548,6 +554,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== hazardGenerator &&
       data.generator !== variedZoneGenerator &&
       data.generator !== fixedZoneGenerator &&
       data.generator !== regionalGenerator &&
@@ -576,6 +583,7 @@ export function restore(json: string) {
       data.generator === singleTagGenerator ||
       data.generator === valleyGenerator ||
       data.generator === regionalGenerator ||
+      data.generator === hazardGenerator ||
       data.generator === variedZoneGenerator ||
       data.generator === fixedZoneGenerator
       ? data.generator

@@ -7,6 +7,7 @@ import {
   encode,
   variedZoneGenerator,
   currentGenerator,
+  hazardGenerator,
 } from '../src/journey/journey.ts'
 import { battleZones, definition } from '../src/encounters/zonePlan.ts'
 import { hazards, hazardRoll } from '../src/encounters/zoneHazards.ts'
@@ -149,9 +150,10 @@ test('Hazards preserve the previous positions, roster and safe deployment, inclu
   }
 })
 
-test('Removing one of two Banes in v8 and a mixed effect in v7 both preserve the recorded choice', () => {
+test('Removing one of two Banes in v9/v8 and a mixed effect in v7 both preserve the recorded choice', () => {
   for (const [generator, name, remaining] of [
     [currentGenerator, 'Cinder Vent', 'Hinder Action'],
+    [hazardGenerator, 'Cinder Vent', 'Hinder Action'],
     [variedZoneGenerator, 'Sparking Flue', 'Amplify Boon'],
   ] as const) {
     const j = earnedRemoval(generator)

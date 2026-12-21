@@ -57,8 +57,9 @@ export function clearBelfry(j: Journey, fight = fightGuardian) {
   }
   while (!j.dungeon!.complete) {
     const d = j.dungeon!
-    use(2)
-    if (d.goal === 'bell' && d.level === d.depth - 1 && !progress(d).drained) use(3)
+    const site = (kind: string) => here(d).sites.findIndex((s) => s.kind === kind)
+    if (site('key') >= 0) use(site('key'))
+    if (d.goal === 'bell' && d.level === d.depth - 1 && !progress(d).drained) use(site('valve'))
     j = clearGuard(j, fight)
     if (!j.dungeon) return j
     use(1)

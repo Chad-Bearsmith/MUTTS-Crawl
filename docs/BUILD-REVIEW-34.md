@@ -133,3 +133,9 @@ node scripts/review34/report-test.mjs
 ```
 
 The [Journey rules](GENERATION.md), [Environmental Zone standards](ENVIRONMENTAL-ZONES.md), [designer decisions](../AGENTS.md#dungeon-decisions) and [MUTTS sources](../SOURCES.md) govern the tests. The 1,024 matched route trials contain 1,252 fights. The separate return study covers 480 departures. No higher-tier win-rate tuning, production layout changes or new save generators are included.
+
+## Approved release · 0.8.22
+
+New Journeys use the distinct objectives and targeted Kiln corridor above. Existing Journeys retain their recorded map rules. Both receive stationary interaction focus and the Owned label. No new assets, economy changes, trader relocations or secret placement changes were approved here.
+
+The historical study above runs at `5f35bf2` with the 0.8.21 engine. To compare the release with that study, retain its `.artifacts/review34/maps.json` from the floors and paths scripts, then run `node scripts/review34/verify.mjs` on the release. All 4,087 floors matched, with 1,346 keys omitted and 138 corridors added. Both water states passed 86,648 reachability checks after 32,732 roaming ticks. The regular test suite also covers Bell, Seal, Relic, locked stairs, vault access and v8 actions without needing prior study data.

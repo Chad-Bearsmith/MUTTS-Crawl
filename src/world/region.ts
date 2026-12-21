@@ -220,6 +220,7 @@ function battlefield(map: MapData, site: Extract<Stop, { type: 'enemy' }>): Outd
 }
 
 export type World = {
+  revisedDungeons?: boolean
   zoneVariants?: ZoneMode
   terrain?: (OutdoorPlan | undefined)[]
   regional?: boolean
@@ -240,12 +241,14 @@ export function home(initial?: {
   build: Build
   original?: boolean
   regional?: boolean
+  revisedDungeons?: boolean
   zoneVariants?: ZoneMode
 }): World {
   const map = initial && (initial.regional ? expandedArea(initial.seed, 0, []) : valley(initial.seed))
   const terrain: (OutdoorPlan | undefined)[] | undefined = initial?.zoneVariants ? [] : undefined
   return {
     terrain,
+    revisedDungeons: initial?.revisedDungeons,
     zoneVariants: initial?.zoneVariants,
     regional: initial?.regional,
     tiers: [],

@@ -12,6 +12,10 @@ Assign one location-compatible theme to the entire generated Expedition. Draw on
 
 In `crawl-64-v8`, finish placement using the same 34 source slots. Only slots that already impose Banes can draw a Bane-only alternative. Each has a 40% chance to take its local hazard form. Keep the original effects otherwise. Never reroll the encounter, layout or roster. Draw each effect slot independently from compatible options. In a dungeon the key belongs to the archetype and visit. Outside it belongs to the site and replacement seed. Preserve the original 34 variable sources for `crawl-64-v7`, fixed effects for `crawl-64-v6` and dungeon Mist for older maps. Bind each plan to its battlefield before exploration. Keep opposing bodies, flood gates and drainage in the placement checks. Use the approved centered **EZ** marker for inspection. Preserve existing v17 histories on their recorded generator.
 
+## Dungeon routes
+
+In `crawl-64-v9`, retain v8 encounter generation and change only the approved [floor rules](BUILD-REVIEW-34.md). Stairs and Relics need a key, the Bell needs drainage, the Seal needs no extra item. Always keep the final guardian. Reserve the key room even where the key is absent so other draws are unchanged. A Kiln can add a single dry link between adjacent rooms only if the required trip forces a repeated room, the link permits a trip without one, and it saves at most two crossings on the shortest trip. Keep the flooded vault exclusive. Prefer the longest resulting minimum trip, then the most distinct simple paths, then the first pair in room order. Existing Journeys use their recorded rules.
+
 ## Build generation
 
 Use the [Skill & Build Design Guide](BUILD-DESIGN.md) for player, Enemy and Independent Skills, relationships, Restrictions and Flaws. Apply these naming rules after checking the Build. Keep seed behavior stable within a revision. Use a separate version when replayed choices change. See [Build Review 07](BUILD-REVIEW-07.md) for situational encounters, [Build Review 08](BUILD-REVIEW-08.md) for standard Enemies and [Build Review 09](BUILD-REVIEW-09.md) for starting choices.

@@ -96,7 +96,25 @@ export function Explore(props: Options) {
   })
   const current = motion.current
   const locked = props.paused || !!popup || !ready || failed
-  const near = closest(j)
+  // Roaming enemies cannot steal a stationary player's interaction. Explicit
+  // taps still use their own mark, and stepping away releases this one.
+  const focus = useRef<{ level: ReturnType<typeof here>; from: number; mark: Mark } | undefined>(
+    undefined
+  )
+  const last = focus.current,
+    level = d && here(d)
+  const near =
+    last &&
+    last.level === level &&
+    last.from === foot(j) &&
+    usable(j, last.mark) &&
+    inReach(last.from, last.mark)
+      ? last.mark
+      : closest(j)
+  useLayoutEffect(() => {
+    focus.current =
+      level && near && near.kind !== 'enemy' ? { level, from: foot(j), mark: near } : undefined
+  })
   const action = resume?.title ?? (near ? names(j, near) : d ? 'Journal' : 'Map')
   function stop() {
     current.held = -1
@@ -395,17 +413,21 @@ export function Explore(props: Options) {
                       : mission[d.goal]}
                   </p>
                   <p>
-                    {progress(d).key ? 'Brass Key Found' : 'Find the Brass Key'} ·{' '}
-                    {progress(d).drained ? 'Passage Open' : 'Find the Sluice Wheel'}
+                    {here(d).sites.some((s) => s.kind === 'key') &&
+                      (progress(d).key ? 'Brass Key Found · ' : 'Find the Brass Key · ')}
+                    {progress(d).drained
+                      ? 'Passage Open'
+                      : here(d).sites[1].kind === 'bell'
+                        ? 'Find the Sluice Wheel'
+                        : 'Optional treasure · Sluice Wheel'}
                   </p>
-                  {!(d.goal === 'seal' && d.level === d.depth - 1) &&
-                    here(d).spawns.some((s, i) => s.guardian && progress(d).positions[i]) && (
-                      <p>
-                        {d.level === d.depth - 1
-                          ? 'Defeat the guardian at the objective.'
-                          : 'Defeat the guardian at the stairs.'}
-                      </p>
-                    )}
+                  {here(d).spawns.some((s, i) => s.guardian && progress(d).positions[i]) && (
+                    <p>
+                      {d.level === d.depth - 1
+                        ? 'Defeat the guardian at the objective.'
+                        : 'Defeat the guardian at the stairs.'}
+                    </p>
+                  )}
                   {d.scenes < 3 && (
                     <button
                       onClick={() => {
@@ -442,6 +464,8 @@ export function Explore(props: Options) {
                 <Skill p={skill} />
                 {progress(d).sold.includes(buy) ? (
                   'Sold'
+                ) : j.party.build.skills.some((p) => p.name === skill.name) ? (
+                  <button disabled>Owned</button>
                 ) : (
                   <button disabled={j.party.wealth < price} onClick={() => accept(popup.mark!, buy)}>
                     Buy · {price} Wealth

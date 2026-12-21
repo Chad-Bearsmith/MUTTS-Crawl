@@ -41,10 +41,16 @@ export type Belfry = {
   complete: boolean
   opponent?: number
 }
-export function discover(seed: number, cycle: number, moon = false, ceiling = 100): Belfry {
+export function discover(
+  seed: number,
+  cycle: number,
+  moon = false,
+  ceiling = 100,
+  layout: import('./layout.ts').Layout = 'classic'
+): Belfry {
   const { root, depth, goal } = design(moon ? derive(seed, 'moonlit') : seed, cycle)
   const maps = Array.from({ length: depth }, (_, i) =>
-    floor(root, i, i === depth - 1 ? goal : undefined)
+    floor(root, i, i === depth - 1 ? goal : undefined, layout)
   )
   const mandatory = requiredFights(root, depth, ceiling)
   for (const [level, map] of maps.entries()) {
@@ -196,7 +202,7 @@ export function mist(d: Belfry, enemy: Spawn) {
 export function gate(d: Belfry) {
   const f = progress(d)
   if (f.unlocked) return ''
-  if (!f.key) return 'Find the brass key on this floor.'
+  if (!f.key && here(d).sites.some((s) => s.kind === 'key')) return 'Find the brass key on this floor.'
   if (d.level === d.depth - 1) {
     if (d.goal === 'bell' && !f.drained) return 'Drain the water with the wheel before ringing the bell.'
   }
@@ -228,7 +234,7 @@ export const siteLabels = {
 export const mission = {
   bell: 'Drain the last floor and ring its bell.',
   relic: 'Retrieve the relic on the last floor.',
-  seal: 'Defeat the guardian and break the seal.',
+  seal: 'Break the seal on the last floor.',
 }
 export function label(d: Belfry, i: number) {
   const site = here(d).sites[i],

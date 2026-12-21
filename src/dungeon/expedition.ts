@@ -55,7 +55,13 @@ export function visit(
           ? derive(j.seed, 'kiln')
           : j.seed
     const moon = !a.kiln && derive(seed, 'moon/' + j.visits) % 4 === 0
-    j.dungeon = discover(seed, j.visits++, moon, powerBand(j.party.build))
+    j.dungeon = discover(
+      seed,
+      j.visits++,
+      moon,
+      powerBand(j.party.build),
+      j.world.revisedDungeons ? (a.kiln ? 'kiln' : 'belfry') : 'classic'
+    )
     for (const map of j.dungeon.maps)
       for (const e of map.spawns)
         e.rival = specialist(

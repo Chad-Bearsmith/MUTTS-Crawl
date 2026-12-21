@@ -9,7 +9,7 @@ Goal — Measure what changes from one Expedition to another and what a player g
 - [x] Compare matched player decisions and Downtime. Test promising changes in isolation and recheck outliers.
 - [x] Review desktop and landscape phone play, deliver reproducible findings and identify decisions for the designer.
 
-[Review 34 findings](BUILD-REVIEW-34.md) · Local study complete. Distinct final objectives, a targeted Kiln corridor and two interface corrections await review. Keep 0.8.21 live. Carry equipment resale into the economy review.
+[Review 34 findings](BUILD-REVIEW-34.md) · Designer approved distinct final objectives, a targeted Kiln corridor, stable object focus and Owned at traders. 0.8.22 passed the approved route comparison, v8 replay, desktop and phone checks and local release suite. Verify Pages after publication. Carry equipment resale into the economy review.
 
 ## Codex Plan · Build Review 33 — Bane-only Environmental Zones
 

@@ -4,6 +4,7 @@ import {
   advance,
   journey,
   currentGenerator,
+  hazardGenerator,
   variedZoneGenerator,
   fixedZoneGenerator,
 } from '../../src/journey/journey.ts'
@@ -11,7 +12,10 @@ import { use, visit } from '../play-route.ts'
 
 export function earnedRemoval(
   generator:
-    typeof currentGenerator | typeof variedZoneGenerator | typeof fixedZoneGenerator = currentGenerator
+    | typeof currentGenerator
+    | typeof hazardGenerator
+    | typeof variedZoneGenerator
+    | typeof fixedZoneGenerator = currentGenerator
 ) {
   let j = journey(11, 0, undefined, undefined, generator)
   for (let n = 0; j.party.wealth < 200 && n < 6; n++) {

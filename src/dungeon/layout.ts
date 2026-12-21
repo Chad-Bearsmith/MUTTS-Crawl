@@ -65,7 +65,69 @@ const names = [
   'Floodgate',
   'Rain Chapel',
 ]
-export function floor(root: number, index: number, final?: 'bell' | 'relic' | 'seal'): Level {
+export type Layout = 'classic' | 'belfry' | 'kiln'
+
+// A Kiln may have one extra way back from a required side room. Compare only
+// dry routes. The flooded treasury is never eligible, even after draining.
+function kilnLink(
+  count: number,
+  dry: number[][],
+  unused: number[][],
+  start: number,
+  via: number,
+  end: number
+) {
+  const adj = Array.from({ length: count }, (): number[] => [])
+  function link([a, b]: number[]) {
+    adj[a].push(b)
+    adj[b].push(a)
+  }
+  dry.forEach(link)
+  function choices(room: number, visited = 0): number {
+    if (room === end) return Number(Boolean(visited & (1 << via)))
+    visited |= 1 << room
+    let n = 0
+    for (const next of adj[room]) if (!(visited & (1 << next))) n += choices(next, visited)
+    return n
+  }
+  if (choices(start)) return
+  function shortest() {
+    const queue = [via],
+      distance = Array<number>(count).fill(-1)
+    distance[via] = 0
+    for (const room of queue)
+      for (const next of adj[room])
+        if (distance[next] === -1) {
+          distance[next] = distance[room] + 1
+          queue.push(next)
+        }
+    return distance[start] + distance[end]
+  }
+  // Preserve the longest minimum trip, then favour more options. Break ties
+  // by room order independently of the original edge shuffle.
+  const minimum = shortest() - 2
+  let best: { edge: number[]; length: number; paths: number } | undefined
+  for (const edge of unused.sort(([a, b], [c, d]) => a - c || b - d)) {
+    link(edge)
+    const paths = choices(start),
+      length = shortest()
+    if (
+      paths &&
+      length >= minimum &&
+      (!best || length > best.length || (length === best.length && paths > best.paths))
+    )
+      best = { edge, length, paths }
+    for (const room of edge) adj[room].pop()
+  }
+  return best?.edge
+}
+
+export function floor(
+  root: number,
+  index: number,
+  final?: 'bell' | 'relic' | 'seal',
+  layout: Layout = 'classic'
+): Level {
   const seed = derive(root, 'floor/' + index)
   const r = stream(derive(seed, 'plan'))
   const cols = r.pick([3, 4]),
@@ -98,7 +160,10 @@ export function floor(root: number, index: number, final?: 'bell' | 'relic' | 's
   while (edges.length) ranked.push(...edges.splice(r.draw(edges.length), 1))
   // Keep the plan stream for room assignments independent of the final graph.
   const loops = Array.from({ length: ranked.length - rooms.length - 1 }, () => !r.draw(3))
-  function connect([a, b]: number[], wet = false) {
+  const dry: number[][] = []
+  function connect(edge: number[], wet = false) {
+    const [a, b] = edge
+    if (!wet) dry.push(edge)
     const dx = b - a === 1 ? 1 : stride,
       dy = dx === 1 ? stride : 1
     const length = dx === 1 ? 18 : 14
@@ -126,8 +191,11 @@ export function floor(root: number, index: number, final?: 'bell' | 'relic' | 's
   }
   place(index ? 'up' : 'exit', start)
   place(final ?? 'down', end)
-  place('key', take())
-  place('valve', take())
+  // Reserve both rooms even on keyless floors so later draws stay the same.
+  const key = take(),
+    wheel = take()
+  if (layout === 'classic' || !final || final === 'relic') place('key', key)
+  place('valve', wheel)
   const loot = stream(derive(seed, 'loot'))
   const treasure = 1 + loot.draw(Math.min(order.length, 3))
   for (let i = 0; i < treasure; i++) place('chest', take())
@@ -147,6 +215,18 @@ export function floor(root: number, index: number, final?: 'bell' | 'relic' | 's
   }
   // Removing any one vertex of this rectangular grid leaves it connected.
   for (const [i, edge] of spare.entries()) if (!i || loops[i - 1]) connect(edge)
+  if (layout === 'kiln' && final !== 'seal') {
+    const room = (pos: number) => rooms.findIndex((r) => r.center === pos)
+    const extra = kilnLink(
+      rooms.length,
+      dry,
+      spare.filter((e) => !dry.includes(e)),
+      room(start),
+      room(final === 'bell' ? wheel : key),
+      room(end)
+    )
+    if (extra) connect(extra)
+  }
   connect(
     ranked.find((edge) => edge.includes(vault))!,
     true
