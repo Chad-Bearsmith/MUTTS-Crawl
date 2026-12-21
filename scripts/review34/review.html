@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MUTTS Crawl · Dungeon Generation & Exploration</title>
+<style>
+@font-face{font-family:Jersey;src:url(data:font/woff2;base64,__FONT__)}
+*{box-sizing:border-box}html{background:#100f1a;color:#ffefd7;color-scheme:dark;font:16px/1.46 system-ui,sans-serif}body{margin:0 auto;max-width:1064px;padding:22px clamp(10px,3vw,34px) 32px}button,select{background:#29253b;color:#fff1d6;border:1px solid #584b62;cursor:pointer;font:inherit;padding:8px 14px;border-radius:4px}button:hover,select:hover{border-color:#ecb66c}button[aria-pressed=true]{color:#181626;background:#f4c476;border-color:#ffdd9c;font-weight:650}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #8fe6cf;outline-offset:2px}a{color:#8fe6cf}button:disabled{opacity:.5;cursor:default}
+h1,h2,h3,p{margin:0}h1,h2,h3,.stat,.glyph{font:normal 33px/.98 Jersey,monospace}h1{font-size:clamp(39px,5vw,59px);margin:10px 0 14px}h2{font-size:34px}h3{font-size:27px}small,.small,footer{color:#c1b8ce;font-size:14px}.top,.row,.legend,nav,.buttons{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.top,.row{justify-content:space-between}.top{letter-spacing:.08em;text-transform:uppercase;color:#f7c17e;font-size:13px;font-weight:700}nav{border-bottom:1px solid #675066;padding-bottom:14px;margin:4px 0 20px}nav button{flex:1 1 auto;font-size:16px}
+.lead{font-size:17px;max-width:87ch;margin:0 0 18px;color:#e9e0ed}.gold{color:#f6be73}.aqua{color:#8fe6cf}.muted{color:#b9aec9}.case{padding:14px 16px;border:1px solid #554565;background:#211c32;border-radius:6px;margin:15px 0}.case p,h2+p{margin:8px 0 0}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}.card{background:#1c182b;border:1px solid #493e57;border-top:3px solid #f1ae62;border-radius:4px;padding:14px 14px 10px}.card:nth-child(2){border-top-color:#84d6cc}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.stat{display:block;font-size:39px;color:#ffcc7b;margin-bottom:3px}.stats>div{background:#241e36;padding:12px;border-left:3px solid #9c7a5a;font-size:14px;color:#ddd5e3}.strong{color:#fff0d3;font-weight:660}
+svg{display:block;width:100%;height:auto}.legend{font-size:13px;color:#e0d6e6;gap:8px 20px}.legend span:before{content:"";display:inline-block;margin-right:7px;width:17px;height:5px;background:var(--l);vertical-align:middle}.legend .dotted:before{height:0;border-top:3px dashed #93c6fc;background:none}
+.track{display:flex;gap:12px;align-items:center;margin:12px 0}input[type=range]{flex:1;min-width:70px;accent-color:#82dfcf}.track span{min-width:88px}.detail{font-size:14px;margin:7px 0 1px;line-height:1.5}select{max-width:100%}p{line-height:1.48}section{margin-bottom:20px}section[hidden]{display:none}footer{border-top:1px solid #493e57;padding-top:14px;margin-top:22px}details{margin-top:10px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}td,th{padding:9px 6px;border-bottom:1px solid #44384f;text-align:right}td:first-child,th:first-child{text-align:left}th{color:#f7c17e;font-weight:500}td:nth-child(2){color:#8fe6cf}.bar{height:6px;background:#383147;margin-top:5px}.bar div{height:100%;background:#89dccc}img{display:block;width:100%;max-width:960px;height:auto;margin:14px auto;image-rendering:pixelated;border:0}#evidence select{flex:1}.vis{color:#ffcf86;font-weight:600}#saves a{display:inline-block;margin:4px 15px 0 0}.note{padding:12px 0;color:#d5cadc}#routeLabel{display:block;margin-top:6px}
+@media(max-width:710px){.split{grid-template-columns:1fr}.top{font-size:11px}.lead{font-size:16px}.stats>div{padding:8px;font-size:12px}.stat{font-size:30px}nav{gap:5px}nav button{font-size:14px;padding:8px 5px}td,th{font-size:13px;padding:8px 3px}.card{padding:11px 9px}.legend{gap:5px 14px}.track{gap:7px}.track button{padding:6px 9px}.case{padding:12px}h2{font-size:30px}}
+</style></head><body>
+<div class="top"><span>MUTTS Crawl &nbsp; / &nbsp; Build Review 34</span><span>0.8.21 &nbsp; · &nbsp; Study only</span></div>
+<h1>Dungeon Generation &amp; Exploration</h1>
+<nav aria-label="Review sections"><button data-panel="routes">Floor routes</button><button data-panel="loot">Loot &amp; risk</button><button data-panel="evidence">Playtest captures</button></nav>
+<section id="routes">
+<div class="row"><h2>Compare the same floor</h2><select id="sample" aria-label="Choose a floor"></select></div>
+<p class="small" id="routeLabel"></p><p id="summary" class="note"></p>
+<div class="legend"><span style="--l:#ffc06c">Current route</span><span style="--l:#82dfcf">Study route</span><span style="--l:#f58d83">Retraced passage</span><span class="dotted">Flooded passage</span></div>
+<div class="split" id="compare"></div>
+<div class="track"><button id="reset">Start</button><input id="scrub" type="range" min="0" aria-label="Trace room crossings"><span id="count" class="small"></span><button id="full">Full route</button></div>
+<p class="small">Drag to trace one shortest route through each layout. Each box is a room. The dot shows your position. The map omits ordinary Enemies, traders and Cracked Stones. A diamond marks a guardian. The flooded passage protects only the vault.</p>
+<div class="stats"><div><span class="stat">1,152</span>floors require revisiting a room today</div><div><span class="stat">808</span>with a distinct goal on the last floor</div><div><span class="stat">670</span>with the Kiln corridor study added</div></div>
+<div class="case"><h3>What changes in the study</h3><p>Keep the key at locked stairs. The final floor always has a guardian. The Bell requires drainage, the Relic requires a key, and the Seal requires the guardian alone. The corridor test adds one dry corridor on 138 Kiln floors where it avoids a forced return. Every flooded vault stays sealed until the wheel turns.</p><p class="small">Across 4,087 floors, 146 of 2,048 finales could finish in two crossings or fewer, up from 71. The guardian stays mandatory even on the short routes. In a separate search without advance knowledge of room contents, average final-floor crossings fell from 7.96 to 6.88. No changes have been applied to saved games.</p></div>
+</section>
+<section id="loot" hidden>
+<h2>What was worth the detour?</h2>
+<p class="lead">All 64 starting archetypes tried both locations. Taking every chest and Cracked Stone before the guardian changed 26 defeats to wins and two wins to defeats.</p>
+<table><thead><tr><th>Route</th><th>Clears / 128</th><th>Wealth¹</th><th>Walk¹</th></tr></thead><tbody id="results"></tbody></table>
+<p class="small note">¹ Median net Wealth and movement time for successful trips, before selling equipment. Times use 360 native pixels per second and exclude battle, reading and overworld travel. Longer routes tend to lose more players before the lift.</p>
+<div class="case"><h3>Five returns without a fight</h3><p>32 characters each made five trips to the same entrance, exited safely on floor one and sold the equipment they found. Select a collection strategy to see net Wealth over all five trips.</p>
+<p><select id="strategy" aria-label="Treasure collection strategy"><option value="all">All treasure</option><option value="-chests">Chests only</option><option value="-vault">Flooded vault only</option></select></p>
+<div class="stats" id="revenues"></div><p id="sale"></p><p class="small">These are choices available today. No prices or payouts were changed. No combat wins, Training or town restocks occurred on these trips.</p></div>
+<h3>Three Downtime Scenes</h3><p class="note">After one extra fight, 94 parties reached the guardian in both comparisons. Spending a scene when hurt reduced wounded arrivals from 63 to 34. This sample does not establish a change in win rates. Keep the current limit.</p>
+<p class="small">The scripted player declined bonus offers, skipped purchases and used ordinary combat and Recovery rules. One optional fight reached the decision cap and was counted as a failed trip. Using another combat policy finished that fight.</p>
+</section>
+<section id="evidence" hidden>
+<div class="row"><h2>Playtest captures</h2><select id="capture" aria-label="Choose a capture"></select></div>
+<p id="caption" class="note"></p><div id="buttons" class="buttons"></div>
+<img id="frame" alt="Dungeon scene"><p id="frameText" class="small"></p>
+<div class="case"><h3>Try these saves in 0.8.21</h3><p>Download a Journey and import it through Manage Saves. The two interface studies only appear in the captures. The linked saves use the current rules.</p><p id="saves"></p></div>
+</section>
+<footer>64 worlds · 2,048 starting visits and 2,048 matched higher-budget tests · 1,024 route trials<br>All game captures use approved MUTTS Crawl assets. Maps are review diagrams. This document runs offline.
+<details><summary>Credits and sources</summary><pre>__CREDITS__</pre></details></footer>
+<script>
+const data=__DATA__
+const el=id=>document.getElementById(id)
+const panel=id=>{
+ document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id)
+ document.querySelectorAll('[data-panel]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.panel===id))
+}
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>panel(b.dataset.panel))
+panel('routes')
+function options(id,list,handler){
+ const a=el(id)
+ list.forEach((name,i)=>a.add(new Option(name,i)))
+ a.onchange=()=>handler(+a.value)
+ a.onchange()
+}
+let map
+function card(key){
+ const active=key!=='current',r=map[key],color=active?'#82dfcf':'#ffc06c'
+ const path=r.path.slice(0,Number(el('scrub').value)+1)
+ const positions=Array.from({length:map.rooms},(_,i)=>[55+((i%map.cols)*330)/(map.cols-1),36+Math.floor(i/map.cols)*162/(map.rooms/map.cols-1)])
+ let svg='<svg role="img" aria-label="'+(active?'Study':'Current')+' dungeon route" viewBox="0 0 440 234">'
+ for(const [a,b,flood] of [...map.edges,...(r.bridge?[r.bridge]:[])]){
+  const use=path.filter((n,i)=>i&&((path[i-1]===a&&n===b)||(path[i-1]===b&&n===a))).length
+  const [x,y]=positions[a],[u,v]=positions[b]
+  const fill=use>1?'#f58d83':use?color:flood?'#93c6fc':'#4c4460'
+  svg+='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+fill+'" stroke-width="'+(use?6:4)+'" '+(flood?'stroke-dasharray="5 5"':'')+'/>'
+ }
+ for(const [i,[x,y]] of positions.entries()){
+  const use=path.filter(v=>v===i).length
+  const kind=map.sites.find(s=>s[1]===i)?.[0]
+  let label=({exit:'Start',up:'Stairs up',down:'Stairs',bell:'Bell',relic:'Relic',seal:'Seal',chest:'Chest',key:'Key',valve:'Wheel'})[kind]||''
+  if(i===map.vault)label='Vault'
+  if(kind==='key'&&!r.mandatory.includes(i))label=''
+  if(i===map.end&&map.guard)label+=' ◆'
+  const fill=use>1?'#f58d83':use?color:i===map.vault?'#93c6fc':'#72668c'
+  svg+='<rect x="'+(x-36)+'" y="'+(y-20)+'" width="72" height="40" fill="'+(use?'#393046':'#241f35')+'" stroke="'+fill+'" stroke-width="2"/><text text-anchor="middle" fill="'+(use?fill:'#eee0d4')+'" x="'+x+'" y="'+(y+6)+'" font-family="Jersey, monospace" font-size="20">'+label+'</text>'
+  if(path.at(-1)===i)svg+='<circle cx="'+(x+32)+'" cy="'+(y-16)+'" r="7" stroke="#161122" stroke-width="3" fill="'+color+'"/>'
+ }
+ svg+='</svg>'
+ return '<article class="card"><div class="row"><h3 style="color:'+color+'">'+(active?'Study':'Current')+'</h3><span class="small">'+r.hops+' crossings</span></div>'+svg+'<p class="detail">'+(r.choices===0?'A room must be revisited.':r.choices===1?'One route avoids returning to a room.':r.choices+' routes avoid returning to a room.')+'</p></article>'
+}
+function paint(){
+ el('compare').innerHTML=card('current')+card('loop')
+ el('count').textContent=el('scrub').value+' of '+el('scrub').max
+}
+options('sample',data.maps.map(r=>r.title),i=>{
+ map=data.maps[i]
+ el('routeLabel').textContent=(map.kiln?'Sunken Kiln':'Flooded Belfry')+'   /   '+map.theme+'   /   Seed '+map.world+'   /   Floor 1 of '+map.depth
+ el('summary').textContent=map.desc
+ el('scrub').max=Math.max(map.current.hops,map.loop.hops)
+ el('scrub').value=el('scrub').max;paint()
+})
+el('scrub').oninput=paint
+el('reset').onclick=()=>{el('scrub').value=0;paint()}
+el('full').onclick=()=>{el('scrub').value=el('scrub').max;paint()}
+for(const [mode,name] of [['direct','Required only'],['vault','Flooded vault only'],['chests','All chests'],['loot','All treasure'],['one','Treasure + one extra fight'],['extra','Treasure + extra fight each floor']]){
+ const r=data.results.total[mode]
+ el('results').innerHTML+='<tr><td>'+name+'</td><td>'+r.cleared+'<div class="bar"><div style="width:'+100*r.cleared/128+'%"></div></div></td><td>'+r.netOnWin+'</td><td>'+Math.round(r.finishedWalk)+'s</td></tr>'
+}
+el('strategy').onchange=()=>{
+ const r=data.results.repeat[el('strategy').value]
+ el('revenues').innerHTML=[[r.min,'Lowest'],[r.median,'Median'],[r.max,'Highest']].map(([n,t])=>'<div><span class="stat">'+n+'</span>'+t+' gain</div>').join('')
+ el('sale').textContent='Equipment resale provided '+Math.round(100*r.resale/(r.resale+r.coins))+'% of total Wealth gained. Median movement time was '+Math.round(r.walking)+' seconds, including travel from town.'
+}
+el('strategy').onchange()
+options('capture',data.frames.map(x=>x[0]),i=>{
+ const [title,caption,...frames]=data.frames[i]
+ el('caption').textContent=caption
+ el('buttons').replaceChildren()
+ for(const [name,src,description] of frames){
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>{
+   el('buttons').querySelectorAll('button').forEach(a=>a.setAttribute('aria-pressed',a===b))
+   el('frame').src=src;el('frame').alt=title+' '+name
+   el('frameText').textContent=description
+  }
+  el('buttons').append(b)
+ }
+ el('buttons').firstChild.click()
+})
+for(const [key,name] of Object.entries(data.saves)){
+ const a=document.createElement('a')
+ a.textContent=key;a.download='Review-34-'+key.replaceAll(' ','-')+'.json'
+ a.href='data:application/json;base64,'+name
+ el('saves').append(a)
+}
+</script></body></html>

@@ -1,5 +1,16 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 34 — Dungeon Generation & Exploration
+
+Goal — Measure what changes from one Expedition to another and what a player gains by exploring. Use only the current approved artwork. Keep any design changes in an isolated study until reviewed.
+
+- [x] Compare fresh and repeat visits to both locations across regions, floor counts and encounter budgets.
+- [x] Check routes on the movement grid, optional rewards, traders, guardians, water, theme consistency, return paths and saved progress.
+- [x] Compare matched player decisions and Downtime. Test promising changes in isolation and recheck outliers.
+- [x] Review desktop and landscape phone play, deliver reproducible findings and identify decisions for the designer.
+
+[Review 34 findings](BUILD-REVIEW-34.md) · Local study complete. Distinct final objectives, a targeted Kiln corridor and two interface corrections await review. Keep 0.8.21 live. Carry equipment resale into the economy review.
+
 ## Codex Plan · Build Review 33 — Bane-only Environmental Zones
 
 Goal — Add varied local hazards while preserving the exact encounter gates, layouts, drainage, themes, guardian safeguards and existing Journey replays.
