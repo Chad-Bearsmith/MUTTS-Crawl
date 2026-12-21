@@ -60,9 +60,13 @@ Inspect `pending.choices` before including the final Upgrade. Indices start at z
 - New purchases use [Compel X] for 20 BP. X is narrative only, so [Compel Kneel] and [Compel Sing] apply the same condition. Old saves replay historical [Compel] at its original 40 BP. Both spend 1 AP before actions on the affected turn. Pay once even with several compulsions. Reduce applicable Magnitudes on payment. If both an Independent and its owner can pay, choose the payer. No GM instructions or actions are generated.
 - [Independent purchases](../tests/progression.test.ts) can be granted as a Reward with their own Flaws and purchases. Extra BP are available only at creation. [Shared Reward tests](../tests/rewards.test.ts) transfer ownership and attachments between parties, preserve the owner's counters and keep [Shared Only] inaccessible to the owner.
 
+## Earned Tags
+
+[Build Review 26](BUILD-REVIEW-26.md) applies the SRD 38 mandatory Tag exception to Improvement and Fusion. The designer extended it to Tag Rewards with separate funding for each required addition. The core Tag data stays on SRD 35.
+
 ## Delays and Trigger Events
 
-[Hinder] and [Misfortune] are eligible for both Attack Tag rewards and upgrades at 40 BP each. Reserve [Unlucky] for explicitly thematic designs. Evaluate the resulting Disadvantage and retain a reliable alternative.
+[Hinder] and [Misfortune] are eligible for both Attack Tag rewards and upgrades at 40 BP each. Players may also take [Unlucky] as an optional Tag Reward or Upgrade. In starting and Enemy Builds, reserve it for thematic designs with a reliable alternative.
 
 **Crawl designer ruling on Remove.** Use the legal recipients and explicit Restrictions of the Skill. A missing eligible Bane or Boon leaves that Remove without an effect. Resolve all other effects, including Move and Damage, and charge costs normally. [Remove X] automatically selects its named eligible condition once per recipient. [Remove], [Remove Bane] and [Remove Boon] permit zero selections even with eligible matches. Choose any legal subset within the purchased capacity. Only selected Banes are ignored by the roll. Delayed Skills lock the removal selections alongside the targets. When deferring targets, check matches at release. A missing match never counts as losing a legal recipient. See the [resolution](../tests/resolution.test.ts), [timing](../tests/timing.test.ts) and [playtest](../tests/expeditions.test.ts) cases.
 

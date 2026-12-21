@@ -1,7 +1,7 @@
 // Exercise chained choices on a copy of each starting party. These are
 // controlled opportunities, not a campaign drop-rate or difficulty sample.
 import assert from 'node:assert/strict'
-import { journey } from '../../src/journey/journey.ts'
+import { journey, singleTagGenerator, currentGenerator } from '../../src/journey/journey.ts'
 import { inventory, bonus, otherBonus } from '../../src/journey/goods.ts'
 import { startContract, play } from '../../src/encounters/run.ts'
 import { draft } from '../../src/rules/starters.ts'
@@ -18,7 +18,13 @@ for (let seed = 0; seed < 512 && tested.size < 64; seed++)
     if (tested.has(card.plan)) continue
     tested.add(card.plan)
     const choice = i as 0 | 1 | 2
-    const j = journey(seed, choice)
+    const j = journey(
+      seed,
+      choice,
+      undefined,
+      undefined,
+      process.argv.includes('--single') ? singleTagGenerator : currentGenerator
+    )
     let s = stepParty(j.party, { type: 'awardWealth', amount: 1000000 })
     const trace: string[] = []
     try {
@@ -89,3 +95,4 @@ for (let seed = 0; seed < 512 && tested.size < 64; seed++)
   }
 assert.equal(tested.size, 64)
 console.log(counts)
+assert.equal(counts.limit, 0)

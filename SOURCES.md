@@ -2,6 +2,10 @@
 
 The MUTTS rules and Tag data by Chad Bearsmith are used and adapted under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The Crawl rules adaptations share that license. The owner authorized reuse of the Companion and Foundry code and tests in this project.
 
+## Skill Advancement update
+
+Crawl 0.8.15 uses the mandatory Tag exception in *Upgrading a Skill* from Chad Bearsmith’s [published SRD 38](https://github.com/Chad-Bearsmith/MUTTS-Companion/blob/main/packages/data/releases/srd.json) under the license above. The reviewed file has Git blob ID `0c4c92c298a2c9d7fc61387c3511c25ac62b2de3`. The designer extended the exception to Crawl Tag Rewards and confirmed that both Tags receive funding. Other rules and Tag prices retain the baseline below and existing designer rulings.
+
 ## [Companion v.141 and Foundry 0.15.161](https://github.com/Chad-Bearsmith/MUTTS-Companion/tree/20940721ed334145e467c201f1e524a335205665)
 
 See [the pin and designer rulings](AGENTS.md). Update these references with the pin. The game requires no upstream connection.

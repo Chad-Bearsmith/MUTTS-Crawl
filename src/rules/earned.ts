@@ -1,17 +1,17 @@
-// Build Review 25. SRD 35 Skill Advancement and Wealth & Rewards.
+// Reviews 25–26. SRD 35 Wealth & Rewards, SRD 38 Upgrading a Skill.
 // Offer policy only. The caller tries the actual purchase on a copy of the
 // party, including sync, dependency checks, pricing, and one optional removal.
 import { concrete, labelOf, reference } from './bindings.ts'
 import { stream, type Purchase } from './construction.ts'
 import { definitions, kitContext, variants, type Kit } from './earnedBindings.ts'
 import { favorInnate } from './innate.ts'
-import { lookup, quote, type Binding, type Definition } from './library.ts'
+import { lookup, missingRequirement, quote, type Binding, type Definition } from './library.ts'
 import { useful } from './opportunities.ts'
 import type { Party } from './party.ts'
 import type { Reference } from './progression.ts'
 
-type Choice = { tag: Binding; remove?: number; weight: number }
-type Validate = (tag: Binding, remove?: number) => void
+export type Choice = { tag: Binding; companion?: Binding; remove?: number; weight: number }
+export type Validate = (tag: Binding, remove?: number, companion?: Binding) => void
 type Draw = ReturnType<typeof stream>
 const passiveRestrictions = [
   'If X',
@@ -94,7 +94,61 @@ function replace(p: Purchase, tag: Binding) {
   return []
 }
 
-function candidates(k: Kit, p: Purchase, r: Draw, gain: number | 'funded', exclude?: Binding) {
+// A required companion shares its primary Tag's menu slot. Give each
+// definition one entry regardless of how many X values it can bind.
+export function companions(k: Kit, before: Binding[], needs: string[], r: Draw, p: Purchase) {
+  const options: { tag: Binding; weight: number }[] = []
+  const rolls = new Set([
+    ...k.others
+      .filter((q) => ['Universal', 'Action', 'Reaction'].includes(q.fn))
+      .flatMap((q) => [q.name, ...q.labels]),
+    ...before.map((b) => labelOf(b)),
+  ])
+  const labels = before.map((b) => labelOf(b))
+  const self =
+    labels.includes('Self Only') ||
+    (labels.includes('Self') && !labels.some((l) => /^(Any|[0-4])$/.test(l)))
+  for (const t of definitions) {
+    if (!needs.includes(t.id) && !needs.includes(t.category)) continue
+    if (t.functions && !t.functions.includes(p.fn)) continue
+    // A mandatory Remove should have a useful target on the same cast.
+    if (
+      t.id === 'effect.remove-boon' &&
+      (self || labels.some((l) => ['Recover', 'Bolster'].includes(l)))
+    )
+      continue
+    if (t.id === 'effect.remove-bane' && labels.includes('Attack')) continue
+    const matches = variants(t.id, k, r).filter((b) => {
+      // A targeted Boost or Fortune needs a Skill the holder can use.
+      if (t.category === 'Boon') {
+        const effect =
+          typeof b.x === 'object' && ['Cumulative X', 'Delayed N X'].includes(t.label) ? b.x : b
+        if (['Boost X', 'Fortune X', 'Amplify X'].includes(lookup(effect.id).label)) {
+          const target = reference(effect)
+          if (target && !rolls.has(target)) return false
+        }
+      }
+      return useful(k, before, b) && !missingRequirement([...before, b].map((x) => lookup(x.id)))
+    })
+    if (!matches.length) continue
+    const tag = draw(r, matches, (b) => priority(k, p, b))
+    const support =
+      t.category === 'Damage'
+        ? Number(k.labels.has('Boost ' + t.label)) + Number(k.labels.has('Fortune ' + t.label))
+        : 0
+    options.push({ tag, weight: support ? support * 35 : priority(k, p, tag) })
+  }
+  return options
+}
+
+function candidates(
+  k: Kit,
+  p: Purchase,
+  r: Draw,
+  gain: number | 'funded',
+  paired: boolean,
+  exclude?: Binding
+) {
   const pool: Choice[][] = []
   const seen = new Set(p.bindings.map((b) => labelOf(concrete(b))))
   if (exclude) seen.add(labelOf(concrete(exclude)))
@@ -123,6 +177,21 @@ function candidates(k: Kit, p: Purchase, r: Draw, gain: number | 'funded', exclu
       if (replaced.length > 1 || (replaced.length && gain === 'funded')) continue
       const remove = replaced[0]
       const retained = remove === undefined ? p.bindings : p.bindings.filter((_, i) => i !== remove)
+      const needs = paired && missingRequirement([...retained, tag].map((b) => lookup(b.id)))
+      if (needs) {
+        for (const { tag: companion, weight } of companions(k, [...retained, tag], needs, r, p)) {
+          if (!useful(k, [...retained, companion], tag)) continue
+          const costly =
+            gain !== 'funded' && quote(tag) + quote(companion) > gain + (p.points - p.cost) * 0.3
+          group.push({
+            tag,
+            companion,
+            remove,
+            weight: costly ? Math.max(1, Math.floor(weight / 2)) : weight,
+          })
+        }
+        continue
+      }
       if (!useful(k, retained, tag)) continue
       let weight = priority(k, p, tag)
       // Preserve some high-cost tradeoffs. Preview and confirmation decide
@@ -145,7 +214,7 @@ function draw<T>(r: Draw, pool: T[], weight: (entry: T) => number) {
 }
 function allowed(validate: Validate, o: Choice) {
   try {
-    validate(o.tag, o.remove)
+    validate(o.tag, o.remove, o.companion)
     return true
   } catch (e) {
     if (!(e instanceof Error) || e instanceof TypeError || e instanceof RangeError) throw e
@@ -172,7 +241,7 @@ export function earnedOffers(
   const r = stream((seed ^ salt) >>> 0),
     k = kitContext(s, ref, p)
   const funded = gain === 'funded'
-  const groups = candidates(k, p, r, gain, exclude)
+  const groups = candidates(k, p, r, gain, !!s.mandatoryTags, exclude)
   const out: Choice[] = []
   const max = funded && alternative ? 1 : 3
   const preferred = !funded && p.fn === 'Reaction' && favorInnate(seed, p.points)
@@ -214,7 +283,8 @@ export function earnedOffers(
     for (let i = 1; i < p.bindings.length; i++) {
       const kept = p.bindings.filter((_, j) => j !== i)
       const choice = { ...o, remove: i }
-      if (!useful(k, kept, o.tag) || !allowed(validate, choice)) continue
+      if (!useful(k, o.companion ? [...kept, o.companion] : kept, o.tag) || !allowed(validate, choice))
+        continue
       out.push(choice)
       break
     }

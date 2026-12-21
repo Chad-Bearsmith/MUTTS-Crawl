@@ -1,3 +1,4 @@
+import { companions } from './earned.ts'
 import { kitContext } from './earnedBindings.ts'
 import { useful } from './opportunities.ts'
 import { growthOffers } from './growth.ts'
@@ -20,7 +21,7 @@ import {
 import { active } from './conditions.ts'
 import { compile, stream, type Purchase } from './construction.ts'
 import { budget } from './creation.ts'
-import { additionCost, type Binding } from './library.ts'
+import { additionCost, lookup, missingRequirement, type Binding } from './library.ts'
 import { finishScene, refresh, type Unit } from './runtime.ts'
 
 import {
@@ -35,6 +36,7 @@ type Gain = { skill: Reference; gain: number }
 type Improvement = Gain & {
   die?: number
   choices: Binding[]
+  companions?: (Binding | null)[]
   exchanges?: (number | null)[]
   remaining?: Gain[]
 }
@@ -46,6 +48,7 @@ export type Party = {
   wealth: number
   live?: boolean
   expandedTags?: true
+  mandatoryTags?: true
   marks: Reference[]
   pending?: Improvement
   phase: 'play' | 'improve'
@@ -283,26 +286,81 @@ function upgradeContext(b: Build, p: Purchase) {
   p.bindings.forEach(retain)
   return scope
 }
-function upgrade(s: Party, a: { add?: number; remove?: number }) {
-  const { skill, gain, choices } = s.pending!
+// SRD 38, Upgrading a Skill. Never accept arbitrary replacement Tags from
+// replay commands. A pair is part of its offer and consumes the one exception.
+type Upgrade = { add?: number; remove?: number; repair?: number }
+type Repair = { remove: number; tag?: undefined } | { tag: Binding; remove?: undefined }
+
+function requirement(bindings: Binding[]) {
+  return missingRequirement(bindings.map((b) => lookup(b.id)))
+}
+
+function requireCompanion(s: Party, before: Binding[], tag: Binding, companion: Binding) {
+  const needs = requirement([...before, tag])
+  for (const binding of [tag, companion]) {
+    for (let b: Binding | undefined = binding; b; b = typeof b.x === 'object' ? b.x : undefined)
+      if (b.id === 'bane.control' || b.id === 'unique.versatile') throw Error('Unavailable in Crawl')
+  }
+  const t = lookup(companion.id)
+  if (!s.mandatoryTags || !needs || !(needs.includes(t.id) || needs.includes(t.category)))
+    throw Error('Unnecessary additional Tag')
+}
+
+// When a removal breaks a mandatory link, the player can explicitly drop
+// the dependent Tag. If the ordinary addition was already used, also try
+// a seeded replacement for the missing requirement. Neither can cascade.
+export function upgradeRepairs(s: Party, add: number | undefined, remove: number): Repair[] {
+  const pending = s.pending!
+  if (!s.mandatoryTags || (add !== undefined && pending.companions?.[add])) return []
+  const p = purchase(s, pending.skill)
+  const kept = p.bindings.filter((_, i) => i !== remove)
+  const after = add === undefined ? kept : [...kept, pending.choices[add]]
+  const needs = requirement(after)
+  if (!needs) return []
+  const repairs: Repair[] = []
+  for (const [i, b] of p.bindings.entries()) {
+    if (i && i !== remove && !requirement(after.filter((t) => t !== b))) repairs.push({ remove: i })
+  }
+  if (add !== undefined) {
+    const k = kitContext(s, pending.skill, p)
+    const matches = companions(k, after, needs, stream(s.rng), p)
+    for (const { tag } of matches.sort((a, b) => b.weight - a.weight))
+      if (!p.labels.includes(labelOf(tag))) repairs.push({ tag })
+  }
+  return repairs
+}
+
+function upgrade(s: Party, a: Upgrade) {
+  const { skill, gain, choices, companions, exchanges } = s.pending!
   const p = purchase(s, skill)
-  if (a.remove !== undefined && (!Number.isInteger(a.remove) || !p.bindings[a.remove]))
+  if (a.remove !== undefined && (!Number.isInteger(a.remove) || !p.bindings[a.remove] || !a.remove))
     throw Error('Unknown Upgrade Tag')
-  const bindings = p.bindings.filter((_, i) => i !== a.remove)
+  if (a.add !== undefined && (!Number.isInteger(a.add) || !choices[a.add]))
+    throw Error('Choose an offered Tag')
+  const repair =
+    a.repair === undefined || a.remove === undefined
+      ? undefined
+      : upgradeRepairs(s, a.add, a.remove)[a.repair]
+  if (a.repair !== undefined && (!Number.isInteger(a.repair) || !repair))
+    throw Error('Choose a necessary Tag change')
+  const bindings = p.bindings.filter((_, i) => i !== a.remove && i !== repair?.remove)
   if (a.add !== undefined) {
-    if (!Number.isInteger(a.add) || !choices[a.add]) throw Error('Choose an offered Tag')
-    const required = s.pending!.exchanges?.[a.add]
+    const tag = choices[a.add]
+    const required = exchanges?.[a.add]
     if (required != null && required !== a.remove) throw Error('Confirm the offered Tag exchange')
-    // Recheck a voluntary exchange against the retained Tags. The player
-    // may remove a prerequisite that was present when the menu was drawn.
-    if (
-      s.expandedTags &&
-      a.remove !== undefined &&
-      required == null &&
-      !useful(kitContext(s, skill, p), bindings, choices[a.add])
-    )
-      throw Error('That removal prevents the chosen Tag from working')
-    bindings.push(choices[a.add])
+    const companion = companions?.[a.add] ?? repair?.tag
+    if (companion) requireCompanion(s, bindings, tag, companion)
+    // A voluntary removal can erase an offered Tag's prerequisite.
+    if (s.expandedTags && a.remove !== undefined && required == null) {
+      const k = kitContext(s, skill, p)
+      if (
+        !useful(k, companion ? [...bindings, companion] : bindings, tag) ||
+        (companion && !useful(k, [...bindings, tag], companion))
+      )
+        throw Error('That removal prevents the chosen Tag from working')
+    }
+    bindings.push(tag)
+    if (companion) bindings.push(companion)
   }
   const uncredited = p.uncredited.filter((l) => bindings.some((b) => labelOf(b) === l))
   const upgraded = compile(p.name, p.points + gain, bindings, {
@@ -311,6 +369,7 @@ function upgrade(s: Party, a: { add?: number; remove?: number }) {
     context: upgradeContext(s.build, p),
     uncredited,
   })
+  if (s.mandatoryTags && upgraded.cost < 0) throw Error('Negative cost requires approval')
   if (upgraded.fn !== p.fn) throw Error('Function replacement requires build review')
   if (p.total !== undefined) delete p.total
   Object.assign(p, upgraded)
@@ -331,15 +390,17 @@ function offerUpgrade(s: Party, ref: Reference, gain: number, die?: number) {
       p,
       random(s, 2 ** 32),
       gain,
-      (b, remove) => {
+      (b, remove, companion) => {
         const candidate = structuredClone(s)
         candidate.pending!.choices = [b]
+        if (companion) candidate.pending!.companions = [companion]
         upgrade(candidate, { add: 0, remove })
         checkDependencies(s, candidate)
       },
       { scope: upgradeContext(s.build, p) }
     )
     s.pending.choices = list.map((o) => o.tag)
+    if (list.some((o) => o.companion)) s.pending.companions = list.map((o) => o.companion ?? null)
     if (list.some((o) => o.remove !== undefined)) s.pending.exchanges = list.map((o) => o.remove ?? null)
     return
   }
@@ -380,13 +441,13 @@ export type PartyCommand =
       independent?: Omit<Independent, 'ownerSkill'>
     }
   | { type: 'awardWealth'; amount: number }
-  | { type: 'awardTag'; skill: Reference; tag: Binding; context?: Context }
+  | { type: 'awardTag'; skill: Reference; tag: Binding; companion?: Binding; context?: Context }
   | { type: 'buyEquipment'; skill: Purchase; price: number; context?: Context }
   | { type: 'townRest' }
   | { type: 'training'; train: Reference[] }
   | { type: 'activeScene' }
   | { type: 'improve'; skill: Reference }
-  | { type: 'upgrade'; remove?: number; add?: number }
+  | ({ type: 'upgrade' } & Upgrade)
 function act(s: Party, a: PartyCommand) {
   if (s.pending) {
     if (a.type !== 'upgrade') throw Error('Resolve Improvement first')
@@ -508,13 +569,22 @@ function act(s: Party, a: PartyCommand) {
     }
     case 'awardTag': {
       const p = purchase(s, a.skill)
-      const cost = additionCost(p.bindings, a.tag)
-      const updated = compile(p.name, p.points + Math.abs(cost), [...p.bindings, a.tag], {
+      // Designer extension of Wealth & Rewards. Fund each Tag at its
+      // marginal price, then compile the whole Skill once.
+      let grant = Math.abs(additionCost(p.bindings, a.tag))
+      const bindings = [...p.bindings, a.tag]
+      if (a.companion) {
+        requireCompanion(s, p.bindings, a.tag, a.companion)
+        grant += Math.abs(additionCost(bindings, a.companion))
+        bindings.push(a.companion)
+      }
+      const updated = compile(p.name, p.points + grant, bindings, {
         purpose: p.purpose,
         context: context(s.build, a.context),
         independent: !!a.skill.independent,
         uncredited: p.uncredited,
       })
+      if (s.mandatoryTags && updated.cost < 0) throw Error('Negative cost requires approval')
       Object.assign(p, updated)
       sync(s)
       return

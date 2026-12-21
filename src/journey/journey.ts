@@ -6,7 +6,15 @@ import { downtime, type Camp, type CampAct } from '../dungeon/downtime.ts'
 import { visit, finishVisit, type ExpeditionAct } from '../dungeon/expedition.ts'
 import type { Belfry } from '../dungeon/explore.ts'
 // Journey policy lives outside the SRD engine. A save contains choices only.
-import { party, stepParty, settleFight, relieve, type Party, type PartyCommand } from '../rules/party.ts'
+import {
+  party,
+  stepParty,
+  upgradeRepairs,
+  settleFight,
+  relieve,
+  type Party,
+  type PartyCommand,
+} from '../rules/party.ts'
 import type { Reference } from '../rules/progression.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { rewardTier } from '../encounters/groups.ts'
@@ -44,7 +52,7 @@ export type Act =
   | { type: 'buy'; index: number }
   | { type: 'resell'; skill: Reference }
   | { type: 'flaw'; name: string; method: 'reduce' | 'remove' | 'reward' }
-type Evolution = { ref: Reference; tag: string; title: string; appearance?: Look }
+type Evolution = { ref: Reference; tag: string; companion?: string; title: string; appearance?: Look }
 export type Journey = {
   readonly legacy?: LegacyPool
   seed: number
@@ -80,7 +88,8 @@ export function journey(
   choice: Contract['choice'],
   identity: Identity = defaultHero,
   legacy?: LegacyPool,
-  offers: typeof currentGenerator | typeof priorOfferGenerator = currentGenerator
+  offers:
+    typeof currentGenerator | typeof singleTagGenerator | typeof priorOfferGenerator = currentGenerator
 ): Journey {
   if (
     !Number.isInteger(seed) ||
@@ -98,7 +107,8 @@ export function journey(
   const b = expedition({ seed, choice, kind: 'Skirmish', legacy }).player
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
-  if (!legacy && offers === currentGenerator) s.expandedTags = true
+  if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
+  if (!legacy && offers === currentGenerator) s.mandatoryTags = true
   const looks = partyLooks(s, seed)
   looks.player = {
     ...looks.player,
@@ -204,7 +214,7 @@ function settle(j: Journey, exit: 'finish' | 'flee') {
 export function otherOffer(j: Journey, recipient?: string) {
   return j.otherOffers?.find((b) => (b.type === 'awardSkill' ? b.recipient : undefined) === recipient)
 }
-function evolve(j: Journey, ref: Reference, tag: string) {
+function evolve(j: Journey, ref: Reference, tag: string, companion?: string) {
   const p = item(j.party, ref)
   const id = 'player/' + p.name
   const appearance = p.fn === 'Independent' ? nextLook(j.looks[id]) : undefined
@@ -256,6 +266,7 @@ function evolve(j: Journey, ref: Reference, tag: string) {
   j.evolution = {
     ref,
     tag,
+    ...(companion ? { companion } : {}),
     title,
     appearance,
   }
@@ -319,7 +330,8 @@ function act(j: Journey, a: Act, playback?: Beat[]) {
     if (!offer || (!a.accept && a.recipient !== undefined)) throw Error('Choose an offered recipient')
     if (a.accept) {
       j.party = stepParty(j.party, offer)
-      if (offer.type === 'awardTag') evolve(j, offer.skill, labelOf(offer.tag))
+      if (offer.type === 'awardTag')
+        evolve(j, offer.skill, labelOf(offer.tag), offer.companion && labelOf(offer.companion))
       else j.message += ' · ' + offer.skill.name
     }
     delete j.otherOffers
@@ -333,7 +345,14 @@ function act(j: Journey, a: Act, playback?: Beat[]) {
     j.party = stepParty(s, a)
     if (a.type === 'upgrade' && s.pending) {
       j.message = s.pending.skill.name + ' · +' + s.pending.gain + ' BP'
-      if (a.add !== undefined) evolve(j, s.pending.skill, labelOf(s.pending.choices[a.add]))
+      if (a.add !== undefined) {
+        const companion =
+          s.pending.companions?.[a.add] ??
+          (a.repair !== undefined && a.remove !== undefined
+            ? upgradeRepairs(s, a.add, a.remove)[a.repair].tag
+            : undefined)
+        evolve(j, s.pending.skill, labelOf(s.pending.choices[a.add]), companion && labelOf(companion))
+      }
     }
     return
   }
@@ -410,7 +429,9 @@ export const slot = 'journey-v17'
 // pool of starting and Enemy recipes for its entire lifetime.
 export const priorOfferGenerator = 'crawl-64-v2'
 // v3 changes offer indices only. It uses the v2 roster and encounters.
-export const currentGenerator = 'crawl-64-v3'
+export const singleTagGenerator = 'crawl-64-v3'
+// A v3 menu index must never silently acquire a different Tag in v4.
+export const currentGenerator = 'crawl-64-v4'
 export function encode({ seed, choice, identity, history, battle, legacy, party }: Journey) {
   return JSON.stringify({
     version: slot,
@@ -418,7 +439,12 @@ export function encode({ seed, choice, identity, history, battle, legacy, party 
     generator:
       legacy === true
         ? generatorVersion
-        : (legacy ?? (party.expandedTags ? currentGenerator : priorOfferGenerator)),
+        : (legacy ??
+          (party.mandatoryTags
+            ? currentGenerator
+            : party.expandedTags
+              ? singleTagGenerator
+              : priorOfferGenerator)),
     seed,
     choice,
     identity,
@@ -434,6 +460,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== singleTagGenerator &&
       data.generator !== priorOfferGenerator) ||
     !data.identity ||
     !Array.isArray(data.history) ||
@@ -449,7 +476,9 @@ export function restore(json: string) {
       : data.generator === priorGenerator
         ? priorGenerator
         : undefined,
-    data.generator === priorOfferGenerator ? priorOfferGenerator : currentGenerator
+    data.generator === priorOfferGenerator || data.generator === singleTagGenerator
+      ? data.generator
+      : currentGenerator
   )
   let ticks = 0
   // Reconstruct unread results from the final pick only. Never import a

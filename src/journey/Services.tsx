@@ -7,7 +7,7 @@ import { training } from '../rules/advancement.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { fusionQuote, rewardTagged, type Pair, type Reference } from '../rules/progression.ts'
-import { relieve, stepParty, trainingFee, type Party } from '../rules/party.ts'
+import { relieve, stepParty, trainingFee, upgradeRepairs, type Party } from '../rules/party.ts'
 import { townSeed } from '../world/region.ts'
 import { inventory, item, resale, same, stock } from './goods.ts'
 import { removal, otherOffer, type Journey, type Act } from './journey.ts'
@@ -148,10 +148,58 @@ function strength(p: Purchase) {
   if (p.fn === 'Passive') return 'Magnitude ' + p.magnitude + ' · ' + p.remainder + '/5 BP saved'
   return 'Total ' + p.total
 }
+function changeText(tag: string, companion?: string) {
+  return '[' + tag + ']' + (companion ? ' + [' + companion + ']' : '')
+}
+
+// Do not silently drop a dependent Tag. Each menu entry describes the
+// entire edit, and is checked by the same command as confirmation.
+function removalChoices(s: Party, p: Purchase, add?: number) {
+  const options: {
+    value: string
+    label: string
+    remove: number
+    repair?: number
+    lost: string
+    gained?: string
+  }[] = []
+  const pairs = new Set<string>()
+  for (let remove = 1; remove < p.labels.length; remove++) {
+    const repairs = upgradeRepairs(s, add, remove)
+    const lost = '[' + p.labels[remove] + ']'
+    if (!repairs.length) {
+      if (!s.mandatoryTags || attempt(() => stepParty(s, { type: 'upgrade', add, remove })).value)
+        options.push({ value: String(remove), label: lost, remove, lost })
+      continue
+    }
+    for (const [repair, edit] of repairs.entries()) {
+      if (!attempt(() => stepParty(s, { type: 'upgrade', add, remove, repair })).value) continue
+      if (edit.remove !== undefined) {
+        const key = [remove, edit.remove].sort().join('-')
+        if (pairs.has(key)) continue
+        pairs.add(key)
+      }
+      const pair = edit.remove === undefined ? lost : changeText(p.labels[remove], p.labels[edit.remove])
+      const gained = edit.tag && labelOf(edit.tag)
+      options.push({
+        value: remove + '-' + repair,
+        label: gained ? pair + ' → [' + gained + ']' : pair,
+        remove,
+        repair,
+        lost: pair,
+        gained,
+      })
+      // One seeded replacement per removal, in addition to a paired removal.
+      if (gained) break
+    }
+  }
+  return options
+}
+
 export function Improve({ j: { party: s }, send }: Screen) {
   const pending = s.pending
   const [add, choose] = useState<number>()
-  const [remove, omit] = useState<number>()
+  const [selection, omit] = useState('')
   if (!pending)
     return (
       <>
@@ -169,7 +217,20 @@ export function Improve({ j: { party: s }, send }: Screen) {
     )
   const { skill, gain, choices, die } = pending
   const p = item(s, skill)
-  const action = { type: 'upgrade', add, remove } as const
+  const exchange = add === undefined ? undefined : pending.exchanges?.[add]
+  const removals = exchange == null ? removalChoices(s, p, add) : []
+  const picked = removals.find((v) => v.value === selection)
+  const remove = exchange ?? picked?.remove
+  const action = {
+    type: 'upgrade',
+    add,
+    remove,
+    ...(picked?.repair !== undefined ? { repair: picked.repair } : {}),
+  } as const
+  function addition(i: number, extra?: string) {
+    const companion = pending!.companions?.[i]
+    return changeText(labelOf(choices[i]), companion ? labelOf(companion) : extra)
+  }
   const preview = attempt(() => {
     const next = stepParty(s, action)
     const defeated = next.field.filter(
@@ -177,10 +238,9 @@ export function Improve({ j: { party: s }, send }: Screen) {
     )
     return { skill: item(next, skill), defeated }
   })
-  const exchange = add === undefined ? undefined : pending.exchanges?.[add]
   function select(i?: number) {
     choose(i)
-    omit(i === undefined ? undefined : (pending?.exchanges?.[i] ?? undefined))
+    omit('')
   }
   const base = item(stepParty(s, { type: 'upgrade' }), skill)
   const fee = trainingFee(s, skill),
@@ -204,7 +264,7 @@ export function Improve({ j: { party: s }, send }: Screen) {
                 <button aria-pressed={add === undefined} onClick={() => select()}>
                   No Addition <span>{strength(base)}</span>
                 </button>
-                {choices.map((b, i) => {
+                {choices.map((_, i) => {
                   const removed = pending.exchanges?.[i] ?? undefined
                   const next = item(stepParty(s, { type: 'upgrade', add: i, remove: removed }), skill)
                   return (
@@ -214,7 +274,8 @@ export function Improve({ j: { party: s }, send }: Screen) {
                       onClick={() => select(i === add ? undefined : i)}
                     >
                       <span>
-                        {removed !== undefined && <>[{p.labels[removed]}] → </>}[{labelOf(b)}]
+                        {removed !== undefined && <>[{p.labels[removed]}] → </>}
+                        {addition(i)}
                       </span>
                       <span>{strength(next)}</span>
                     </button>
@@ -223,22 +284,16 @@ export function Improve({ j: { party: s }, send }: Screen) {
               </div>
             </>
           )}
-          {exchange == null && (
+          {removals.length > 0 && (
             <label>
               Remove a Tag (optional){' '}
-              <select
-                value={remove ?? ''}
-                onChange={(e) => omit(e.target.value === '' ? undefined : +e.target.value)}
-              >
+              <select value={selection} onChange={(e) => omit(e.target.value)}>
                 <option value="">None</option>
-                {p.labels.map(
-                  (l, i) =>
-                    i > 0 && (
-                      <option value={i} key={i}>
-                        [{l}]
-                      </option>
-                    )
-                )}
+                {removals.map((v) => (
+                  <option key={v.value} value={v.value}>
+                    {v.label}
+                  </option>
+                ))}
               </select>
             </label>
           )}
@@ -258,8 +313,8 @@ export function Improve({ j: { party: s }, send }: Screen) {
           <Skill p={preview.value.skill} />
           {remove !== undefined && (
             <p>
-              Lose [{p.labels[remove]}]
-              {add !== undefined ? ' · Gain [' + labelOf(choices[add]) + ']' : ''}
+              Lose {picked?.lost ?? '[' + p.labels[remove] + ']'}
+              {add !== undefined ? ' · Gain ' + addition(add, picked?.gained) : ''}
             </p>
           )}
           {add !== undefined &&
@@ -279,7 +334,9 @@ export function Improve({ j: { party: s }, send }: Screen) {
       )}
       <Controls>
         <button className="gold" disabled={!preview.value} onClick={() => send(action)}>
-          {exchange != null ? 'Confirm Exchange' : 'Confirm +' + gain + ' BP'}
+          {exchange != null || picked?.repair !== undefined
+            ? 'Confirm Exchange'
+            : 'Confirm +' + gain + ' BP'}
         </button>
       </Controls>
     </>
@@ -544,7 +601,12 @@ export function Prize({ j, send }: Screen) {
   const first = j.alternatives?.find((g) => g.recipient === recipient) ?? j.offer!
   const other = otherOffer(j, recipient || undefined)
   const a = alternate && other ? other : first
-  const describe = (b: typeof first) => (b.type === 'awardSkill' ? b.skill.name : labelOf(b.tag))
+  const describe = (b: typeof first) =>
+    b.type === 'awardSkill'
+      ? b.skill.name
+      : b.companion
+        ? changeText(labelOf(b.tag), labelOf(b.companion))
+        : labelOf(b.tag)
   function chooseOwner(name: string) {
     setRecipient(name)
     setAlternate(false)
@@ -591,7 +653,7 @@ export function Prize({ j, send }: Screen) {
       ) : (
         <>
           <h3>
-            {owner(a.skill)}Add [{labelOf(a.tag)}]
+            {owner(a.skill)}Add {changeText(labelOf(a.tag), a.companion && labelOf(a.companion))}
             <small>+{after!.points - before!.points} BP included</small>
           </h3>
           <Skill p={after!} />
@@ -629,18 +691,18 @@ export function Prize({ j, send }: Screen) {
   )
 }
 export function Evolve({ j, send }: Screen) {
-  const { ref, tag, title, appearance } = j.evolution!
+  const { ref, tag, companion, title, appearance } = j.evolution!
   const p = item(j.party, ref)
   const before = j.looks['player/' + ref.name]
   return (
     <>
-      <h3>Gained [{tag}]</h3>
+      <h3>Gained {changeText(tag, companion)}</h3>
       <Skill p={p} />
       <p>
         {appearance && modelOf(before) !== modelOf(appearance)
           ? 'Choose a name and form.'
           : 'Choose a name.'}{' '}
-        Either way, the Skill keeps its new Tag and BP.
+        Either way, the Skill keeps its new {companion ? 'Tags' : 'Tag'} and BP.
       </p>
       {appearance && modelOf(before) !== modelOf(appearance) && (
         <div className="forms">

@@ -58,7 +58,12 @@ function search(name: string, ids: string[], ...body: (string | Binding)[]) {
     )
   const skill = name === 'Sea Wall' ? { name, independent: 'Crest' } : { name }
   const base = stepParty(
-    { ...party(p, 0, 10000), live: true, expandedTags: true },
+    {
+      ...party(p, 0, 10000),
+      live: true,
+      expandedTags: true,
+      mandatoryTags: process.argv.includes('--single') ? undefined : true,
+    },
     { type: 'training', train: [skill] }
   )
   for (let seed = 0; seed < 512 && ids.some((id) => !found[id]); seed++) {
@@ -119,4 +124,5 @@ search('Tend Crest', [
 search('Shell Guard', ['unique.innate'])
 search('Sea Wall', ['unique.interpose'])
 console.log(found)
-if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(found, null, 2))
+if (process.argv[2] && process.argv[2] !== '--single')
+  writeFileSync(process.argv[2], JSON.stringify(found, null, 2))

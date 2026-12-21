@@ -1,5 +1,7 @@
 # Build Review 25 · Complete Tag availability
 
+[Review 26](BUILD-REVIEW-26.md) adds mandatory pairs to new Journeys in 0.8.15. This page records the single-Tag generator.
+
 **Approved for 0.8.14.** New Journeys use the expanded pool with the existing 64-plan roster and encounters. This review covers additions to existing Skills, including those belonging to Independents. The starting recipes, whole-Skill prizes, shop stock, payout rates and encounter rules are unchanged.
 
 ## Decision
@@ -61,9 +63,9 @@ Some combinations need narrower controls. Ignore is offered with a single Restri
 Run these commands from the repository root with Node 24. The generated JSON is for review only. The production build uses no generated study data.
 
 ```sh
-node scripts/review25/check.ts 4 /tmp/review25-draws.json
-node scripts/review25/contexts.ts /tmp/review25-contexts.json
-node scripts/review25/play.ts
+node scripts/review25/check.ts 4 /tmp/review25-draws.json --single
+node scripts/review25/contexts.ts /tmp/review25-contexts.json --single
+node scripts/review25/play.ts --single
 node --test --test-isolation=none tests/review25.test.ts
 npm run check
 npm test

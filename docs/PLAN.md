@@ -1,5 +1,15 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 26 — Mandatory Tags
+
+Goal — Apply SRD 38’s mandatory Tag exception to Improvement and Fusion. Extend it to Tag Rewards under the designer’s ruling and fund both Tags. Preserve existing saves.
+
+- [x] Validate a single required change, recalculate the complete purchase and reject arbitrary or cascading edits.
+- [x] Show the full choice and BP outcome, including paired removals, before confirmation.
+- [x] Test earned choices, combat, replay and the interface. Prepare [0.8.15](BUILD-REVIEW-26.md) for main.
+
+Release check — Require passing Journey checks and compare the live Pages entry, game bundle and service worker with the tested build.
+
 ## Codex Plan · Build Review 25 — Complete Tag Availability
 
 Goal — Let players and Independents develop existing Skills with functional, compatible Tags across funded Rewards, Improvement and Fusion. Keep funded Restriction pricing as confirmed. Preserve the release generator for existing Journeys.

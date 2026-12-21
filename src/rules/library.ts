@@ -100,6 +100,34 @@ export function additionCost(existing: Binding[], tag: Binding) {
   return priceTags([...damage, tag]) - priceTags(damage)
 }
 
+// SRD 38, Skill Tags and Upgrading a Skill. Return the alternatives for
+// the first missing prerequisite. A repair still has to pass every check.
+// Conflicts, pricing and tactical preferences never authorize an extra edit.
+export function missingRequirement(defs: Definition[]): string[] | undefined {
+  const has = (name: string) => defs.some((t) => t.label === name)
+  const any = (category: string) => defs.some((t) => t.category === category)
+  if (has('Attack') && !any('Damage') && !any('Bane')) return ['Damage', 'Bane']
+  if ((any('Damage') || any('Bane')) && !has('Attack')) return ['effect.attack']
+  if ((has('Bolster') || has('Passive')) && !any('Boon')) return ['Boon']
+  if (any('Boon') && !has('Passive') && !has('Bolster')) return ['effect.bolster']
+  if (has('Reaction') && !any('Trigger')) return ['Trigger']
+  if ((has('Action') || has('Reaction')) && !any('Range')) return ['Range']
+  if (has('Action') && !any('Effect')) return ['Effect']
+  if (has('Reaction') && !any('Effect') && !any('Opposition')) return ['Effect', 'Opposition']
+  if (has('Interpose') && !any('Opposition')) return ['Opposition']
+  if (has('Resuscitate') && !has('Recover')) return ['effect.recover']
+  if (has('Multiremoval') && !['Remove', 'Remove Bane', 'Remove Boon'].some(has))
+    return ['effect.remove', 'effect.remove-bane', 'effect.remove-boon']
+  if ((has('Revive') || has('X Summon')) && !has('Summon')) return ['independent.summon']
+  if (has('Revive') && !has('Reset')) return ['independent.reset']
+  if (has('Self-Directed') && !has('Autonomous N')) return ['independent.autonomous-n']
+  if ((has('Self-Destructive') || has('Undefendable')) && !has('Attack')) return ['effect.attack']
+  if (has('Self-Destructive') && !has('Explosive N')) return ['unique.explosive-n']
+  if (has('X Activation') && !has('Activated')) return ['unique.activated']
+  if ((has('If Defeated') || has('If Not Defeated')) && !has('Passive') && !has('Automatic'))
+    return ['restriction.automatic']
+}
+
 // Structural checks from Skill Tags and R28. These do not establish
 // meaningful Restriction credit, valid narrative bindings or engine support.
 export function checkStructure(bindings: Binding[], reward = false) {
@@ -132,23 +160,9 @@ export function checkStructure(bindings: Binding[], reward = false) {
     (fn === 'Expertise' && (count('Expertise') !== 1 || (!reward && bindings.length !== 2))) ||
     (['Activated', 'Permanent', 'Stackable', 'No Reset'].some(has) && fn !== 'Passive') ||
     (has('Deployment') && fn !== 'Action') ||
-    ((has('If Defeated') || has('If Not Defeated')) && fn !== 'Passive' && !has('Automatic')) ||
-    (fn === 'Action' && (!count('Effect') || !count('Range'))) ||
-    (fn === 'Reaction' &&
-      (!count('Trigger') || !count('Range') || (!count('Effect') && !count('Opposition')))) ||
-    !!(count('Damage') + count('Bane')) !== has('Attack') ||
-    !!count('Boon') !== (has('Bolster') || fn === 'Passive') ||
+    missingRequirement(defs) ||
     (has('Self Only') && count('Range') !== 1) ||
     (has('Automatic') && count('Damage') > 1) ||
-    (has('Interpose') && !count('Opposition')) ||
-    (has('Resuscitate') && !has('Recover')) ||
-    (has('Multiremoval') && !['Remove', 'Remove Bane', 'Remove Boon'].some(has)) ||
-    (has('Revive') && (!has('Reset') || !has('Summon'))) ||
-    (has('Self-Directed') && !has('Autonomous N')) ||
-    (has('Self-Destructive') && (!has('Attack') || !has('Explosive N'))) ||
-    (has('Undefendable') && !has('Attack')) ||
-    (has('X Activation') && !has('Activated')) ||
-    (has('X Summon') && !has('Summon')) ||
     ((has('Attached To X') || has('Transferable')) && !has('No Improvement'))
   )
     throw Error('Invalid Skill structure')

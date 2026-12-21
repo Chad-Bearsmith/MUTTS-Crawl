@@ -316,7 +316,9 @@ test('An alternate Tag or companion is a separate, legal choice at the same rewa
           p = item(result, b.skill)
         // Funding pays the absolute price. Restrictions return BP, and the
         // Trigger cap can make the charged amount smaller than the grant.
-        const grant = Math.abs(additionCost(old.bindings, b.tag))
+        const grant =
+          Math.abs(additionCost(old.bindings, b.tag)) +
+          (b.companion ? Math.abs(additionCost([...old.bindings, b.tag], b.companion)) : 0)
         assert.equal(p.points, old.points + grant)
         const available = old.points + grant - p.cost
         if (old.fn === 'Passive') {

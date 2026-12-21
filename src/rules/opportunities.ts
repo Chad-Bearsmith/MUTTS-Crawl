@@ -318,7 +318,32 @@ export function useful(k: Kit, bindings: Binding[], tag: Binding) {
       return true
     }
     case 'Effect':
-      if (name === 'Attack' || name === 'Bolster') return false // Would need a second purchase.
+      // Only consider a new role together with its required effect. All
+      // effects share the same targets, so avoid harmful ally-only offers.
+      if (name === 'Attack')
+        return (
+          !self &&
+          !(has('Defend') && has('Recipient Only')) &&
+          !any(
+            'Others',
+            'Recover',
+            'Bolster',
+            'Support',
+            'Remove Bane',
+            'Deployment',
+            'If Target Defeated',
+            'If Target Not Defeated',
+            'Unopposable'
+          ) &&
+          bindings.some((b) => ['Damage', 'Bane'].includes(lookup(b.id).category))
+        )
+      if (name === 'Bolster')
+        return (
+          !any('Attack', 'Remove Boon', 'Oppose') &&
+          !(has('Source Only') && has('Reactive')) &&
+          (range || k.allies) &&
+          bindings.some((b) => lookup(b.id).category === 'Boon')
+        )
       if (name === 'Support') return !after && !opposition && !any('Dynamic', 'Target Self')
       // Move To currently exposes a destination for one recipient.
       if (name === 'Move' && any(...targetModes, 'Automatic')) return false

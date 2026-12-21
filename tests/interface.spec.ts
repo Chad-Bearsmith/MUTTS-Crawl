@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { advance, journey, encode, type Journey } from '../src/journey/journey.ts'
+import { advance, journey, singleTagGenerator, encode, type Journey } from '../src/journey/journey.ts'
 import { approach, use, visit } from '../scripts/play-route.ts'
 import { stock } from '../src/journey/goods.ts'
 import { pick } from '../scripts/policy.ts'
@@ -345,9 +345,9 @@ test.describe('landscape phone at 2× physical output', () => {
 })
 
 // Build Review 10. Import real decision logs, then use only normal controls.
-function afterVictory(seed: number, choice: Journey['choice']) {
+function afterVictory(seed: number, choice: Journey['choice'], current = false) {
   // Recorded 0.8.11 purchases and decisions use the original Journey generator.
-  let j = visit(journey(seed, choice, undefined, true), 8)
+  let j = visit(journey(seed, choice, undefined, current ? undefined : true), 8)
   while (!finished(j.battle!.combat)) {
     const b = j.battle!
     j = advance(j, { type: 'pick', index: b.next.options.indexOf(pick(b)) })
@@ -401,8 +401,8 @@ test('Rewards · preview owners, choose an Independent and keep the prize on rel
   await expect(page.locator('.explore-field canvas')).toBeVisible()
   await expect(desk).toHaveCount(0)
 })
-test('Fusion · a new Journey can preview, decline or take Unlucky', async ({ page }) => {
-  const j = advance(journey(12, 0), {
+test('Fusion · a 0.8.14 Journey can preview, decline or take Unlucky', async ({ page }) => {
+  const j = advance(journey(12, 0, undefined, undefined, singleTagGenerator), {
     type: 'fuse',
     primary: { name: 'Ride the Swell' },
     secondary: { name: 'Frozen Eddy' },
@@ -650,5 +650,60 @@ test.describe('Combat Preview 02', () => {
     await expect(page.getByRole('dialog')).toContainText('Rowan defeated')
     await button(page, 'Close').click()
     await expect(button(page, 'Accept Flaw')).toBeVisible()
+  })
+})
+
+test('Review 26 · preview and confirm a Fusion with a mandatory Damage Tag', async ({ page }) => {
+  const j = advance(journey(59, 2), {
+    type: 'fuse',
+    primary: { name: 'Steal Luck' },
+    secondary: { name: 'False Shrine' },
+  })
+  await loadJourney(page, j)
+  const desk = page.locator('.desk')
+  const row = desk.locator('.growth-list').getByRole('button', { name: /Attack.*Fire/ })
+  await expect(row).toContainText('Total 90')
+  await row.tap()
+  await expect(row).toHaveAttribute('aria-pressed', 'true')
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/fusion.png' })
+  await button(page, 'Confirm +25 BP').tap()
+  await expect(desk).toContainText('Gained [Attack] + [Fire]')
+  await button(page, 'Keep Steal Luck').tap()
+  await expect(row).toHaveCount(0)
+})
+
+test('Review 26 · show both losses before confirming an exchange', async ({ page }) => {
+  const j = advance(journey(0, 0), {
+    type: 'fuse',
+    primary: { name: 'Shard Knife' },
+    secondary: { name: 'Slip the Surface' },
+  })
+  await loadJourney(page, j)
+  const desk = page.locator('.desk')
+  await desk.getByRole('combobox').selectOption({ label: '[Attack] + [Slashing]' })
+  await expect(desk).toContainText('Lose [Attack] + [Slashing]')
+  await desk.getByText('Lose [Attack] + [Slashing]').scrollIntoViewIfNeeded()
+  expect(await desk.locator('.scroll').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+  if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/removal.png' })
+  await button(page, 'Confirm Exchange').tap()
+  await expect(desk.getByRole('combobox')).toHaveCount(0)
+})
+
+test.describe('Review 26 · phone', () => {
+  test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true })
+  test('both Tags and full funding appear on the victory screen', async ({ page }) => {
+    await loadJourney(page, afterVictory(117, 2, true))
+    const desk = page.locator('.desk')
+    await expect(desk).toContainText('Add [Bolster] + [Amplify Remove Bane]')
+    await expect(desk).toContainText('+15 BP included')
+    const options = desk.getByRole('group', { name: 'Choose one Reward' }).getByRole('button')
+    await options.last().tap()
+    await options.first().tap()
+    await expect(desk).toContainText('+15 BP included')
+    expect(await desk.locator('.scroll').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+    if (process.env.CAPTURES)
+      await page.screenshot({ path: process.env.CAPTURES + '/reward.png', scale: 'css' })
+    await button(page, 'Accept Reward').tap()
+    await expect(desk).toContainText('Gained [Bolster] + [Amplify Remove Bane]')
   })
 })

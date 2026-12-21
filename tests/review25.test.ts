@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import {
   journey,
   priorOfferGenerator,
-  currentGenerator,
+  singleTagGenerator,
   advance,
   restore,
   encode,
@@ -23,7 +23,8 @@ import { labelOf } from '../src/rules/bindings.ts'
 import { visit } from '../scripts/play-route.ts'
 import { pick } from '../scripts/policy.ts'
 
-const review = (seed: number) => journey(seed, (seed % 3) as 0 | 1 | 2)
+const review = (seed: number) =>
+  journey(seed, (seed % 3) as 0 | 1 | 2, undefined, undefined, singleTagGenerator)
 function menu(seed: number, name: string, rng: number, independent?: string) {
   const skill = { name, independent }
   const trained = stepParty(review(seed).party, { type: 'training', train: [skill] })
@@ -260,7 +261,7 @@ test('Review 25 · Fusion previews, exchanges and historical choice indices repl
   const released = journey(36, 0, undefined, undefined, priorOfferGenerator)
   const next = review(36)
   assert.equal(JSON.parse(encode(released)).generator, priorOfferGenerator)
-  assert.equal(JSON.parse(encode(next)).generator, currentGenerator)
+  assert.equal(JSON.parse(encode(next)).generator, singleTagGenerator)
   assert.deepEqual(next.world, released.world)
   assert.deepEqual(next.party.build, released.party.build)
   for (const j of [released, next]) {

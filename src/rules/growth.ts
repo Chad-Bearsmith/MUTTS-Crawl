@@ -1,6 +1,6 @@
 // Crawl's offer policy. Keep pricing, removal, and final legality in the
 // purchase compiler. Do not change the full tabletop construction library.
-import { earnedOffers } from './earned.ts'
+import { earnedOffers, type Choice as Option, type Validate } from './earned.ts'
 import { favorInnate } from './innate.ts'
 import { allowedInCrawl, domains, labelOf, type Context } from './bindings.ts'
 import { bind, stream, type Purchase } from './construction.ts'
@@ -8,9 +8,7 @@ import { additionCost, lookup, quote, tags, type Binding } from './library.ts'
 import type { Party } from './party.ts'
 import { liveAddition, type Reference } from './progression.ts'
 
-type Option = { tag: Binding; remove?: number; weight: number }
-type Validate = (tag: Binding, remove?: number) => void
-
+// Legacy menus for saves created before 0.8.14.
 // An Upgrade can exchange one Tag. A funded Reward can only add one.
 // Never sell a broader Tag on top of narrower Tags it entirely replaces.
 function superseded(p: Purchase, id: string) {

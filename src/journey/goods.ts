@@ -1,3 +1,4 @@
+import type { Binding } from '../rules/library.ts'
 import { outfitter } from './equipment.ts'
 import { budget, type EnemyPackage } from '../rules/creation.ts'
 import { growthOffers } from '../rules/growth.ts'
@@ -85,6 +86,9 @@ export function drop(seed: number, wins: number, tier: EnemyPackage = 'Basic Foe
     relief: r.draw(100) === 0,
   } as const
 }
+function grant(skill: Reference, tag: Binding, companion?: Binding) {
+  return { type: 'awardTag' as const, skill, tag, ...(companion ? { companion } : {}) }
+}
 export function bonus(s: Party, roll: ReturnType<typeof drop>, recipient?: string): Bonus | undefined {
   const { kind, seed } = roll
   if (recipient !== undefined && kind !== 'Skill') throw Error('Invalid Reward recipient')
@@ -97,10 +101,13 @@ export function bonus(s: Party, roll: ReturnType<typeof drop>, recipient?: strin
   )
   while (pool.length) {
     const [{ p, ref }] = pool.splice(r.draw(pool.length), 1)
-    const list = growthOffers(s, ref, p, r.draw(2 ** 32), 'funded', (tag) => {
-      stepParty(s, { type: 'awardTag', skill: ref, tag })
+    const list = growthOffers(s, ref, p, r.draw(2 ** 32), 'funded', (tag, _, companion) => {
+      stepParty(s, grant(ref, tag, companion))
     })
-    if (list.length) return { type: 'awardTag', skill: ref, tag: r.pick(list).tag }
+    if (list.length) {
+      const option = r.pick(list)
+      return grant(ref, option.tag, option.companion)
+    }
   }
 }
 export function partyLooks(s: Party, seed: number, previous: Record<string, Look> = {}) {
@@ -150,11 +157,11 @@ export function otherBonus(s: Party, table: ReturnType<typeof drop>, first: Bonu
       p,
       r.draw(2 ** 32),
       'funded',
-      (tag) => {
-        stepParty(s, { type: 'awardTag', skill: ref, tag })
+      (tag, _, companion) => {
+        stepParty(s, grant(ref, tag, companion))
       },
       { alternative: true, exclude: same(ref, first.skill) ? first.tag : undefined }
     )
-    if (option) return { type: 'awardTag', skill: ref, tag: option.tag }
+    if (option) return grant(ref, option.tag, option.companion)
   }
 }

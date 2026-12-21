@@ -1,7 +1,7 @@
-// Review 25 — real menu generation and confirmation. No forced Tag candidates.
+// Reviews 25–26 — real menu generation and confirmation. No forced Tag candidates.
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
-import { journey } from '../../src/journey/journey.ts'
+import { journey, singleTagGenerator, currentGenerator } from '../../src/journey/journey.ts'
 import { bonus, otherBonus, item, inventory } from '../../src/journey/goods.ts'
 import { draft } from '../../src/rules/starters.ts'
 import { stepParty, type Party } from '../../src/rules/party.ts'
@@ -11,23 +11,33 @@ import { definitions } from '../../src/rules/earnedBindings.ts'
 import { additionCost, type Binding } from '../../src/rules/library.ts'
 import type { Reference } from '../../src/rules/progression.ts'
 
+const version = process.argv.includes('--single') ? singleTagGenerator : currentGenerator
 const rounds = Number(process.argv[2] ?? 4)
 const plans = new Map<string, Party>()
 const rnd = stream(743110)
 for (let seed = 0; seed < 512 && plans.size < 64; seed++)
   for (const [index, card] of draft(seed).entries()) {
-    if (!plans.has(card.plan)) plans.set(card.plan, journey(seed, index as 0 | 1 | 2).party)
+    if (!plans.has(card.plan))
+      plans.set(card.plan, journey(seed, index as 0 | 1 | 2, undefined, undefined, version).party)
   }
 assert.equal(plans.size, 64)
 type Route = 'Improvement' | 'Fusion' | 'Reward'
 const counts = { Improvement: 0, Fusion: 0, Reward: 0, independent: 0, exchanges: 0, declines: 0 }
+const pairs = { Improvement: 0, Fusion: 0, Reward: 0, independent: 0 }
 const totals = new Map(
   definitions.map((t) => [
     t.id,
     { id: t.id, category: t.category, tag: t.label, Improvement: 0, Fusion: 0, Reward: 0, example: '' },
   ])
 )
-function record(route: Route, s: Party, ref: Reference, b: Binding, n: Party) {
+function record(
+  route: Route,
+  s: Party,
+  ref: Reference,
+  b: Binding,
+  n: Party,
+  companion?: Binding | null
+) {
   const row = totals.get(b.id)!
   assert(row)
   const p = item(n, ref)
@@ -37,13 +47,31 @@ function record(route: Route, s: Party, ref: Reference, b: Binding, n: Party) {
   assert(!p.labels.some((l) => l.includes('Expertise') || l.includes('Fatigue')))
   if (['Reactive', 'Self Only', 'If Targeted'].every((l) => p.labels.includes(l)))
     assert(p.labels.includes('Dynamic') || p.labels.includes('Target Self'))
-  if (route === 'Reward')
-    assert.equal(p.points, item(s, ref).points + Math.abs(additionCost(item(s, ref).bindings, b)))
+  const before = item(s, ref)
+  if (companion) {
+    assert(p.labels.includes(labelOf(companion)))
+    pairs[route]++
+    if (ref.independent) pairs.independent++
+  }
+  if (route === 'Reward') {
+    const price =
+      Math.abs(additionCost(before.bindings, b)) +
+      (companion ? Math.abs(additionCost([...before.bindings, b], companion)) : 0)
+    assert.equal(p.points, before.points + price)
+  } else assert.equal(p.points, before.points + s.pending!.gain)
+  assert.equal(p.cost + (p.total ?? p.magnitude! * 5 + p.remainder!), p.points)
+  assert(p.cost >= 0)
   if (ref.independent) counts.independent++
   row[route]++
   counts[route]++
   if (!row.example)
-    row.example = [s.build.seed, ref.independent, ref.name, labelOf(b)]
+    row.example = [
+      s.build.seed,
+      ref.independent,
+      ref.name,
+      labelOf(b),
+      companion ? labelOf(companion) : undefined,
+    ]
       .filter((v) => v !== undefined)
       .join(' · ')
 }
@@ -62,7 +90,7 @@ function check(s: Party, route: 'Improvement' | 'Fusion') {
       assert.throws(() => stepParty(s, { type: 'upgrade', add }), /exchange/)
     }
     const n = stepParty(s, { type: 'upgrade', add, remove })
-    record(route, s, skill, b, n)
+    record(route, s, skill, b, n, s.pending!.companions?.[add])
   }
 }
 for (const base of plans.values()) {
@@ -94,7 +122,7 @@ for (const base of plans.values()) {
       assert(b?.type === 'awardTag')
       if (a.skill.name === b.skill.name && a.skill.independent === b.skill.independent)
         assert.notEqual(labelOf(concrete(a.tag)), labelOf(concrete(b.tag)))
-      for (const m of [a, b]) record('Reward', s, m.skill, m.tag, stepParty(s, m))
+      for (const m of [a, b]) record('Reward', s, m.skill, m.tag, stepParty(s, m), m.companion)
     }
   }
 }
@@ -108,7 +136,13 @@ for (const id of [
   const t = totals.get(id)!
   assert(t.Improvement && t.Reward && t.Fusion, id)
 }
-console.log(counts)
+console.log(counts, pairs)
+if (version === currentGenerator && rounds >= 4)
+  for (const id of ['effect.attack', 'effect.bolster']) {
+    const row = totals.get(id)!
+    console.log(row)
+    assert(row.Improvement && row.Fusion && row.Reward, id)
+  }
 for (const route of ['Reward', 'Improvement', 'Fusion'] as const)
   console.log(route, table.filter((t) => t[route]).length)
 console.log(
@@ -117,4 +151,5 @@ console.log(
   'Unseen',
   table.filter((t) => !t.example).map((t) => t.id)
 )
-if (process.argv[3]) writeFileSync(process.argv[3], JSON.stringify({ rounds, counts, table }, null, 2))
+if (process.argv[3] && process.argv[3] !== '--single')
+  writeFileSync(process.argv[3], JSON.stringify({ version, rounds, counts, pairs, table }, null, 2))
