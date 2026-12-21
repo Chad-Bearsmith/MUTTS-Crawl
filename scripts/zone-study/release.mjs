@@ -14,7 +14,10 @@ import { family, assign, worldPlan, atBattle } from './themes/plan.mjs'
 const total = { world: 0, optional: 0, required: 0 }
 const hits = { ...total }
 const ids = new Set(),
-  themes = new Set()
+  themes = new Set(),
+  outcomes = new Set(),
+  configurations = new Set()
+let repeats = 0
 let crabs = 0,
   drained = 0,
   groups = 0,
@@ -49,7 +52,17 @@ function check(where, plan, ref) {
   if (plan.id !== 'clear') {
     hits[where]++
     ids.add(plan.id)
-  }
+    assert(plan.effects?.length)
+    const source = sources[plan.id]
+    assert.equal(hazardous({ effects: plan.effects }), hazardous(source))
+    if (where === 'required')
+      assert(
+        plan.effects.every((e) => e.magnitude === 5 && !['Recurring X', 'Regenerate'].includes(e.label))
+      )
+    const key = JSON.stringify([plan.id, plan.effects])
+    outcomes.add(key)
+    configurations.add(key + plan.pattern)
+  } else assert.equal(plan.effects, undefined)
 }
 for (let origin = 0; origin < Number(process.argv[2] ?? 8); origin++) {
   const j = journey(origin, origin % 3),
@@ -74,6 +87,7 @@ for (let origin = 0; origin < Number(process.argv[2] ?? 8); origin++) {
     assert.deepEqual(d.family.pool, f.pool)
     themes.add(f.theme)
     const list = []
+    const definitions = new Map()
     for (const [floor, m] of d.maps.entries()) {
       const reachable = new Set([m.start])
       for (const p of reachable)
@@ -81,6 +95,12 @@ for (let origin = 0; origin < Number(process.argv[2] ?? 8); origin++) {
           if (m.ground.has(p + dx) && !m.flood.has(p + dx)) reachable.add(p + dx)
       for (const [index, e] of m.spawns.entries()) {
         const plan = e.terrain
+        if (plan.id !== 'clear') {
+          if (definitions.has(plan.id)) {
+            repeats++
+            assert.deepEqual(plan.effects, definitions.get(plan.id))
+          } else definitions.set(plan.id, plan.effects)
+        }
         if (e.guardian) guardians++
         list.push({
           index,
@@ -132,6 +152,9 @@ console.log({
   total,
   hits,
   designs: ids.size,
+  outcomes: outcomes.size,
+  configurations: configurations.size,
+  repeats,
   themes: themes.size,
   crabs,
   drained,

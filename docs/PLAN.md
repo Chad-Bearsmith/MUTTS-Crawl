@@ -1,5 +1,14 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 32 — Environmental Zone archetypes
+
+Goal — Give all 34 sources procedurally varied tactics while retaining the approved themes, encounter rates, counterplay and EZ interface.
+
+- [x] Compose effects from constrained roles, bind each roll to its site or visit and preserve existing Journey replays.
+- [x] Audit every outcome for mechanical variety, synergy, positioning, guardian limits, timing and removal. Check seeded maps and real combat replays.
+- [x] Test desktop, mobile, offline saves and the full release suite. Reuse the approved interface and artwork.
+- Release 0.8.20 on main through the Pages workflow. Its run records verification and deployment. See [archetype rules and checks](BUILD-REVIEW-32.md).
+
 ## Codex Plan · Environmental Zones release 0.8.19
 
 Goal — Ship the approved 31d, 31e and 31f v2 design in generated Journeys.

@@ -1,6 +1,6 @@
 # Procedural Generation and Naming
 
-Use the [Environmental Zones design and generation guide](ENVIRONMENTAL-ZONES.md) for terrain studies. The [earlier frequency audit](BUILD-REVIEW-31C.md) records the previous draft. Develop original designs from local features. Include [Interactable] where the source can be disrupted. Mark affected columns only. Live Journey generation still uses dungeon Mist only.
+Use the [Environmental Zones design and generation guide](ENVIRONMENTAL-ZONES.md) for terrain studies. The [earlier frequency audit](BUILD-REVIEW-31C.md) records the previous draft. Develop original designs from local features. Include [Interactable] where the source can be disrupted. Mark affected columns only. New Journeys use the [archetype combinations](BUILD-REVIEW-32.md).
 
 **Build the facts first. Name what the player can see.** Handcraft words, visual motifs, room pieces, Tags and constraints. Let the seed combine them. Prefer a precise, familiar name over an unusual one that gives the wrong impression.
 
@@ -10,7 +10,7 @@ Bellwater applies these rules to generated Skill names and starting choices. [Se
 
 Assign one location-compatible theme to the entire generated Expedition. Draw one to three related designs once and keep their mechanics consistent across floors. Recurrence is allowed. Vary the columns when legal. Leave room for a wholly clear visit. The reduced draw chances are 15% for overworld fights, 25% for optional dungeon fights and 10% for required guardians. Use the guardian rule on every required floor.
 
-Use the [34 approved sources](ENVIRONMENTAL-ZONES.md) in new Journeys starting at `crawl-64-v6`. Bind each plan to its battlefield before exploration. Keep opposing bodies, flood gates and drainage in the placement checks. Use the approved centered **EZ** marker for inspection. Preserve existing v17 histories on their recorded generator.
+Use the [34 approved sources](ENVIRONMENTAL-ZONES.md) as archetypes in `crawl-64-v7`. Draw each effect slot independently from its compatible options. In a dungeon the key belongs to the archetype and visit. Outside it belongs to the site and replacement seed. Keep the fixed effects for `crawl-64-v6` and dungeon Mist for older maps. Bind each plan to its battlefield before exploration. Keep opposing bodies, flood gates and drainage in the placement checks. Use the approved centered **EZ** marker for inspection. Preserve existing v17 histories on their recorded generator.
 
 ## Build generation
 

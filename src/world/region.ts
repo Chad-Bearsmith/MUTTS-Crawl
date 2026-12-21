@@ -220,6 +220,7 @@ function battlefield(map: MapData, site: Extract<Stop, { type: 'enemy' }>): Outd
 }
 
 export type World = {
+  zoneVariants?: boolean
   terrain?: (OutdoorPlan | undefined)[]
   regional?: boolean
   foot?: number
@@ -240,11 +241,13 @@ export function home(initial?: {
   original?: boolean
   regional?: boolean
   zones?: boolean
+  zoneVariants?: boolean
 }): World {
   const map = initial && (initial.regional ? expandedArea(initial.seed, 0, []) : valley(initial.seed))
   const terrain: (OutdoorPlan | undefined)[] | undefined = initial?.zones ? [] : undefined
   return {
     terrain,
+    zoneVariants: initial?.zoneVariants,
     regional: initial?.regional,
     tiers: [],
     groups: [],
@@ -255,7 +258,13 @@ export function home(initial?: {
             const seed = trailSeed(initial.seed, i)
             const rival = specialist(seed, site.tier, initial.build, undefined, initial.original)
             const encounter = { seed, tier: site.tier, rival }
-            if (terrain) terrain[i] = outdoorPlan(encounter, initial.build, battlefield(map, site))
+            if (terrain)
+              terrain[i] = outdoorPlan(
+                encounter,
+                initial.build,
+                battlefield(map, site),
+                !!initial.zoneVariants
+              )
             return encounter.rival
           })
         : [],
@@ -306,7 +315,7 @@ export function repopulate(w: World, seed: number, build: Build, original = fals
       const site = map.sites[i]
       if (site.type !== 'enemy') throw Error('Missing Enemy site')
       const encounter = { seed: draw, tier: next.tiers[i], group: next.groups[i], rival: next.rivals[i] }
-      next.terrain[i] = outdoorPlan(encounter, build, battlefield(map, site))
+      next.terrain[i] = outdoorPlan(encounter, build, battlefield(map, site), !!w.zoneVariants)
       next.rivals[i] = encounter.rival
     }
   }

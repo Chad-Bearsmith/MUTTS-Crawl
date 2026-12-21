@@ -1,5 +1,9 @@
 # Environmental Zones · Design & Generation Guide
 
+## Procedural archetypes · 0.8.20
+
+New Journeys use [Build Review 32](BUILD-REVIEW-32.md). All 34 sources are archetypes. Each combines compatible effects from its own small set of options. The location tables below show the original roll for each source, which remains a possible result. The 91 layouts, 13 Interactable sources, water dependencies, theme weights and occurrence rates still apply. A returning source keeps its exact definition throughout a visit.
+
 ## One dungeon, one theme
 
 **Build Review 31d · Approved design and generation standard.** Every new Expedition gets one theme suited to its location. That theme supplies one to three possible Environmental Zones for the entire visit. Every floor shares the same set. A dungeon can still have no environmental encounters.
@@ -20,13 +24,13 @@ Journey seed 213, entrance 20, first visit. The **Haunted Bells** theme drew Fel
 
 | Floor | Encounters in generation order | What the player learns |
 | --- | --- | --- |
-| 1 | Clear, Felt Baffles in III | Muffled bells offer cover but make Reactions harder. |
-| 2 | Clear, Drowned Choir in III | Attack more reliably here. Stay until turn start and risk Psychic Damage. Draining this floor silences the choir. |
+| 1 | Clear, Felt Baffles in III | Muffled bells offer cover but make Actions harder. |
+| 2 | Clear, Drowned Choir in III | Actions roll at +10 here. Stay until turn start and risk Psychic Damage. Draining this floor silences the choir. |
 | 3 | Clear, Felt Baffles in III and IV, clear guardian | The familiar shelter now spans two columns. The same trade still applies. |
 
 **Keep the lesson, change the position.** A returning design keeps its name, Tags, Magnitudes, timing and interaction rule. A different layout can change who benefits, how far someone must move, and whether the choice is worth an AP.
 
-Playtest 0.8.19 uses these six themes and 34 sources for new Journeys. [Build Review 31e](BUILD-REVIEW-31E.md) covers the combat decisions. Older Journeys preserve their original dungeon Mist for replay.
+Journeys begun in 0.8.19 use these six themes with the original fixed effects. In that version, the same visit hinders Reactions and boosts Attacks. [Build Review 31e](BUILD-REVIEW-31E.md) covers the combat decisions. Older Journeys preserve their original dungeon Mist for replay.
 
 ## Designing a theme
 
@@ -58,7 +62,7 @@ A different Damage type alone seldom creates another decision. Use the supplied 
 
 1. Use the Journey seed, stable entrance identity, visit number, location and generator revision. Choose one of the location’s compatible themes. The pilot gives each equal weight.
 2. Pick one of its two milder designs with equal probability as the lead. Roll the total set size using the depth table. Sample the remaining designs without replacement from the other three.
-3. Generate all floors from the same set. Preserve each source’s meaning, even when it appears on several floors. Deeper visits can support more alternatives, while short visits usually teach a single idea.
+3. Compose one effect set per selected source using its own draw for the visit. Generate all floors from the same set. Preserve each source’s meaning, even when it appears on several floors. Deeper visits can support more alternatives, while short visits usually teach a single idea.
 
 | Floors | One design | Two designs | Three designs |
 | ---: | ---: | ---: | ---: |
@@ -72,7 +76,7 @@ These set sizes and weights are pilot tuning. A selected design is eligible. It 
 
 1. Roll the appropriate 15%, 25% or 10% chance on its own seed. A miss ends the draw. Extra designs and extra layouts never inflate the chance.
 2. Filter by local conditions, guardian eligibility and deployment space. Drop sources without a legal layout. If none qualify, leave the field clear. Never substitute an unrelated theme.
-3. Among eligible dungeon sources give the lead two shares and each other source one. With three eligible designs, the chances are 50%, 25% and 25%. Overworld designs have equal weight within their field.
+3. Among eligible dungeon sources give the lead two shares and each other source one. In the overworld, draw the effects for the selected source using the site seed and location. With three eligible designs, the chances are 50%, 25% and 25%. Overworld designs have equal weight within their field.
 4. In floor and spawn order, avoid the previous layout of this source if another is legal. Among the rest choose a least-used layout, breaking ties on a separate draw. Use a legal repeat if necessary. Discard these counts after generation.
 
 The process uses creation order, so the player can visit rooms in any order. A player who skips battles can still see the same formation twice. Never record a player’s viewing history to prevent this.
@@ -345,7 +349,7 @@ Piston Rhythm and Signal Drum often overlapped with a fighter’s existing Boost
 
 ### What the tests establish
 
-The final set has 91 layouts. All 93 affected starting positions with a Bane allowed an ordinary mobile actor to pay one AP and leave in the isolated test. There were 2,926 deployment mask checks and 26 turn-start pulse checks. Direct engine tests verified 49 successful Remove uses and rejected 108 attempts against natural or otherwise ineligible sources. The direct tests use a purpose-built Skill and bypass the player menu.
+The 31d set has 91 layouts. All 93 affected starting positions with a Bane allowed an ordinary mobile actor to pay one AP and leave in the isolated test. There were 2,926 deployment mask checks and 26 turn-start pulse checks. Direct engine tests verified 49 successful Remove uses and rejected 108 attempts against natural or otherwise ineligible sources. The direct tests use a purpose-built Skill and bypass the player menu.
 
 ## Results and review boundary
 

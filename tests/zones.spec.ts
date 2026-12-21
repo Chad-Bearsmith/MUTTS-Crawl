@@ -34,12 +34,9 @@ for (const phone of [false, true])
       await expect(markers).toHaveText(['EZ', 'EZ'])
       const capture = async (name: string) => {
         if (process.env.CAPTURES)
-          await page
-            .locator('.game-window')
-            .screenshot({
-              path:
-                process.env.CAPTURES + '/zones-' + (phone ? 'phone' : 'desktop') + '-' + name + '.png',
-            })
+          await page.locator('.game-window').screenshot({
+            path: process.env.CAPTURES + '/zones-' + (phone ? 'phone' : 'desktop') + '-' + name + '.png',
+          })
       }
       await capture('field')
       const box = await markers.first().boundingBox()
@@ -48,7 +45,7 @@ for (const phone of [false, true])
       else await markers.first().press('Enter')
       const dialog = page.getByRole('dialog', { name: 'Sparking Flue' })
       await expect(dialog).toContainText('Recurring Fire')
-      await expect(dialog).toContainText('Boost Bolster')
+      await expect(dialog).toContainText('Amplify Boon')
       await expect(dialog).toContainText('Zones II · IV')
       await expect(dialog).toContainText('[Interactable]')
       await capture('inspect')
@@ -66,7 +63,7 @@ for (const phone of [false, true])
       await button('Continue').tap()
       await markers.first().tap()
       await expect(dialog).not.toContainText('Recurring Fire')
-      await expect(dialog).toContainText('Boost Bolster')
+      await expect(dialog).toContainText('Amplify Boon')
       await button('Close').tap()
       await button('Menu').tap()
       await expect(button('Return to Title')).toBeEnabled()
@@ -74,7 +71,7 @@ for (const phone of [false, true])
       await resume()
       await markers.last().tap()
       await expect(dialog).not.toContainText('Recurring Fire')
-      await expect(dialog).toContainText('Boost Bolster')
+      await expect(dialog).toContainText('Amplify Boon')
       expect(errors).toEqual([])
     })
   })

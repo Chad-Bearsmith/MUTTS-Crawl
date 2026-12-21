@@ -76,7 +76,7 @@ test('Earned Unweave · removing a shared Bane survives export without changing 
   assert.deepEqual(actual.zones, [2, 4])
   assert.deepEqual(
     actual.effects.map((e) => e.label),
-    ['Boost X']
+    ['Amplify Boon']
   )
   assert.deepEqual(copy.battle!.log, result.battle!.log)
   assert.equal(challenge(j, 93).combat.state.environments['Sparking Flue'].effects.length, 2)

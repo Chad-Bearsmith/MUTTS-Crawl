@@ -1,18 +1,18 @@
 // Approved 31d catalogue. Keys and layout order are part of the Journey generator.
 import type { Condition } from '../rules/conditions.ts'
 import type { Environment } from '../rules/effects.ts'
-const bane = (label: string, magnitude = 5, x?: string): Condition => ({
+export const bane = (label: string, magnitude = 5, x?: string): Condition => ({
   kind: 'Bane',
   label,
   magnitude,
   ...(x ? { x } : {}),
 })
-const boon = (label: string, magnitude = 5, x?: string): Condition => ({
+export const boon = (label: string, magnitude = 5, x?: string): Condition => ({
   ...bane(label, magnitude, x),
   kind: 'Boon',
 })
-const boost = (x: string, n?: number) => boon('Boost X', n, x)
-const hinder = (x: string, n?: number) => bane('Hinder X', n, x)
+export const boost = (x: string, n?: number) => boon('Boost X', n, x)
+export const hinder = (x: string, n?: number) => bane('Hinder X', n, x)
 const pulse = (x: string) => bane('Recurring X', 5, x)
 
 function source(name: string, layouts: string, effects: Condition[], flags = '') {
@@ -88,7 +88,11 @@ export type Source = ReturnType<typeof source>
 export type SourceId = keyof typeof sources
 export const columns = (pattern: string) => [...pattern].map(Number)
 export const hazardous = (s: Source) => s.effects.some((e) => e.kind === 'Bane')
-export function environment(id: SourceId | 'clear', pattern: string): Record<string, Environment> {
+export function environment(
+  id: SourceId | 'clear',
+  pattern: string,
+  effects?: Condition[]
+): Record<string, Environment> {
   if (id === 'clear') return {}
   const s = sources[id]
   if (!s?.layouts.includes(pattern)) throw Error('Unknown source or layout')
@@ -96,7 +100,7 @@ export function environment(id: SourceId | 'clear', pattern: string): Record<str
     [s.name]: {
       zones: columns(pattern),
       interactable: s.interactable,
-      effects: structuredClone(s.effects),
+      effects: structuredClone(effects ?? s.effects),
     },
   }
 }

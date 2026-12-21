@@ -25,6 +25,9 @@ function timing(e: Condition) {
       return '−' + m + ' Skill Total when targeting others.'
     case 'Hidden':
       return '−' + m + ' Final Degrees on Skills received from others.'
+    case 'Reduce Recover':
+    case 'Amplify Recover':
+      return (e.kind === 'Boon' ? '+' : '−') + m + ' Final Degrees on recovery received.'
     case 'Reduce Bane':
     case 'Amplify Bane':
     case 'Reduce Boon':

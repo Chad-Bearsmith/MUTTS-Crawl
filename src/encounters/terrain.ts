@@ -88,7 +88,9 @@ function leverage(c: Combat, u: Unit, z: number, areas: Environment[], own: bool
   for (const e of all) {
     const m =
       e.magnitude - (base.find((t) => t.kind === e.kind && nameOf(t) === nameOf(e))?.magnitude ?? 0)
-    if (!m) continue
+    // Existing regeneration can change strength even when its own
+    // Magnitude stays fixed. Compare both recovery totals after the cap.
+    if (!m && e.label !== 'Regenerate') continue
     switch (e.label) {
       case 'Recurring X': {
         const damage = (n: number) =>
@@ -97,11 +99,18 @@ function leverage(c: Combat, u: Unit, z: number, areas: Environment[], own: bool
         break
       }
       case 'Regenerate': {
-        const heal = (n: number) =>
-          n > 0 ? Math.min(u.damage, Math.max(0, n + adjustment(here, 'Recover', 'Recover', true))) : 0
-        value += 1.6 * (heal(e.magnitude) - heal(e.magnitude - m))
+        const heal = (n: number, list: Unit['conditions']) =>
+          n > 0 ? Math.min(u.damage, Math.max(0, n + adjustment(list, 'Recover', 'Recover', true))) : 0
+        value += 1.6 * (heal(e.magnitude, here) - heal(e.magnitude - m, bare))
         break
       }
+      case 'Reduce Recover':
+      case 'Amplify Recover':
+        // Count a regeneration pulse above only once. This term values
+        // recovery rolls, and never assumes an opponent bought one.
+        if (own && u.damage > 0 && lines.some((tags) => tags.includes('Recover')))
+          value += (e.kind === 'Boon' ? 1 : -1) * Math.min(m, u.damage) * 0.65
+        break
       case 'Hidden':
         value += m
         break

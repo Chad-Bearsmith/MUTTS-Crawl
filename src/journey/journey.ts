@@ -91,6 +91,7 @@ export function journey(
   legacy?: LegacyPool,
   offers:
     | typeof currentGenerator
+    | typeof fixedZoneGenerator
     | typeof regionalGenerator
     | typeof valleyGenerator
     | typeof singleTagGenerator
@@ -113,7 +114,8 @@ export function journey(
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
   if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
-  const regional = !legacy && (offers === currentGenerator || offers === regionalGenerator)
+  const zones = !legacy && (offers === currentGenerator || offers === fixedZoneGenerator)
+  const regional = zones || (!legacy && offers === regionalGenerator)
   if (regional || (!legacy && offers === valleyGenerator)) s.mandatoryTags = true
   const looks = partyLooks(s, seed)
   looks.player = {
@@ -138,7 +140,8 @@ export function journey(
       build: b,
       original: !!legacy,
       regional,
-      zones: regional && offers === currentGenerator,
+      zones,
+      zoneVariants: zones && offers === currentGenerator,
     }),
     place: 'town',
     sold: [],
@@ -487,7 +490,9 @@ export const valleyGenerator = 'crawl-64-v4'
 export const regionalGenerator = 'crawl-64-v5'
 // v6 binds terrain and compatible opponents at site creation. Earlier
 // histories must keep their original Mist, stock and indexed combat choices.
-export const currentGenerator = 'crawl-64-v6'
+export const fixedZoneGenerator = 'crawl-64-v6'
+// v7 composes source effects. Keep fixed effects for v6 combat indices.
+export const currentGenerator = 'crawl-64-v7'
 export function encode({
   seed,
   choice,
@@ -507,7 +512,9 @@ export function encode({
         ? generatorVersion
         : (legacy ??
           (world.terrain
-            ? currentGenerator
+            ? world.zoneVariants
+              ? currentGenerator
+              : fixedZoneGenerator
             : world.regional
               ? regionalGenerator
               : party.mandatoryTags
@@ -531,6 +538,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== fixedZoneGenerator &&
       data.generator !== regionalGenerator &&
       data.generator !== valleyGenerator &&
       data.generator !== singleTagGenerator &&
@@ -556,7 +564,8 @@ export function restore(json: string) {
     data.generator === priorOfferGenerator ||
       data.generator === singleTagGenerator ||
       data.generator === valleyGenerator ||
-      data.generator === regionalGenerator
+      data.generator === regionalGenerator ||
+      data.generator === fixedZoneGenerator
       ? data.generator
       : currentGenerator
   )
