@@ -92,8 +92,7 @@ export function visit(
       for (const m of j.dungeon.maps)
         for (const r of m.rooms) r.name = names[(r.id + m.seed) % names.length]
     }
-    if (j.world.terrain)
-      planDungeon(j.dungeon, j.seed, a.entrance, j.party.build, !!j.world.zoneVariants)
+    if (j.world.terrain) planDungeon(j.dungeon, j.seed, a.entrance, j.party.build, j.world.zoneVariants)
     j.place = 'belfry'
     j.message = a.kiln
       ? 'Explore the Sunken Kiln.'

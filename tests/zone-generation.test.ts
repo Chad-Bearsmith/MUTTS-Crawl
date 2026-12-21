@@ -64,20 +64,21 @@ test('Terrain persists through town changes, inspection and replacement of a dif
 test('Earned Unweave · removing a shared Bane survives export without changing the next encounter', () => {
   const j = earnedRemoval()
   const index = j.battle!.next.options.findIndex(
-    (o) => o.skill?.name === 'Unweave' && o.target === 'Sparking Flue'
+    (o) => o.skill?.name === 'Unweave' && o.target === 'Cinder Vent'
   )
   assert(index >= 0)
   const result = advance(j, { type: 'pick', index: { index, remove: [0] } })
   const raw = encode(result)
   assert.equal(JSON.parse(raw).generator, currentGenerator)
-  assert(!raw.includes('Sparking Flue'))
+  assert(!raw.includes('Cinder Vent'))
   const copy = restore(raw)
-  const actual = copy.battle!.combat.state.environments['Sparking Flue']
+  const actual = copy.battle!.combat.state.environments['Cinder Vent']
   assert.deepEqual(actual.zones, [2, 4])
   assert.deepEqual(
     actual.effects.map((e) => e.label),
-    ['Amplify Boon']
+    ['Hinder X']
   )
+  assert.equal(actual.effects[0].x, 'Action')
   assert.deepEqual(copy.battle!.log, result.battle!.log)
   assert.equal(challenge(j, 93).combat.state.environments['Sparking Flue'].effects.length, 2)
   assert.equal(encode(copy), raw)

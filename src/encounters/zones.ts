@@ -91,13 +91,14 @@ export const hazardous = (s: Source) => s.effects.some((e) => e.kind === 'Bane')
 export function environment(
   id: SourceId | 'clear',
   pattern: string,
-  effects?: Condition[]
+  effects?: Condition[],
+  hazardName?: string
 ): Record<string, Environment> {
   if (id === 'clear') return {}
   const s = sources[id]
   if (!s?.layouts.includes(pattern)) throw Error('Unknown source or layout')
   return {
-    [s.name]: {
+    [hazardName ?? s.name]: {
       zones: columns(pattern),
       interactable: s.interactable,
       effects: structuredClone(effects ?? s.effects),

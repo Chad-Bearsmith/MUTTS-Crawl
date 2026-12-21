@@ -91,6 +91,7 @@ export function journey(
   legacy?: LegacyPool,
   offers:
     | typeof currentGenerator
+    | typeof variedZoneGenerator
     | typeof fixedZoneGenerator
     | typeof regionalGenerator
     | typeof valleyGenerator
@@ -114,8 +115,8 @@ export function journey(
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
   if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
-  const zones = !legacy && (offers === currentGenerator || offers === fixedZoneGenerator)
-  const regional = zones || (!legacy && offers === regionalGenerator)
+  const zoneVariants = legacy ? undefined : zoneMode(offers)
+  const regional = !!zoneVariants || (!legacy && offers === regionalGenerator)
   if (regional || (!legacy && offers === valleyGenerator)) s.mandatoryTags = true
   const looks = partyLooks(s, seed)
   looks.player = {
@@ -140,8 +141,7 @@ export function journey(
       build: b,
       original: !!legacy,
       regional,
-      zones,
-      zoneVariants: zones && offers === currentGenerator,
+      zoneVariants,
     }),
     place: 'town',
     sold: [],
@@ -492,7 +492,19 @@ export const regionalGenerator = 'crawl-64-v5'
 // histories must keep their original Mist, stock and indexed combat choices.
 export const fixedZoneGenerator = 'crawl-64-v6'
 // v7 composes source effects. Keep fixed effects for v6 combat indices.
-export const currentGenerator = 'crawl-64-v7'
+export const variedZoneGenerator = 'crawl-64-v7'
+// v8 introduces pure hazards. Older recorded targets must keep their names.
+export const currentGenerator = 'crawl-64-v8'
+const zoneGenerators = {
+  fixed: fixedZoneGenerator,
+  varied: variedZoneGenerator,
+  hazards: currentGenerator,
+}
+function zoneMode(generator: string) {
+  if (generator === currentGenerator) return 'hazards'
+  if (generator === variedZoneGenerator) return 'varied'
+  if (generator === fixedZoneGenerator) return 'fixed'
+}
 export function encode({
   seed,
   choice,
@@ -511,10 +523,8 @@ export function encode({
       legacy === true
         ? generatorVersion
         : (legacy ??
-          (world.terrain
-            ? world.zoneVariants
-              ? currentGenerator
-              : fixedZoneGenerator
+          (world.zoneVariants
+            ? zoneGenerators[world.zoneVariants]
             : world.regional
               ? regionalGenerator
               : party.mandatoryTags
@@ -538,6 +548,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== variedZoneGenerator &&
       data.generator !== fixedZoneGenerator &&
       data.generator !== regionalGenerator &&
       data.generator !== valleyGenerator &&
@@ -565,6 +576,7 @@ export function restore(json: string) {
       data.generator === singleTagGenerator ||
       data.generator === valleyGenerator ||
       data.generator === regionalGenerator ||
+      data.generator === variedZoneGenerator ||
       data.generator === fixedZoneGenerator
       ? data.generator
       : currentGenerator

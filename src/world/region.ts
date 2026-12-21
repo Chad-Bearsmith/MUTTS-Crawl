@@ -1,4 +1,4 @@
-import { outdoorPlan, type OutdoorPlan, type Outdoor } from '../encounters/zonePlan.ts'
+import { outdoorPlan, type ZoneMode, type OutdoorPlan, type Outdoor } from '../encounters/zonePlan.ts'
 import { tx, ty, arrivalsFor } from './scale.ts'
 import { expandedArea, atlasTown, type Geography } from './atlas.ts'
 // The geography owns the routes. Painting and combat never draw from its stream.
@@ -220,7 +220,7 @@ function battlefield(map: MapData, site: Extract<Stop, { type: 'enemy' }>): Outd
 }
 
 export type World = {
-  zoneVariants?: boolean
+  zoneVariants?: ZoneMode
   terrain?: (OutdoorPlan | undefined)[]
   regional?: boolean
   foot?: number
@@ -240,11 +240,10 @@ export function home(initial?: {
   build: Build
   original?: boolean
   regional?: boolean
-  zones?: boolean
-  zoneVariants?: boolean
+  zoneVariants?: ZoneMode
 }): World {
   const map = initial && (initial.regional ? expandedArea(initial.seed, 0, []) : valley(initial.seed))
-  const terrain: (OutdoorPlan | undefined)[] | undefined = initial?.zones ? [] : undefined
+  const terrain: (OutdoorPlan | undefined)[] | undefined = initial?.zoneVariants ? [] : undefined
   return {
     terrain,
     zoneVariants: initial?.zoneVariants,
@@ -263,7 +262,7 @@ export function home(initial?: {
                 encounter,
                 initial.build,
                 battlefield(map, site),
-                !!initial.zoneVariants
+                initial.zoneVariants
               )
             return encounter.rival
           })
@@ -315,7 +314,7 @@ export function repopulate(w: World, seed: number, build: Build, original = fals
       const site = map.sites[i]
       if (site.type !== 'enemy') throw Error('Missing Enemy site')
       const encounter = { seed: draw, tier: next.tiers[i], group: next.groups[i], rival: next.rivals[i] }
-      next.terrain[i] = outdoorPlan(encounter, build, battlefield(map, site), !!w.zoneVariants)
+      next.terrain[i] = outdoorPlan(encounter, build, battlefield(map, site), w.zoneVariants)
       next.rivals[i] = encounter.rival
     }
   }

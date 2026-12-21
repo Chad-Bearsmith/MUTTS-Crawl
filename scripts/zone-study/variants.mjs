@@ -2,6 +2,8 @@
 // frequency. Keep the same starting rolls and foe for each control fight.
 import assert from 'node:assert/strict'
 import { sources, hazardous, environment } from '../../src/encounters/zones.ts'
+import { hazardRoll, hazards } from '../../src/encounters/zoneHazards.ts'
+import { variation } from '../../src/encounters/zonePlan.ts'
 import { effectSlots, compose } from '../../src/encounters/zoneVariants.ts'
 import { nameOf } from '../../src/rules/conditions.ts'
 import { unit } from '../../src/rules/runtime.ts'
@@ -107,7 +109,7 @@ function probe(source, create) {
     stats.removed++
   }
 }
-function fight(id, pattern, effects, seed) {
+function fight(id, pattern, effects, seed, name, checkReplay) {
   const start = () =>
     startContract(
       { kind: 'Skirmish', seed, choice: seed % 3 },
@@ -115,13 +117,13 @@ function fight(id, pattern, effects, seed) {
       undefined,
       undefined,
       undefined,
-      environment(id, pattern, effects)
+      environment(id, pattern, effects, name)
     )
   let run = start()
   while (!finished(run.combat) && run.picks.length < 300)
     run = play(run, run.next.options.indexOf(pick(run)))
   assert(finished(run.combat), 'Unfinished ' + id + ' ' + seed)
-  if (effects) {
+  if (checkReplay) {
     let replay = start()
     for (const p of run.picks) replay = replayPick(replay, p)
     assert.deepEqual(replay.log, run.log)
@@ -133,21 +135,27 @@ function fight(id, pattern, effects, seed) {
   stats.fights++
   return run.combat.stage === 'won'
 }
+const pure = process.argv.includes('--hazards')
 for (const [id, source] of Object.entries(sources)) {
-  const [a, b] = effectSlots(id)
+  const h = pure && hazards[id]
+  if (pure && !h) continue
+  const [a, b] = h ? [h.first, h.second] : effectSlots(id)
   for (const i of a.keys())
     for (const j of b.keys()) {
-      const effects = compose(id, (slot) => (slot === 0 ? i : j))
+      const draw = (slot) => (slot === 0 ? i : j)
+      const effects = h ? hazardRoll(id, draw).effects : compose(id, draw)
+      const name = h ? h.name : source.name
       stats.variants++
       for (const pattern of source.layouts) {
         stats.layouts++
-        probe({ ...source, effects }, () => environment(id, pattern, effects))
+        probe({ ...source, name, effects }, () => environment(id, pattern, effects, name))
       }
       if (process.argv.includes('--rules-only')) continue
-      const seed = 32000 + stats.variants
+      const seed = (pure ? 33000 : 32000) + stats.variants
       const pattern = source.layouts[seed % source.layouts.length]
-      const control = fight(id, pattern, undefined, seed)
-      const varied = fight(id, pattern, effects, seed)
+      const prior = pure ? variation(id, [seed, 'control']) : undefined
+      const control = fight(id, pattern, prior, seed, source.name, false)
+      const varied = fight(id, pattern, effects, seed, name, true)
       stats.controlWins += Number(control)
       stats.variantWins += Number(varied)
       stats.changed += Number(control !== varied)

@@ -16,6 +16,7 @@ import { unit, useSkill } from '../src/rules/runtime.ts'
 import { stepCombat, previewUse } from '../src/rules/combat.ts'
 import { decision, member } from '../src/encounters/decisions.ts'
 import { picked } from '../src/encounters/removals.ts'
+import { hazardRoll } from '../src/encounters/zoneHazards.ts'
 import { hazard, removalValue } from '../src/encounters/terrain.ts'
 import { deployment, moveScore } from '../src/encounters/tactics.ts'
 import { startContract, play, replayPick } from '../src/encounters/run.ts'
@@ -380,4 +381,16 @@ test('31e · Enemy keeps a last AP shot instead of moving to improve its roll', 
   member(c, 'enemy0').ap = 1
   const next = decision(c).auto
   assert(next?.type === 'use' && next.name === 'Shot')
+})
+
+test('A pure hazard deters deployment and favors pushing a rival into it over standing in it', () => {
+  const { effects } = hazardRoll('flue', () => 0)
+  const c = arena([attack], { ...shared(), effects }, true)
+  const u = member(c, 'enemy0')
+  assert(hazard(c, u, 4) > hazard(c, u, 3))
+  assert.equal(deployment(c, u, [3, 4]).zone, 3)
+  assert(removalValue(c, u, source, [{ kind: 'Bane', name: 'Recurring Fire' }], 5) > 0)
+  declare(c.state, 'enemy0', 'Shot', { targets: ['player'], critical: 'double' })
+  assert(moveScore(c, 'player', 4) > moveScore(c, 'player', 3))
+  assert(moveScore(c, 'enemy0', 4) < moveScore(c, 'enemy0', 3))
 })

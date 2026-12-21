@@ -8,7 +8,8 @@ import { trailSeed, repopulate } from '../../src/world/region.ts'
 import { visit } from '../../src/dungeon/expedition.ts'
 import { directions } from '../../src/dungeon/layout.ts'
 import { sources, hazardous } from '../../src/encounters/zones.ts'
-import { battleZones } from '../../src/encounters/zonePlan.ts'
+import { hazards } from '../../src/encounters/zoneHazards.ts'
+import { battleZones, variation } from '../../src/encounters/zonePlan.ts'
 import { expedition } from '../../src/encounters/generate.ts'
 import { family, assign, worldPlan, atBattle } from './themes/plan.mjs'
 const total = { world: 0, optional: 0, required: 0 }
@@ -17,6 +18,16 @@ const ids = new Set(),
   themes = new Set(),
   outcomes = new Set(),
   configurations = new Set()
+const forms = new Set()
+const counts = () => ({ boon: 0, mixed: 0, bane: 0 })
+const mix = { world: counts(), optional: counts(), required: counts() }
+const previous = counts()
+const kind = (effects) =>
+  effects.every((e) => e.kind === 'Bane')
+    ? 'bane'
+    : effects.every((e) => e.kind === 'Boon')
+      ? 'boon'
+      : 'mixed'
 let repeats = 0
 let crabs = 0,
   drained = 0,
@@ -46,7 +57,7 @@ function bound(player, e, plan) {
     )
   )
 }
-function check(where, plan, ref) {
+function check(where, plan, ref, seedKey) {
   total[where]++
   assert.deepEqual({ id: plan.id, pattern: plan.pattern }, { id: ref.id, pattern: ref.pattern })
   if (plan.id !== 'clear') {
@@ -54,12 +65,22 @@ function check(where, plan, ref) {
     ids.add(plan.id)
     assert(plan.effects?.length)
     const source = sources[plan.id]
+    const before = variation(plan.id, seedKey)
+    previous[kind(before)]++
+    mix[where][kind(plan.effects)]++
+    if (plan.hazardName) {
+      assert.equal(plan.hazardName, hazards[plan.id]?.name)
+      assert.equal(kind(plan.effects), 'bane')
+      assert.notEqual(kind(before), 'boon')
+      forms.add(plan.hazardName)
+      if (where === 'required') assert.equal(plan.effects.length, 1)
+    } else assert.deepEqual(plan.effects, before)
     assert.equal(hazardous({ effects: plan.effects }), hazardous(source))
     if (where === 'required')
       assert(
         plan.effects.every((e) => e.magnitude === 5 && !['Recurring X', 'Regenerate'].includes(e.label))
       )
-    const key = JSON.stringify([plan.id, plan.effects])
+    const key = JSON.stringify([plan.hazardName ?? plan.id, plan.effects])
     outcomes.add(key)
     configurations.add(key + plan.pattern)
   } else assert.equal(plan.effects, undefined)
@@ -75,7 +96,11 @@ for (let origin = 0; origin < Number(process.argv[2] ?? 8); origin++) {
       const seed = trailSeed(origin, i)
       const z = j.world.terrain[i]
       const opposingColumns = bound(player, { ...s, seed, rival: j.world.rivals[i] }, z)
-      check('world', z, worldPlan({ where: 'world', place: z.place, seed, opposingColumns }))
+      check('world', z, worldPlan({ where: 'world', place: z.place, seed, opposingColumns }), [
+        'world',
+        seed,
+        z.place,
+      ])
     }
     if (s.type !== 'dungeon') continue
     const v = { ...j, place: 'world', visits: i % 3 }
@@ -98,8 +123,8 @@ for (let origin = 0; origin < Number(process.argv[2] ?? 8); origin++) {
         if (plan.id !== 'clear') {
           if (definitions.has(plan.id)) {
             repeats++
-            assert.deepEqual(plan.effects, definitions.get(plan.id))
-          } else definitions.set(plan.id, plan.effects)
+            assert.deepEqual([plan.hazardName, plan.effects], definitions.get(plan.id))
+          } else definitions.set(plan.id, [plan.hazardName, plan.effects])
         }
         if (e.guardian) guardians++
         list.push({
@@ -124,7 +149,7 @@ for (let origin = 0; origin < Number(process.argv[2] ?? 8); origin++) {
       }
     }
     const ref = assign(f, list.toReversed())
-    list.forEach(({ plan, where }, k) => check(where, plan, ref[k]))
+    list.forEach(({ plan, where }, k) => check(where, plan, ref[k], [origin, i, d.cycle, place]))
   }
   // A high-BP test party lets the real replacement selector draw Patrols.
   const high = structuredClone(player)
@@ -145,12 +170,19 @@ for (let origin = 0; origin < Number(process.argv[2] ?? 8); origin++) {
       },
       z
     )
-    check('world', z, worldPlan({ where: 'world', place: z.place, seed, opposingColumns }))
+    check('world', z, worldPlan({ where: 'world', place: z.place, seed, opposingColumns }), [
+      'world',
+      seed,
+      z.place,
+    ])
   }
 }
 console.log({
   total,
   hits,
+  mix,
+  previous,
+  hazards: forms.size,
   designs: ids.size,
   outcomes: outcomes.size,
   configurations: configurations.size,

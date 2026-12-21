@@ -6,7 +6,14 @@ import { occupy, interact } from '../src/rules/effects.ts'
 import { sources, outdoors, themes, hazardous, type SourceId } from '../src/encounters/zones.ts'
 import { compose, effectSlots } from '../src/encounters/zoneVariants.ts'
 import { battleZones, variation } from '../src/encounters/zonePlan.ts'
-import { journey, encode, restore, fixedZoneGenerator, advance } from '../src/journey/journey.ts'
+import {
+  journey,
+  encode,
+  restore,
+  variedZoneGenerator,
+  fixedZoneGenerator,
+  advance,
+} from '../src/journey/journey.ts'
 import { visit } from '../scripts/play-route.ts'
 import { earnedRemoval } from '../scripts/zone-study/earned.ts'
 import { hazard } from '../src/encounters/terrain.ts'
@@ -121,7 +128,7 @@ test('One visit keeps the same effects across floors and reloads. Each fight own
 })
 
 test('A shared source changes for every covered occupant, never its template or the next visit', () => {
-  const j = journey(11, 0)
+  const j = journey(11, 0, undefined, undefined, variedZoneGenerator)
   const plan = j.world.terrain![92]!
   const field = () => battleZones(plan, j.party.build)['Sparking Flue']
   const source = field()

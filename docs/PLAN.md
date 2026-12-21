@@ -1,5 +1,14 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 33 — Bane-only Environmental Zones
+
+Goal — Add varied local hazards while preserving the exact encounter gates, layouts, drainage, themes, guardian safeguards and existing Journey replays.
+
+- [x] Design alternatives for hazardous placements in every theme and outdoor field. Keep beneficial placements intact.
+- [x] Check effect synergy, safe deployment, movement, removal, turn starts, Enemy choices and visit persistence. Measure the actual mix and compare placement with the previous generator.
+- [x] Run the full local release suite and verify saved games online and offline with the approved EZ interface.
+- Release 0.8.21 on main through the Pages workflow. Verify the published files and both save generators.
+
 ## Codex Plan · Build Review 32 — Environmental Zone archetypes
 
 Goal — Give all 34 sources procedurally varied tactics while retaining the approved themes, encounter rates, counterplay and EZ interface.

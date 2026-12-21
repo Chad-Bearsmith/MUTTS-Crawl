@@ -1,8 +1,14 @@
 # Environmental Zones · Design & Generation Guide
 
+## Bane-only alternatives · 0.8.21
+
+[Build Review 33](BUILD-REVIEW-33.md) adds 23 named hazards and 80 Bane-only outcomes across all six dungeon themes and five overworld battlefields. Keep the placement tables below. Once a slot that carries Banes has been chosen, give it a 40% chance to take its local Bane-only form. Resolve this once per source per dungeon visit or once per overworld encounter. All columns share the result. Keep clear ground, Boon-only sources, Enemy selection and drainage unchanged.
+
+The combined catalogue has 57 names, 228 outcomes and 602 combinations of outcome and layout. The 19 Interactable names occupy the same 13 Interactable slots. Alternative hazards inherit their slot’s water and layout rules. In guardian fights each new hazard has just one Magnitude 5 Bane and never deals recurring Damage.
+
 ## Procedural archetypes · 0.8.20
 
-New Journeys use [Build Review 32](BUILD-REVIEW-32.md). All 34 sources are archetypes. Each combines compatible effects from its own small set of options. The location tables below show the original roll for each source, which remains a possible result. The 91 layouts, 13 Interactable sources, water dependencies, theme weights and occurrence rates still apply. A returning source keeps its exact definition throughout a visit.
+Journeys started in 0.8.20 use [Build Review 32](BUILD-REVIEW-32.md). All 34 sources are archetypes. Each combines compatible effects from its own small set of options. The location tables below show the original roll for each source, which remains a possible result. The 91 layouts, 13 Interactable sources, water dependencies, theme weights and occurrence rates still apply. A returning source keeps its exact definition throughout a visit.
 
 ## One dungeon, one theme
 
@@ -380,7 +386,7 @@ Run `node scripts/zone-study/release.mjs 64` to compare the current generation p
 | Optional dungeon | 1,514 | 6,017 | 25.2% |
 | Required guardian | 120 | 1,024 | 11.7% |
 
-These are sample frequencies. The configured draws remain 15%, 25% and 10%. Simulated drainage cleared 93 sources. The [browser checks](../tests/zones.spec.ts) earn and buy Unweave, import the resulting save, target Sparking Flue in IV, remove Recurring Fire in both II and IV, then reload and verify that Boost Bolster remains.
+These are sample frequencies. The configured draws remain 15%, 25% and 10%. Simulated drainage cleared 93 sources. The original browser check removed Recurring Fire from Sparking Flue in II and IV, leaving Boost Bolster. The [current check](../tests/zones.spec.ts) exercises the same flow with Cinder Vent.
 
 ## Reproducing the study
 

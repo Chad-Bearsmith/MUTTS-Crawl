@@ -1,4 +1,5 @@
 // The placement stream is independent of encounter generation, dice and exploration order.
+import { hazards, hazardRoll } from './zoneHazards.ts'
 import { compose } from './zoneVariants.ts'
 import type { Condition } from '../rules/conditions.ts'
 import type { Build } from '../rules/build.ts'
@@ -11,7 +12,9 @@ import { sources, outdoors, themes, columns, hazardous, environment, type Source
 
 export type Outdoor = keyof typeof outdoors
 type Dungeon = keyof typeof themes
-export type Placement = { id: SourceId | 'clear'; pattern: string; effects?: Condition[] }
+export type ZoneMode = 'fixed' | 'varied' | 'hazards'
+type Definition = { effects: Condition[]; hazardName?: string }
+export type Placement = { id: SourceId | 'clear'; pattern: string } & Partial<Definition>
 export type OutdoorPlan = Placement & { place: Outdoor }
 type Site = {
   seed: number
@@ -67,7 +70,7 @@ export function battleZones(plan: Placement, player: Build, drained = false, gua
   // A party may have acquired additional Independents since the site was placed.
   // Never reroll the plan or remove the last safe deployment option.
   if (hazardous(source) && !safe(plan.pattern, 1 + player.independent.length, guardian)) return {}
-  return environment(plan.id, plan.pattern, plan.effects)
+  return environment(plan.id, plan.pattern, plan.effects, plan.hazardName)
 }
 
 type Rotation = Map<SourceId, { last: string; counts: Map<string, number> }>
@@ -129,19 +132,42 @@ export function variation(id: SourceId, key: (number | string)[]) {
   return compose(id, (slot, size) => roll(['32.1', ...key, id, slot], size))
 }
 
-export function outdoorPlan(site: Site, player: Build, place: Outdoor, vary = true): OutdoorPlan {
-  const plan = choose(site, player, place)
-  if (vary && plan.id !== 'clear') plan.effects = variation(plan.id, ['world', site.seed, place])
-  return { place, ...plan }
+// Bind the form to the same visit or replacement as its effect rolls.
+// This never enters the encounter lottery or advances the combat RNG.
+export function definition(
+  id: SourceId,
+  key: (number | string)[],
+  mode: ZoneMode
+): Definition | undefined {
+  if (mode === 'fixed') return
+  if (mode === 'hazards' && hazards[id] && roll(['33.1', ...key, id, 'hazard'], 100) < 40)
+    return hazardRoll(id, (slot, size) => roll(['33.1', ...key, id, slot], size))
+  return { effects: variation(id, key) }
 }
 
-export function planDungeon(d: Belfry, origin: number, entrance: number, player: Build, vary = true) {
+export function outdoorPlan(
+  site: Site,
+  player: Build,
+  place: Outdoor,
+  mode: ZoneMode = 'hazards'
+): OutdoorPlan {
+  const plan = choose(site, player, place)
+  if (plan.id === 'clear') return { place, ...plan }
+  return { place, ...plan, ...definition(plan.id, ['world', site.seed, place], mode) }
+}
+
+export function planDungeon(
+  d: Belfry,
+  origin: number,
+  entrance: number,
+  player: Build,
+  mode: ZoneMode = 'hazards'
+) {
   const visit = family(origin, entrance, d)
   d.family = visit
-  const effects = new Map<SourceId, Condition[]>()
-  if (vary)
-    for (const id of visit.pool)
-      effects.set(id, variation(id, [origin, entrance, visit.visit, visit.place]))
+  const definitions = new Map<SourceId, Definition | undefined>()
+  for (const id of visit.pool)
+    definitions.set(id, definition(id, [origin, entrance, visit.visit, visit.place], mode))
   const rotation: Rotation = new Map()
   for (const map of d.maps) {
     const accessible = new Set([map.start])
@@ -152,8 +178,7 @@ export function planDungeon(d: Belfry, origin: number, entrance: number, player:
       }
     for (const spawn of map.spawns) {
       const plan = choose(spawn, player, visit, !accessible.has(spawn.pos), rotation)
-      if (vary && plan.id !== 'clear') plan.effects = effects.get(plan.id)
-      spawn.terrain = plan
+      spawn.terrain = plan.id === 'clear' ? plan : { ...plan, ...definitions.get(plan.id) }
     }
   }
 }
