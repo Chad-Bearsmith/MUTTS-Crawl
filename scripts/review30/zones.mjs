@@ -20,6 +20,7 @@ const sample = (positions, interactable, ...effects) => ({
   interactable,
   effects,
 })
+// Five Interactable entries remain here solely to reproduce the original engine checks.
 const areas = {
   'Starlight Trap': sample('24', true, bane('Recurring X', 10, 'Radiant')),
   'Whispering Trap': sample('123', true, bane('Compel X', 5, 'Listen')),
@@ -144,6 +145,9 @@ function draw(seed, pool, blocked) {
 }
 let draws = 0,
   clear = 0
+const eligible = new Set(['Mist', ...group.filter(([, env]) => !env.interactable).map(([name]) => name)])
+assert.equal(eligible.size, 7)
+assert.deepEqual(new Set(Object.values(pools).flat()), eligible)
 const seen = new Set()
 for (const pool of Object.values(pools))
   for (let seed = 0; seed < 1000; seed++)
@@ -157,6 +161,7 @@ for (const pool of Object.values(pools))
         continue
       }
       const [name, env] = result
+      assert(!env.interactable)
       seen.add(name)
       if (env.effects.some((e) => e.kind === 'Bane'))
         assert(positions.some((z) => !blocked.includes(z) && !env.zones.includes(z)))

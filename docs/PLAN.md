@@ -8,7 +8,7 @@ Goal — Apply SRD 40–41 selection timing, refill town shelves on dungeon comp
 - [x] Separate town sales from battle payouts. Verify retreat, clear, lift, dungeon merchants and v17 replays.
 - [x] Exercise the proposed layouts and rules, identify targeting and visibility gaps and keep proposals outside the playable build.
 
-[Review 30](BUILD-REVIEW-30.md) · Release scope for 0.8.18 covers selection rules and town Markets. Environmental generation and presentation need designer review before integration. Verify the production workflow and live assets after push.
+[Review 30](BUILD-REVIEW-30.md) · Release scope for 0.8.18 covers selection rules and town Markets. Publication and live file checks passed. The designer excluded [Interactable] Environmental Zones. Review Mist and six other sources along with the revised display before integration.
 
 ## Codex Plan · Build Review 29b — Regional geography and routes
 
