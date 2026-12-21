@@ -88,7 +88,10 @@ export function journey(
   identity: Identity = defaultHero,
   legacy?: LegacyPool,
   offers:
-    typeof currentGenerator | typeof singleTagGenerator | typeof priorOfferGenerator = currentGenerator
+    | typeof currentGenerator
+    | typeof valleyGenerator
+    | typeof singleTagGenerator
+    | typeof priorOfferGenerator = currentGenerator
 ): Journey {
   if (
     !Number.isInteger(seed) ||
@@ -107,7 +110,8 @@ export function journey(
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
   if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
-  if (!legacy && offers === currentGenerator) s.mandatoryTags = true
+  const regional = !legacy && offers === currentGenerator
+  if (regional || (!legacy && offers === valleyGenerator)) s.mandatoryTags = true
   const looks = partyLooks(s, seed)
   looks.player = {
     ...looks.player,
@@ -121,10 +125,10 @@ export function journey(
     legacy,
     party: s,
     identity: Object.freeze({ name: looks.player.name, model: identity.model }),
-    residents: townResidents(seed, identity.model),
+    residents: townResidents(seed, identity.model, regional),
     looks,
     history: [],
-    world: home({ seed, build: b, original: !!legacy }),
+    world: home({ seed, build: b, original: !!legacy, regional }),
     place: 'town',
     sold: [],
     earnings: 0,
@@ -170,7 +174,8 @@ function settle(j: Journey, exit: 'finish' | 'flee') {
     j.world.pos = area(j).sites[town].pos
     j.world.facing = 0
     delete j.world.foot
-    j.message = 'Fled to ' + townName(j.seed, town) + '.' + (loss ? ' Lost ' + loss + '¤.' : '')
+    j.message =
+      'Fled to ' + townName(j.seed, town, j.world.regional) + '.' + (loss ? ' Lost ' + loss + '¤.' : '')
     return
   }
   const inside = j.place === 'belfry'
@@ -377,7 +382,12 @@ function act(j: Journey, a: Act, playback?: Beat[]) {
     case 'flaw':
       return flaw(j, a)
     case 'buy': {
-      const ware = stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town, j.party)[a.index]
+      const ware = stock(
+        townSeed(j.seed, j.world.town, j.world.regional),
+        j.wins,
+        !!(j.world.town % 2),
+        j.party
+      )[a.index]
       if (!Number.isInteger(a.index) || !ware || j.sold.includes(a.index + 3 * j.world.town))
         throw Error('Unavailable item')
       const { price } = ware
@@ -436,8 +446,11 @@ export const priorOfferGenerator = 'crawl-64-v2'
 // v3 changes offer indices only. It uses the v2 roster and encounters.
 export const singleTagGenerator = 'crawl-64-v3'
 // A v3 menu index must never silently acquire a different Tag in v4.
-export const currentGenerator = 'crawl-64-v4'
-export function encode({ seed, choice, identity, history, battle, legacy, party }: Journey) {
+export const valleyGenerator = 'crawl-64-v4'
+// v5 assigns a regional map, residents, market seeds and encounter sites.
+// Commands store directions, so existing v17 Journeys retain their own map.
+export const currentGenerator = 'crawl-64-v5'
+export function encode({ seed, choice, identity, history, battle, legacy, party, world }: Journey) {
   return JSON.stringify({
     version: slot,
     unread: battle?.review?.length || undefined,
@@ -445,11 +458,13 @@ export function encode({ seed, choice, identity, history, battle, legacy, party 
       legacy === true
         ? generatorVersion
         : (legacy ??
-          (party.mandatoryTags
+          (world.regional
             ? currentGenerator
-            : party.expandedTags
-              ? singleTagGenerator
-              : priorOfferGenerator)),
+            : party.mandatoryTags
+              ? valleyGenerator
+              : party.expandedTags
+                ? singleTagGenerator
+                : priorOfferGenerator)),
     seed,
     choice,
     identity,
@@ -465,6 +480,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== valleyGenerator &&
       data.generator !== singleTagGenerator &&
       data.generator !== priorOfferGenerator) ||
     !data.identity ||
@@ -481,7 +497,9 @@ export function restore(json: string) {
       : data.generator === priorGenerator
         ? priorGenerator
         : undefined,
-    data.generator === priorOfferGenerator || data.generator === singleTagGenerator
+    data.generator === priorOfferGenerator ||
+      data.generator === singleTagGenerator ||
+      data.generator === valleyGenerator
       ? data.generator
       : currentGenerator
   )

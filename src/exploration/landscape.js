@@ -1,6 +1,7 @@
 // Native Windmill Hills landscape. Render one world-aligned chunk at a time.
 import {
   banks,
+  shoreline,
   extra,
   noise,
   profile,
@@ -155,7 +156,7 @@ function road(m, x, y) {
   return min(closest, mainRoad(m, x, y))
 }
 function mainRoad(m, x, y) {
-  const p = cell(x, y),
+  const p = m.atlas ? (y >> 6) * m.width + (x >> 6) : cell(x, y),
     link = m.links.get(p)
   if (!link) return 58
   const u = (x % 64) - 32 + 9 * (noise(y / 73, x / 96, m.seed + 230) - 0.5),
@@ -170,8 +171,8 @@ function mainRoad(m, x, y) {
 function cellColor(m, x, y, bank) {
   const s = m.seed,
     g = rnd(x, y, s)
-  const l = x - bank[0],
-    r = bank[1] - x,
+  const l = m.atlas ? shoreline(m, x, y) : x - bank[0],
+    r = m.atlas ? l : bank[1] - x,
     local = extra(m, x, y, noise),
     deep = max(local, min(l, r)),
     stream = deep > 0
@@ -180,7 +181,7 @@ function cellColor(m, x, y, bank) {
   if (deep > -5) {
     const riff = noise(x / 19, y / 1.65, s + 2)
     const sw = noise(x / 72, y / 26, s + 3) - 0.5
-    const riverCurrent = abs(x - (bank[0] + bank[1]) * 0.5)
+    const riverCurrent = m.atlas ? max(0, 160 - l) : abs(x - (bank[0] + bank[1]) * 0.5)
     const current =
       local > 0
         ? lerp(max(0, 114 - deep * 1.6), riverCurrent, ease(min(1, max(0, min(l, r) / 78))))
@@ -249,6 +250,11 @@ export function render(m, x0, y0, w, h, pic = new ImageData(w, h)) {
     (t) => t.x >= x0 - 425 && t.x <= x0 + w + 425 && t.y >= y0 - 335 && t.y <= y0 + h + 335
   )
   m = { ...m, features, pathDistance }
+  if (m.atlas) {
+    m.waterSites = m.waterSites.filter(
+      (a) => a.x >= x0 - 580 && a.x <= x0 + w + 580 && a.y >= y0 - 485 && a.y <= y0 + h + 485
+    )
+  }
   function plot(x, y, c) {
     x -= x0
     y -= y0
@@ -282,7 +288,7 @@ export function render(m, x0, y0, w, h, pic = new ImageData(w, h)) {
     const top = max(ty * 64, y0),
       bot = min(ty * 64 + 64, y0 + h)
     for (let y = top; y < bot; y++) {
-      const bank = banks(m, y)
+      const bank = m.atlas ? null : banks(m, y)
       for (let tx = floor(x0 / 64); tx <= floor((x0 + w - 1) / 64); tx++)
         for (let x = max(x0, tx * 64); x < min(x0 + w, tx * 64 + 64); x++)
           plot(x, y, cellColor(m, x, y, bank))
@@ -338,8 +344,8 @@ export function render(m, x0, y0, w, h, pic = new ImageData(w, h)) {
         y = j * 8 + floor(rnd(i, j, s + 1) * 8)
       const t = rnd(i, j, s + 2),
         v = rnd(i, j, s + 23),
-        bank = banks(m, y)
-      const d = max(extra(m, x, y, noise), min(x - bank[0], bank[1] - x)),
+        bank = m.atlas ? null : banks(m, y)
+      const d = max(extra(m, x, y, noise), m.atlas ? shoreline(m, x, y) : min(x - bank[0], bank[1] - x)),
         a = road(m, x, y)
       if (d > 0) {
         if (d < 7 && t > 0.58) stonelet(x, y, 2 + floor(v * 6))

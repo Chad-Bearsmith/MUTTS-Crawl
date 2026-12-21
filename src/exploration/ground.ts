@@ -3,7 +3,21 @@ type Landscape = ReturnType<typeof terrain>['m']
 export function scenery(m: Landscape, fail: (error: ErrorEvent) => void) {
   const worker = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' })
   worker.onerror = fail
-  worker.postMessage({ map: m })
+  // The worker needs road links and visible decoration, never the full
+  // collision map or the Journey's actors and district data.
+  worker.postMessage({
+    map: m.atlas
+      ? {
+          ...m,
+          atlas: { depth: m.atlas.depth },
+          trees: undefined,
+          roads: undefined,
+          land: undefined,
+          water: undefined,
+          sites: undefined,
+        }
+      : m,
+  })
   const size = 256
   const tiles = new Map<number, HTMLCanvasElement>()
   let waiting = false,
@@ -26,8 +40,16 @@ export function scenery(m: Landscape, fail: (error: ErrorEvent) => void) {
       ready = true,
       request
     const visible: [HTMLCanvasElement, number, number][] = []
-    for (let y = 0; y < m.height * 64; y += size)
-      for (let x = 0; x < m.width * 64; x += size) {
+    const cx = ox + 340,
+      cy = oy + 270
+    for (const key of tiles.keys()) {
+      const x = key % (m.width * 64),
+        y = (key - x) / (m.width * 64)
+      if (Math.hypot(x + size / 2 - cx, y + size / 2 - cy) > 1024) tiles.delete(key)
+    }
+    const start = (v: number) => Math.max(0, Math.floor((v - 1024) / size) * size)
+    for (let y = start(cy); y < Math.min(m.height * 64, cy + 1024); y += size)
+      for (let x = start(cx); x < Math.min(m.width * 64, cx + 1024); x += size) {
         const l = x - ox,
           t = y - oy
         const on = l < 680 && l + size > 0 && t < 540 && t + size > 0
@@ -35,7 +57,7 @@ export function scenery(m: Landscape, fail: (error: ErrorEvent) => void) {
           tile = tiles.get(key)
         if (tile) {
           if (on) visible.push([tile, l, t])
-          else if (Math.hypot(l + size / 2 - 340, t + size / 2 - 270) > 1024) tiles.delete(key)
+
           continue
         }
         if (on) ready = false

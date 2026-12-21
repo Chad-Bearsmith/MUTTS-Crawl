@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { figures, hillsFiles, kilnFiles, belfryFiles } from '../exploration/masters.ts'
+import { tx, ty } from '../world/scale.ts'
 import { Y } from '../dungeon/layout.ts'
 import { area } from '../world/travel.ts'
 import type { Journey } from './journey.ts'
@@ -48,13 +49,22 @@ function region(j?: Journey): PanelTheme {
     const site = sites[j.world.fighting ?? -1]
     const stage = j.battle?.stage
     if (stage === 'causeway' && site)
-      return Math.abs(Y(site.pos) - Y(sites.find((s) => s.name === 'Lantern Weir')!.pos)) <= 4
+      return (
+        area(j).atlas
+          ? sites.some(
+              (s) =>
+                s.art === 5 &&
+                Math.abs(ty(s.pos) - ty(site.pos)) <= 6 &&
+                Math.abs(tx(s.pos) - tx(site.pos)) < 14
+            )
+          : Math.abs(Y(site.pos) - Y(sites.find((s) => s.name === 'Lantern Weir')!.pos)) <= 4
+      )
         ? 'Autumn-Weir'
         : 'Ferry-Crossing'
     if (stage === 'forge') return 'Ember-Foundry'
     if (stage !== 'bellwater') return 'Windmill-Hills'
   }
-  return j?.world.town ? 'Windmill-Hills' : 'Riverside-Plaza'
+  return (j?.world.town ?? 0) % 2 ? 'Windmill-Hills' : 'Riverside-Plaza'
 }
 const Theme = createContext<PanelTheme>('Riverside-Plaza')
 export function Frame({ j, children }: { j?: Journey; children: ReactNode }) {
@@ -119,8 +129,8 @@ export function Person({
 }
 export function Stage({ j, page, children }: { j: Journey; page?: string; children?: ReactNode }) {
   const town = j.place === 'town',
-    h = j.world.town,
-    r = j.residents[h]
+    h = j.world.town % 2,
+    r = j.residents[j.world.town]
   const room = page === 'Party' ? 'Rest' : page
   const src =
     town &&

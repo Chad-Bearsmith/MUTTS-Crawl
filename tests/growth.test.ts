@@ -2,7 +2,8 @@
 // Independent Skills, Skill Tags and Wealth & Rewards.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, journey, restore, encode, type Journey } from '../src/journey/journey.ts'
+import { advance, restore, encode, type Journey } from '../src/journey/journey.ts'
+import { valleyJourney as journey } from '../scripts/valley-fixture.ts'
 import {
   type Bonus,
   otherBonus,

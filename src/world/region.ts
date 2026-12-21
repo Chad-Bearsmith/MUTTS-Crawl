@@ -1,3 +1,4 @@
+import { expandedArea, atlasTown, type Geography } from './atlas.ts'
 // The geography owns the routes. Painting and combat never draw from its stream.
 import { at, derive, directions, X, Y, distance, path } from '../dungeon/layout.ts'
 import { stream } from '../rules/construction.ts'
@@ -9,14 +10,15 @@ import { opponentTier, powerBand, powerValue, encounterKind } from '../encounter
 import { specialist, type SoloKind } from '../encounters/generate.ts'
 import type { Region } from '../bellwater.ts'
 
-export type Town = 0 | 1
-type Stop = { pos: number; name: string; story: string } & (
+export type Town = number
+export type Stop = { art?: number; pos: number; name: string; story: string } & (
   | { type: 'town'; id: Town }
   | { type: 'dungeon'; kiln: boolean }
   | { type: 'vista' }
   | { type: 'enemy'; kind: SoloKind; tier: EnemyPackage; stage: Region }
 )
 export type MapData = {
+  atlas?: Geography
   width: number
   height: number
   seed: number
@@ -32,8 +34,10 @@ export const hillName = (seed: number) =>
     motifs: ['Amber', 'Gold', 'Clover', 'Sun', 'Honey'],
     features: ['field', 'hill', 'vale'],
   })
-export const townName = (seed: number, i: Town) => (i ? hillName(seed) : 'Bellwater')
-export const townSeed = (seed: number, i: Town) => (i ? derive(seed, 'mill market') : seed)
+export const townName = (seed: number, i: Town, regional = false) =>
+  regional ? atlasTown(i) : i ? hillName(seed) : 'Bellwater'
+export const townSeed = (seed: number, i: Town, regional = false) =>
+  regional ? derive(seed, 'market/' + i) : i ? derive(seed, 'mill market') : seed
 
 function grid(seed: number, name: string, width: number, height: number): MapData {
   const land = new Set<number>()
@@ -200,6 +204,7 @@ export function valley(seed: number, arrivals = 0, tiers: EnemyPackage[] = []) {
   return m
 }
 export type World = {
+  regional?: boolean
   foot?: number
   completions: number
   epochs: number[]
@@ -212,23 +217,39 @@ export type World = {
   cleared: number[]
   fighting?: number
 }
-export const home = (initial?: { seed: number; build: Build; original?: boolean }): World => ({
-  tiers: [],
-  groups: [],
-  rivals: initial
-    ? valley(initial.seed).sites.map((site, i) =>
-        site.type === 'enemy'
-          ? specialist(trailSeed(initial.seed, i), site.tier, initial.build, undefined, initial.original)
-          : undefined
-      )
-    : [],
-  town: 0,
-  completions: 0,
-  epochs: [],
-  pos: at(13, 15),
-  facing: 0,
-  cleared: [],
-})
+export function home(initial?: {
+  seed: number
+  build: Build
+  original?: boolean
+  regional?: boolean
+}): World {
+  const map = initial && (initial.regional ? expandedArea(initial.seed, 0, []) : valley(initial.seed))
+  return {
+    regional: initial?.regional,
+    tiers: [],
+    groups: [],
+    rivals:
+      initial && map
+        ? map.sites.map((site, i) =>
+            site.type === 'enemy'
+              ? specialist(
+                  trailSeed(initial.seed, i),
+                  site.tier,
+                  initial.build,
+                  undefined,
+                  initial.original
+                )
+              : undefined
+          )
+        : [],
+    town: 0,
+    completions: 0,
+    epochs: [],
+    pos: map?.atlas ? map.sites[0].pos : at(13, 15),
+    facing: 0,
+    cleared: [],
+  }
+}
 export const available = (w: World, m: MapData, i: number) =>
   !!m.sites[i] && (m.sites[i].type !== 'enemy' || !w.cleared.includes(i))
 export function near(w: World, m: MapData) {

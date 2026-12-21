@@ -2,7 +2,8 @@
 import { preview } from 'vite'
 import { chromium, expect } from '@playwright/test'
 import { strict as assert } from 'node:assert'
-import { journey, encode, slot } from '../src/journey/journey.ts'
+import { encode, slot } from '../src/journey/journey.ts'
+import { valleyJourney as journey } from './valley-fixture.ts'
 import { here } from '../src/dungeon/explore.ts'
 import { approach, use, visit } from './play-route.ts'
 assert.equal(slot, 'journey-v17')

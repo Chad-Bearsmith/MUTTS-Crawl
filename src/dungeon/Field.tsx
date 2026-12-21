@@ -87,7 +87,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
       (t.kind === 'exit' || label(d, i) === 'Town Lift') &&
       !confirm(
         'Return to ' +
-          townName(j.seed, j.world.town) +
+          townName(j.seed, j.world.town, j.world.regional) +
           ' and secure ' +
           j.earnings +
           '¤? The dungeon resets on exit.'

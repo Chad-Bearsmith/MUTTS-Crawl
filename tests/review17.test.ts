@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { journey, encode, restore, advance, currentGenerator } from '../src/journey/journey.ts'
+import { encode, restore, advance, valleyGenerator } from '../src/journey/journey.ts'
+import { valleyJourney as journey } from '../scripts/valley-fixture.ts'
 import { generateBuild, draft, plans } from '../src/rules/starters.ts'
 import { generateEnemy, enemyPlans, enemyPlan } from '../src/rules/enemy.ts'
 import { encounter } from '../src/rules/encounter.ts'
@@ -39,7 +40,7 @@ test('Review 17 · retain both pools, generators and replay identities', () => {
   })
   const legacy = restore(raw),
     current = journey(0, 0)
-  assert.equal(JSON.parse(encode(current)).generator, currentGenerator)
+  assert.equal(JSON.parse(encode(current)).generator, valleyGenerator)
   assert.equal(encode(legacy), raw)
   assert.notDeepEqual(current.party.build, legacy.party.build)
   assert.deepEqual(legacy.party.build, generateBuild(0, 0, true))

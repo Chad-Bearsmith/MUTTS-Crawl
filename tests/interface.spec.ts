@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { advance, journey, singleTagGenerator, encode, type Journey } from '../src/journey/journey.ts'
+import { advance, singleTagGenerator, encode, type Journey } from '../src/journey/journey.ts'
+import { valleyJourney as journey } from '../scripts/valley-fixture.ts'
 import { approach, use, visit } from '../scripts/play-route.ts'
 import { stock } from '../src/journey/goods.ts'
 import { pick } from '../scripts/policy.ts'

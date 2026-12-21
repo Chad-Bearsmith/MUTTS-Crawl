@@ -33,13 +33,17 @@ Review replacement distribution, the frequency of new entrances and long-run map
 
 ## Overworld Size Target
 
-**Approved for playtesting.** Generate one connected **384 × 256** terrain map for the first setting. Divide its 98,304 tiles among the [eight regions budgeted for art](ASSETS.md#world-and-locations), with varied shapes and areas. Water and impassable terrain count toward the total. The [60 × 38 pilot](../src/world/region.ts) covers 2,280 tiles.
+**Approved for playtesting.** Generate one connected **384 × 256** terrain map for the first setting. Divide its 98,304 tiles among the [eight regions budgeted for art](ASSETS.md#world-and-locations), with varied shapes and areas. Water and impassable terrain count toward the total. Earlier Journeys retain the [60 × 38 valley](../src/world/region.ts) within the same save format.
 
 At the [approved travel scale](VISUAL-REVIEW.md#batch-07c-v4), each 64-pixel tile spans eight movement steps. A straight, unobstructed crossing at 360 native pixels per second would take about 68 seconds east–west or 46 seconds north–south. Measure actual routes from town to town and from town to the nearest dungeon, time between meaningful choices, return journeys and mobile memory use before settling dimensions. Render nearby terrain in sections. A single RGBA image of the entire world would consume 1.5 GiB.
 
 **First route study.** Run `node scripts/world-scale.mjs` to reproduce the [headless comparison](../scripts/world-scale.mjs). All 64 test maps were distinct, reproduced on replay and connected every destination. Across 1,024 town starts, median walking time to the nearest other town was 10.1 seconds. With one dungeon per region the nearest dungeon took 11.6 seconds at the median and 18.7 at the 90th percentile. A second entrance reduced those times to 8.9 and 14.2 seconds.
 
 These are shortest four-way paths on simplified terrain at constant speed. The two towns per region, rivers, trees and reserved approaches are test fixtures. Final destination counts remain open. Recheck actual movement, collision footprints, exploration and interruptions in the playable build.
+
+**Playable route study** — [Build Review 29](BUILD-REVIEW-29.md) compares one, two and four entrances per region using the actual movement grid. Two per region brought the median nearest-dungeon time to 10.00 seconds and the 90th percentile to 11.18 seconds. The original test build used isolated saves and provisional regional assignments.
+
+**Approved for new Journeys in 0.8.17.** [Build Review 29b](BUILD-REVIEW-29b.md) uses two starting towns, two dungeon entrances, four landmarks and twelve avoidable Enemy sites per region. Every second dungeon completion opens one additional entrance somewhere in the world. Each region gains a third before any gains a fourth. The maximum is 32 entrances. Plan roads around the water, check distances using only finished bridges and reserve an approach from the road for each encounter. The revised median and 90th percentile for dungeon approaches were 8.82 and 10.69 seconds. Check the longer landmark routes in full Journeys.
 
 ## How to Generate Content
 

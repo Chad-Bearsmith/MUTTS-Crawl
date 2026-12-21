@@ -1,5 +1,6 @@
 import { derive, type Level } from '../dungeon/layout.ts'
 import { stream } from '../rules/construction.ts'
+import { townCount } from '../world/scale.ts'
 import type { Town } from '../world/region.ts'
 
 // Keep the original file keys for the Source Grid and Direct Sheet D.
@@ -30,7 +31,7 @@ function casting(exclude: string[]) {
   }
 }
 
-export function townResidents(seed: number, player: string) {
+export function townResidents(seed: number, player: string, regional = false) {
   const pick = casting([player])
   const town = (id: Town) =>
     Object.freeze({
@@ -38,7 +39,7 @@ export function townResidents(seed: number, player: string) {
       fusion: pick(seed, id + '/fusion'),
       flaws: pick(seed, id + '/flaws'),
     })
-  return Object.freeze([town(0), town(1)] as const)
+  return Object.freeze(Array.from({ length: regional ? townCount : 2 }, (_, i) => town(i)))
 }
 
 export function castTraders(maps: Level[], player: string, towns: ReturnType<typeof townResidents>) {

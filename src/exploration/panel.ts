@@ -20,6 +20,28 @@ export const buttons = [
   [84, 214, 24, 24],
 ]
 export const actions = ['Party', 'Menu', 'North', 'East', 'South', 'West', 'Stop']
+const charts = new WeakMap<ReturnType<typeof area>, HTMLCanvasElement>()
+export function chart(m: ReturnType<typeof area>) {
+  let sheet = charts.get(m)
+  if (!sheet) {
+    sheet = document.createElement('canvas')
+    sheet.width = m.width
+    sheet.height = m.height
+    const ctx = sheet.getContext('2d')!
+    ctx.fillStyle = '#62633c'
+    ctx.fillRect(0, 0, m.width, m.height)
+    for (const [cells, color] of [
+      [m.trees, '#394933'],
+      [m.water, '#22545c'],
+      [m.roads, '#d1a069'],
+    ] as const) {
+      ctx.fillStyle = color
+      for (const p of cells) ctx.fillRect(p % m.width, Math.floor(p / m.width), 1, 1)
+    }
+    charts.set(m, sheet)
+  }
+  return sheet
+}
 export function panel(c: CanvasRenderingContext2D, j: Journey, action: string) {
   const d = j.dungeon,
     theme = d ? (d.kiln ? 'Sunken-Kiln' : 'Flooded-Belfry') : 'Windmill-Hills'
@@ -98,31 +120,42 @@ export function panel(c: CanvasRenderingContext2D, j: Journey, action: string) {
     text('Floor ' + (d.level + 1) + ' / ' + d.depth, 70, 152, gold)
   } else {
     const m = area(j),
-      dot = (p: number) => [10 + 2 * X(p), 85 + 2 * Y(p)]
+      left = m.atlas ? Math.max(0, Math.min(m.width - 120, (px(j.world.foot!) >> 6) - 60)) : 0,
+      top = m.atlas ? Math.max(0, Math.min(m.height - 76, (py(j.world.foot!) >> 6) - 38)) : 0,
+      scale = m.atlas ? 1 : 2,
+      dot = (p: number) =>
+        m.atlas
+          ? [10 + (p % m.width) - left, 85 + Math.floor(p / m.width) - top]
+          : [10 + 2 * X(p), 85 + 2 * Y(p)]
+    const point = (x: number, y: number) => [
+      10 + Math.round((x * scale) / 64) - left,
+      85 + Math.round((y * scale) / 64) - top,
+    ]
     rect(10, 85, 120, 76, 0x62633c)
-    for (const [set, color] of [
-      [m.trees, 0x394933],
-      [m.water, 0x22545c],
-      [m.roads, 0xd1a069],
-    ] as const) {
-      for (const p of set) {
-        const [x, y] = dot(p)
-        rect(x, y, 2, 2, color)
+    if (m.atlas) c.drawImage(chart(m), left, top, 120, 76, 10, 85, 120, 76)
+    else
+      for (const [set, color] of [
+        [m.trees, 0x394933],
+        [m.water, 0x22545c],
+        [m.roads, 0xd1a069],
+      ] as const) {
+        for (const p of set) {
+          const [x, y] = dot(p)
+          if (x >= 10 && x < 130 && y >= 85 && y < 161) rect(x, y, scale, scale, color)
+        }
       }
-    }
     m.sites.forEach((s, i) => {
       if (j.world.cleared.includes(i)) return
-      const marker = terrain(m).m.markers.find((a) => a.i === i)
-      const [x, y] = marker
-        ? [10 + Math.round(marker.x / 32), 85 + Math.round(marker.y / 32)]
-        : dot(s.pos)
+      const marker = s.type === 'enemy' ? undefined : terrain(m).m.markers.find((a) => a.i === i)
+      const [x, y] = marker ? point(marker.x, marker.y) : dot(s.pos)
       if (s.type === 'enemy') {
         rect(x - 1, y - 2, 1, 6, ink)
         rect(x, y - 2, 4, 3, ink)
         rect(x, y - 1, 3, 1, 0xee6849)
       } else gem(x, y, s.type === 'vista' ? 2 : 3, s.type === 'town' ? 0x88ede0 : gold)
     })
-    gem(10 + Math.round(px(j.world.foot!) / 32), 85 + Math.round(py(j.world.foot!) / 32), 4, cream)
+    const [x, y] = point(px(j.world.foot!), py(j.world.foot!))
+    gem(x, y, 4, cream)
   }
   c.restore()
   for (const x of [10, 129]) for (const y of [85, 160]) gem(x, y, 3, edge[4])

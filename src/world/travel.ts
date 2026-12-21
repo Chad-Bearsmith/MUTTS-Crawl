@@ -1,4 +1,6 @@
-import { step, cell, pass, inReach } from '../exploration/navigation.ts'
+import { arrivalsFor, tile, tx, ty } from './scale.ts'
+import { district, expandedArea } from './atlas.ts'
+import { step, px, py, cell, pass, inReach } from '../exploration/navigation.ts'
 import { departure, worldGrid } from '../exploration/valley.ts'
 import { derive, directions, distance } from '../dungeon/layout.ts'
 import { visit } from '../dungeon/expedition.ts'
@@ -11,12 +13,13 @@ export type TravelAct =
   | { type: 'interact'; index: number }
 const cache = new Map<string, MapData>()
 export function area(j: Journey) {
-  const { tiers, completions } = j.world
-  const arrivals = Math.min(2, Math.floor(completions / 2))
-  const key = [j.seed, arrivals, ...tiers].join('/')
+  const { tiers, completions, regional } = j.world
+  const arrivals = regional ? arrivalsFor(completions) : Math.min(2, arrivalsFor(completions))
+  const key = [regional, j.seed, arrivals, ...tiers].join('/')
   if (!cache.has(key)) {
-    if (cache.size >= 6) cache.clear()
-    cache.set(key, valley(j.seed, arrivals, tiers))
+    // Keep only one large collision grid resident, even after loading valley saves.
+    if (regional || cache.size >= 6) cache.clear()
+    cache.set(key, (regional ? expandedArea : valley)(j.seed, arrivals, tiers))
   }
   return cache.get(key)!
 }
@@ -25,9 +28,12 @@ export function area(j: Journey) {
 export function nearestTown(j: Journey) {
   const { sites } = area(j)
   const { pos, town } = j.world
+  const length = j.world.regional
+    ? (a: number, b: number) => Math.abs(tx(a) - tx(b)) + Math.abs(ty(a) - ty(b))
+    : distance
   let nearest = town
   for (const site of sites)
-    if (site.type === 'town' && distance(pos, site.pos) < distance(pos, sites[nearest].pos))
+    if (site.type === 'town' && length(pos, site.pos) < length(pos, sites[nearest].pos))
       nearest = site.id
   return nearest
 }
@@ -58,13 +64,16 @@ export function travel(j: Journey, a: TravelAct) {
   if (a.type === 'explore') {
     if (j.place !== 'town' || j.party.field[0].defeated) throw Error('Rest before departing')
     j.place = 'world'
-    w.pos = m.sites[w.town].pos + 80
+    if (w.regional && !a.native) throw Error('Expected native travel')
     if (a.native) {
       w.foot = departure(m, w)
-      w.pos = cell(w.foot)
-    } else delete w.foot
+      w.pos = w.regional ? tile(px(w.foot) >> 6, py(w.foot) >> 6) : cell(w.foot)
+    } else {
+      w.pos = m.sites[w.town].pos + 80
+      delete w.foot
+    }
     w.facing = 0
-    j.message = 'Exploring Windmill Hills.'
+    j.message = 'Exploring ' + district(m, w.pos) + '.'
     return
   }
   if (j.place !== 'world') throw Error('Leave town first')
@@ -77,7 +86,7 @@ export function travel(j: Journey, a: TravelAct) {
         const next = w.foot + step[a.dir]
         if (!pass(worldGrid(m, w), next)) throw Error('Path blocked')
         w.foot = next
-        w.pos = cell(next)
+        w.pos = w.regional ? tile(px(next) >> 6, py(next) >> 6) : cell(next)
         continue
       }
       const p = w.pos + directions[a.dir]

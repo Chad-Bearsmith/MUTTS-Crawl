@@ -2,7 +2,8 @@
 // to Tag Rewards in Crawl. Test public menus, turn declarations and replay.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { advance, encode, journey, restore, singleTagGenerator } from '../src/journey/journey.ts'
+import { advance, encode, restore, singleTagGenerator } from '../src/journey/journey.ts'
+import { valleyJourney as journey } from '../scripts/valley-fixture.ts'
 import { item } from '../src/journey/goods.ts'
 import { stepParty, upgradeRepairs } from '../src/rules/party.ts'
 import { declareUse } from '../src/rules/resolution.ts'

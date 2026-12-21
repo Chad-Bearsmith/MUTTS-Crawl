@@ -349,23 +349,26 @@ export function Market({ j, send }: Screen) {
       <h3>
         New Stock After Victory<small>{s.wealth}¤</small>
       </h3>
-      {stock(townSeed(j.seed, j.world.town), j.wins, !!j.world.town, j.party).map(
-        ({ skill, price }, index) => {
-          const sold = j.sold.includes(index + 3 * j.world.town)
-          const owned = s.build.skills.some((p) => p.name === skill.name)
-          return (
-            <div key={index} className="service">
-              <Skill p={skill} />
-              <button
-                disabled={sold || owned || s.wealth < price}
-                onClick={() => send({ type: 'buy', index })}
-              >
-                {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
-              </button>
-            </div>
-          )
-        }
-      )}
+      {stock(
+        townSeed(j.seed, j.world.town, j.world.regional),
+        j.wins,
+        !!(j.world.town % 2),
+        j.party
+      ).map(({ skill, price }, index) => {
+        const sold = j.sold.includes(index + 3 * j.world.town)
+        const owned = s.build.skills.some((p) => p.name === skill.name)
+        return (
+          <div key={index} className="service">
+            <Skill p={skill} />
+            <button
+              disabled={sold || owned || s.wealth < price}
+              onClick={() => send({ type: 'buy', index })}
+            >
+              {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
+            </button>
+          </div>
+        )
+      })}
       <h3>Owned Equipment</h3>
 
       {inventory(s)

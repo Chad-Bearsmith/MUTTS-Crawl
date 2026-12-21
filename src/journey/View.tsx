@@ -405,7 +405,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
             suspended: !!menu,
             reviewed: (review) => change({ ...j, battle: { ...j.battle!, review } }),
             earnings: j.earnings,
-            fleeTo: townName(j.seed, nearestTown(j)),
+            fleeTo: townName(j.seed, nearestTown(j), j.world.regional),
             flee: () => send({ type: 'flee' }),
             pay: payout(j),
             saved: safe,
@@ -470,7 +470,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
     return (
       <main className="village">
         <Stage j={j} page={active} />
-        <Rail heading={active ?? townName(j.seed, j.world.town)}>
+        <Rail heading={active ?? townName(j.seed, j.world.town, j.world.regional)}>
           <Header j={j} />
           {Content && <div className="commands" ref={slot} />}
           {Content ? (

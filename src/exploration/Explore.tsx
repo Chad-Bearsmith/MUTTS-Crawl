@@ -4,12 +4,13 @@ import { Rail, Header } from '../journey/Art.tsx'
 import { Modal } from '../Modal.tsx'
 import type { Screen } from '../journey/Services.tsx'
 import { here, progress, mission, gate } from '../dungeon/explore.ts'
+import { district } from '../world/atlas.ts'
 import { area } from '../world/travel.ts'
 import { stock } from '../journey/goods.ts'
 import { Skill } from '../encounters/Info.tsx'
 import { closest, grid, load, foot, painter, usable, names } from './scene.ts'
-import { actions, buttons, panel } from './panel.ts'
-import { px, py, node, inReach, paths, step, pass, type Mark } from './navigation.ts'
+import { actions, buttons, panel, chart } from './panel.ts'
+import { px, py, node, inReach, travelPath, step, pass, type Mark } from './navigation.ts'
 import './explore.css'
 
 type Options = Screen & {
@@ -26,9 +27,60 @@ type Popup = {
   shop?: boolean
 }
 const keys = ['arrowup', 'arrowright', 'arrowdown', 'arrowleft', 'w', 'd', 's', 'a']
+function Overview({ j }: Pick<Screen, 'j'>) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const m = area(j)
+  useLayoutEffect(() => {
+    const c = ref.current!.getContext('2d')!
+    c.drawImage(chart(m), 0, 0)
+    for (const o of grid(j).marks) {
+      const x = o.x >> 6,
+        y = o.y >> 6
+      const size = o.kind === 'enemy' ? 1 : 2
+      c.fillStyle = '#160e20'
+      c.fillRect(x - size, y - size, 2 * size + 1, 2 * size + 1)
+      c.fillStyle =
+        o.kind === 'town'
+          ? '#88ede0'
+          : o.kind === 'enemy'
+            ? '#ee6849'
+            : o.kind === 'dungeon'
+              ? '#ffcc7a'
+              : '#ffefd1'
+      c.fillRect(x - size + 1, y - size + 1, 2 * size - 1, 2 * size - 1)
+    }
+    const x = px(foot(j)) >> 6,
+      y = py(foot(j)) >> 6
+    for (let k = -5; k <= 5; k++) {
+      const w = 5 - Math.abs(k)
+      c.fillStyle = '#160e20'
+      c.fillRect(x - w, y + k, w * 2 + 1, 1)
+      if (w) {
+        c.fillStyle = '#ffefd1'
+        c.fillRect(x - w + 1, y + k, w * 2 - 1, 1)
+      }
+    }
+  }, [j, m])
+  return (
+    <canvas
+      ref={ref}
+      width={m.width}
+      height={m.height}
+      aria-label="Overworld map"
+      style={{
+        display: 'block',
+        margin: '0 auto',
+        width: m.width / 2 + 'rem',
+        height: m.height / 2 + 'rem',
+        imageRendering: 'pixelated',
+      }}
+    />
+  )
+}
 export function Explore(props: Options) {
   const { j, open, resume, send } = props,
     d = j.dungeon
+  const region = !d ? district(area(j), j.world.pos) : ''
   const map = useRef<HTMLCanvasElement>(null),
     bar = useRef<HTMLCanvasElement>(null)
   const engine = useRef<ReturnType<typeof painter>>(undefined)
@@ -53,7 +105,7 @@ export function Explore(props: Options) {
   }
   function journal() {
     stop()
-    show({ title: d ? 'Journal' : area(j).name, journal: true })
+    show({ title: d ? 'Journal' : region, journal: true })
   }
   function accept(o: Mark, buy?: number) {
     show(undefined)
@@ -265,7 +317,7 @@ export function Explore(props: Options) {
     if ((o && !usable(j, o)) || (!o && !pass(g, to))) return
     const match = (p: number) => (o ? inReach(p, o) : p === to)
     if (match(foot(j))) return o && interact(o)
-    current.queue = paths(g, foot(j), match).route
+    current.queue = travelPath(g, foot(j), match)
     if (current.queue.length) current.target = o
   }
   return (
@@ -276,13 +328,7 @@ export function Explore(props: Options) {
           height="540"
           ref={map}
           aria-label={
-            d
-              ? d.kiln
-                ? 'Sunken Kiln'
-                : d.moon
-                  ? 'Moonlit Belfry'
-                  : 'Flooded Belfry'
-              : 'Windmill Hills'
+            d ? (d.kiln ? 'Sunken Kiln' : d.moon ? 'Moonlit Belfry' : 'Flooded Belfry') : region
           }
           onPointerDown={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
@@ -302,7 +348,7 @@ export function Explore(props: Options) {
         )}
       </div>
       <div className="explore-panel" hidden={!!scout} inert={props.paused || !!scout}>
-        <Rail heading={d ? (d.kiln ? 'Sunken Kiln' : 'Flooded Belfry') : 'Windmill Hills'}>
+        <Rail heading={d ? (d.kiln ? 'Sunken Kiln' : 'Flooded Belfry') : region}>
           <Header j={j} />
         </Rail>
         <canvas width="280" height="540" ref={bar} aria-hidden="true" />
@@ -372,17 +418,22 @@ export function Explore(props: Options) {
                   )}
                 </>
               ) : (
+                <>
+                  {area(j).atlas && <Overview j={j} />}
+                  <p>
+                    {area(j)
+                      .sites.filter((s) => s.type !== 'enemy' && district(area(j), s.pos) === region)
+                      .map((s) => s.name)
+                      .join(' · ')}
+                  </p>
+                </>
+              )}
+              {(d || !area(j).atlas) && (
                 <p>
-                  {area(j)
-                    .sites.filter((s) => s.type !== 'enemy')
-                    .map((s) => s.name)
-                    .join(' · ')}
+                  Walk with the arrow keys or WASD. Tap open ground to walk there. Tap a destination to
+                  approach it. Space interacts or closes a message.
                 </p>
               )}
-              <p>
-                Walk with the arrow keys or WASD. Tap open ground to walk there. Tap a destination to
-                approach it. Space interacts or closes a message.
-              </p>
               <p>{j.earnings} Wealth at Risk</p>
             </>
           ) : popup.shop && d ? (

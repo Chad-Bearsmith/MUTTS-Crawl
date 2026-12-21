@@ -1,10 +1,14 @@
 import { at, X, Y, type Feature, type Level } from '../dungeon/layout.ts'
 import type { Belfry } from '../dungeon/explore.ts'
 
-export const step = [-640, 1, 640, -1]
-export const node = (x: number, y: number) => Math.round(y / 8) * 640 + Math.round(x / 8)
-export const px = (n: number) => (n % 640) * 8,
-  py = (n: number) => Math.floor(n / 640) * 8
+import { width } from '../world/scale.ts'
+// Footprints are rebuilt from commands. Tile IDs for dungeon generation
+// keep their original stride regardless of the movement grid pitch.
+export const pitch = width * 8
+export const step = [-pitch, 1, pitch, -1]
+export const node = (x: number, y: number) => Math.round(y / 8) * pitch + Math.round(x / 8)
+export const px = (n: number) => (n % pitch) * 8,
+  py = (n: number) => Math.floor(n / pitch) * 8
 export const cell = (n: number) => at(px(n) >> 6, py(n) >> 6)
 export const center = (p: number) => node(X(p) * 64 + 32, Y(p) * 64 + 32)
 export type Mark = {
@@ -32,10 +36,10 @@ const boxes: Record<Feature | 'enemy', number[]> = {
   bell: [0, 50, 22, 16],
   enemy: [0, 22, 14],
 }
-export function mark(kind: keyof typeof boxes, p: number, i: number): Mark {
+export function mark(kind: keyof typeof boxes, p: number, i: number, foot = center(p)): Mark {
   const [offset, w, h, b = 0] = boxes[kind],
-    x = px(center(p)) + offset,
-    y = py(center(p))
+    x = px(foot) + offset,
+    y = py(foot)
   return { kind, i, x, y, l: x - w, t: y - h, b: y + b, r: x + w }
 }
 export function inReach(n: number, o: Mark) {
@@ -55,7 +59,7 @@ export function inReach(n: number, o: Mark) {
 export function block(cells: Uint8Array, l: number, t: number, r: number, b: number) {
   const a = Math.ceil((l - 12) / 8),
     z = Math.floor((r + 12) / 8) + 1
-  for (let y = Math.ceil((t - 6) / 8); y * 8 <= b + 6; y++) cells.fill(0, y * 640 + a, y * 640 + z)
+  for (let y = Math.ceil((t - 6) / 8); y * 8 <= b + 6; y++) cells.fill(0, y * pitch + a, y * pitch + z)
 }
 export const pass = (g: Grid, n: number) => g.cells[n] === 1 || (g.drained && g.cells[n] === 2)
 export function nearest(g: Grid, n: number, eligible: (o: Mark) => boolean = () => true) {
@@ -71,7 +75,7 @@ export function dungeonGrid(d: Belfry): Grid {
     f = d.floors[d.level]
   let memory = dungeonCache.get(m)
   if (!memory) {
-    const base = new Uint8Array(640 * 8 * (Math.max(...Array.from(m.ground, Y)) + 2))
+    const base = new Uint8Array(pitch * 8 * (Math.max(...Array.from(m.ground, Y)) + 2))
     for (const p of m.ground) {
       const x0 = X(p) * 64,
         y0 = Y(p) * 64
@@ -126,6 +130,41 @@ export function paths(g: Grid, from: number, goal?: (n: number) => boolean) {
     }
   }
   return { prev, route: [] as number[] }
+}
+// A single byte per cell stores the return direction. Only two frontier
+// rows stay resident, even if a tap across a river requires a long detour.
+const taps = new WeakMap<Grid, Uint8Array>()
+export function travelPath(g: Grid, from: number, goal: (p: number) => boolean) {
+  if (!pass(g, from)) throw Error('Invalid starting footprint')
+  let via = taps.get(g)
+  if (!via) {
+    via = new Uint8Array(g.cells.length)
+    taps.set(g, via)
+  } else via.fill(0)
+  let current = [from],
+    following: number[] = []
+  via[from] = 5
+  while (current.length) {
+    for (const p of current) {
+      if (goal(p)) {
+        const route: number[] = []
+        for (let q = p; q !== from; q -= step[via[q] - 1]) route.push(q)
+        return route.reverse()
+      }
+      for (let k = 0; k < 4; k++) {
+        const next = p + step[k]
+        if (!via[next] && pass(g, next)) {
+          via[next] = k + 1
+          following.push(next)
+        }
+      }
+    }
+    const swap = current
+    current = following
+    following = swap
+    following.length = 0
+  }
+  return []
 }
 export function reachable(prev: Int32Array, o: Mark) {
   for (let y = o.t - 64; y <= o.b + 72; y += 4)

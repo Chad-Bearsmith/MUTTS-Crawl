@@ -2,7 +2,8 @@ import { enterDungeon } from '../scripts/belfry.ts'
 import { pick } from '../scripts/policy.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { journey, advance, encode, restore, type Journey, type Act } from '../src/journey/journey.ts'
+import { advance, encode, restore, type Journey, type Act } from '../src/journey/journey.ts'
+import { valleyJourney as journey } from '../scripts/valley-fixture.ts'
 import {
   discover,
   here,

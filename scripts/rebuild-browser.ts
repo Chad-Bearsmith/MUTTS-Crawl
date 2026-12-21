@@ -3,7 +3,8 @@ import { clearGuard } from './belfry.ts'
 import { preview } from 'vite'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
-import { advance, journey, encode, slot, type Journey } from '../src/journey/journey.ts'
+import { advance, encode, slot, type Journey } from '../src/journey/journey.ts'
+import { valleyJourney as journey } from './valley-fixture.ts'
 import { visit, use, approach } from './play-route.ts'
 import { dungeonGrid, step, paths, px, py } from '../src/exploration/navigation.ts'
 
@@ -135,6 +136,9 @@ try {
   await reached(0, 0, 'Reverse tap returns the exact same scene')
   await page.keyboard.press('m')
   await page.getByRole('dialog').waitFor()
+  const overview = page.locator('canvas[aria-label="Overworld map"]')
+  assert.equal(await overview.getAttribute('width'), '384')
+  assert.equal(await overview.getAttribute('height'), '256')
   await page.keyboard.press('Space')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
   assert.equal(await page.evaluate(() => !!document.fullscreenElement), false, 'Windowed touch desktop')

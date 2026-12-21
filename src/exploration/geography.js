@@ -40,6 +40,13 @@ const cell = (x, y) => key(floor(x / 64), floor(y / 64))
 function geography(input) {
   const m = { ...input }
   for (const k of ['land', 'water', 'roads', 'trees']) m[k] = new Set(m[k])
+  if (m.atlas) {
+    m.bridges = m.atlas.bridges
+    m.links = new Map(
+      [...m.roads].map((p) => [p, [-m.width, 1, m.width, -1].map((d) => m.roads.has(p + d))])
+    )
+    return m
+  }
   m.bank = Array.from(
     { length: m.height },
     (_, y) =>
@@ -64,6 +71,27 @@ function banks(m, y) {
     (noise(y / 40, n, s) - 0.5) * 14 + (noise(y / 10, n, s) - 0.5) * 7 + (noise(y / 3, n, s) - 0.5) * 5
   return [left + wiggle(0), left + 320 + wiggle(14)]
 }
+// The atlas uses a signed field at tile centers. Pixel-space perturbations
+// stay small enough for a timber deck to cover both banks. Use this same
+// function for the native walking grid, shore decorations and water shading.
+export function shoreline(m, x, y) {
+  const u = min(m.width - 1.001, max(0, x / 64 - 0.5))
+  const v = min(m.height - 1.001, max(0, y / 64 - 0.5))
+  const i = floor(u),
+    j = floor(v),
+    p = j * m.width + i,
+    q = p + m.width
+  const depths = m.atlas.depth
+  const a = lerp(depths[p], depths[p + 1], u - i),
+    b = lerp(depths[q], depths[q + 1], u - i)
+  const d = lerp(a, b, v - j)
+  if (abs(d) > 48) return d
+  const rough =
+    (noise(x / 33, y / 34, m.seed + 61) - 0.5) * 15 +
+    (noise(x / 10, y / 9, m.seed + 122) - 0.5) * 7 +
+    (noise(x / 4, y / 3, m.seed + 63) - 0.5) * 5
+  return d + rough * min(1, (48 - abs(d)) / 26)
+}
 function placements(m, size) {
   if (m.woodland) {
     return m.woodland
@@ -72,8 +100,8 @@ function placements(m, size) {
     s = m.seed
   const forest = []
   for (const p of m.trees) {
-    const x = X(p) * 64 + 32,
-      y = Y(p) * 64 + 54,
+    const x = (m.atlas ? p % m.width : X(p)) * 64 + 32,
+      y = (m.atlas ? floor(p / m.width) : Y(p)) * 64 + 54,
       a = rnd(x, y, s + 7)
     const type = a < 0.36 ? 0 : a < 0.68 ? 1 : a < 0.79 ? 2 : 3,
       flip = rnd(y, x, s) > 0.55
@@ -98,15 +126,15 @@ const shapes = [
 function markers(m) {
   return m.sites.flatMap((s, i) => {
     if (s.type === 'enemy') return []
-    const n = i < 8 ? i : s.kiln ? 3 : 2
+    const n = s.art ?? (i < 8 ? i : s.kiln ? 3 : 2)
     const art = places[n],
-      sx = X(s.pos) * 64 + 32,
-      sy = Y(s.pos) * 64 + 32
+      sx = (m.atlas ? s.pos % m.width : X(s.pos)) * 64 + 32,
+      sy = (m.atlas ? floor(s.pos / m.width) : Y(s.pos)) * 64 + 32
     const [u, v] = shapes[n],
       x = sx + u
     // Northern bends can pass within three cells of the mill town and weir.
     // Keep 32 px of space above the silhouette on these maps.
-    const closeBend = (n === 1 || n === 5) && m.roads.has(s.pos - 3 * 80 + 1)
+    const closeBend = (n === 1 || n === 5) && m.roads.has(s.pos - 3 * (m.atlas ? m.width : 80) + 1)
     const y = sy + (closeBend ? Math.max(v, art.h + 34 - 3 * 64) : v)
     const ox = x - art.size / 2,
       oy = y - art.size + 4
@@ -195,12 +223,17 @@ function extra(m, x, y, noise) {
       if (u < -340 || u > 211 || v > 318) continue
     } else {
       // End the weir channel inside the main river, even on sharp bends.
-      if (u < -154 || dy > 320 || x > m.bank[y >> 6] + 144) continue
+      if (u < -154 || dy > 320 || (!m.atlas && x > m.bank[y >> 6] + 144)) continue
       u -= Math.pow(max(0, dy - 85) / 9, 2)
     }
+    if (m.atlas && (abs(x - a.x) > 520 || dy > 420)) continue
     let w = profile(a, a.x + u, y, noise, m.seed)
     if (a.n === 2) w = min(w, 258 - v + 20 * Math.sin(x / 38))
     if (a.n === 5) w /= 1 + max(0, dy - 106) / 48
+    // Round off tributaries before they can cross an unrelated road.
+    if (m.atlas && a.n === 2) w = min(w, a.sx - x - 34, 320 - dy + 10 * sin(x / 34))
+    if (m.atlas)
+      w = min(w, 368 - dy + 10 * sin(x / 34), (a.n === 5 ? 514 : 402) - abs(x - a.x) + 9 * cos(y / 27))
     d = max(d, w)
   }
   return d

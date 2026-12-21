@@ -61,11 +61,16 @@ export async function load(j: Journey) {
     } else if (o.kind === 'merchant') files.merchant = figures[m!.sites[o.i].model!][0]
   }
   const images: Record<string, HTMLImageElement> = {}
+  const decoded = new Map<string, HTMLImageElement>()
   await Promise.all(
     Object.entries(files).map(async ([k, url]) => {
-      const img = new Image()
-      img.src = url
-      await img.decode()
+      let img = decoded.get(url)
+      if (!img) {
+        img = new Image()
+        decoded.set(url, img)
+        img.src = url
+        await img.decode()
+      }
       images[k] = img
     })
   )
@@ -74,10 +79,11 @@ export async function load(j: Journey) {
 export function painter(
   initial: Journey,
   art: Awaited<ReturnType<typeof load>>,
-  fail: (error: ErrorEvent) => void
+  fail: (error: ErrorEvent) => void,
+  overworld = initial.dungeon ? undefined : area(initial)
 ) {
   const { images } = art
-  const world = initial.dungeon ? undefined : terrain(area(initial)).m
+  const world = overworld && terrain(overworld).m
   const land = world && scenery(world, fail)
   const stone = (initial.dungeon?.kiln ? kiln : belfry).masonry({
     ...images,
@@ -95,7 +101,7 @@ export function painter(
   function draw(ctx: Context, j: Journey, x: number, y: number, left: boolean) {
     if (j === painted && x === previousX && y === previousY && left === previousLeft) return true
     const d = j.dungeon,
-      g = grid(j),
+      g = overworld ? worldGrid(overworld, j.world) : grid(j),
       layers: Layer[] = []
     ctx.imageSmoothingEnabled = false
     if (world) {
@@ -155,8 +161,8 @@ export function painter(
         ])
       }
       for (const a of world.markers) {
-        const o = g.marks.find((s) => s.i === a.i)!
         if (a.ox - ox > 680 || a.oy - oy > 540 || a.ox - ox < -256 || a.oy - oy < -256) continue
+        const o = g.marks.find((s) => s.i === a.i)!
         layers.push([a.y - oy, () => stamp(a.art.id, a.x - ox, a.y + 4 - oy, false, o)])
       }
     }

@@ -1,5 +1,26 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 29b — Regional geography and routes
+
+Goal — Vary geography and actual routes, keeping two starting dungeons per region and the existing approved art.
+
+- [x] Replace the parallel rivers and fixed loops. Compare the same 32 seeds before and after.
+- [x] Test finished crossings, encounter access, growth, replay and desktop and emulated phone movement.
+- [x] Deliver a standalone walk and side-by-side charts for designer review.
+- [x] Release the approved regional map for new Journeys and verify both regional and valley replays.
+
+[Review 29b findings](BUILD-REVIEW-29b.md) · Approved for playtest 0.8.17. Check remote routes and physical phone performance during playtesting.
+
+## Codex Plan · Build Review 29 — Overworld Generation & Exploration
+
+Goal — Evaluate one connected 384 × 256 world with eight regions and existing approved assets. Keep the study separate from live Journeys.
+
+- [x] Generate repeatable worlds. Test real movement, collision, dry placement, return routes and three dungeon densities.
+- [x] Exercise completion, retreat, refill budgets, surviving encounters, new entrances, save replay and map capacity.
+- [x] Verify desktop and emulated landscape phone controls, strict scaling, offline resume, regression tests and the standalone walking study.
+
+[Review and reproduction](BUILD-REVIEW-29.md) · Two starting dungeons per region accepted for Review 29b. The original layout remains a measurement baseline.
+
 ## Codex Plan · Build Review 28 — Multitarget Remove
 
 Goal — Choose recipients before optional conditions. Keep the approved Reaction behavior, command safeguard, encounter budgets and single-target choices.
@@ -97,7 +118,8 @@ The [batch plan](ASSET-REBUILD.md) follows 8.5. [Batch 04d](VISUAL-REVIEW.md#bat
 - [x] [Audit strategic diversity](BUILD-REVIEW-23.md) through earned progression across all 64 starting plans. Keep player access to multiple targets, resource use and later difficulty open for review.
 - [x] Complete the offline [Build Review 24](BUILD-REVIEW-24.md) comparison of earned targeting, equipment, Independent support and Enemy behavior. Review 25 supersedes the targeting proposal for Tag Rewards and Upgrades.
 - [x] Replace the proposed broad earned high-tier balance study with the designer-approved mechanical scope in Review 27. Leave campaign difficulty to player feedback.
-- [ ] Test the [approved eight-region overworld target](GENERATION.md#overworld-size-target) across several seeds. Review destination spacing, travel time and mobile performance alongside replacement placement, new dungeon frequency, map capacity and encounter tiers over repeated clears. Confirm the final dimensions and pacing before full regional production.
+- [x] Test the [eight-region overworld target](GENERATION.md#overworld-size-target) in [Review 29](BUILD-REVIEW-29.md) across matched seeds, actual travel, replacements, capacity, budget locks and mobile emulation.
+- [ ] Confirm the revised routes, dimensions, entrance pacing and physical phone performance before full regional production.
 - [ ] Compare full runs and matched seeds across builds, regions and routes. Review BP allocation, Independent Skill tradeoffs, synergies, encounter difficulty, Wealth, rewards, evolution and progression pacing.
 - [ ] Fix invalid content, record simulations and human playtests, and seek approval for material design changes. Preserve MUTTS rulings. Publish and verify the refinement playtest on main and Pages. Review the results before Milestone 10.
 
