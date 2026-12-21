@@ -153,7 +153,7 @@ export function otherBonus(s: Party, table: ReturnType<typeof drop>, first: Bonu
       (tag) => {
         stepParty(s, { type: 'awardTag', skill: ref, tag })
       },
-      { alternative: true }
+      { alternative: true, exclude: same(ref, first.skill) ? first.tag : undefined }
     )
     if (option) return { type: 'awardTag', skill: ref, tag: option.tag }
   }

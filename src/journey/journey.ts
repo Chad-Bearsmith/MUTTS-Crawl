@@ -79,7 +79,8 @@ export function journey(
   seed: number,
   choice: Contract['choice'],
   identity: Identity = defaultHero,
-  legacy?: LegacyPool
+  legacy?: LegacyPool,
+  offers: typeof currentGenerator | typeof priorOfferGenerator = currentGenerator
 ): Journey {
   if (
     !Number.isInteger(seed) ||
@@ -97,6 +98,7 @@ export function journey(
   const b = expedition({ seed, choice, kind: 'Skirmish', legacy }).player
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
+  if (!legacy && offers === currentGenerator) s.expandedTags = true
   const looks = partyLooks(s, seed)
   looks.player = {
     ...looks.player,
@@ -406,12 +408,17 @@ export function advance(before: Journey, a: Act): Journey {
 export const slot = 'journey-v17'
 // Keep the storage namespace discoverable. Each replay selects its original
 // pool of starting and Enemy recipes for its entire lifetime.
-export const currentGenerator = 'crawl-64-v2'
-export function encode({ seed, choice, identity, history, battle, legacy }: Journey) {
+export const priorOfferGenerator = 'crawl-64-v2'
+// v3 changes offer indices only. It uses the v2 roster and encounters.
+export const currentGenerator = 'crawl-64-v3'
+export function encode({ seed, choice, identity, history, battle, legacy, party }: Journey) {
   return JSON.stringify({
     version: slot,
     unread: battle?.review?.length || undefined,
-    generator: legacy === true ? generatorVersion : (legacy ?? currentGenerator),
+    generator:
+      legacy === true
+        ? generatorVersion
+        : (legacy ?? (party.expandedTags ? currentGenerator : priorOfferGenerator)),
     seed,
     choice,
     identity,
@@ -426,7 +433,8 @@ export function restore(json: string) {
     'offersFrom' in data ||
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
-      data.generator !== currentGenerator) ||
+      data.generator !== currentGenerator &&
+      data.generator !== priorOfferGenerator) ||
     !data.identity ||
     !Array.isArray(data.history) ||
     data.history.length > 50000
@@ -440,7 +448,8 @@ export function restore(json: string) {
       ? true
       : data.generator === priorGenerator
         ? priorGenerator
-        : undefined
+        : undefined,
+    data.generator === priorOfferGenerator ? priorOfferGenerator : currentGenerator
   )
   let ticks = 0
   // Reconstruct unread results from the final pick only. Never import a

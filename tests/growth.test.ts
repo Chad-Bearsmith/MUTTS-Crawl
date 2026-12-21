@@ -14,6 +14,7 @@ import {
   inventory,
 } from '../src/journey/goods.ts'
 import { budget, enemyPackages } from '../src/rules/creation.ts'
+import { additionCost } from '../src/rules/library.ts'
 import { labelOf } from '../src/rules/bindings.ts'
 import { collect, stepParty } from '../src/rules/party.ts'
 import { growthOffers } from '../src/rules/growth.ts'
@@ -313,7 +314,16 @@ test('An alternate Tag or companion is a separate, legal choice at the same rewa
       if (b.type === 'awardTag') {
         const old = item(s, b.skill),
           p = item(result, b.skill)
-        assert.equal(p.total ?? p.magnitude, old.total ?? old.magnitude)
+        // Funding pays the absolute price. Restrictions return BP, and the
+        // Trigger cap can make the charged amount smaller than the grant.
+        const grant = Math.abs(additionCost(old.bindings, b.tag))
+        assert.equal(p.points, old.points + grant)
+        const available = old.points + grant - p.cost
+        if (old.fn === 'Passive') {
+          assert.equal(p.magnitude, Math.floor(available / 5))
+          assert.equal(p.remainder, available % 5)
+        } else assert.equal(p.total, available)
+        assert(available >= old.points - old.cost)
       } else {
         assert.equal(b.skill.points, 125)
         if (a.type === 'awardSkill' && a.independent)

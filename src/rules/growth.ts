@@ -1,5 +1,6 @@
 // Crawl's offer policy. Keep pricing, removal, and final legality in the
 // purchase compiler. Do not change the full tabletop construction library.
+import { earnedOffers } from './earned.ts'
 import { favorInnate } from './innate.ts'
 import { allowedInCrawl, domains, labelOf, type Context } from './bindings.ts'
 import { bind, stream, type Purchase } from './construction.ts'
@@ -38,8 +39,14 @@ export function growthOffers(
   seed: number,
   gain: number | 'funded',
   validate: Validate,
-  { alternative = false, scope = {} }: { alternative?: boolean; scope?: Context } = {}
+  {
+    alternative = false,
+    scope = {},
+    exclude,
+  }: { alternative?: boolean; scope?: Context; exclude?: Binding } = {}
 ) {
+  if (s.expandedTags) return earnedOffers(s, ref, p, seed, gain, validate, alternative, exclude)
+  // Older Journeys replay the original menu by index.
   const r = stream(seed)
   const actor = s.field.find((u) => u.body?.name === ref.independent)!
   const kit = actor.catalog

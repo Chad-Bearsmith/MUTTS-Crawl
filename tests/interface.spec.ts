@@ -401,6 +401,30 @@ test('Rewards · preview owners, choose an Independent and keep the prize on rel
   await expect(page.locator('.explore-field canvas')).toBeVisible()
   await expect(desk).toHaveCount(0)
 })
+test('Fusion · a new Journey can preview, decline or take Unlucky', async ({ page }) => {
+  const j = advance(journey(12, 0), {
+    type: 'fuse',
+    primary: { name: 'Ride the Swell' },
+    secondary: { name: 'Frozen Eddy' },
+  })
+  await loadJourney(page, j)
+  const desk = page.locator('.desk')
+  const list = desk.locator('.growth-list')
+  const keep = list.getByRole('button', { name: /No Addition/ })
+  const unlucky = list.getByRole('button', { name: /Unlucky/ })
+  await expect(keep).toContainText('Total 85')
+  await expect(unlucky).toContainText('Total 100')
+  await unlucky.tap()
+  await expect(unlucky).toHaveAttribute('aria-pressed', 'true')
+  await keep.tap()
+  await expect(keep).toHaveAttribute('aria-pressed', 'true')
+  await unlucky.tap()
+  await button(page, 'Confirm +25 BP').tap()
+  await expect(desk).toContainText('Gained [Unlucky]')
+  await button(page, 'Keep Ride the Swell').tap()
+  await expect(list).toHaveCount(0)
+})
+
 test('Improvement · disclose the exchange, remove it and keep the BP', async ({ page }) => {
   const skill = { name: 'Flicker' }
   const returned = use(visit(journey(84, 0, undefined, true), 3), 0)

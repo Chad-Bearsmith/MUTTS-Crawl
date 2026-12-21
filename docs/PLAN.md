@@ -1,5 +1,14 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 25 — Complete Tag Availability
+
+Goal — Let players and Independents develop existing Skills with functional, compatible Tags across funded Rewards, Improvement and Fusion. Keep funded Restriction pricing as confirmed. Preserve the release generator for existing Journeys.
+
+- [x] Replace the solo offer filter for new Journeys. Check timing, recipients, genuine Restriction credit, variable bindings, ownership and dependencies.
+- [x] Test the three routes, including all 64 plans, selected combat declarations, optional exchanges, declining and replay. Compare earned access against all 171 Skill definitions.
+- [x] Submit [Build Review 25](BUILD-REVIEW-25.md) with 166 confirmed definitions, 15,360 choices and 128 combat trials.
+- [x] Apply the approved change for 0.8.14. Include [Unlucky] in all three routes. Exclude [Control] and [Versatile] from play. Confirm 167 definitions and preserve earlier Journey menus by generator version.
+
 ## Codex Plan · Playable Rebuild
 
 [Playable Review 01](VISUAL-REVIEW.md#playable-review-01) is approved with Bestiary headshots. [The rebuild plan](PLAYABLE-REBUILD.md) covers the 0.8.6 release and its verification. The headless milestone below is historical.
@@ -56,6 +65,7 @@ The [batch plan](ASSET-REBUILD.md) follows 8.5. [Batch 04d](VISUAL-REVIEW.md#bat
 - [x] Complete [Build Review 22](BUILD-REVIEW-22.md) offline. All 64 player plans, 64 standard Enemy plans in all 12 packages and eight situational roles gained active alternatives. Verified 133,376 paired draws, 5,496 paired combats and existing Journey replay. Designer approved the expanded variations for new Journeys.
 - [x] Integrate the approved group rules, interface and Review 22 variations into playable Journeys for 0.8.13. Test victory, defeat, fleeing, a single payout, replay and compatibility with existing solo saves.
 - [x] [Audit strategic diversity](BUILD-REVIEW-23.md) through earned progression across all 64 starting plans. Keep player access to multiple targets, resource use and later difficulty open for review.
+- [x] Complete the offline [Build Review 24](BUILD-REVIEW-24.md) comparison of earned targeting, equipment, Independent support and Enemy behavior. Review 25 supersedes the targeting proposal for Tag Rewards and Upgrades.
 - [ ] Broaden earned high-tier tests before judging Legendary and Mythic balance.
 - [ ] Test the [approved eight-region overworld target](GENERATION.md#overworld-size-target) across several seeds. Review destination spacing, travel time and mobile performance alongside replacement placement, new dungeon frequency, map capacity and encounter tiers over repeated clears. Confirm the final dimensions and pacing before full regional production.
 - [ ] Compare full runs and matched seeds across builds, regions and routes. Review BP allocation, Independent Skill tradeoffs, synergies, encounter difficulty, Wealth, rewards, evolution and progression pacing.

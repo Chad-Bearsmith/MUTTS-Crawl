@@ -22,7 +22,7 @@ That is the pitch for **The Last Hive**. It needs one directly damaging Action. 
 
 - **A second Attack has to earn its place.** Combine alternative Damage types when only the type changes. Require a mechanical difference, a reason to choose differently and a story that explains both.
 - **Passives support the whole Build.** Price narrow and broad Boons against setup, protection, movement, recovery, Universal Skills and the actual event that connects them. Check the state after a resource runs out.
-- [Hinder] and [Misfortune] are eligible for both Attack Tag rewards and upgrades at 40 BP each. Reserve [Unlucky] for explicitly thematic designs. Evaluate the resulting Disadvantage and retain a reliable alternative.
+- [Hinder] and [Misfortune] are eligible for both Attack Tag rewards and upgrades at 40 BP each. Offer [Unlucky] as an optional Tag Reward or Upgrade on eligible Skills, including Fusion. In starting and Enemy Builds, use it only for thematic designs with a reliable alternative. Keep [Control] and [Versatile] out of playable Crawl.
 - **Resolve each effect.** [Remove X] automatically selects the named condition when eligible. Other Remove Tags allow zero picks even when a match exists. With a mixed purchase, skipping the optional part keeps the named removal and all other effects. Explicit prerequisites remain binding.
 - **Reactions spend real opportunities.** Compare a paid Oppose with acting again or keeping an AP. Verify whose event opens the window and whether the Enemy policy actually responds.
 
@@ -813,7 +813,7 @@ MUTTS rules and Tag data by Chad Bearsmith. Adapted explanations, examples and c
 
 ## Situational mechanics
 
-Exclude Fatigue entirely in Crawl. Keep Unlucky as an explicit thematic decision. A new Reaction needs an identifiable event, the right participant and recipient, enough AP in that window and a worthwhile alternative if the event never happens. A triggered declaration and a successful effect are different checks. A pure Remove can be used without a match. A follow-up requiring success still needs an actual successful effect.
+Exclude Fatigue entirely in Crawl. Players may take [Unlucky] during progression. Reserve it for thematic choices when generating Builds. A new Reaction needs an identifiable event, the right participant and recipient, enough AP in that window and a worthwhile alternative if the event never happens. A triggered declaration and a successful effect are different checks. A pure Remove can be used without a match. A follow-up requiring success still needs an actual successful effect.
 
 Use the [Build Review 07 examples](BUILD-REVIEW-07.md) to test event chains and opposition. An Enemy may respond from outside the target list when eligible. Apply the same declaration rules to both sides. Use the party's capabilities to select a possible encounter, then evaluate choices from battlefield information. Test companion Builds both together and one Zone apart. Preserve a way to inflict Damage and a way to survive when their conditional benefit is absent.
 

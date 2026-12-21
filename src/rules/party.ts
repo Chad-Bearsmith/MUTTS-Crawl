@@ -1,3 +1,5 @@
+import { kitContext } from './earnedBindings.ts'
+import { useful } from './opportunities.ts'
 import { growthOffers } from './growth.ts'
 // SRD 35 Skill Advancement, Damage & Defeat and Scenes & Downtime.
 // Town recovery, scene cleanup and dungeon-clear advancement are separate.
@@ -43,6 +45,7 @@ export type Party = {
   rng: number
   wealth: number
   live?: boolean
+  expandedTags?: true
   marks: Reference[]
   pending?: Improvement
   phase: 'play' | 'improve'
@@ -290,6 +293,15 @@ function upgrade(s: Party, a: { add?: number; remove?: number }) {
     if (!Number.isInteger(a.add) || !choices[a.add]) throw Error('Choose an offered Tag')
     const required = s.pending!.exchanges?.[a.add]
     if (required != null && required !== a.remove) throw Error('Confirm the offered Tag exchange')
+    // Recheck a voluntary exchange against the retained Tags. The player
+    // may remove a prerequisite that was present when the menu was drawn.
+    if (
+      s.expandedTags &&
+      a.remove !== undefined &&
+      required == null &&
+      !useful(kitContext(s, skill, p), bindings, choices[a.add])
+    )
+      throw Error('That removal prevents the chosen Tag from working')
     bindings.push(choices[a.add])
   }
   const uncredited = p.uncredited.filter((l) => bindings.some((b) => labelOf(b) === l))

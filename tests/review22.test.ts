@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { journey, encode, restore, advance } from '../src/journey/journey.ts'
+import { currentGenerator, journey, encode, restore, advance } from '../src/journey/journey.ts'
 import { importRun, exportRun, play } from '../src/encounters/run.ts'
 import { visit } from '../scripts/play-route.ts'
 import { priorGenerator } from '../src/rules/archetypes/variation.ts'
@@ -38,7 +38,7 @@ test('Review 22 · replay the previous 64-plan journey, its specialists and its 
     const field = visit(j, 8)
     const played = advance(field, { type: 'pick', index: 0 })
     assert.equal(played.battle!.contract.legacy, j.legacy)
-    assert.equal(JSON.parse(encode(played)).generator, j === old ? priorGenerator : 'crawl-64-v2')
+    assert.equal(JSON.parse(encode(played)).generator, j === old ? priorGenerator : currentGenerator)
     assert.deepEqual(restore(encode(played)), played)
     const dungeon = visit(j, 2)
     assert.deepEqual(restore(encode(dungeon)), dungeon)

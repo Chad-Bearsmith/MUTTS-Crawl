@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MUTTS Crawl · Multiple-target Skills</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --paper: #faf0db;
+        --ink: #ccd0df;
+        --muted: #aab3ca;
+        --gold: #f4c277;
+        --green: #80dcca;
+        --red: #ffaaa1;
+        --line: #384056;
+        --night: #101522;
+        --panel: #1b2335;
+      }
+      body {
+        margin: 0;
+        background: var(--night);
+        color: var(--ink);
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1090px, 94%);
+        margin: 0 auto;
+        padding: 30px 0 50px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #565063;
+        padding-bottom: 14px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .eyebrow,
+      header {
+        font:
+          bold 12px/1.5 ui-monospace,
+          monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      header span + span {
+        color: var(--muted);
+        letter-spacing: 0.07em;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font:
+          normal clamp(33px, 4.4vw, 55px)/1.1 Georgia,
+          serif;
+        letter-spacing: -0.025em;
+        color: var(--paper);
+        margin: 24px 0 12px;
+      }
+      h2 {
+        font-size: 29px;
+        margin: 0 0 10px;
+      }
+      h3 {
+        color: var(--paper);
+        font-size: 17px;
+      }
+      strong,
+      b {
+        color: var(--paper);
+      }
+      .lede {
+        max-width: 81ch;
+        font-size: 18px;
+      }
+      section {
+        margin-top: 27px;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        padding: clamp(14px, 2.3vw, 28px);
+        border-radius: 10px;
+      }
+      .wrap,
+      .tabs {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .wrap {
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .tabs {
+        margin: 16px 0 20px;
+      }
+      button,
+      select {
+        background: #121a2c;
+        color: var(--ink);
+        font:
+          600 14px/1.35 system-ui,
+          sans-serif;
+        cursor: pointer;
+        border: 1px solid #45516d;
+        padding: 10px 13px;
+        border-radius: 6px;
+        min-height: 42px;
+      }
+      button[aria-pressed='true'] {
+        background: var(--green);
+        color: #102326;
+        border-color: var(--green);
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--gold);
+      }
+      :focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+      select {
+        max-width: 100%;
+      }
+      .metrics {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(3, 1fr);
+        margin-top: 24px;
+      }
+      .stat {
+        padding: 15px 19px;
+        background: var(--panel);
+        border-top: 2px solid #657291;
+        border-radius: 4px;
+      }
+      .stat:nth-child(2) {
+        border-color: var(--green);
+      }
+      .stat b {
+        display: block;
+        font:
+          normal 33px/1.2 Georgia,
+          serif;
+        letter-spacing: -0.015em;
+        margin-bottom: 5px;
+      }
+      .stat:nth-child(2) b,
+      .good {
+        color: var(--green);
+      }
+      .bad {
+        color: var(--red);
+      }
+      .small,
+      .stat span,
+      figcaption {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      #take {
+        padding: 14px 16px;
+        border-left: 3px solid var(--gold);
+        background: #121a2a;
+        margin-top: 15px;
+        color: var(--paper);
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        font-size: 15px;
+      }
+      td,
+      th {
+        padding: 11px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        padding-left: 0;
+      }
+      td:last-child,
+      th:last-child {
+        padding-right: 1px;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      th:first-child,
+      td:first-child {
+        position: sticky;
+        left: 0;
+        background: var(--panel);
+      }
+      tr.ref td {
+        color: var(--green);
+        font-weight: 650;
+      }
+      .meter {
+        height: 10px;
+        background: #0f1523;
+        display: block;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .meter span {
+        display: block;
+        height: 100%;
+        background: var(--gold);
+      }
+      .ref .meter span {
+        background: var(--green);
+      }
+      .neutral .meter span {
+        background: #93a3c8;
+      }
+      .wide {
+        width: 31%;
+        min-width: 110px;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .card {
+        padding: 19px 0;
+        border-top: 1px solid var(--line);
+      }
+      .card p {
+        margin-top: 8px;
+      }
+      .chip {
+        color: var(--green);
+        font:
+          600 14px/1.5 ui-monospace,
+          monospace;
+      }
+      details {
+        margin-top: 20px;
+      }
+      summary {
+        color: var(--paper);
+        font-weight: 650;
+        cursor: pointer;
+      }
+      details p {
+        margin: 14px 0 0;
+      }
+      footer {
+        margin-top: 28px;
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+      }
+      @media (max-width: 680px) {
+        body {
+          font-size: 15px;
+        }
+        .metrics {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+        .stat {
+          display: flex;
+          gap: 16px;
+          align-items: center;
+          padding: 10px;
+        }
+        .stat b {
+          font-size: 26px;
+          flex: 0 0 84px;
+          margin: 0;
+        }
+        .split {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .wide {
+          display: none;
+        }
+        button {
+          font-size: 13px;
+          padding: 8px 10px;
+        }
+        td,
+        th {
+          padding: 10px 8px;
+          font-size: 13px;
+        }
+        td:first-child,
+        th:first-child {
+          box-shadow: 4px 0 7px -6px #050812;
+        }
+        .lede {
+          font-size: 16px;
+        }
+        h2 {
+          font-size: 25px;
+        }
+        main {
+          padding-top: 15px;
+        }
+        select {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span>MUTTS Crawl &nbsp; / &nbsp; Build Review 24</span
+        ><span>Offline study &nbsp; · &nbsp; 0.8.13</span>
+      </header>
+      <h1>Multiple-target Skills</h1>
+      <p class="lede">
+        Offer <strong>[2 Targets]</strong> as a funded choice on an existing Skill. The player can focus
+        on one enemy or hit two in different Zones. Keep Zone attacks on separate Skills with Charges so
+        a risky shot can be skipped.
+      </p>
+      <div class="metrics">
+        <div class="stat"><b>31 / 40</b><span>Group wins with the original Attack</span></div>
+        <div class="stat"><b>36 / 40</b><span>Group wins with funded [2 Targets]</span></div>
+        <div class="stat"><b>20 / 40</b><span>Solo wins in both versions</span></div>
+      </div>
+      <section class="panel">
+        <div class="wrap">
+          <h2>Compare the same fights</h2>
+          <span class="eyebrow">40 matchups per view</span>
+        </div>
+        <p class="small">
+          An Upgrade spends the Skill’s own BP. A funded Tag comes with its BP cost covered. Both use the
+          normal roll, AP and Reaction rules.
+        </p>
+        <div class="tabs" id="tabs" role="group" aria-label="Select encounter"></div>
+        <div id="compare" aria-live="polite"></div>
+      </section>
+      <section>
+        <h2>What belongs in the draw</h2>
+        <div class="split">
+          <article class="card">
+            <h3>Precise attacks &nbsp; <span class="chip">[2 Targets] · 10 BP</span></h3>
+            <p>
+              Keep the original Damage Tag, range, Boons and Banes. Offer it when groups become possible.
+              The two recipients can be in different Zones within reach. A paid Upgrade trades 10 Skill
+              Total for the same targeting choice.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Selective sweep &nbsp; <span class="chip">[Multitarget 1] · 20 BP</span></h3>
+            <p>
+              Choose any eligible subset in one Zone. Reaping Arc spends one of four Charges to reach a
+              cluster in the same or adjacent Zone. The player can spare an ally standing among the
+              enemies.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Blast &nbsp; <span class="chip">[Explosive 1] · 10 BP</span></h3>
+            <p>
+              Burst Vessel reaches one Zone at distance 1–3. Every eligible occupant there is targeted,
+              including allies. Keep the current Attack for a mixed Zone. A separate test confirmed that
+              a companion actually takes damage when caught in the blast.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Paired support &nbsp; <span class="chip">[2 Targets] · 10 BP</span></h3>
+            <p>
+              Divided Spring can heal the owner and an Independent together. Veil of Reeds grants Hidden
+              to both. Linked Shields defends two actual victims of one attack. Each spends one AP and
+              one Charge. A healthy character never qualifies for a Downtime recovery roll.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Keep the original Attack available</h2>
+        <p>
+          Each tool was tested separately at 100 BP, with four Charges and the character’s existing
+          damage type. The driver used a tool only for a safe shot at multiple enemies that included its
+          intended target.
+        </p>
+        <div id="gear" class="scroll"></div>
+        <p class="small">
+          All three columns count wins out of 40 starts. A loss in the first group prevents reaching its
+          guardian. Tool availability was guaranteed for this test. Cost and shop frequency were checked
+          separately.
+        </p>
+      </section>
+      <section class="panel">
+        <div class="wrap">
+          <h2>Inspect a saved approach</h2>
+          <select id="pick" aria-label="Character and seed"></select>
+        </div>
+        <div id="case" aria-live="polite"></div>
+        <p class="small">
+          AP, damage and multi-target uses refer to the tested Attack during the initial group fight. A
+          dash means the guardian was never reached. The solo control replaces the group with its rolled
+          solo tier.
+        </p>
+      </section>
+      <section class="panel">
+        <h2>How often would it come up?</h2>
+        <div id="offers"></div>
+        <details>
+          <summary>Check the Enemy AI in 512 fights</summary>
+          <p>
+            Player victories out of 64 fights per column. Each Basic Foe paid for the Tag on its main
+            Attack. Opponents and seeds stayed the same between versions. The final column counts fights
+            in which the Enemy used its Attack on the player and their Independent together.
+          </p>
+          <div id="ai" class="scroll"></div>
+          <p>
+            Keep the existing Enemy recipes. The AI could choose both targets, but a Basic Foe fighting a
+            lone character paid the same BP without gaining a second target. Specialist designs keep
+            their existing targeting Tags.
+          </p>
+        </details>
+        <details>
+          <summary>Check starting characters and Enemy tiers</summary>
+          <p>
+            Each row uses one roll of each of the 64 relevant archetypes. Values show the median number
+            of die results out of 100 that achieve at least 10 Degrees at half health, one Zone away. All
+            original Boons stay in place. This measures the opening roll before opposition.
+          </p>
+          <div id="rosters" class="scroll"></div>
+        </details>
+        <details>
+          <summary>Read the test method and limits</summary>
+          <p id="method"></p>
+          <p>
+            Each route uses the first saved optional group approached in a dungeon. The control keeps all
+            earned BP. The Upgrade replaces a BP-only decision on the latest Improvement of the same
+            Attack. The funded version uses a real Tag grant. Each trial holds later purchases, injuries
+            and the original site fixed. Earlier battles were not rerun with the changed Skill.
+            Subsequent rewards were declined and the same camp policy applied before the next guardian.
+          </p>
+          <p>
+            The later test uses 20 rested parties with two opponent seeds each at the 150 BP band.
+            Several parties also appear in the first test. Related fights share seeds, so the samples are
+            separate. A dedicated setup tested ally damage. The main driver avoids it and counts
+            unresolved fights at the 700-decision limit as non-wins. A player can choose to reposition,
+            accept collateral damage or flee.
+          </p>
+          <p>
+            Damage is a direct increase in enemy Damage Value capped at each Defeat Threshold. It
+            excludes later condition ticks, recoil and overkill. AP is the declaration cost of the tested
+            Skill. Targeting multiple enemies costs the same AP as targeting one. A funded Tag raises
+            invested BP, which can affect future encounter eligibility.
+          </p>
+        </details>
+      </section>
+      <footer class="small">
+        Review only · Live builds, saves, Enemy generation, guardian placement and drop rates remain
+        unchanged.
+      </footer>
+    </main>
+    <script>
+      const data = /*REVIEW_DATA*/ null
+      const $ = (id) => document.getElementById(id)
+      const captions = {
+        keep: 'Original Attack',
+        pair: '2 Targets',
+        sweep: 'Multitarget 1',
+        blast: 'Explosive 1',
+      }
+      const label = (m) =>
+        (m.startsWith('funded-') ? 'Funded · ' : m === 'keep' ? '' : 'Upgrade · ') +
+        captions[m.replace('funded-', '')]
+      const classFor = (m) => (m === 'keep' ? 'neutral' : m === 'funded-pair' ? 'ref' : '')
+      const scenes = {
+        group: 'First group',
+        guardian: 'Through guardian',
+        solo: 'Solo control',
+        four: 'Four Foes',
+        elites: 'Two Elites',
+        boss: 'Solo Boss',
+      }
+      const notes = {
+        group:
+          'Funded [2 Targets] turned six losses into wins and one win into a loss. Most groups were pairs. The enemies often occupied different Zones.',
+        guardian:
+          'Five more parties defeated both the group and the next guardian with funded [2 Targets]. The denominator remains 40 so early losses still count.',
+        solo: 'Both funded selective Tags preserved all 40 individual outcomes. Paying 20 BP for a sweep cost nine wins in the same solo matchups.',
+        four: 'The sweep could reach three or more living enemies in 10 of 40 fights. Choosing two across Zones still reached multiple enemies more often.',
+        elites:
+          'When the Elites split up, a Zone attack could hit only one. Paid [2 Targets] flipped eight losses into wins and six wins into losses.',
+        boss: 'Funded [2 Targets] preserved all 40 Boss outcomes. The paid version lost two wins overall. This is a later, rested group of characters.',
+      }
+      function view(k) {
+        for (const b of $('tabs').children) b.setAttribute('aria-pressed', String(b.value === k))
+        const rows = data.table[k]
+          .map(
+            (r) =>
+              '<tr class="' +
+              classFor(r.mode) +
+              '"><td>' +
+              label(r.mode) +
+              '</td><td class="wide"><span class="meter"><span style="width:' +
+              2.5 * r.wins +
+              '%"></span></span></td><td>' +
+              r.wins +
+              ' / 40</td><td>' +
+              r.fights +
+              ' / ' +
+              r.n +
+              '</td><td>' +
+              r.perAP.toFixed(1) +
+              '</td><td>' +
+              r.stall +
+              '</td></tr>'
+          )
+          .join('')
+        $('compare').innerHTML =
+          '<div class="scroll"><table><thead><tr><th>Attack</th><th class="wide"></th><th>Wins</th><th>Multi-target</th><th>Damage / AP</th><th>Stalls</th></tr></thead><tbody>' +
+          rows +
+          '</tbody></table></div><p class="small">“Multi-target” counts fights where one declaration targeted at least two live enemies. ' +
+          (k === 'guardian'
+            ? 'It counts guardian fights reached. Damage and AP cover that guardian fight only.'
+            : 'Damage per AP covers the tested Attack only.') +
+          '</p><p id="take">' +
+          notes[k] +
+          '</p>'
+      }
+      $('ai').innerHTML =
+        '<table><thead><tr><th>Basic Foe</th><th>Solo player wins</th><th>Partnered player wins</th><th>Both targeted</th></tr></thead><tbody>' +
+        data.ai
+          .map(
+            (t) =>
+              '<tr><td>' +
+              captions[t.mode] +
+              '</td><td>' +
+              t.alone +
+              '</td><td>' +
+              t.team +
+              '</td><td>' +
+              t.multiple +
+              '</td></tr>'
+          )
+          .join('') +
+        '</tbody></table>'
+      for (const [key, text] of Object.entries(scenes)) {
+        const b = document.createElement('button')
+        b.textContent = text
+        b.value = key
+        b.onclick = () => view(key)
+        $('tabs').append(b)
+      }
+      view('group')
+      const win = (x) =>
+        x === undefined ? '—' : x ? '<span class="good">Won</span>' : '<span class="bad">Lost</span>'
+      for (const r of data.catalog
+        .filter((v) => v.mode === 'keep')
+        .sort((a, b) => a.plan.localeCompare(b.plan)))
+        $('pick').add(new Option(r.plan + ' · ' + r.seed, r.seed))
+      function inspect() {
+        const rows = data.catalog.filter((t) => String(t.seed) === $('pick').value),
+          r = rows[0]
+        $('case').innerHTML =
+          '<p><strong>' +
+          r.skill +
+          '</strong> &nbsp; · &nbsp; ' +
+          r.roster +
+          '</p><div class="scroll"><table><thead><tr><th>Attack</th><th>BP</th><th>Skill Total</th><th>AP</th><th>Damage</th><th>Multi-target</th><th>Group</th><th>Guardian</th><th>Solo</th></tr></thead><tbody>' +
+          rows
+            .map(
+              (t) =>
+                '<tr class="' +
+                classFor(t.mode) +
+                '"><td>' +
+                label(t.mode) +
+                '</td><td>' +
+                t.bp +
+                '</td><td>' +
+                t.total +
+                '</td><td>' +
+                t.group[1] +
+                '</td><td>' +
+                t.group[2] +
+                '</td><td>' +
+                t.group[3] +
+                '</td><td>' +
+                (t.group[4] ? 'Stall' : win(t.group[0])) +
+                '</td><td>' +
+                win(t.guardian) +
+                '</td><td>' +
+                win(t.solo) +
+                '</td></tr>'
+            )
+            .join('') +
+          '</tbody></table></div>'
+      }
+      $('pick').onchange = inspect
+      $('pick').value = '20'
+      inspect()
+      $('gear').innerHTML =
+        '<table><thead><tr><th>Tool</th><th>First group</th><th>Through guardian</th><th>Four Foes</th></tr></thead><tbody><tr><td>Original kit</td><td>31</td><td>25</td><td>24</td></tr>' +
+        data.tools
+          .map(
+            (t) =>
+              '<tr><td>' +
+              (t.kind === 'sweep' ? 'Reaping Arc' : 'Burst Vessel') +
+              '</td><td>' +
+              t.group.won +
+              '</td><td>' +
+              t.guardian.won +
+              '</td><td>' +
+              t.late.won +
+              '</td></tr>'
+          )
+          .join('') +
+        '</tbody></table>'
+      const a = data.availability
+      $('offers').innerHTML =
+        '<p>In 20 longer Journeys, a one-in-four trial draw on eligible opportunities offered a funded alternative in <strong>' +
+        a.funded.seeds +
+        ' Journeys</strong>, a paid third Upgrade in <strong>' +
+        a.upgrade.seeds +
+        '</strong> and a new Skill alternative in <strong>' +
+        a.skill.seeds +
+        '</strong>. Each offer was tested on a separate branch. Keeping the recorded choices means a declined offer can come up again.</p><p class="small" style="margin-top:12px">All original save histories replayed exactly. These rates describe the pilot, and can be tuned independently of the normal Reward categories. Four new Skill alternatives were for Independents. The two-patient healing example was verified separately.</p>'
+      $('rosters').innerHTML =
+        '<table><thead><tr><th>Roster</th><th>Original</th><th>2 Targets</th><th>Multitarget 1</th><th>Explosive 1</th></tr></thead><tbody>' +
+        Object.entries(data.roster)
+          .map(
+            ([key, r]) =>
+              '<tr><td>' +
+              (key === 'player' ? 'Starting player' : key) +
+              '</td>' +
+              Object.values(r)
+                .map((t) => '<td>' + t.median + '</td>')
+                .join('') +
+              '</tr>'
+          )
+          .join('') +
+        '</tbody></table>'
+      $('method').textContent =
+        data.n.toLocaleString('en-US') +
+        ' automated battle trials across the two comparisons and the separate equipment pass, plus 512 Basic Foe trials. The 40 saved approaches cover 36 plans, with 35 pairs of Basic Foes, three trios, one group of four and one pair of Basic Elites. The automated policy focuses on one enemy and adds legal recipients where possible. This sample cannot predict how people will play.'
+    </script>
+  </body>
+</html>
