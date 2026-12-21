@@ -6,7 +6,7 @@ import { Modal } from '../Modal.tsx'
 import { Label, StackedLabel, Vitals } from '../journey/Art.tsx'
 
 import { pulse, unlock } from '../sound.ts'
-import { picked } from './removals.ts'
+import { picked, toggleRemoval } from './removals.ts'
 import { canFlee, finished, previewUse } from '../rules/combat.ts'
 import { active } from '../rules/conditions.ts'
 import { roman } from './generate.ts'
@@ -108,14 +108,19 @@ function RemovalPicker({
   const items = option.removals!
   const [checked, setChecked] = useState<number[]>([])
   const selectedItems = new Set(checked)
-  const toggle = (i: number) =>
-    setChecked((old) =>
-      old.includes(i) ? old.filter((k) => k !== i) : [...old, i].sort((a, b) => a - b)
-    )
+  const limit = option.limit
+  const toggle = (i: number) => setChecked((old) => toggleRemoval({ removals: items, limit }, old, i))
+  const title = !limit
+    ? 'Multiremoval'
+    : limit.either || (limit.Bane && limit.Boon)
+      ? 'Remove Conditions'
+      : limit.Bane
+        ? 'Remove Bane'
+        : 'Remove Boon'
   const { cmd } = picked([option], { index: 0, remove: checked })
   const preview = cmd.type === 'use' ? previewUse(run.combat, cmd) : undefined
   return (
-    <Modal title="Multiremoval" close={close}>
+    <Modal title={title} close={close}>
       <div className="removal-list">
         {items.map(({ kind, target, name }, i) => (
           <button key={i} aria-pressed={selectedItems.has(i)} onClick={() => toggle(i)}>
@@ -130,11 +135,17 @@ function RemovalPicker({
         ))}
       </div>
       <div className="removal-actions">
-        <button
-          onClick={() => setChecked(checked.length === items.length ? [] : items.map((_, i) => i))}
-        >
-          {checked.length === items.length ? 'Clear All' : 'Select All'}
-        </button>
+        {limit ? (
+          <button onClick={checked.length ? () => setChecked([]) : close}>
+            {checked.length ? 'Clear All' : 'Back'}
+          </button>
+        ) : (
+          <button
+            onClick={() => setChecked(checked.length === items.length ? [] : items.map((_, i) => i))}
+          >
+            {checked.length === items.length ? 'Clear All' : 'Select All'}
+          </button>
+        )}
         <button onClick={() => choose(checked)}>
           {checked.length ? 'Remove ' + checked.length : 'Skip Remove'}
           {preview ? ' · Roll ' + preview.total : ''}

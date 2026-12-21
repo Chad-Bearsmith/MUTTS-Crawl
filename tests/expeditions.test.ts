@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { forms } from '../src/encounters/cast.ts'
+import { picked } from '../src/encounters/removals.ts'
 import { decision, member } from '../src/encounters/decisions.ts'
 import { expedition, kinds, type Contract } from '../src/encounters/generate.ts'
 import { exportRun, importRun, play, slot, startContract, type Run } from '../src/encounters/run.ts'
@@ -91,22 +92,19 @@ test('Crawl Remove ruling · playtest offers a clean target immediately and on v
 
   // Mixed area: one bare recipient and one with an optional selection.
   enemy.conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 6 })
-  const purge = decision(c).options.find(
+  const current = decision(c).options
+  const index = current.findIndex(
     (o) => o.skill?.name === 'Purge' && o.cmd.type === 'use' && o.cmd.choice.includeSelf
   )
-  assert.ok(purge && purge.cmd.type === 'use')
-  assert.deepEqual(purge.cmd.choice.remove, { enemy0: [{ kind: 'Boon', name: 'Boost' }] })
-  stepCombat(c, purge.cmd)
-  const skip = decision(c).options.find(
-    (o) =>
-      o.skill?.name === 'Purge' &&
-      o.cmd.type === 'use' &&
-      o.cmd.choice.includeSelf &&
-      o.label.includes('Skip optional Remove')
-  )
-  assert.ok(skip && skip.cmd.type === 'use')
-  assert.equal(skip.cmd.choice.remove, undefined)
-  stepCombat(c, skip.cmd)
+  assert.deepEqual(current[index].removals, [{ target: 'enemy0', kind: 'Boon', name: 'Boost' }])
+  const purge = picked(current, { index, remove: [0] }).cmd
+  assert.ok(purge.type === 'use')
+  assert.deepEqual(purge.choice.remove?.enemy0, [{ kind: 'Boon', name: 'Boost' }])
+  stepCombat(c, purge)
+  const skip = picked(current, { index, remove: [] }).cmd
+  assert.ok(skip.type === 'use')
+  assert.equal(skip.choice.remove, undefined)
+  stepCombat(c, skip)
 })
 
 test('SRD 33 Enemy Rules and R01 · each draft faces the same fully funded group', () => {

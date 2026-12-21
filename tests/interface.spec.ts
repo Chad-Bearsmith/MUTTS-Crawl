@@ -707,3 +707,79 @@ test.describe('Review 26 · phone', () => {
     await expect(desk).toContainText('Gained [Bolster] + [Amplify Remove Bane]')
   })
 })
+
+for (const [seed, choice, add, site] of [
+  [17, 2, 0, 9],
+  [26, 0, 1, 8],
+] as const) {
+  test(
+    'Review 28 · ' +
+      (seed === 17 ? 'Explosive' : 'Multitarget') +
+      ' Remove stages the chosen recipient and replays the committed choice',
+    async ({ page }) => {
+      let j = advance(journey(seed, choice), {
+        type: 'fuse',
+        primary: { name: 'Pry Loose' },
+        secondary: { name: 'Buy Time' },
+      })
+      j = advance(j, { type: 'upgrade', add })
+      if (j.evolution) j = advance(j, { type: 'evolve', accept: false })
+      j = advance(visit(j, site), { type: 'pick', index: 1 })
+      await loadJourney(page, j)
+      const useButton = page.locator('.gold.use')
+      await expect(page.getByRole('button', { name: 'Action Skills' })).toContainText('Pry Loose')
+      await useButton.tap()
+      const modal = page.getByRole('dialog', { name: 'Remove Boon' })
+      await expect(modal).toBeVisible()
+      const rows = modal.locator('.removal-list button')
+      await expect(rows).toHaveCount(4)
+      await rows.first().tap()
+      await rows.nth(1).tap()
+      await expect(rows.first()).toHaveAttribute('aria-pressed', 'false')
+      await expect(rows.nth(1)).toHaveAttribute('aria-pressed', 'true')
+      await expect(modal.getByRole('button', { name: /Remove 1/ })).toBeVisible()
+      expect(await modal.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+      if (process.env.CAPTURES)
+        await page.screenshot({ path: process.env.CAPTURES + '/remove-' + seed + '.png' })
+      await page.keyboard.press('Escape')
+      await expect(modal).toHaveCount(0)
+      await useButton.press('Enter')
+      await expect(modal.getByRole('button', { name: /Skip Remove/ })).toBeVisible()
+      if (seed === 17) await rows.nth(1).press('Enter')
+      await modal.getByRole('button', { name: seed === 17 ? /Remove 1/ : /Skip Remove/ }).tap()
+      await expect(modal).toHaveCount(0)
+      const expected = advance(j, { type: 'pick', index: seed === 17 ? { index: 1, remove: [1] } : 1 })
+      await expect
+        .poll(() =>
+          page.evaluate(async () => {
+            const db = await new Promise<IDBDatabase>((resolve, reject) => {
+              const req = indexedDB.open('mutts-crawl')
+              req.onsuccess = () => resolve(req.result)
+              req.onerror = () => reject(req.error)
+            })
+            try {
+              return await new Promise((resolve, reject) => {
+                const req = db.transaction('runs').objectStore('runs').getAll()
+                req.onsuccess = () =>
+                  resolve(
+                    req.result
+                      .map((v) => JSON.parse(v))
+                      .filter((s) => s.raw)
+                      .map((s) => JSON.parse(s.raw).history.at(-1))
+                  )
+                req.onerror = () => reject(req.error)
+              })
+            } finally {
+              db.close()
+            }
+          })
+        )
+        .toContainEqual(expected.history.at(-1))
+      await page.reload()
+      await button(page, 'Continue').click()
+      await page.locator('.saves button').first().click()
+      await expect(page.locator('.group-play')).toBeVisible()
+      await expect(modal).toHaveCount(0)
+    }
+  )
+}

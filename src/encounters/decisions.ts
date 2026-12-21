@@ -10,7 +10,7 @@ import {
 } from '../rules/combat.ts'
 import { lookup } from '../rules/library.ts'
 import { nameOf } from '../rules/conditions.ts'
-import { removalList, selection, type Removal } from './removals.ts'
+import { stagedRemoval, removalMenu, helpfulRemovals, selection, type RemovalMenu } from './removals.ts'
 import { chooseTargets, removalPool } from '../rules/resolution.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { windowFor } from '../rules/encounter.ts'
@@ -22,11 +22,10 @@ import { decide } from '../rules/simulation.ts'
 import { roman, zones } from './generate.ts'
 
 type Use = Extract<Input, { type: 'use' }>
-export type Option = {
+export type Option = Partial<RemovalMenu> & {
   cmd: Input
   label: string
   skill?: Purchase
-  removals?: Removal[]
   target?: string
   preview?: ReturnType<typeof previewUse>
 }
@@ -120,16 +119,14 @@ function sets<T>(pool: readonly T[], n: number): T[][] {
   if (pool.length < n) return []
   return pool.flatMap((item, i) => sets(pool.slice(i + 1), n - 1).map((rest) => [item, ...rest]))
 }
-function targetPlans(c: Combat, bindings: Purchase['bindings']) {
+function targetPlans(c: Combat, bindings: Purchase['bindings'], staged: boolean) {
   const targets = c.state.field.filter((t) => !t.removed)
   const area = bindings.find((b) => b.id === 'unique.explosive-n' || b.id === 'unique.multitarget-n')
   const explode = area?.id === 'unique.explosive-n'
   const count = bindings.find((b) => b.id === 'unique.n-targets')?.n ?? 1
-  // Flexible Multiremoval choices are made after legal targets are known.
-  // Do not materialize the power set or cross products of recipients.
-  const remove = bindings.some((b) => b.id === 'unique.multiremoval')
-    ? []
-    : bindings.filter((b) => lookup(b.id).label.startsWith('Remove'))
+  // Staged commands have one preview per target plan. Manual selections
+  // are collected from those actual recipients only after the player aims.
+  const remove = staged ? [] : bindings.filter((b) => lookup(b.id).label.startsWith('Remove'))
   const result: Use['choice'][] = []
   for (const zoneSet of area ? sets(zones, area.n!) : [[]]) {
     const pool = area ? targets.filter((u) => zoneSet.includes(u.zone)) : targets
@@ -158,7 +155,7 @@ function targetPlans(c: Combat, bindings: Purchase['bindings']) {
   }
   return result
 }
-function uses(c: Combat, u: Unit, reaction: boolean) {
+function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
   const options: Option[] = []
   for (const { purchase: p } of u.catalog) {
     if (p.fn !== (reaction ? 'Reaction' : 'Action') || p.labels.includes('Automatic')) continue
@@ -180,7 +177,8 @@ function uses(c: Combat, u: Unit, reaction: boolean) {
       ? (p.bindings.find((b) => lookup(b.id).label === 'Exhausting N')?.n ?? 1)
       : 1
     const omit = p.bindings.flatMap((b, i) => (b.id.startsWith('restriction.') ? [i] : []))
-    const choices = targetPlans(c, p.bindings)
+    const staged = stagedRemoval(p.bindings, flat)
+    const choices = targetPlans(c, p.bindings, staged)
     if (has('Interpose') && reaction)
       choices.push(...choices.map((choice) => ({ ...choice, interpose: true })))
     const deferred = has('Explosive N')
@@ -217,27 +215,23 @@ function uses(c: Combat, u: Unit, reaction: boolean) {
               if (!(e instanceof Error)) throw e
               continue
             }
-            const pool = removalList(c.state.field, preview.parts, p.bindings)
+            const menu = staged ? removalMenu(c.state.field, preview.parts, p.bindings) : undefined
             // A resolved event cannot receive opposition. Keep a combined
             // Reaction when its selected targets still get another effect.
             if (
               reaction &&
               c.state.stack.at(-1)?.event.resolved &&
               has('Defend') &&
-              !pool &&
+              !menu &&
               !preview.parts.some((part) =>
                 part.effects.some(({ effect }) => !['Defend', 'Oppose', 'Support'].includes(effect.kind))
               )
             )
               continue
-            if (pool && !u.allied) {
-              // Each additional helpful selection improves the Remove score.
-              // Never cleanse a rival or strip a friendly Boon.
-              const wanted = pool.flatMap(({ target, kind }, i) =>
-                (member(c, target).allied === u.allied) === (kind === 'Bane') ? [i] : []
-              )
+            if (menu && !u.allied) {
+              const wanted = helpfulRemovals(menu, (id) => member(c, id).allied === u.allied)
               if (wanted.length) {
-                cmd.choice.remove = selection(pool, wanted)
+                cmd.choice.remove = selection(menu.removals, wanted)
                 preview = previewUse(c, cmd)
               }
             }
@@ -261,7 +255,7 @@ function uses(c: Combat, u: Unit, reaction: boolean) {
               cmd,
               label: [p.name, ...detail].join(' · '),
               skill: p,
-              ...(u.allied && pool ? { removals: pool } : {}),
+              ...(u.allied ? menu : undefined),
               preview,
               target: choice.targets[0],
             })
@@ -306,7 +300,12 @@ function special(c: Combat, u: Unit): Option[] {
 }
 // A delayed Skill may require its first target choice at release. Ask the
 // same rules engine that will consume the command, without spending another roll.
-function releaseOptions(c: Combat, cmd: Extract<Input, { type: 'release' | 'resolve' }>, label: string) {
+function releaseOptions(
+  c: Combat,
+  cmd: Extract<Input, { type: 'release' | 'resolve' }>,
+  label: string,
+  flat: boolean
+) {
   const result: Option[] = []
   if (legal(c, cmd)) return [{ cmd, label }]
   const job = windowFor(c.state).pending[cmd.index]
@@ -314,21 +313,22 @@ function releaseOptions(c: Combat, cmd: Extract<Input, { type: 'release' | 'reso
     cmd.type === 'release' ? c.state.skills[cmd.index] : job?.kind === 'delay' ? job.item : undefined
   if (!item || !('use' in item.rolled) || !item.rolled.use.plan) return result
   const { bindings, includeSelf } = item.rolled.use.plan
-  for (const { targets, zones, remove, includeSelf: eligible } of targetPlans(c, bindings)) {
+  const staged = stagedRemoval(bindings, flat)
+  for (const { targets, zones, remove, includeSelf: eligible } of targetPlans(c, bindings, staged)) {
     if (eligible !== undefined && eligible !== !!includeSelf) continue
     const action = { ...cmd, choice: { targets, zones, remove } }
     if (!legal(c, action)) continue
-    let removals: Removal[] | undefined
-    if (bindings.some((b) => b.id === 'unique.multiremoval')) {
+    let menu: RemovalMenu | undefined
+    if (staged) {
       const { use, deployment } = item.rolled
       const actor = member(c, use.source)
       const present = relativeField(c.state.field, actor).filter((t) => !deployment || t.allied)
       const { parts } = chooseTargets(use, actor, present, action.choice)
-      removals = removalList(c.state.field, parts, bindings)
+      menu = removalMenu(c.state.field, parts, bindings)
     }
     result.push({
       cmd: action,
-      ...(removals ? { removals } : {}),
+      ...menu,
       target: targets[0],
       label: [
         label,
@@ -343,7 +343,7 @@ function releaseOptions(c: Combat, cmd: Extract<Input, { type: 'release' | 'reso
   }
   return result
 }
-function actions(c: Combat, owner = 'player') {
+function actions(c: Combat, owner = 'player', flat = false) {
   const options: Option[] = []
   const deployment = c.stage === 'deploymentSkills'
   for (const u of c.state.field.filter((u) => (u.owner ?? u.id) === owner)) {
@@ -378,7 +378,7 @@ function actions(c: Combat, owner = 'player') {
         }
     }
     if (!available(u)) continue
-    options.push(...uses(c, u, false))
+    options.push(...uses(c, u, false, flat))
     if (deployment) continue
     options.push(...special(c, u))
     for (const payer of u.owner ? [id, u.owner] : [id]) {
@@ -393,7 +393,7 @@ function actions(c: Combat, owner = 'player') {
   c.state.skills.forEach((s, index) => {
     const cmd: Input = { type: 'release', index }
     if (s.rolled.use.tags.includes('Delay') && (member(c, s.owner).owner ?? s.owner) === owner)
-      options.push(...releaseOptions(c, cmd, 'Release · ' + JSON.parse(s.rolled.key)[1]))
+      options.push(...releaseOptions(c, cmd, 'Release · ' + JSON.parse(s.rolled.key)[1], flat))
   })
   options.push({ label: deployment ? 'Finish Deployment' : 'End Turn', cmd: { type: 'end' } })
   return { title: deployment ? 'Deployment Skills' : 'Your Turn', options }
@@ -402,8 +402,8 @@ function actions(c: Combat, owner = 'player') {
 // Playtest saves store the index of a decision. Keep every existing option
 // (including Move, End and Pass) in place and append the new skip choices.
 // Pair legal alternatives only, so an empty pool never adds a prompt.
-export function decision(c: Combat): Decision {
-  const next = pendingDecision(c)
+export function decision(c: Combat, flat = false): Decision {
+  const next = pendingDecision(c, flat)
   const key = (cmd: Input) => {
     if ((cmd.type === 'use' || cmd.type === 'release' || cmd.type === 'resolve') && cmd.choice)
       return JSON.stringify({ ...cmd, choice: { ...cmd.choice, remove: undefined } })
@@ -430,7 +430,7 @@ export function decision(c: Combat): Decision {
   })
   return { ...next, options: [...options, ...skipped] }
 }
-function pendingDecision(c: Combat): Decision {
+function pendingDecision(c: Combat, flat: boolean): Decision {
   const s = c.state,
     actor = member(c, s.time.active)
   if (finished(c)) return { title: 'Encounter Complete', options: [] }
@@ -497,7 +497,8 @@ function pendingDecision(c: Combat): Decision {
         { type: 'resolve', index },
         job.kind === 'delay' && 'use' in job.item.rolled
           ? 'Delayed · ' + JSON.parse(job.item.rolled.key)[1]
-          : 'Resolve Effect ' + (index + 1)
+          : 'Resolve Effect ' + (index + 1),
+        flat
       )
     )
     if (options.length === 1 && !options[0].removals) return automatic(options[0].cmd)
@@ -527,10 +528,14 @@ function pendingDecision(c: Combat): Decision {
   const frame = s.stack.at(-1)
   if (frame) {
     const event = frame.event
-    const options = s.field.filter((u) => u.allied && available(u)).flatMap((u) => uses(c, u, true))
+    const options = s.field
+      .filter((u) => u.allied && available(u))
+      .flatMap((u) => uses(c, u, true, flat))
     // An observer need not be targeted. All responses go through the
     // same declaration, preview, timing and AP gates as a player's.
-    const responses = s.field.filter((u) => !u.allied && available(u)).flatMap((u) => uses(c, u, true))
+    const responses = s.field
+      .filter((u) => !u.allied && available(u))
+      .flatMap((u) => uses(c, u, true, flat))
     const response = best(c, responses)
     if (response) return automatic(response)
     if (options.length)
@@ -585,6 +590,6 @@ function pendingDecision(c: Combat): Decision {
       })),
     }
   if (w.health.length || w.stamina) return automatic(decide(c))
-  if (actor.allied) return actions(c)
+  if (actor.allied) return actions(c, 'player', flat)
   return automatic(planTurn(c, actor, actions(c, actor.id).options))
 }

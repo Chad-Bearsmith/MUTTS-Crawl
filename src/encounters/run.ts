@@ -7,6 +7,13 @@ import { picked, type PickIndex } from './removals.ts'
 import { decision, type Decision } from './decisions.ts'
 import { expedition, type Contract } from './generate.ts'
 
+// Only decisions with a changed ordering need a marker. Even an unrelated
+// Move or End Turn on such a menu can have a different index than in 0.8.15.
+export type RecordedPick = PickIndex | { targetsFirst: PickIndex }
+const compact = (next: Decision) => next.options.some((o) => o.limit)
+export function recordPick(run: Run, pick: PickIndex): RecordedPick {
+  return compact(run.next) ? { targetsFirst: pick } : pick
+}
 export type Run = {
   stage?: import('../bellwater.ts').Region
   belfry?: { mist?: number; kiln?: boolean }
@@ -14,7 +21,7 @@ export type Run = {
   combat: Combat
   cast: Record<string, Look>
   tiers: Record<string, import('../rules/creation.ts').EnemyPackage>
-  picks: PickIndex[]
+  picks: RecordedPick[]
   lastAction?: { id: string; name: string; target?: string }
   log: Entry[]
   review?: Beat[]
@@ -85,7 +92,7 @@ export function play(run: Run, pick?: PickIndex, beats?: Beat[]): Run {
   let cmd = run.next.auto ?? selectedPick?.cmd
   if (!cmd) throw Error('Unavailable decision')
   const log = run.log.slice()
-  const picks = pick === undefined ? run.picks : [...run.picks, pick]
+  const picks = pick === undefined ? run.picks : [...run.picks, recordPick(run, pick)]
   // Restore the last Action's command panel from the legal input alone.
   // Never redirect the cursor to a Reaction or an AI-controlled target.
   const selected = selectedPick?.option
@@ -110,6 +117,16 @@ export function play(run: Run, pick?: PickIndex, beats?: Beat[]): Run {
     cmd = next.auto
   }
   throw Error('Automatic command limit at seed ' + run.contract.seed)
+}
+// Only an unmarked historical pick on a changed menu uses the old order.
+// Resume immediately with compact choices after the saved pick has run.
+export function replayPick(run: Run, saved: RecordedPick, beats?: Beat[]) {
+  if (typeof saved === 'object' && saved && 'targetsFirst' in saved) {
+    if (!compact(run.next) || saved.targetsFirst == null) throw Error('Invalid targeting decision')
+    return play(run, saved.targetsFirst, beats)
+  }
+  if (compact(run.next)) return play({ ...run, next: decision(run.combat, true) }, saved, beats)
+  return play(run, saved, beats)
 }
 export function startContract(
   contract: Contract,
@@ -151,6 +168,6 @@ export function importRun(json: string) {
         ? { legacy: priorGenerator }
         : {}),
   })
-  for (const p of picks) run = play(run, p)
+  for (const p of picks) run = replayPick(run, p)
   return run
 }

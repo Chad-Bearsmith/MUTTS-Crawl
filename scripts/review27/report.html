@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MUTTS Crawl · High-tier combat · Review 27</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --paper: #15131f;
+        --card: #201e2d;
+        --line: #42394d;
+        --gold: #ffce8b;
+        --mint: #7ad9c7;
+        --soft: #c3bdd1;
+        --hot: #ff9b83;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: #f7f1e8;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        margin: auto;
+        max-width: 1060px;
+        padding: 2.8rem 5% 4rem;
+      }
+      header,
+      section {
+        border-top: 1px solid var(--line);
+        padding: 1.75rem 0;
+      }
+      header {
+        border-color: var(--gold);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 0.7rem;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: 500;
+        line-height: 1.15;
+      }
+      h1 {
+        font-size: clamp(2.3rem, 6vw, 4.2rem);
+        margin: 1rem 0;
+      }
+      h2 {
+        font-size: clamp(1.7rem, 4vw, 2.25rem);
+      }
+      h3 {
+        font-size: 1.15rem;
+      }
+      p,
+      small {
+        color: var(--soft);
+      }
+      p {
+        max-width: 78ch;
+      }
+      small {
+        font-size: 0.86rem;
+      }
+      b {
+        color: #fff3d8;
+      }
+      .tag {
+        letter-spacing: 0.125em;
+        color: var(--gold);
+        font-size: 0.76rem;
+        font-weight: 750;
+        text-transform: uppercase;
+        margin-bottom: 0.7rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-top: 1.35rem;
+      }
+      article {
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 1.2rem;
+        border-radius: 0.65rem;
+      }
+      article p:last-child {
+        margin: 0;
+      }
+      strong,
+      .tag.good {
+        color: var(--mint);
+      }
+      label {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        align-items: center;
+        font-size: 0.94rem;
+        font-weight: 600;
+        margin: 1.2rem 0;
+      }
+      select {
+        background: var(--card);
+        color: #ffecd5;
+        border: 1px solid #897998;
+        padding: 0.5rem 0.7rem;
+        font: inherit;
+        max-width: 100%;
+        border-radius: 0.4rem;
+      }
+      select:focus-visible {
+        outline: 3px solid var(--mint);
+      }
+      #bars {
+        margin: 1.1rem 0;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: 11rem 1fr 6rem;
+        align-items: center;
+        gap: 0.9rem;
+        margin: 0.7rem 0;
+        font-size: 0.94rem;
+      }
+      .bar span:last-child {
+        text-align: right;
+      }
+      .track {
+        background: #332f41;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .track i {
+        background: var(--gold);
+        height: 0.75rem;
+        display: block;
+      }
+      .bar:first-child i {
+        background: var(--hot);
+      }
+      aside {
+        border-left: 3px solid var(--mint);
+        background: #20232f;
+        padding: 0.9rem 1rem;
+        margin: 1.05rem 0;
+        color: #ebeaf3;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.91rem;
+        line-height: 1.4;
+      }
+      th,
+      td {
+        padding: 0.66rem 0.32rem;
+        border-bottom: 1px solid var(--line);
+        text-align: right;
+      }
+      th {
+        font-weight: 600;
+        color: var(--gold);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      tr:hover td {
+        background: var(--card);
+      }
+      caption {
+        text-align: left;
+        color: var(--soft);
+        font-size: 0.86rem;
+        padding-bottom: 0.6rem;
+      }
+      footer {
+        font-size: 0.88rem;
+        color: var(--soft);
+        border-top: 1px solid var(--line);
+        padding-top: 1.5rem;
+      }
+      @media (max-width: 680px) {
+        main {
+          padding-top: 1.5rem;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .bar {
+          grid-template-columns: 1fr auto;
+          gap: 0.3rem;
+          margin: 1rem 0;
+        }
+        .track {
+          grid-row: 2;
+          grid-column: 1/-1;
+        }
+        table {
+          font-size: 0.8rem;
+        }
+        th,
+        td {
+          padding: 0.55rem 0.16rem;
+        }
+        .secondary {
+          display: none;
+        }
+        #formations td:first-child {
+          max-width: 8rem;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+          color: black;
+        }
+        * {
+          color: #111 !important;
+        }
+        article,
+        aside {
+          background: white;
+        }
+        article,
+        tr {
+          break-inside: avoid;
+        }
+        .track {
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="tag">MUTTS Crawl &nbsp; / &nbsp; Build Review 27 &nbsp; / &nbsp; 0.8.15</div>
+        <h1>High-tier combat under stress</h1>
+        <p id="headline"></p>
+        <p>
+          <strong>Recommendation</strong> &nbsp; Address target selection first. Keep the current
+          Reaction rules and review the separate execution limit. Keep the approved encounter thresholds.
+        </p>
+      </header>
+      <section>
+        <div class="tag">01 &nbsp; / &nbsp; Two issues to resolve</div>
+        <h2>Where combat can stall</h2>
+        <div class="grid">
+          <article>
+            <div class="tag">Generated Build &nbsp; · &nbsp; Coin Diver</div>
+            <h3>One Skill, 7,035 legal choices</h3>
+            <p>
+              Against four Mythic Foes, Pry Loose combined [Explosive 1] with [Remove Boon]. The engine
+              prepared every combination before the player chose a Zone. Three targets with 14 Boons each
+              already yield 3,375 choices when skipping is allowed.
+            </p>
+            <p id="timing"></p>
+            <p>
+              <b>Proposed change</b> &nbsp; Choose the Zone and whether to include yourself, then pick or
+              skip a Boon per target. All 7,035 previews and 12 sampled declarations matched.
+            </p>
+          </article>
+          <article>
+            <div class="tag">Constructed case &nbsp; · &nbsp; Seed 5</div>
+            <h3>Both Reaction branches are correct</h3>
+            <p>
+              Guard triggers Echo and Chime independently. Each branch has its own history. The current
+              game permits all six activations, as intended.
+            </p>
+            <p>
+              <strong>Guard → Echo → Chime → Echo</strong><br /><strong
+                >Guard → Chime → Echo → Chime</strong
+              >
+            </p>
+            <p>
+              With four responders, the extended two-combatant test finished after 21,004 activations.
+              The sequence was finite.
+            </p>
+            <p>
+              <b>Execution limit</b> &nbsp; A separate four-Enemy test hit the runner’s 1,000-command
+              ceiling. Stepping through it offline returned control after 65,216 commands. None of the
+              1,536 generated fights reached the ceiling. Any future fix should preserve every eligible
+              response.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section>
+        <div class="tag">02 &nbsp; / &nbsp; Matched solo openings</div>
+        <h2>Defeated before the first turn</h2>
+        <p>
+          Each bar counts defeats before the first “Your Turn” prompt. The same starting archetypes faced
+          the same opponents and seeds in each comparison. Deployment and Reactions could happen first.
+        </p>
+        <label
+          >Solo budget
+          <select id="band">
+            <option value="0">All five budgets</option>
+            <option value="1">200 BP · Heroic Boss</option>
+            <option value="2">225 BP · Legendary Elite</option>
+            <option value="3">250 BP · Legendary Boss</option>
+            <option value="4">275 BP · Mythic Elite</option>
+            <option value="5">300 BP · Mythic Boss</option>
+          </select></label
+        >
+        <div id="bars"></div>
+        <aside id="context" aria-live="polite"></aside>
+        <p>
+          Moving Universal BP into Stamina changed Initiative as well as AP. [Innate] let eligible
+          Defends repeat without spending AP, subject to their other restrictions. The combined test
+          changed both. These artificial allocations isolate risks. They cannot predict human win rates
+          or what players will earn.
+        </p>
+        <p>
+          <b>Glass Diver vs Wax Soldier</b> &nbsp; Silver Back kept the first hit to 9 Damage. Further
+          hits took the character to 254 and then the 486 Defeat Threshold before their first turn.
+          Encounter seed 284473080.
+        </p>
+      </section>
+      <section>
+        <div class="tag">03 &nbsp; / &nbsp; Encounter coverage</div>
+        <h2>Single Enemies and groups</h2>
+        <p id="groups"></p>
+        <label
+          >Show
+          <select id="filter">
+            <option value="base">All standard matchups</option>
+            <option value="solo">Single Enemies</option>
+            <option value="groups">Groups only</option>
+            <option value="expanded">With 16 extra Rewards</option>
+          </select></label
+        >
+        <table id="formations">
+          <caption id="caption"></caption>
+          <thead>
+            <tr>
+              <th scope="col">Opponent</th>
+              <th scope="col">BP</th>
+              <th scope="col">Early<br />defeats</th>
+              <th scope="col" class="secondary">Defend<br />offered</th>
+              <th scope="col">Peak<br />options</th>
+              <th scope="col" class="secondary">Longest<br />auto run</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <small
+          >BP shows the solo budget or group minimum. Fractions use the next whole player BP. Defend
+          counts early defeats with a Defend option. A star marks a second label with identical combat
+          results. The solo bars count each such pair once.</small
+        >
+      </section>
+      <section>
+        <div class="tag">04 &nbsp; / &nbsp; Command volume</div>
+        <h2>Most fights ended quickly</h2>
+        <p>
+          In one Veil Fisher fight, the automated player made 543 decisions, including 192 Reaction or
+          After Resolution prompts. The player still had opportunities to act and Flee.
+        </p>
+        <table id="dist">
+          <caption>
+            All completed fights, including equivalent tier labels. Each value describes one fight at the
+            stated percentile.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Measure</th>
+              <th scope="col">Median</th>
+              <th scope="col">95th</th>
+              <th scope="col">99th</th>
+              <th scope="col">Max.</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p style="margin-top: 1rem">
+          All 12 selected outliers replayed exactly. Flee preserved Wealth and cleared AP in all six
+          later-turn checks and in a deliberately harmless fight after 100 player turn prompts.
+          Arithmetic passed 6,000 roll checks and 18 boundary cases up to 10,000.
+        </p>
+      </section>
+      <footer>
+        <b>How to read this review</b> &nbsp; Standard tests recompiled one starting Build per archetype
+        with its original Tags at higher BP. Each formation rotated through all 64 lead Enemy archetypes.
+        The expanded tests forced four Skill and twelve Tag Rewards per Build. The automated player made
+        choices under a fixed policy. No campaign progression, player saves or device timings were used.
+        No live changes were made.
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      /* RESULTS */
+    </script>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const data = JSON.parse($('data').textContent)
+      const fmt = (v) => v.toLocaleString('en-US')
+      $('headline').innerHTML =
+        '<b>All ' +
+        fmt(data.count) +
+        ' full fights finished.</b> The engine processed ' +
+        fmt(data.steps) +
+        ' commands, including ' +
+        fmt(data.choices) +
+        ' player decisions. A further 1,792 tests isolated the opening sequence.'
+      $('timing').innerHTML =
+        'In three Node trials, median time for the full menu was <strong>' +
+        data.menu.full.map((x) => (x / 1000).toFixed(2)).join('–') +
+        ' s</strong>. Preparing only the four initial choices for this Skill took <strong>' +
+        data.menu.initial.map((x) => x.toFixed(2)).join('–') +
+        ' ms</strong>. Later selections add work.'
+      $('groups').textContent =
+        'Across the 14 standard group formations, ' +
+        data.group.early +
+        ' of ' +
+        data.group.n +
+        ' fights ended in defeat before the first turn. Defend was available in ' +
+        data.group.guard +
+        ' of those openings.'
+      function render() {
+        const k = Number($('band').value),
+          m = data.matrix
+        $('bars').innerHTML = Object.entries({
+          base: 'Original Tags',
+          innate: 'Innate Defend',
+          health: '70% Health',
+          stamina: '70% Stamina',
+          prepared: 'Stamina + Innate',
+        })
+          .map(([id, label]) => {
+            const { early, n } = m[id][k]
+            return (
+              '<div class="bar"><span>' +
+              label +
+              '</span><div class="track"><i style="width:' +
+              (100 * early) / n +
+              '%"></i></div><span>' +
+              early +
+              ' / ' +
+              n +
+              '</span></div>'
+            )
+          })
+          .join('')
+        const s = m.base[k]
+        $('context').textContent =
+          'With the original Tags, the Enemy went first in ' +
+          s.later +
+          ' fights. All ' +
+          s.early +
+          ' early defeats came from those fights. Defend was offered in ' +
+          s.guard +
+          ' of them. In ' +
+          (s.early - s.reaction) +
+          ', there was no Reaction prompt.'
+      }
+      function tr(items) {
+        return '<tr>' + items.map((x) => '<td>' + x + '</td>').join('') + '</tr>'
+      }
+      function renderFormations() {
+        const key = $('filter').value
+        const rows = data.formations.filter((r) =>
+          key === 'expanded'
+            ? r.variant === 'expanded'
+            : r.variant === 'base' && (key === 'base' || (key === 'solo' ? !r.group : r.group))
+        )
+        $('caption').textContent =
+          rows.length +
+          ' matchups × 64 Builds. ' +
+          (key === 'expanded'
+            ? 'Player power ranged from 324 to 367.'
+            : 'Each starting Build kept its original Tags.')
+        $('formations').tBodies[0].innerHTML = rows
+          .map((r) =>
+            tr([r.name + (r.alias ? ' *' : ''), r.bp, r.early, r.guard, fmt(r.options), r.auto])
+          )
+          .join('')
+        for (const row of $('formations').tBodies[0].rows)
+          for (const i of [3, 5]) row.cells[i].className = 'secondary'
+      }
+      $('dist').tBodies[0].innerHTML = Object.entries({
+        steps: 'Commands',
+        choices: 'Player decisions',
+        auto: 'Automatic streak',
+        depth: 'Event depth',
+        options: 'Largest menu',
+      })
+        .map(([k, label]) => tr([label, ...data.ranges[k].map(fmt)]))
+        .join('')
+      $('band').onchange = render
+      $('filter').onchange = renderFormations
+      render()
+      renderFormations()
+    </script>
+  </body>
+</html>

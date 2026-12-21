@@ -1,5 +1,25 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 28 — Multitarget Remove
+
+Goal — Choose recipients before optional conditions. Keep the approved Reaction behavior, command safeguard, encounter budgets and single-target choices.
+
+- [x] Reuse the removal picker, enforcing each target’s flexible Tag capacity alongside automatic named matches and unrestricted Multiremoval.
+- [x] Verify immediate and delayed declarations, automated choices, saved decisions and equivalence with the 7,035-choice case.
+- [x] Test the Journey and interface, document results and prepare the change for playtest review.
+
+[Results and reproduction](BUILD-REVIEW-28.md) · The designer approved the picker for playtest 0.8.16. All 330 automated tests, 81 browser tests and the desktop and phone playthrough checks passed locally.
+
+## Codex Plan · Build Review 27 — High-tier mechanical stress
+
+Goal — Exercise the current combat engine at high totals and under heavy decision loads. The designer retired comprehensive late-game balance simulations as a prerequisite. Keep the approved encounter budgets, earning rules and AI intact.
+
+- [x] Run reproducible solo and group probes. Separate opening defeats, user choices and automated commands.
+- [x] Investigate long fights and Reaction chains. Check escape, replay, high-value arithmetic and decision costs.
+- [x] Recheck outliers and document examples, limitations and the design decisions needed before changing play.
+
+[Results and reproduction](BUILD-REVIEW-27.md) · All 1,536 full fights completed. Keep the current [Innate] rule. Each branch can respond independently. The designer confirmed the six-activation example. The designer retained the execution limit. Standard Enemy generation cannot produce four automatic Echo responders. Review 28 covers targeting. Review 27 left the difficulty schedule and live playtest unchanged.
+
 ## Codex Plan · Build Review 26 — Mandatory Tags
 
 Goal — Apply SRD 38’s mandatory Tag exception to Improvement and Fusion. Extend it to Tag Rewards under the designer’s ruling and fund both Tags. Preserve existing saves.
@@ -76,7 +96,7 @@ The [batch plan](ASSET-REBUILD.md) follows 8.5. [Batch 04d](VISUAL-REVIEW.md#bat
 - [x] Integrate the approved group rules, interface and Review 22 variations into playable Journeys for 0.8.13. Test victory, defeat, fleeing, a single payout, replay and compatibility with existing solo saves.
 - [x] [Audit strategic diversity](BUILD-REVIEW-23.md) through earned progression across all 64 starting plans. Keep player access to multiple targets, resource use and later difficulty open for review.
 - [x] Complete the offline [Build Review 24](BUILD-REVIEW-24.md) comparison of earned targeting, equipment, Independent support and Enemy behavior. Review 25 supersedes the targeting proposal for Tag Rewards and Upgrades.
-- [ ] Broaden earned high-tier tests before judging Legendary and Mythic balance.
+- [x] Replace the proposed broad earned high-tier balance study with the designer-approved mechanical scope in Review 27. Leave campaign difficulty to player feedback.
 - [ ] Test the [approved eight-region overworld target](GENERATION.md#overworld-size-target) across several seeds. Review destination spacing, travel time and mobile performance alongside replacement placement, new dungeon frequency, map capacity and encounter tiers over repeated clears. Confirm the final dimensions and pacing before full regional production.
 - [ ] Compare full runs and matched seeds across builds, regions and routes. Review BP allocation, Independent Skill tradeoffs, synergies, encounter difficulty, Wealth, rewards, evolution and progression pacing.
 - [ ] Fix invalid content, record simulations and human playtests, and seek approval for material design changes. Preserve MUTTS rulings. Publish and verify the refinement playtest on main and Pages. Review the results before Milestone 10.

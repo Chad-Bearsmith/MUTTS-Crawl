@@ -55,6 +55,23 @@ function removalChoices(conditions: Condition[], bindings: Binding[]) {
 export function removalPool(conditions: Condition[], bindings: Binding[]) {
   return removalChoices(conditions, bindings).manual
 }
+// Each recipient has its own typed slots. A general Remove covers either kind
+// after the typed slots are used. Named matches never spend these slots.
+export function removalLimit(bindings: Binding[]) {
+  if (bindings.some((b) => b.id === 'unique.multiremoval' || b.id === 'restriction.automatic')) return
+  return {
+    Bane: bindings.filter((b) => b.id === 'effect.remove-bane').length,
+    Boon: bindings.filter((b) => b.id === 'effect.remove-boon').length,
+    either: bindings.filter((b) => b.id === 'effect.remove').length,
+  }
+}
+export type RemovalLimit = NonNullable<ReturnType<typeof removalLimit>>
+export function fitsRemoval(limit: RemovalLimit, selected: Selection[]) {
+  const banes = selected.filter((c) => c.kind === 'Bane').length
+  return (
+    Math.max(0, banes - limit.Bane) + Math.max(0, selected.length - banes - limit.Boon) <= limit.either
+  )
+}
 function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) {
   const chosen = choice.remove?.[target.id] ?? []
   if (!Array.isArray(chosen)) throw Error('Invalid removal selection')
@@ -71,17 +88,8 @@ function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) 
   const selected = manual.filter((c) => keys.has(key(c)))
   const allowed = new Set([...automatic, ...selected].map(key))
   if (chosen.some((c) => !allowed.has(key(c)))) throw Error('Unexpected selection')
-  const flexible = removes.filter((b) => b.id !== 'effect.remove-specific')
-  if (!bindings.some((b) => b.id === 'unique.multiremoval' || b.id === 'restriction.automatic')) {
-    // Use typed capacity first, then a general [Remove] for either kind.
-    const rest = selected.slice()
-    flexible.sort((a, b) => Number(a.id === 'effect.remove') - Number(b.id === 'effect.remove'))
-    for (const b of flexible) {
-      const i = rest.findIndex((c) => covers(b, c))
-      if (i !== -1) rest.splice(i, 1)
-    }
-    if (rest.length) throw Error('Unexpected selection')
-  }
+  const limit = removalLimit(bindings)
+  if (limit && !fitsRemoval(limit, selected)) throw Error('Unexpected selection')
   return [...automatic, ...selected].map((selected): Part => ({ effect: { kind: 'Remove', selected } }))
 }
 // Lock the actual targets and Damage before rolling. Moving later cannot invalidate them.

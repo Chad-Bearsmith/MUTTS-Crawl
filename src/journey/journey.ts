@@ -19,8 +19,7 @@ import type { Reference } from '../rules/progression.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { rewardTier } from '../encounters/groups.ts'
 import { expedition, type Contract } from '../encounters/generate.ts'
-import type { PickIndex } from '../encounters/removals.ts'
-import { play, type Run, type Beat } from '../encounters/run.ts'
+import { recordPick, replayPick, type Run, type Beat, type RecordedPick } from '../encounters/run.ts'
 import type { Look } from '../encounters/cast.ts'
 import { models, townResidents } from './characters.ts'
 import {
@@ -45,7 +44,7 @@ export type Act =
   | ExpeditionAct
   | Service
   | Extract<PartyCommand, { type: 'training' }>
-  | { type: 'pick'; index: PickIndex }
+  | { type: 'pick'; index: RecordedPick }
   | { type: 'finish' | 'flee' }
   | { type: 'reward'; accept: boolean; recipient?: string; alternate?: true }
   | { type: 'evolve'; accept: boolean }
@@ -300,7 +299,7 @@ function act(j: Journey, a: Act, playback?: Beat[]) {
   if (j.battle) {
     if (a.type === 'pick') {
       if (a.index == null) throw Error('Invalid decision')
-      j.battle = play(j.battle, a.index, playback)
+      j.battle = replayPick(j.battle, a.index, playback)
       return
     }
     if (a.type === 'finish' || a.type === 'flee') return settle(j, a.type)
@@ -408,7 +407,13 @@ function act(j: Journey, a: Act, playback?: Beat[]) {
       throw Error('Unavailable Journey command')
   }
 }
-export function advance(before: Journey, a: Act): Journey {
+export function advance(before: Journey, input: Act): Journey {
+  const a: Act =
+    input.type === 'pick' &&
+    before.battle &&
+    (typeof input.index === 'number' || !('targetsFirst' in input.index))
+      ? { ...input, index: recordPick(before.battle, input.index) }
+      : input
   const history = before.history.slice()
   const last = history.at(-1)
   const repeat =
