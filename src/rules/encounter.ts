@@ -38,6 +38,8 @@ type Job = { depth: number } & (
   { kind: 'pulse'; target: string; pulse: Pulse } | { kind: 'delay'; item: Item; at: At }
 )
 export type Encounter = {
+  // Only while reconstructing previously recorded choices. Never a command input.
+  pre41?: true
   field: Unit[]
   time: Time
   rng: number
@@ -239,7 +241,7 @@ export function settleCompel(s: Encounter) {
 export function windowFor(s: Encounter) {
   const current = s.stack.at(-1)
   const pending = s.jobs.filter((j) => j.depth === s.stack.length)
-  const required = current && !deployment(s) ? automatic(targets(s), current, s.time) : []
+  const required = current && !deployment(s) ? automatic(targets(s), current, s.time, s.pre41) : []
   const phase = current ? (current.event.resolved ? 'after' : 'before') : 'idle'
   return { phase, required, pending, compel: compulsion(s), ...availableUniversals(s) }
 }
@@ -286,12 +288,12 @@ function inputs(s: Encounter, id: string, name: string, choice: Declaration) {
 }
 // Same gates as declare, with no dice drawn and no event claimed.
 export function preview(s: Encounter, id: string, name: string, choice: Declaration) {
-  const { total, mode, cost, use } = prepare(...inputs(s, id, name, choice), s.stack.at(-1))
+  const { total, mode, cost, use } = prepare(...inputs(s, id, name, choice), s.stack.at(-1), s.pre41)
   return { total, mode, ap: cost.required, parts: use.parts }
 }
 export function declare(s: Encounter, id: string, name: string, choice: Declaration) {
   const next = { rng: s.rng }
-  const result = useSkill(...inputs(s, id, name, choice), random(next, 100) + 1, s.stack.at(-1))
+  const result = useSkill(...inputs(s, id, name, choice), random(next, 100) + 1, s.stack.at(-1), s.pre41)
   s.rng = next.rng
   if (result.frame) push(s, result.frame)
   if (result.scheduled) s.skills.push(result.scheduled)

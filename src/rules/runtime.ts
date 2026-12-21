@@ -370,7 +370,14 @@ type Command = Choice & {
 export function relativeField(field: Unit[], u: Unit) {
   return field.filter((t) => !t.removed).map((t) => ({ ...t, allied: t.allied === u.allied }))
 }
-export function prepare(field: Unit[], u: Unit, name: string, cmd: Command, parent?: Frame) {
+export function prepare(
+  field: Unit[],
+  u: Unit,
+  name: string,
+  cmd: Command,
+  parent?: Frame,
+  historical = false
+) {
   const { purchase: p, uses } = instance(u, name)
   if (p.fn !== 'Action' && p.fn !== 'Reaction') throw Error('Expected Action or Reaction')
   const { applied } = declaration(p.bindings, cmd.omit, p.uncredited)
@@ -387,7 +394,16 @@ export function prepare(field: Unit[], u: Unit, name: string, cmd: Command, pare
   if (cmd.deployment && parent) throw Error('Invalid Deployment use')
   if (!parent && !cmd.deployment && cmd.active !== (u.owner ?? u.id)) throw Error('Not your turn')
   const present = relativeField(field, u)
-  const use = declareUse(p.bindings, u, present, cmd, parent?.event, p.uncredited, cmd.deferTargets)
+  const use = declareUse(
+    p.bindings,
+    u,
+    present,
+    cmd,
+    parent?.event,
+    p.uncredited,
+    cmd.deferTargets,
+    historical
+  )
   const ids = use.parts.map((a) => a.id)
   if (
     cmd.deployment &&
@@ -503,7 +519,8 @@ export function useSkill(
   name: string,
   cmd: Command,
   die: number,
-  parent?: Frame
+  parent?: Frame,
+  historical = false
 ) {
   if (!Number.isInteger(die) || die < 1 || die > 100) throw Error('Invalid die')
   const { use, key, cost, uses, owner, split, mods, mode, total, when } = prepare(
@@ -511,7 +528,8 @@ export function useSkill(
     u,
     name,
     cmd,
-    parent
+    parent,
+    historical
   )
   const roll = resolveRoll(die, total, mode)
   if (roll.critical && roll.degrees >= 0 && !['free', 'flair', 'double'].includes(cmd.critical ?? ''))
@@ -563,7 +581,8 @@ export function useSkill(
 export function automatic(
   field: Unit[],
   parent: Frame,
-  time: Pick<Command, 'round' | 'turn' | 'active'>
+  time: Pick<Command, 'round' | 'turn' | 'active'>,
+  historical = false
 ) {
   const options: { actor: string; name: string; commands: Command[] }[] = []
   for (const u of field)
@@ -581,7 +600,7 @@ export function automatic(
         )) {
           const cmd = { ...time, targets: [], free, ownAP: split.own }
           try {
-            prepare(field, u, p.name, cmd, parent)
+            prepare(field, u, p.name, cmd, parent, historical)
             commands.push(cmd)
           } catch (e) {
             if (!(e instanceof Error)) throw e

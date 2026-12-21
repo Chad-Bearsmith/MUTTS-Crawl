@@ -3,7 +3,15 @@ import { area, challenge } from '../src/world/travel.ts'
 import { clearBelfry, visitSite, enterDungeon } from '../scripts/belfry.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, journey, restore, encode, type Journey, type Act } from '../src/journey/journey.ts'
+import {
+  advance,
+  journey,
+  restore,
+  townStock,
+  encode,
+  type Journey,
+  type Act,
+} from '../src/journey/journey.ts'
 import { bonus, drop, inventory, item, resale, stock } from '../src/journey/goods.ts'
 import { stepParty } from '../src/rules/party.ts'
 import { quote } from '../src/rules/library.ts'
@@ -172,7 +180,8 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
     r.send({ type: 'improve', skill: r.state.party.marks[0] })
     r.send({ type: 'upgrade' })
   }
-  const name = stock(17122, r.state.wins, false, r.state.party)[1].skill.name
+  const shelf = townStock(r.state)
+  const name = shelf[1].skill.name
   r.send({ type: 'buy', index: 1 })
   assert.throws(() => r.send({ type: 'buy', index: 1 }))
   const [first, second] = r.state.party.build.independent
@@ -192,7 +201,8 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
     pairs: [{ primary: first.skills[0].name, secondary: second.skills[0].name }],
   })
   r.again()
-  assert.equal(r.state.party.wealth, 0)
+  assert.deepEqual(townStock(r.state), shelf)
+  assert.equal(r.state.party.wealth, 50 - shelf[1].price)
   assert.equal(r.state.party.pending?.remaining?.length, 1)
   r.send({ type: 'upgrade' })
   r.send({ type: 'upgrade' })
@@ -203,8 +213,11 @@ test('Journey · transfer equipment to the sacrificed Independent and pair both 
   assert.deepEqual(r.state.party.build.independent[0].flaws, first.flaws)
   const skill = { name, independent: primary.name }
   assert.equal(resale(r.state.party, skill).remaining, 5)
+  const balance = r.state.party.wealth
   r.send({ type: 'resell', skill })
-  assert.equal(r.state.party.wealth, 13)
+  assert.equal(r.state.party.wealth, balance + Math.ceil(shelf[1].price / 4))
+  assert.deepEqual(townStock(r.state), shelf)
+  assert.throws(() => r.send({ type: 'buy', index: 1 }), /Unavailable/)
   r.again()
 })
 test('Journey · Tag Rewards cover BP, evolution is optional, and rolled additions persist', () => {

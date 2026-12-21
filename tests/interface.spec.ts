@@ -332,6 +332,7 @@ test.describe('landscape phone at 2× physical output', () => {
     const list = stock(0, 0, false, start.party)
     await loadJourney(page, start)
     await button(page, 'Market').tap()
+    await expect(page.locator('.desk h3').first()).toContainText('Restock on Dungeon Clear')
     const desk = page.locator('.desk')
     for (const { skill } of list) await expect(desk).toContainText(skill.name)
     if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/market.png' })

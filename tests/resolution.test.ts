@@ -305,7 +305,7 @@ test('Crawl · each flexible Remove accepts zero picks even with eligible matche
   }
 })
 
-test('Crawl · mandatory Reaction can leave a matching Boon alone', () => {
+test('SRD 41 · Automatic selects a matching Boon and still triggers without a match', () => {
   const a = actor('a'),
     b = actor('b')
   b.conditions.push({ kind: 'Boon', label: 'Hidden', magnitude: 3 })
@@ -319,7 +319,11 @@ test('Crawl · mandatory Reaction can leave a matching Boon alone', () => {
   )
   const event = { kind: 'Action' as const, tags: ['Attack'], targets: ['a'], source: 'b', effects: [] }
   const use = declareUse(tags, a, [a, b], { targets: [] }, event)
-  assert.deepEqual(use.parts, [{ id: 'b', effects: [] }])
+  assert.deepEqual(use.parts, [
+    { id: 'b', effects: [{ effect: { kind: 'Remove', selected: { kind: 'Boon', name: 'Hidden' } } }] },
+  ])
+  b.conditions = []
+  assert.deepEqual(declareUse(tags, a, [a, b], { targets: [] }, event).parts, [{ id: 'b', effects: [] }])
 })
 
 test('Remove X reserves the named condition once without consuming flexible capacity', () => {

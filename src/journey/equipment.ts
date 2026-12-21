@@ -1,9 +1,11 @@
 // The display, purchase, trader and treasure paths all call stock(). The
 // three BP bands are independent of the rolls used to select the design.
 import { favorInnate } from '../rules/innate.ts'
-import { compile, stream } from '../rules/construction.ts'
+import { compile, stream, type Purchase } from '../rules/construction.ts'
 import { lookup, type Binding } from '../rules/library.ts'
-import type { Party } from '../rules/party.ts'
+// Only these permanent Skill properties influence equipment. Towns keep
+// this small snapshot between clears, while dungeon loot uses the live party.
+export type Outfit = { build: { skills: Pick<Purchase, 'fn' | 'labels' | 'bindings'>[] } }
 type Tag = string | Binding
 const x = (id: string, x: string) => ({ id, x })
 const boost = (roll: string) => x('boon.boost-x-universal-or-category', roll)
@@ -22,7 +24,7 @@ function ware(points: number, name: string, ...tags: Tag[]) {
     { purpose: 'Reward' }
   )
 }
-export function outfitter(seed: number, bands: number[], kiln: boolean, party?: Party) {
+export function outfitter(seed: number, bands: number[], kiln: boolean, party?: Outfit) {
   const r = stream(seed)
   const [small, flask, tool] = bands
   // Never let buying, selling, or passing a piece of gear reroll a shelf.

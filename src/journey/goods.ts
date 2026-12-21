@@ -1,5 +1,5 @@
 import type { Binding } from '../rules/library.ts'
-import { outfitter } from './equipment.ts'
+import { outfitter, type Outfit } from './equipment.ts'
 import { budget, type EnemyPackage } from '../rules/creation.ts'
 import { growthOffers } from '../rules/growth.ts'
 import { prize } from './prizes.ts'
@@ -67,10 +67,10 @@ export function resale(s: Party, ref: Reference) {
     price: Math.ceil(value / 4),
   }
 }
-export function stock(seed: number, wins: number, kiln = false, party?: Party) {
-  const r = stream(roll(seed, wins, 0x411acb63))
+export function stock(seed: number, cycle: number, kiln = false, party?: Outfit) {
+  const r = stream(roll(seed, cycle, 0x411acb63))
   const bands = [r.pick([50, 75, 100]), r.pick([10, 25, 50]), r.pick([100, 125, 150])]
-  return outfitter(roll(seed, wins, 0x91d3e127), bands, kiln, party).map((skill) => ({
+  return outfitter(roll(seed, cycle, 0x91d3e127), bands, kiln, party).map((skill) => ({
     skill,
     price: price(skill.points),
   }))

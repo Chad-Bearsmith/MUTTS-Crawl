@@ -1,5 +1,15 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 30 — Selections, Markets and Environmental Zones
+
+Goal — Apply SRD 40–41 selection timing, refill town shelves on dungeon completion and evaluate the eleven proposed Environmental Zones in isolation.
+
+- [x] Check the published changes, Automatic matches, deferred choices and prior decisions.
+- [x] Separate town sales from battle payouts. Verify retreat, clear, lift, dungeon merchants and v17 replays.
+- [x] Exercise the proposed layouts and rules, identify targeting and visibility gaps and keep proposals outside the playable build.
+
+[Review 30](BUILD-REVIEW-30.md) · Release scope for 0.8.18 covers selection rules and town Markets. Environmental generation and presentation need designer review before integration. Verify the production workflow and live assets after push.
+
 ## Codex Plan · Build Review 29b — Regional geography and routes
 
 Goal — Vary geography and actual routes, keeping two starting dungeons per region and the existing approved art.

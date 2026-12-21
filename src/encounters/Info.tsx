@@ -8,7 +8,7 @@ import { member } from './decisions.ts'
 import { roman } from './generate.ts'
 import type { Run } from './run.ts'
 
-function rules(b: Binding): string {
+function rules(b: Binding, automatic = false): string {
   if (b.id === 'bane.compel-x' || b.id === 'bane.compel')
     return 'Applies Compel at Final Degrees of Success / 5. Before acting each turn, spend 1 AP once for all Compels and reduce each by 1. The description has no additional effect.'
   const t = lookup(b.id)
@@ -18,7 +18,9 @@ function rules(b: Binding): string {
     b.id === 'effect.remove-specific'
       ? 'Automatically selects its named condition if eligible.'
       : b.id.startsWith('effect.remove')
-        ? 'You can select nothing and still resolve the other effects.'
+        ? automatic
+          ? 'Selects every eligible match automatically.'
+          : 'You can select nothing and still resolve the other effects.'
         : ''
   const words = [selection, t.ruleText, condition?.ruleText]
     .filter(Boolean)
@@ -27,7 +29,7 @@ function rules(b: Binding): string {
     .replace(/\b[NXZ]\b/g, (key) =>
       key === 'X' ? (x ?? key) : key === 'Z' ? (b.z ?? key) : String(b.n ?? key)
     )
-  return typeof b.x === 'object' ? words + ' ' + rules(b.x) : words
+  return typeof b.x === 'object' ? words + ' ' + rules(b.x, automatic) : words
 }
 
 export function Tags({ p }: { p: Purchase }) {
@@ -41,7 +43,7 @@ export function Tags({ p }: { p: Purchase }) {
             tag
             label={'[' + p.labels[i] + ']'}
             help={
-              rules(b) +
+              rules(b, p.labels.includes('Automatic')) +
               (t.cost.kind === 'inherent' ? '' : ' (' + quote(b) + ' ' + (t.cost.unit ?? 'BP') + ')')
             }
           />
@@ -71,7 +73,7 @@ function summary(p: Purchase) {
           ['Damage', 'Bane', 'Boon', 'Opposition'].includes(lookup(b.id).category) ||
           (lookup(b.id).category === 'Effect' && !['Attack', 'Bolster'].includes(lookup(b.id).label))
       )
-      .map(rules),
+      .map((b) => rules(b, p.labels.includes('Automatic'))),
     p.points + (p.fn === 'Flaw' ? ' Flaw Points' : ' BP'),
   ]
     .filter(Boolean)

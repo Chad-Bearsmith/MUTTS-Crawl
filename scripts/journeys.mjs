@@ -1,6 +1,6 @@
 import { pick } from './policy.ts'
-import { journey, advance, encode, restore } from '../src/journey/journey.ts'
-import { stock, inventory } from '../src/journey/goods.ts'
+import { journey, advance, encode, restore, townStock } from '../src/journey/journey.ts'
+import { inventory } from '../src/journey/goods.ts'
 import { area } from '../src/world/travel.ts'
 import { clearBelfry, approach } from './belfry.ts'
 import { visit as visitSite, use } from './play-route.ts'
@@ -111,7 +111,7 @@ for (let seed = 0; seed < count; seed++) {
         else send({ type: 'improve', skill: j.party.marks[0] })
       }
       send({ type: 'townRest' })
-      const ware = stock(j.seed, j.wins)[1]
+      const ware = townStock(j)[1]
       if (
         !j.sold.length &&
         n % 4 === 1 &&

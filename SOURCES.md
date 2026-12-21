@@ -2,6 +2,10 @@
 
 The MUTTS rules and Tag data by Chad Bearsmith are used and adapted under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The Crawl rules adaptations share that license. The owner authorized reuse of the Companion and Foundry code and tests in this project.
 
+## Selections update
+
+Crawl 0.8.18 incorporates *Selections* from Chad Bearsmith’s [SRD 40](https://github.com/Chad-Bearsmith/MUTTS-Companion/commit/b8dcbe4d597c7ea765deb1a0e8cd4b79b2e52016) and the final [SRD 41](https://github.com/Chad-Bearsmith/MUTTS-Companion/commit/7fef886ca2189018d6d81e60619e93984142517a) rules text for [Multiremoval], [Automatic], [Delay] and [Delayed N], under the license above. Source file `packages/data/releases/srd.json`, edition 41, rules revision `sha256:d46e82fc64aa0e8047cfec820f6b13180d28126cc13ee2e2b206c32832e7f775`. The local chapter and four Tag entries override the corresponding text in the snapshot below. Tag IDs, prices, other definitions and Crawl rulings retain their existing sources.
+
 ## Skill Advancement update
 
 Crawl 0.8.15 uses the mandatory Tag exception in *Upgrading a Skill* from Chad Bearsmith’s [published SRD 38](https://github.com/Chad-Bearsmith/MUTTS-Companion/blob/main/packages/data/releases/srd.json) under the license above. The reviewed file has Git blob ID `0c4c92c298a2c9d7fc61387c3511c25ac62b2de3`. The designer extended the exception to Crawl Tag Rewards and confirmed that both Tags receive funding. Other rules and Tag prices retain the baseline below and existing designer rulings.

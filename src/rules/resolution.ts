@@ -72,7 +72,7 @@ export function fitsRemoval(limit: RemovalLimit, selected: Selection[]) {
     Math.max(0, banes - limit.Bane) + Math.max(0, selected.length - banes - limit.Boon) <= limit.either
   )
 }
-function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) {
+function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice, historical: boolean) {
   const chosen = choice.remove?.[target.id] ?? []
   if (!Array.isArray(chosen)) throw Error('Invalid removal selection')
   const removes = bindings.filter((b) => lookup(b.id).label.startsWith('Remove'))
@@ -85,7 +85,10 @@ function selectRemovals(target: Recipient, bindings: Binding[], choice: Choice) 
     throw Error('Invalid or repeated removal')
   // Explicit repeats of an automatic match count once. The player can choose
   // any subset for flexible Tags, including an empty one with live matches.
-  const selected = manual.filter((c) => keys.has(key(c)))
+  // SRD 41 · Automatic takes every permitted selection even when normally
+  // optional. Fixed Remove X matches have already been reserved above.
+  const all = !historical && bindings.some((b) => b.id === 'restriction.automatic')
+  const selected = all ? manual : manual.filter((c) => keys.has(key(c)))
   const allowed = new Set([...automatic, ...selected].map(key))
   if (chosen.some((c) => !allowed.has(key(c)))) throw Error('Unexpected selection')
   const limit = removalLimit(bindings)
@@ -100,7 +103,8 @@ export function declareUse(
   choice: Choice,
   event?: Event,
   uncredited: string[] = [],
-  deferTargets = false
+  deferTargets = false,
+  historical = false
 ): Use {
   const { applied: raw, penalty } = declaration(bindings, choice.omit, uncredited)
   const applied = raw.map(concrete)
@@ -108,6 +112,7 @@ export function declareUse(
   if (!tags.includes(event ? 'Reaction' : 'Action')) throw Error('Wrong declaration window')
   if (!canInitiate(applied, who, field, event)) throw Error('Invalid targets or use conditions')
   if (deferTargets) {
+    if (tags.includes('Automatic')) throw Error('Automatic selects immediately')
     if (!tags.includes('Delay') && !tags.includes('Delayed N')) throw Error('Delay required')
     if (choice.targets.length || choice.zones || choice.remove || choice.interpose)
       throw Error('Select targets at release')
@@ -147,7 +152,7 @@ export function declareUse(
     plan: { bindings: applied, effects, includeSelf: choice.includeSelf, event },
   }
   if (deferTargets) return structuredClone(use)
-  const locked = chooseTargets(use, who, field, choice)
+  const locked = chooseTargets(use, who, field, choice, historical)
   if (choice.interpose) {
     if (!event || event.resolved || !tags.includes('Interpose') || locked.parts.length !== 1)
       throw Error('Expected one unresolved Interpose target')
@@ -178,7 +183,13 @@ export function hasReleaseTarget(use: Use, who: Recipient, field: Recipient[]) {
     )
   })
 }
-export function chooseTargets(use: Use, who: Recipient, field: Recipient[], choice: TargetChoice): Use {
+export function chooseTargets(
+  use: Use,
+  who: Recipient,
+  field: Recipient[],
+  choice: TargetChoice,
+  historical = false
+): Use {
   const { plan, ...locked } = use
   if (!plan || who.id !== use.source) throw Error('Targets already locked')
   const { bindings, effects, includeSelf, event } = plan
@@ -188,7 +199,7 @@ export function chooseTargets(use: Use, who: Recipient, field: Recipient[], choi
     throw Error('Unknown removal target')
   const parts = ids.map((id) => {
     const target = candidates.find((c) => c.id === id)!
-    return { id, effects: [...effects, ...selectRemovals(target, bindings, choice)] }
+    return { id, effects: [...effects, ...selectRemovals(target, bindings, choice, historical)] }
   })
   return structuredClone({ ...locked, parts })
 }

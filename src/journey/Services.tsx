@@ -8,9 +8,8 @@ import type { Purchase } from '../rules/construction.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { fusionQuote, rewardTagged, type Pair, type Reference } from '../rules/progression.ts'
 import { relieve, stepParty, trainingFee, upgradeRepairs, type Party } from '../rules/party.ts'
-import { townSeed } from '../world/region.ts'
-import { inventory, item, resale, same, stock } from './goods.ts'
-import { removal, otherOffer, type Journey, type Act } from './journey.ts'
+import { inventory, item, resale, same } from './goods.ts'
+import { removal, otherOffer, townStock, type Journey, type Act } from './journey.ts'
 export const CommandSlot = createContext<HTMLDivElement | null>(null)
 export function Controls({ children }: { children: ReactNode }) {
   const slot = useContext(CommandSlot)
@@ -347,14 +346,9 @@ export function Market({ j, send }: Screen) {
   return (
     <>
       <h3>
-        New Stock After Victory<small>{s.wealth}¤</small>
+        Restock on Dungeon Clear<small>{s.wealth}¤</small>
       </h3>
-      {stock(
-        townSeed(j.seed, j.world.town, j.world.regional),
-        j.wins,
-        !!(j.world.town % 2),
-        j.party
-      ).map(({ skill, price }, index) => {
+      {townStock(j).map(({ skill, price }, index) => {
         const sold = j.sold.includes(index + 3 * j.world.town)
         const owned = s.build.skills.some((p) => p.name === skill.name)
         return (

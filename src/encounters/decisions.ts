@@ -249,7 +249,10 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
                 .flat()
                 .map((x) => x.name),
               choice.delayUntil?.type === 'indefinite' ? 'Hold' : choice.delayUntil ? 'Round End' : '',
-              choice.deferTargets && 'Choose Target Later',
+              choice.deferTargets &&
+                (p.bindings.some((b) => b.id.startsWith('effect.remove'))
+                  ? 'Choose Targets & Removals Later'
+                  : 'Choose Targets Later'),
             ].filter(Boolean)
             options.push({
               cmd,
