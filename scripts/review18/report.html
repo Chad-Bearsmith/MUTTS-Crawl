@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MUTTS Crawl · Build Review 18</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --ink: #f7f1df;
+      --sub: #b8c2cc;
+      --gold: #ffca80;
+      --sea: #6de1c5;
+      --rule: #384052;
+      --deep: #101520;
+      --bg: #181f2d;
+      --light: #202a3b;
+    }
+    body {
+      margin: 0;
+      background: var(--deep);
+      color: var(--ink);
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1060px;
+      margin: auto;
+      padding: 34px 28px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 18px;
+    }
+    .kicker,
+    header,
+    small,
+    label {
+      font: bold 12px/1.6 system-ui;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--gold);
+    }
+    header span,
+    .kicker {
+      color: var(--sea);
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font:
+        normal clamp(36px, 5.2vw, 60px)/1.05 Georgia,
+        serif;
+      letter-spacing: -1px;
+      text-wrap: balance;
+      margin: 12px 0 16px;
+    }
+    h2 {
+      font-size: clamp(27px, 4vw, 35px);
+    }
+    h3 {
+      font-size: 18px;
+      margin: 5px 0 8px;
+    }
+    p {
+      color: var(--sub);
+      max-width: 82ch;
+      margin-top: 8px;
+    }
+    p strong,
+    b {
+      color: var(--ink);
+    }
+    .lead {
+      font-size: 18px;
+      max-width: 79ch;
+    }
+    section {
+      padding: 30px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .compare {
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      padding: 22px 24px;
+      margin-top: 22px;
+      border-radius: 12px;
+    }
+    .bar {
+      display: grid;
+      gap: 12px;
+      align-items: center;
+      grid-template-columns: 180px 1fr 92px;
+      margin-top: 13px;
+      font-size: 15px;
+    }
+    .track {
+      background: #303b50;
+      border-radius: 3px;
+      overflow: hidden;
+      height: 14px;
+    }
+    .track i {
+      display: block;
+      background: var(--gold);
+      height: 100%;
+    }
+    .new .track i {
+      background: var(--sea);
+    }
+    .bar b {
+      text-align: right;
+    }
+    .note,
+    footer {
+      font-size: 14px;
+      color: var(--sub);
+      margin-top: 14px;
+    }
+    em {
+      font-style: normal;
+      color: var(--sea);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 20px 0;
+    }
+    select,
+    button {
+      font: inherit;
+      cursor: pointer;
+      color: var(--ink);
+      padding: 9px 11px;
+      border: 1px solid #617086;
+      background: var(--light);
+      border-radius: 6px;
+    }
+    select {
+      display: block;
+      width: 100%;
+      font: 500 16px/1.35 system-ui;
+      letter-spacing: 0;
+      margin-top: 6px;
+      text-transform: none;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--sea);
+    }
+    :focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin: 22px 0;
+    }
+    .stats div {
+      border-left: 2px solid var(--sea);
+      padding-left: 14px;
+      color: var(--sub);
+      font-size: 14px;
+    }
+    .stats strong {
+      display: block;
+      font-size: clamp(18px, 3.4vw, 30px);
+      letter-spacing: -0.4px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .scroll {
+      overflow-x: auto;
+      padding-bottom: 5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      text-align: right;
+      font-size: 15px;
+    }
+    th,
+    td {
+      padding: 10px 9px;
+      border-bottom: 1px solid var(--rule);
+    }
+    thead th {
+      font-size: 13px;
+      color: var(--sub);
+      font-weight: 500;
+    }
+    tr > *:first-child {
+      text-align: left;
+      padding-left: 3px;
+    }
+    tbody th {
+      font-weight: 500;
+    }
+    tr.active {
+      background: #20383c;
+    }
+    td.plus {
+      color: var(--sea);
+      font-weight: bold;
+    }
+    td.minus {
+      color: var(--gold);
+    }
+    td button,
+    th button {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--sea);
+      padding: 3px 6px;
+      text-align: left;
+    }
+    th button[aria-pressed='true'] {
+      border-color: var(--sea);
+    }
+    summary {
+      cursor: pointer;
+      color: var(--gold);
+      padding: 10px 0;
+      font-weight: 600;
+    }
+    details {
+      margin-top: 12px;
+    }
+    details p {
+      font-size: 15px;
+    }
+    #detail {
+      border-top: 2px solid var(--sea);
+      padding: 18px 20px;
+      background: var(--bg);
+      margin-top: 14px;
+    }
+    #detail table {
+      font-size: 14px;
+    }
+    #detail .kicker {
+      font-size: 11px;
+    }
+    #tiles {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 4px;
+      margin: 14px 0;
+    }
+    #tiles button {
+      padding: 5px 0;
+      color: var(--sub);
+      font-size: 14px;
+      border: 1px solid #485264;
+      background: #293145;
+      border-radius: 3px;
+    }
+    #tiles button.win {
+      background: #226455;
+      color: #d9fff4;
+    }
+    #tiles button.gain {
+      background: var(--sea);
+      color: #102621;
+      font-weight: bold;
+    }
+    #tiles button.loss {
+      background: var(--gold);
+      color: #27202e;
+    }
+    #tiles button[aria-pressed='true'] {
+      outline: 2px solid white;
+      outline-offset: 1px;
+    }
+    #tiles button:hover {
+      border-color: white;
+    }
+    #match {
+      font-size: 15px;
+      min-height: 30px;
+      color: var(--ink);
+    }
+    #legend {
+      font-size: 14px;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+    }
+    @media (max-width: 710px) {
+      main {
+        padding: 18px 15px 36px;
+      }
+      header {
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+      header span {
+        text-align: right;
+      }
+      header .desktop {
+        display: none;
+      }
+      section {
+        padding: 23px 0;
+      }
+      .lead {
+        font-size: 16px;
+      }
+      .grid,
+      .split {
+        grid-template-columns: 1fr;
+      }
+      .compare,
+      #detail {
+        padding: 14px;
+      }
+      .bar {
+        grid-template-columns: 1fr 90px;
+        gap: 6px;
+      }
+      .track {
+        grid-row: 2;
+        grid-column: 1/-1;
+      }
+      .stats {
+        gap: 6px;
+      }
+      .stats div {
+        padding-left: 8px;
+        font-size: 12px;
+      }
+      .stats strong {
+        font-size: 16px;
+      }
+      table {
+        font-size: 14px;
+      }
+      td,
+      th {
+        padding: 9px 6px;
+      }
+      #tiles {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 5px;
+      }
+      #tiles button {
+        padding: 8px 0;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      MUTTS Crawl &nbsp; / &nbsp; Build Review 18<span
+        ><span class="desktop">Offline study &nbsp; · &nbsp;</span> 0.8.12</span
+      >
+    </header>
+    <section>
+      <div class="kicker">Progression &amp; encounter scaling</div>
+      <h1>What does 200 BP buy?</h1>
+      <p class="lead">
+        Two Millwrights reached the same band with the same Defeat Threshold of 219. One won
+        <strong>0 of 64</strong> Boss fights. The other won <strong>26</strong>. Both had Innate Defend.
+      </p>
+      <div class="compare">
+        <h3>Eight characters, each tested against the same 64 Heroic Bosses</h3>
+        <p>
+          We replayed each Journey from creation with one change to Training priorities. When both were
+          available, the second run put shared Health and Stamina Training ahead of Defend.
+        </p>
+        <div class="bar">
+          <span>Defend first</span>
+          <div class="track"><i style="width: 18.5546875%"></i></div>
+          <b>95 / 512</b>
+        </div>
+        <div class="bar new">
+          <span>Universal first</span>
+          <div class="track"><i style="width: 30.078125%"></i></div>
+          <b>154 / 512</b>
+        </div>
+        <p class="note">
+          <em>Six improved. Two tied.</em> Characters went first in 331 fights, up from 217. Both runs
+          chose Stamina at shared Improvement. Later purchases, losses and rolls could diverge.
+        </p>
+      </div>
+      <p>
+        <strong>Recommendation</strong> &nbsp; Keep the current five-investment average and guardian
+        rules. Carry both Training priorities into group tests so the choice of automated player doesn't
+        decide the balance target.
+      </p>
+    </section>
+    <section>
+      <div class="kicker">01 &nbsp; / &nbsp; Matched fights</div>
+      <h2>Follow a character across bands</h2>
+      <p>
+        Choose a checkpoint and an opponent. Compare the eight repeated starts or see every available
+        original character. Select a name to inspect individual fights.
+      </p>
+      <div class="grid">
+        <label
+          >Checkpoint<select id="band">
+            <option>150</option>
+            <option>175</option>
+            <option selected>200</option>
+          </select></label
+        >
+        <label>Opponent<select id="tier"></select></label>
+        <label
+          >Characters<select id="mode">
+            <option value="pair">8 repeated starts</option>
+            <option value="all">All original starts</option>
+            <option value="same">Same 15 at every band</option>
+          </select></label
+        >
+      </div>
+      <div id="stats" class="stats" aria-live="polite"></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Character results">
+        <table id="scores"></table>
+      </div>
+      <p class="note" id="hint"></p>
+      <article id="detail">
+        <div class="kicker">Selected Journey</div>
+        <h3 id="name"></h3>
+        <div class="scroll" tabindex="0" role="region" aria-label="Selected Journey totals">
+          <table id="profile"></table>
+        </div>
+        <p id="legend"></p>
+        <div id="tiles" aria-label="Select an opponent"></div>
+        <div id="match" aria-live="polite"></div>
+        <details>
+          <summary>What these numbers measure</summary>
+          <p>
+            Visits count dungeon attempts to the first rested town checkpoint in this band. Shared counts
+            paid Universal Training selections. Initiative, Defend and Attack are opening Totals with
+            starting modifiers. Defend and Attack use the first qualifying Reaction and Action. A dash
+            means no such Defend. Actual rolls can change with conditions, cost, range and Fortune.
+          </p>
+          <p>
+            Each square is one standard Enemy plan with the same encounter seed in each comparison. A win
+            means the combat engine declared victory. A normal turn means the player reached a Your Turn
+            prompt, even if they ended it immediately.
+          </p>
+        </details>
+      </article>
+    </section>
+    <section>
+      <div class="kicker">02 &nbsp; / &nbsp; Defenses</div>
+      <h2>How often does Defend matter?</h2>
+      <p>
+        For 15 original characters at 200 BP, we repeated each Heroic Boss matchup two ways. One test
+        chose Pass whenever the character would use a Defend Reaction. The other removed personal Flaws
+        on a copy and played normally.
+      </p>
+      <div class="compare" id="controls"></div>
+      <p id="guardtext"></p>
+    </section>
+    <section>
+      <div class="kicker">03 &nbsp; / &nbsp; Power calculation</div>
+      <h2>Changing the average changes eligibility</h2>
+      <p>
+        The current rule takes the five largest eligible BP investments. Combined Health and Stamina
+        compete for one spot. At 200 BP they fell below the cutoff in all 15 original builds. With
+        Universal Training first, they reached it in five of eight.
+      </p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Alternative band estimates">
+        <table id="formula"></table>
+      </div>
+      <p class="note">
+        Across the 55 original checkpoints. Each comparison holds the earned build fixed. Only the
+        estimated band changes. The fights above all use the live rules.
+      </p>
+      <p>
+        Adding one legal 100 BP Skill to each copy lowered the all-Skill average every time. Five copies
+        dropped another band. Top five stayed unchanged in every test.
+      </p>
+      <details>
+        <summary>Scope and limitations</summary>
+        <p>
+          Twenty selected Journeys used the approved 64-plan pools, with a limit of 72 dungeon attempts
+          per Journey. All reached 150 and 175. Fifteen reached 200, covering 13 starting archetypes.
+          Eight of those starts were deliberately selected for the second Training strategy. All eight
+          reached 200 again.
+        </p>
+        <p>
+          Fights started rested. The 12 standard Basic Boss and Heroic Elite draws use the same plans at
+          each checkpoint. Heroic Boss fights cover one draw for each of 64 standard plans. Specialists,
+          groups and dungeon attrition are outside this test. Outcomes share seeds and the same automated
+          player. They cannot predict human win rates.
+        </p>
+        <p>
+          Eligible BP excludes Flaws, limited-use equipment and a companion's own purchases. An
+          Independent's body counts once. Invested BP is measured before Tag costs. Power stays hidden
+          during play.
+        </p>
+      </details>
+    </section>
+    <footer>
+      Build Review 18 &nbsp; · &nbsp; Offline analysis of f00e4c0 &nbsp; · &nbsp; No changes to live
+      balance
+    </footer>
+  </main>
+  <script>
+    const { data, plans } = /*EVIDENCE*/null
+    const $ = (id) => document.getElementById(id)
+    const targets = { 150: 'Basic Boss', 175: 'Heroic Elite', 200: 'Heroic Boss' }
+    const base = data.filter((x) => x.arm === 'take')
+    const late = base.filter((x) => x.band === 200)
+    const alt = data.filter((x) => x.arm === 'universal')
+    const sum = (xs, fn) => xs.reduce((v, x) => v + fn(x), 0)
+    const pct = (n, d) => ((100 * n) / d).toFixed(1) + '%'
+    const signed = (n) => (n > 0 ? '+' + n : n === 0 ? '0' : String(n))
+    const maybe = (n) => n ?? '—'
+    const fmt = (a, b) => a + ' → ' + b
+    const head = (arr) =>
+      '<thead><tr>' + arr.map((v) => '<th scope="col">' + v + '</th>').join('') + '</tr></thead>'
+    const cells = (arr) => arr.map((v) => '<td>' + v + '</td>').join('')
+    const option = (v, t) => '<option value="' + v + '">' + t + '</option>'
+    let seed = 8,
+      match = 0
+    function updateTiers() {
+      const current = +$('tier').value || 200,
+        cap = +$('band').value
+      $('tier').innerHTML = Object.keys(targets)
+        .filter((t) => +t <= cap)
+        .map((t) => option(t, targets[t]))
+        .join('')
+      $('tier').value = String(Math.min(current, cap))
+    }
+    function render() {
+      const b = +$('band').value,
+        t = $('tier').value,
+        mode = $('mode').value,
+        pair = mode === 'pair'
+      const find = (x) => alt.find((y) => y.band === b && y.seed === x.seed)
+      const rows = base.filter(
+        (x) => x.band === b && (mode === 'all' || (pair ? find(x) : late.some((y) => x.seed === y.seed)))
+      )
+      const w = (x) => x.fights[t].wins
+      rows.sort((x, y) =>
+        pair
+          ? w(find(y)) - w(y) - (w(find(x)) - w(x)) || x.seed - y.seed
+          : w(y) - w(x) || x.seed - y.seed
+      )
+      const total = sum(rows, (x) => x.fights[t].n)
+      const wins = sum(rows, w)
+      if (!rows.some((x) => x.seed === seed)) seed = rows[0].seed
+      const second = pair ? sum(rows, (x) => w(find(x))) : 0
+      const stats = pair
+        ? [
+            ['Defend first', wins + ' / ' + total],
+            ['Universal first', second + ' / ' + total],
+            ['Difference', signed(second - wins) + ' wins'],
+          ]
+        : [
+            ['Wins', wins + ' / ' + total],
+            ['Player first', sum(rows, (x) => x.fights[t].first)],
+            ['Normal turn', sum(rows, (x) => x.fights[t].turns)],
+          ]
+      $('stats').innerHTML = stats
+        .map(([l, n]) => '<div>' + l + '<strong>' + n + '</strong></div>')
+        .join('')
+      $('scores').innerHTML =
+        head(
+          pair
+            ? [
+                'Character · seed',
+                'Defend first',
+                'Universal first',
+                'Change',
+                'Player first',
+                'Normal turn',
+              ]
+            : [
+                'Character · seed',
+                'Power',
+                'Initiative',
+                'Defend',
+                'Attack',
+                'Player first',
+                'Normal turn',
+                'Wins',
+              ]
+        ) +
+        '<tbody>' +
+        rows
+          .map((x) => {
+            const a = x.fights[t],
+              y = find(x),
+              z = y?.fights[t],
+              won = a.wins + ' / ' + a.n
+            return (
+              '<tr class="' +
+              (x.seed === seed ? 'active' : '') +
+              '"><th scope="row"><button data-seed="' +
+              x.seed +
+              '" aria-pressed="' +
+              (seed === x.seed) +
+              '">' +
+              x.plan +
+              ' · ' +
+              x.seed +
+              '</button></th>' +
+              (pair
+                ? cells([won, z.wins + ' / ' + z.n]) +
+                  '<td class="' +
+                  (z.wins > a.wins ? 'plus' : z.wins < a.wins ? 'minus' : '') +
+                  '">' +
+                  signed(z.wins - a.wins) +
+                  '</td>' +
+                  cells([fmt(a.first, z.first), fmt(a.turns, z.turns)])
+                : cells([
+                    x.top5.toFixed(1),
+                    x.init,
+                    maybe(x.defense),
+                    x.offense,
+                    a.first,
+                    a.turns,
+                    won,
+                  ])) +
+              '</tr>'
+            )
+          })
+          .join('') +
+        '</tbody>'
+      $('hint').textContent = pair
+        ? 'Arrows run from Defend first to Universal first. The last two columns count fights.'
+        : 'Original Training order. Wins and turn counts use the selected opponent.'
+      const detail = () => {
+        const x = rows.find((x) => x.seed === seed),
+          y = pair ? find(x) : null,
+          a = x.fights[t],
+          z = y?.fights[t]
+        $('name').textContent = x.plan + ' · ' + seed + '  /  ' + b + ' BP  /  ' + targets[t]
+        $('profile').innerHTML =
+          head([
+            'Training',
+            'Visits',
+            'Shared',
+            'Power',
+            'Stamina BP',
+            'Initiative',
+            'Defend',
+            'Attack',
+            'Flaws',
+            'Wins',
+          ]) +
+          '<tbody>' +
+          [x, y]
+            .filter(Boolean)
+            .map(
+              (r, i) =>
+                '<tr><th scope="row">' +
+                (i ? 'Universal first' : 'Defend first') +
+                '</th>' +
+                cells([
+                  r.attempt,
+                  r.shared,
+                  r.top5.toFixed(1),
+                  r.stamina,
+                  r.init,
+                  maybe(r.defense),
+                  r.offense,
+                  r.flaws,
+                  r.fights[t].wins,
+                ]) +
+                '</tr>'
+            )
+            .join('') +
+          '</tbody>'
+        $('legend').textContent = pair
+          ? 'Each square is a matchup. + gained win, − lost win, W both won, L both lost.'
+          : 'Each square is a matchup. W won, L lost. Select one to see the opponent.'
+        if (match >= a.n) match = 0
+        const word = (v) => (v === '1' ? 'won' : 'lost')
+        const results = Array.from(a.bits, (bit, i) => {
+          const r = z?.bits[i] ?? bit
+          const cls = r > bit ? 'gain' : r < bit ? 'loss' : r === '1' ? 'win' : ''
+          const symbol = r > bit ? '+' : r < bit ? '−' : r === '1' ? 'W' : 'L'
+          const name = plans[i] + ' · ' + (pair ? fmt(word(bit), word(r)) : word(bit))
+          return { name, cls, symbol }
+        })
+        function select(i) {
+          match = i
+          for (const btn of $('tiles').children)
+            btn.setAttribute('aria-pressed', String(+btn.dataset.i === i))
+          const controls =
+            t === '200'
+              ? ' · Original with Pass ' +
+                word(x.fights.skipWin.bits[i]) +
+                ' · Original without personal Flaws ' +
+                word(x.fights.reliefWin.bits[i])
+              : ''
+          $('match').textContent = results[i].name + controls
+        }
+        $('tiles').innerHTML = results
+          .map(
+            (v, i) =>
+              '<button class="' +
+              v.cls +
+              '" data-i="' +
+              i +
+              '" aria-label="' +
+              v.name +
+              '" title="' +
+              v.name +
+              '">' +
+              v.symbol +
+              '</button>'
+          )
+          .join('')
+        for (const btn of $('tiles').children) btn.onclick = () => select(+btn.dataset.i)
+        select(match)
+      }
+      for (const btn of $('scores').querySelectorAll('button'))
+        btn.onclick = () => {
+          seed = +btn.dataset.seed
+          for (const el of $('scores').querySelectorAll('button')) {
+            el.setAttribute('aria-pressed', String(el === btn))
+            el.closest('tr').classList.toggle('active', el === btn)
+          }
+          detail()
+          $('detail').scrollIntoView({ block: 'nearest' })
+        }
+      detail()
+    }
+    $('band').onchange = () => {
+      updateTiers()
+      render()
+    }
+    $('mode').onchange = $('tier').onchange = render
+    updateTiers()
+    render()
+    const controls = (key) => sum(late, (x) => x.checks[key])
+    $('controls').innerHTML = [
+      ['Pass on Defend', 'skipWin'],
+      ['Original', 'won'],
+      ['No personal Flaws', 'reliefWin'],
+    ]
+      .map(
+        ([n, k]) =>
+          '<div class="bar ' +
+          (k === 'won' ? 'new' : '') +
+          '"><span>' +
+          n +
+          '</span><div class="track"><i style="width:' +
+          pct(controls(k), 960) +
+          '"></i></div><b>' +
+          controls(k) +
+          ' / 960</b></div>'
+      )
+      .join('')
+    $('guardtext').textContent =
+      'The character used Defend in ' +
+      controls('defended') +
+      ' fights. Passing instead cost ' +
+      (controls('won') - controls('skipWin')) +
+      ' wins overall. Removing Flaws changed the tally by ' +
+      signed(controls('reliefWin') - controls('won')) +
+      ' wins. All 6,834 Defend uses were free. Clearing Flaws measures their immediate effect only. Past losses and missed rewards remain.'
+    $('formula').innerHTML =
+      head(['Investments averaged', 'Lower band', 'Same', 'Higher band']) +
+      '<tbody>' +
+      [
+        ['Top five · live', 'top5'],
+        ['Top three', 'top3'],
+        ['Top four + Universal', 'fixed'],
+        ['All eligible', 'all'],
+      ]
+        .map(([label, k]) => {
+          const band = (x) => x[k + 'Band'] ?? x.band,
+            below = base.filter((x) => band(x) < x.band).length,
+            above = base.filter((x) => band(x) > x.band).length
+          return (
+            '<tr><th scope="row">' +
+            label +
+            '</th>' +
+            cells([below, 55 - below - above, above]) +
+            '</tr>'
+          )
+        })
+        .join('') +
+      '</tbody>'
+  </script>
+</html>

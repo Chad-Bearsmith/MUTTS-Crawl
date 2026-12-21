@@ -1,3 +1,4 @@
+import { priorGenerator } from '../rules/archetypes/variation.ts'
 import type { Party } from '../rules/party.ts'
 import { combat, reportStep, type Combat } from '../rules/combat.ts'
 import { freshEntry, record, type Entry } from './journal.ts'
@@ -121,15 +122,20 @@ export function startContract(
   return run.next.auto ? play(run) : run
 }
 const previous = 'encounters-v11'
-export const slot = 'encounters-v12'
+const expanded = 'encounters-v12'
+export const slot = 'encounters-v13'
 export function exportRun(s: Run) {
   const { legacy, ...contract } = s.contract
-  return JSON.stringify({ version: legacy ? previous : slot, ...contract, picks: s.picks })
+  return JSON.stringify({
+    version: legacy === true ? previous : legacy === priorGenerator ? expanded : slot,
+    ...contract,
+    picks: s.picks,
+  })
 }
 export function importRun(json: string) {
   const { version, seed, choice, kind, picks } = JSON.parse(json)
   if (
-    (version !== slot && version !== previous) ||
+    (version !== slot && version !== previous && version !== expanded) ||
     !Array.isArray(picks) ||
     picks.length > 10000 ||
     picks.some((p) => p == null || (version === previous && typeof p !== 'number'))
@@ -139,7 +145,11 @@ export function importRun(json: string) {
     seed,
     choice,
     kind,
-    ...(version === previous ? { legacy: true as const } : {}),
+    ...(version === previous
+      ? { legacy: true as const }
+      : version === expanded
+        ? { legacy: priorGenerator }
+        : {}),
   })
   for (const p of picks) run = play(run, p)
   return run

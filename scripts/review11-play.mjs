@@ -76,7 +76,7 @@ export function play(seed, length, checkpoint, improveStamina = false, policy = 
   function fight(type) {
     const used = {},
       tier = j.battle.tiers.enemy0
-    assert.equal(Object.keys(j.battle.tiers).length, 1)
+    policy.encounter?.(j, type)
     while (j.battle.next.options.length) {
       const { combat: c, next, picks } = j.battle
       if (picks.length >= 700 && policy.flee?.(c)) {
@@ -86,11 +86,13 @@ export function play(seed, length, checkpoint, improveStamina = false, policy = 
       assert(picks.length < (policy.flee ? 720 : 700), 'Combat took too long')
       const o = informedChoice(c, next, used, c.seed),
         a = o.cmd
+      policy.decision?.(j, o)
       if (a.type === 'activate') used.activation = true
       if (a.type === 'use') used[a.name] = used[a.name + c.state.time.round] = true
       send({ type: 'pick', index: next.options.indexOf(o) })
     }
     const won = j.battle.combat.stage === 'won'
+    policy.outcome?.(j, won)
     bump([type, tier, won ? 'won' : 'lost'].join('/'))
     send({ type: 'finish' })
     if (j.offer) {
@@ -116,6 +118,14 @@ export function play(seed, length, checkpoint, improveStamina = false, policy = 
       j = use(j, 2)
       j = use(j, 3)
       if (seed % 2 === 0) j = use(j, 4)
+      const group = policy.groups ? m.spawns.findIndex((e) => e.group) : -1
+      if (group >= 0) {
+        j = approach(j, group, true)
+        policy.approach?.(j, group)
+        send({ type: 'engage', index: group })
+        if (!fight('optional')) return
+        j = camp(j, () => bump('camp'))
+      }
       const i = m.spawns.findIndex((e) => e.guardian)
       if (i !== -1) {
         assert.match(gate(j.dungeon), /guardian/)
@@ -180,8 +190,19 @@ export function play(seed, length, checkpoint, improveStamina = false, policy = 
   try {
     for (let n = 0; n < length; n++) {
       if (n % 4 === 0) {
-        const i = area(j).sites.findIndex((s, i) => s.type === 'enemy' && !j.world.cleared.includes(i))
+        const group = policy.groups
+          ? j.world.groups.findIndex((g, i) => g && !j.world.cleared.includes(i))
+          : -1
+        const i =
+          group >= 0
+            ? group
+            : area(j).sites.findIndex((s, i) => s.type === 'enemy' && !j.world.cleared.includes(i))
         if (i >= 0) {
+          if (group >= 0) {
+            j = advance(j, { type: 'explore', native: true })
+            j = approach(j, i)
+            policy.approach?.(j, i)
+          }
           j = visit(j, i)
           if (fight('world')) j = visit(j, 0)
           send({ type: 'townRest' })

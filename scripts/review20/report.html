@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MUTTS Crawl · Build Review 20</title>
+    <style>
+      :root {
+        --gold: #f6ca85;
+        --muted: #c2bed3;
+        --ink: #fff4dd;
+        --teal: #7ee1cb;
+        --line: #45415a;
+        --coral: #ffaf9a;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #161522;
+        color: var(--ink);
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1040px;
+        margin: auto;
+        padding: 0 32px 50px;
+      }
+      header {
+        border-top: 5px solid var(--gold);
+        padding: 34px 0 20px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        font-weight: 500;
+      }
+      h1 {
+        font-size: clamp(36px, 6vw, 64px);
+        margin: 12px 0;
+      }
+      h2 {
+        font-size: clamp(30px, 4vw, 40px);
+        margin: 8px 0 14px;
+      }
+      h3 {
+        font-size: 19px;
+        color: var(--gold);
+        margin: 26px 0 8px;
+      }
+      .kicker {
+        color: var(--gold);
+        font:
+          bold 13px/1.6 ui-monospace,
+          monospace;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+      section {
+        border-top: 1px solid var(--line);
+        padding: 32px 0;
+      }
+      p {
+        max-width: 80ch;
+        color: var(--muted);
+        margin: 10px 0;
+      }
+      header p {
+        font-size: 18px;
+        max-width: 72ch;
+      }
+      b {
+        color: var(--ink);
+      }
+      nav,
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 20px 0 0;
+        align-items: center;
+      }
+      a {
+        color: var(--teal);
+        text-decoration: none;
+        border-bottom: 1px dashed #7ee1cb65;
+        margin-right: 12px;
+      }
+      a:hover {
+        border-color: var(--teal);
+      }
+      :focus-visible {
+        outline: 3px solid white;
+        outline-offset: 4px;
+      }
+      label {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      select {
+        border: 1px solid #726784;
+        border-radius: 6px;
+        font: inherit;
+        color: var(--ink);
+        background: #2a263d;
+        padding: 9px 12px;
+        max-width: 100%;
+        cursor: pointer;
+      }
+      #encounters label {
+        width: 195px;
+      }
+      #encounters select {
+        width: 240px;
+      }
+      .plate {
+        padding: 18px 22px;
+        background: #242137;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        margin-top: 20px;
+      }
+      .plate p {
+        font-size: 14px;
+      }
+      .result {
+        display: grid;
+        grid-template-columns: minmax(190px, 1fr) 2fr 145px;
+        gap: 16px;
+        align-items: center;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .track {
+        height: 13px;
+        display: flex;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #59536e;
+      }
+      .score {
+        text-align: right;
+        font-size: 15px;
+      }
+      .score small {
+        display: block;
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .key span:before {
+        content: '';
+        background: var(--swatch);
+        width: 0.75em;
+        height: 0.75em;
+        display: inline-block;
+        margin-right: 6px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 18px 0 10px;
+        text-align: right;
+      }
+      td,
+      th {
+        padding: 11px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 14px;
+        color: var(--gold);
+        font-weight: 500;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        padding-left: 0;
+      }
+      td:last-child,
+      th:last-child {
+        padding-right: 0;
+      }
+      td:last-child {
+        color: var(--teal);
+      }
+      .note {
+        border-left: 3px solid var(--gold);
+        padding-left: 15px;
+        margin-top: 20px;
+      }
+      small,
+      .fine {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+      }
+      #notes {
+        color: var(--teal);
+      }
+      @media (max-width: 660px) {
+        main {
+          padding: 0 16px 24px;
+        }
+        header {
+          padding: 24px 0 14px;
+        }
+        section {
+          padding: 26px 0;
+        }
+        body {
+          font-size: 15px;
+        }
+        header p {
+          font-size: 16px;
+        }
+        .result {
+          grid-template-columns: 1fr auto;
+          gap: 8px;
+        }
+        .track {
+          grid-area: 2/1/3/3;
+          height: 10px;
+        }
+        .score {
+          font-size: 14px;
+        }
+        .score small {
+          font-size: 12px;
+        }
+        .plate {
+          padding: 12px;
+        }
+        .key {
+          gap: 7px;
+          font-size: 12px;
+        }
+        td,
+        th {
+          font-size: 13px;
+          padding: 9px 4px;
+        }
+        th {
+          font-size: 12px;
+        }
+        select {
+          font-size: 16px;
+        }
+        .controls {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .kicker {
+          font-size: 11px;
+        }
+        nav {
+          gap: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="kicker">MUTTS Crawl &nbsp; / &nbsp; Build Review 20</div>
+        <h1>Facing a group</h1>
+        <p>
+          Keep the approved three-Foe thresholds. An Elite with a Foe beat more players before their
+          first action at both the Basic and Heroic midpoints. Offer this pair less often and keep it
+          optional.
+        </p>
+        <nav>
+          <a href="#encounters">Matchups</a><a href="#partners">Synergy</a
+          ><a href="#dungeons">Dungeon routes</a><a href="#frequency">Frequency</a
+          ><a href="#prizes">Rewards</a><a href="#methods">Evidence</a>
+        </nav>
+      </header>
+      <section id="encounters">
+        <div class="kicker">01 &nbsp; / &nbsp; Earned characters</div>
+        <h2>Which fights belong together?</h2>
+        <p>
+          At the first Basic midpoint, switching from three Foes to the mixed pair cost the player three
+          wins across 64 fights. Losses before a normal action rose from one to six.
+        </p>
+        <div class="controls">
+          <label for="band">Internal BP checkpoint</label
+          ><select id="band"></select>
+        </div>
+        <div class="controls">
+          <label for="player">Character and Journey seed</label>
+          <select id="player"></select>
+        </div>
+        <div class="plate">
+          <p id="notes" aria-live="polite"></p>
+          <div id="groups"></div>
+          <div class="key">
+            <span style="--swatch: var(--teal)">Player win</span
+            ><span style="--swatch: #77718e">Loss after acting</span
+            ><span style="--swatch: var(--coral)">Loss before acting</span>
+          </div>
+        </div>
+        <p id="context" class="note"></p>
+        <p class="fine">
+          Rows share characters and encounter draws. A normal action is a choice other than End Turn on
+          the player’s turn. Reactions can occur earlier. The BP calculation stays hidden in the game.
+          Different characters faced different draws.
+        </p>
+      </section>
+      <section id="partners">
+        <div class="kicker">02 &nbsp; / &nbsp; Enemy synergy</div>
+        <h2>The Marksman sets the tempo</h2>
+        <p>
+          The Marksman can fire across all five Combat Zones. Copper Swarm can exploit a matching Amplify
+          and hinder Defend. Did matching their elements make the pair harder?
+        </p>
+        <div class="plate" id="teams"></div>
+        <p class="note">
+          <b>Keep natural combinations.</b> In 64 matching fights, Amplify appeared in 57 and increased
+          the partner’s damage in only six. The player lost 20 fights before acting even against the
+          Marksman alone.
+        </p>
+        <p class="fine">
+          The two Swarm comparisons hold the Marksman, Initiative order and party fixed. The two
+          generated Copper Swarms have identical Universal BP, Flaws and purchases except for damage type
+          and matching Boons. The final row revisits the matched pair with the later character.
+        </p>
+      </section>
+      <section id="dungeons">
+        <div class="kicker">03 &nbsp; / &nbsp; Expedition</div>
+        <h2>The cost of a detour</h2>
+        <p>
+          These routes keep the mandatory guardians fixed. An optional encounter comes first. Winners can
+          spend one Downtime Scene after each fight with wounds, up to three total. A clear means all
+          selected fights were won.
+        </p>
+        <div class="controls">
+          <label for="route">Route sample</label
+          ><select id="route">
+            <option value="Both">Both tiers</option>
+            <option>Basic</option>
+            <option>Heroic</option>
+          </select>
+        </div>
+        <div id="route-table"></div>
+        <p class="fine">
+          “Hold” saves the first Downtime Scene for later. A wounded arrival means at least one guardian
+          was faced with a positive Damage Value. Scenes counts all uses across the selected routes.
+        </p>
+        <h3>What if the party is already hurt?</h3>
+        <p>
+          After a real victory with wounds, face a different Elite and Foe. Compare zero, one or up to
+          three recovery scenes. The rested reference comes from a separate fresh start.
+        </p>
+        <div id="wounds"></div>
+        <p class="fine">
+          Recovery stops when everyone is healed. An extra Rest can fail or make wounds worse. These
+          branches reuse the same characters and dice. Small differences do not establish a universal
+          advantage.
+        </p>
+      </section>
+      <section id="frequency">
+        <div class="kicker">04 &nbsp; / &nbsp; Proposed placement</div>
+        <h2>One chance per dungeon</h2>
+        <p>
+          Reserve every guardian and specialist first. Keep the original difficulty draw. Only replace an
+          eligible optional encounter. The proposed dungeon roll is one in three for a single group if an
+          eligible site exists.
+        </p>
+        <div class="controls">
+          <label for="rate">Compare with independent rolls at each eligible site</label
+          ><select id="rate">
+            <option>10%</option>
+            <option selected>20%</option>
+            <option>30%</option>
+          </select>
+        </div>
+        <div id="placements"></div>
+        <p class="fine">
+          Each column counts maps containing a group out of 256 at each checkpoint. World tests use four
+          replacement sites per map. Both tests reuse map seeds across checkpoints. The proposed world
+          rate is 20% per eligible replacement.
+        </p>
+        <p class="note">
+          <b>Group selection.</b> When two Foes, three Foes and an Elite with a Foe are all eligible for
+          a slot, give them 40%, 40% and 20% respectively. Keep four Foes and two Elites equally likely
+          in their own band. Above Basic, give one in four selected two-Foe groups a second Foe from the
+          previous tier. No Boss gets a partner.
+        </p>
+      </section>
+      <section id="prizes">
+        <div class="kicker">05 &nbsp; / &nbsp; Proposed payout</div>
+        <h2>One victory, one reward roll</h2>
+        <p>
+          Keep one Wealth payment and one streak step. A Skill uses the highest actual Enemy budget in
+          the group. The 5% Skill chance includes a 0.5% chance for an Independent Skill. Preserve the
+          existing Tag and Flaw relief chances.
+        </p>
+        <div class="controls">
+          <label for="streak">Current victory streak</label
+          ><select id="streak">
+            <option value="0">First victory</option>
+            <option value="1">Second victory</option>
+            <option value="2">Third or later</option>
+          </select>
+        </div>
+        <div id="wealth"></div>
+        <p class="fine">
+          The last column shows the chance of at least one Skill if each Enemy had its own independent 5%
+          roll. Defeating part of the group and fleeing earns nothing. Expedition banking rules stay the
+          same.
+        </p>
+      </section>
+      <section id="methods">
+        <div class="kicker">06 &nbsp; / &nbsp; Limits of the evidence</div>
+        <h2>How far the characters got</h2>
+        <p id="evidence"></p>
+        <div id="progress"></div>
+        <p>
+          Matched trials use the first rested state at or above a checkpoint. A completion can overshoot
+          it. At five eligible purchases the average advances in 0.2 BP steps, so the first possible
+          crossing of 137.5 is 137.6. A four-purchase average can hit the threshold exactly.
+        </p>
+        <p>
+          Eight starts use Defend-first Training and Stamina for the shared Improvement. Generated routes
+          use real guardians, combat settlement and Downtime after draining the floor. They omit
+          navigation and optional loot. Automated choices measure this particular play strategy.
+        </p>
+        <h3>Separate Mythic stress test</h3>
+        <div id="artificial"></div>
+        <p class="fine">
+          These eight copies received hypothetical Training funds after reaching 200 BP. Each trained an
+          Attack, a Defend or Passive, and the shared Universal pool. Their results are excluded from
+          earned comparisons and say nothing about affordability.
+        </p>
+      </section>
+      <footer>
+        <div class="kicker">0.8.12 &nbsp; / &nbsp; f00e4c0 &nbsp; / &nbsp; Offline only</div>
+        <p>
+          Live encounters remain solo. The approved same-tier thresholds are unchanged. Group frequency,
+          mixed formations and rewards are proposals for review.
+        </p>
+        <a href="#encounters">Back to matchups ↑</a>
+      </footer>
+      <script>
+        const data = __DATA__
+        const $ = (id) => document.getElementById(id)
+        const fmt = (n) => n.toLocaleString('en-US')
+        const val = (s) => data.summary.find((x) => x.sample === s)
+        const table = (id, heads, rows) =>
+          ($(id).innerHTML =
+            '<table><thead><tr>' +
+            heads.map((x) => '<th scope="col">' + x + '</th>').join('') +
+            '</tr></thead><tbody>' +
+            rows
+              .map((row) => '<tr>' + row.map((v) => '<td>' + v + '</td>').join('') + '</tr>')
+              .join('') +
+            '</tbody></table>')
+        function bar(x, title) {
+          const pct = (n) => (100 * n) / x.n
+          return (
+            '<div class="result"><b>' +
+            title +
+            '</b><div class="track"><span style="background:var(--teal);width:' +
+            pct(x.wins) +
+            '%"></span><span style="flex:1"></span><span style="background:var(--coral);width:' +
+            pct(x.early) +
+            '%"></span></div><div class="score">' +
+            x.wins +
+            ' / ' +
+            x.n +
+            ' wins<small>' +
+            x.early +
+            ' early ' +
+            (x.early === 1 ? 'loss' : 'losses') +
+            '</small></div></div>'
+          )
+        }
+        const titles = {
+          b: 'One Boss',
+          e: 'One Elite',
+          ff: 'Two Foes',
+          fff: 'Three Foes',
+          ef: 'Elite + Foe',
+          ee: 'Two Elites',
+          bf: 'Boss + Foe',
+        }
+        const powers = ['Basic', 'Heroic', 'Legendary', 'Mythic']
+        const bands = [137.5, 150, 175, 187.5, 200, 225, 237.5, 275, 287.5]
+        const adjacent = (t) => t === 175 || t === 225 || t === 275
+        const level = (t) => powers[Math.floor((t - 125) / 50)]
+        $('band').innerHTML = bands
+          .map(
+            (t) =>
+              '<option value="' +
+              t +
+              '">' +
+              t +
+              ' BP · ' +
+              (adjacent(t) ? 'Cross-tier' : level(t)) +
+              '</option>'
+          )
+          .join('')
+        function choose() {
+          const t = Number($('band').value)
+          const available = data.players.filter((r) => r.target === t)
+          const seen = new Map(available.map((r) => [r.seed, r.build]))
+          $('player').innerHTML =
+            '<option value="all">All characters</option>' +
+            Array.from(
+              seen,
+              ([seed, name]) => '<option value="' + seed + '">' + name + ' · ' + seed + '</option>'
+            ).join('')
+          matchup()
+        }
+        function matchup() {
+          const t = Number($('band').value),
+            selected = $('player').value,
+            rows =
+              selected === 'all'
+                ? data.summary.filter((r) => r.sample.startsWith(t + ' '))
+                : data.players.filter((r) => r.target === t && r.seed === Number(selected)),
+            x = rows[0]
+          $('notes').textContent =
+            (selected === 'all'
+              ? x.characters + ' earned characters'
+              : x.build + ' at ' + x.power + ' BP') +
+            ' · ' +
+            x.n +
+            ' encounters per row'
+          $('groups').innerHTML = rows
+            .map((r) => {
+              const code = r.sample.split(' ')[1]
+              return bar(
+                r,
+                adjacent(t)
+                  ? code === 'ff'
+                    ? 'Two ' + level(t) + ' Foes'
+                    : level(t) + ' + ' + powers[powers.indexOf(level(t)) - 1] + ' Foe'
+                  : titles[code]
+              )
+            })
+            .join('')
+          $('context').textContent =
+            selected !== 'all'
+              ? 'These draws belong to one Journey. Other characters faced different draws. Select All characters for the overall comparison.'
+              : t === 187.5
+                ? 'Four of the eight characters lost every fight against three Foes. Two won all eight. Keep these encounters optional.'
+                : adjacent(t)
+                  ? 'Both fights share a lead Foe. Only the second Foe changes tier.' +
+                    (t > 200 ? ' The small sample gives a preliminary comparison.' : '')
+                  : t === 287.5
+                    ? 'Only two characters reached this point. One won both draws in every formation. The other lost both. Four draws cannot establish Mythic balance.'
+                    : t > 200
+                      ? 'Small earned sample. Characters reached this checkpoint, but the results cannot establish high-tier balance.'
+                      : t % 50 === 0
+                        ? 'Adding a Foe to a newly eligible Boss made an already difficult fight harder. Keep Boss encounters solo.'
+                        : 'The Elite and Foe won more often than three Foes against these same parties. Keep the mixed group uncommon.'
+        }
+        $('band').onchange = choose
+        $('player').onchange = matchup
+        choose()
+        $('teams').innerHTML = [
+          ['Marksman', 'Marksman alone'],
+          ['Other partner', 'With another Foe'],
+          ['Different', 'Swarm · different type'],
+          ['Matched', 'Swarm · same type'],
+          ['Later', 'Same pair at 150 BP'],
+        ]
+          .map(([k, s]) => bar(val(k), s))
+          .join('')
+        function routes() {
+          const match = (x) => x.rank === $('route').value
+          const label = {
+            skip: 'Skip',
+            solo: 'Solo Elite',
+            pair: '2 Foes',
+            three: '3 Foes',
+            mixed: 'Elite + Foe',
+            hold: 'Same · hold',
+          }
+          table(
+            'route-table',
+            ['Detour', 'Won detour', 'Arrived hurt', 'Scenes', 'Cleared'],
+            data.routes
+              .filter(match)
+              .map((x) => [label[x.branch], x.detourWon ?? '—', x.hurt, x.scenes, x.won + ' / ' + x.n])
+          )
+          const rows = data.injury.filter(match)
+          table(
+            'wounds',
+            ['Recovery', 'Still hurt', 'Used all 3', 'Won'],
+            [
+              ['Fresh start', 0, 0, rows[0].fresh + ' / ' + rows[0].n],
+              ...rows.map((x) => [
+                ['None', 'One scene', '', 'Up to three'][x.limit],
+                x.hurt,
+                x.exhausted,
+                x.won + ' / ' + x.n,
+              ]),
+            ]
+          )
+        }
+        $('route').onchange = routes
+        routes()
+        function place() {
+          const k = parseInt($('rate').value)
+          const lines = data.crossings.map((r) => r.target)
+          table(
+            'placements',
+            ['BP', 'World at ' + k + '%', 'Dungeon at ' + k + '%', 'One visit roll'],
+            lines.map((t) => {
+              const rows = data.placement.filter((r) => r.target === t),
+                d = rows.find((r) => r.area === 'dungeon'),
+                w = rows.find((r) => r.area === 'world')
+              return [t, w['maps' + k], d['maps' + k], d.visit]
+            })
+          )
+        }
+        $('rate').onchange = place
+        place()
+        function pay() {
+          const amount = [10, 15, 20][Number($('streak').value)]
+          table(
+            'wealth',
+            ['Enemies', 'Wealth', 'One roll', 'Per Enemy'],
+            [1, 2, 3, 4].map((n) => [n, amount, '5%', (100 * (1 - 0.95 ** n)).toFixed(2) + '%'])
+          )
+        }
+        $('streak').onchange = pay
+        pay()
+        const s = data.totals
+        $('evidence').textContent =
+          fmt(s.combats) +
+          ' combat trials, including ' +
+          fmt(s.distinctFights) +
+          ' distinct route fights and ' +
+          fmt(s.injuryFights) +
+          ' injury comparisons. ' +
+          s.replays +
+          ' sampled full-state replays matched across ' +
+          fmt(s.commands) +
+          ' commands. Placement checks preserved ' +
+          fmt(s.guardians) +
+          ' mandatory guardian slots.'
+        table(
+          'progress',
+          ['Character', 'Seed', 'Attempts', 'Clears', 'End BP'],
+          data.history.map((r) => [r.plan, r.seed, r.attempt, r.clears, r.power])
+        )
+        $('artificial').innerHTML = data.summary
+          .filter((x) => x.sample.startsWith('Probe '))
+          .map((x) => bar(x, titles[x.sample.split(' ')[2]]))
+          .join('')
+      </script>
+    </main>
+  </body>
+</html>

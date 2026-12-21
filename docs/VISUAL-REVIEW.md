@@ -1,5 +1,13 @@
 # Visual Review
 
+## Build Review 21 · Multiple Enemy encounters
+
+[Interactive study and test routes](BUILD-REVIEW-21.md) · Designer approved the group count, roster, targeting, Reactions and results in `MUTTS-Build-Review-21.html`. Integrated in 0.8.13 using the approved assets. The encounter switcher and turn restart remain exclusive to the study. Checked earned two- and four-Enemy rosters at 960×540, including long names, count placement, two-page targeting and native portrait frames.
+
+1. **Source** — Checked the seven approved fields with their existing leather palettes, current roster art, native portraits and generated map approaches. A single lead appearance represents a group at an ordinary encounter site.
+2. **Layout** — Checked all five Zones and the side panel across seven themes. Removed the spare scrollbar gutter on fixed roster rows. Aligned compact frames at x = 698 and portrait art at x = 702. Compared multi-selection, defeated units, incoming attacks, critical choices, before-and-after damage and a single group payout.
+3. **Export** — The standalone recording passed 42 Chromium captures and 50 geometry checks. Desktop covered 960×540 and 1920×1080. Touch emulation covered 844×390, 915×412 and a rotated 390×844 fallback. The portable document made no external requests. Physical device review remains open.
+
 ## Playable UI corrections and mixer
 
 The designer approved the Settings mixer and playtest fixes for release. The subsequent alignment audit applies the [approved Revision 2 spacing](visual/review/ui-v2/plan.md) to the live interface. The art, audio recordings and save format are unchanged. The Settings controls are in [View.tsx](../src/journey/View.tsx), [play.css](../src/journey/play.css) and [sound.ts](../src/sound.ts).

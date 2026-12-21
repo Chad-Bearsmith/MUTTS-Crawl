@@ -1,3 +1,5 @@
+import type { Scout } from '../encounters/Roster.tsx'
+import { body } from './type.js'
 import type { Journey } from '../journey/journey.ts'
 import { area, challenge } from '../world/travel.ts'
 import { opponent } from '../dungeon/expedition.ts'
@@ -43,10 +45,17 @@ export async function load(j: Journey) {
     m = d && here(d)
   const files: Record<string, string> = { ...(!d ? hillsFiles : d.kiln ? kilnFiles : belfryFiles) }
   files.player = figures[j.identity.model][0]
+  const groups = new Map<number, Scout[]>()
   const enemies = new Map<number, Look>()
   for (const o of grid(j).marks) {
     if (o.kind === 'enemy') {
-      const look = (d ? opponent(j, o.i) : challenge(j, o.i)).cast.enemy0
+      const run = d ? opponent(j, o.i) : challenge(j, o.i)
+      const look = run.cast.enemy0
+      if (run.contract.group)
+        groups.set(
+          o.i,
+          Object.entries(run.tiers).map(([id, tier]) => ({ look: run.cast[id], tier }))
+        )
       enemies.set(o.i, look)
       files['enemy' + o.i] = figures[modelOf(look)][0]
     } else if (o.kind === 'merchant') files.merchant = figures[m!.sites[o.i].model!][0]
@@ -60,7 +69,7 @@ export async function load(j: Journey) {
       images[k] = img
     })
   )
-  return { images, enemies }
+  return { images, enemies, groups }
 }
 export function painter(
   initial: Journey,
@@ -82,6 +91,7 @@ export function painter(
     previousY = -1,
     previousLeft = false
   const hits: Hit[] = []
+  const badges: { x: number; y: number; o: Mark }[] = []
   function draw(ctx: Context, j: Journey, x: number, y: number, left: boolean) {
     if (j === painted && x === previousX && y === previousY && left === previousLeft) return true
     const d = j.dungeon,
@@ -109,7 +119,7 @@ export function painter(
     previousX = x
     previousY = y
     previousLeft = left
-    hits.length = 0
+    hits.length = badges.length = 0
     function shadow(u: number, v: number, r: number) {
       ctx.fillStyle = '#160f2366'
       for (let i = -6; i <= 5; i++) {
@@ -198,7 +208,40 @@ export function painter(
     layers.sort((a, b) => a[0] - b[0]).forEach(([, draw]) => draw())
     // A small marker identifies an available interaction without exposing
     // inventory, undiscovered rooms or an Enemy's Skill list.
+    const heroX = x - ox,
+      heroY = y - oy
     for (const h of hits) {
+      const group = h.o.kind === 'enemy' && art.groups.get(h.o.i)
+      if (group && h.y + h.h > 0 && h.y < 540) {
+        const x = h.x + (h.w >> 1)
+        if (x < 0 || x >= 680) continue
+        let y = Math.max(2, h.y - 26)
+        // The lead can stand immediately below the player. Keep the count
+        // on the far side of that sprite instead of covering the player's face.
+        if (Math.abs(x - heroX) < 116 && y + 26 > heroY - 126 && y < heroY + 2) {
+          const below = h.y + h.h + 2
+          y = below <= 512 && below > heroY ? below : Math.max(2, heroY - 154)
+        }
+        badges.push({ x, y, o: h.o })
+        ctx.fillStyle = '#160e20'
+        ctx.fillRect(x - 52, y, 104, 26)
+        ctx.fillStyle = '#ffcc7a'
+        ctx.fillRect(x - 50, y + 2, 100, 22)
+        ctx.fillStyle = '#302039'
+        ctx.fillRect(x - 48, y + 4, 96, 18)
+        ctx.fillStyle = '#ffefd1'
+        const glyphs = [...(group.length + ' Enemies')].map(
+          (ch) => (body as Record<string, { w: number; rows: number[] }>)[ch]
+        )
+        let l = x - glyphs.reduce((n, g) => n + g.w + 1, -1)
+        for (const g of glyphs) {
+          g.rows.forEach((row, k) => {
+            for (let i = 0; i < g.w; i++)
+              if (row & (1 << (g.w - i - 1))) ctx.fillRect(l + 2 * i, y + 6 + k * 2, 2, 2)
+          })
+          l += 2 * (g.w + 1)
+        }
+      }
       if (h.o.kind === 'key' && h.h === images.plinth.height) continue
       if (
         !usable(j, h.o) ||
@@ -223,6 +266,8 @@ export function painter(
   // first using exactly the draw order and orientation from this frame.
   const masks = new WeakMap<HTMLImageElement, Uint8ClampedArray>()
   function hit(x: number, y: number) {
+    const badge = badges.findLast((b) => Math.abs(x - b.x) < 52 && y >= b.y && y < b.y + 26)
+    if (badge) return badge.o
     return hits.findLast((h) => {
       const u = x - h.x,
         v = y - h.y

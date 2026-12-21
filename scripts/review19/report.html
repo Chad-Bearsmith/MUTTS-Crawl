@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MUTTS Crawl · Multiple Enemy Balance · Build Review 19</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --bg: #10151f;
+      --panel: #1a2231;
+      --line: #344053;
+      --text: #fcf3df;
+      --muted: #bcc6d6;
+      --green: #70e1c5;
+      --yellow: #ffcd89;
+      --rose: #ffa193;
+      --track: #334158;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      margin: auto;
+      max-width: 1080px;
+      padding: 32px 30px 60px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow,
+    header,
+    label,
+    small {
+      font:
+        bold 12px/1.5 system-ui,
+        sans-serif;
+      letter-spacing: 1.4px;
+      color: var(--yellow);
+      text-transform: uppercase;
+    }
+    .eyebrow,
+    header span {
+      color: var(--green);
+    }
+    section {
+      padding: 32px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font:
+        normal clamp(35px, 5vw, 58px)/1.08 Georgia,
+        serif;
+      letter-spacing: -0.9px;
+      margin: 10px 0 15px;
+      text-wrap: balance;
+    }
+    h2 {
+      font-size: clamp(28px, 3.7vw, 38px);
+    }
+    h3 {
+      font-size: 18px;
+      line-height: 1.4;
+    }
+    p {
+      color: var(--muted);
+      max-width: 80ch;
+      margin: 10px 0;
+    }
+    p strong {
+      color: var(--text);
+    }
+    .intro {
+      font-size: 18px;
+      max-width: 78ch;
+    }
+    .hero {
+      padding: 20px 24px;
+      background: var(--panel);
+      border-radius: 12px;
+      margin: 21px 0 16px;
+      border: 1px solid var(--line);
+    }
+    .strip {
+      margin: 14px 0;
+      display: grid;
+      grid-template-columns: 146px 1fr 80px;
+      align-items: center;
+      gap: 14px;
+    }
+    .strip strong {
+      text-align: right;
+    }
+    .track {
+      display: flex;
+      height: 14px;
+      background: var(--track);
+      overflow: hidden;
+      border-radius: 3px;
+    }
+    .track i:first-child {
+      background: var(--green);
+    }
+    .track i:last-child {
+      background: var(--rose);
+      margin-left: auto;
+    }
+    .key {
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      gap: 10px 18px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+    .key span:before {
+      content: '';
+      display: inline-block;
+      height: 10px;
+      width: 10px;
+      border-radius: 2px;
+      background: var(--green);
+      margin-right: 6px;
+    }
+    .key span:nth-child(2):before {
+      background: #637895;
+    }
+    .key span:last-child:before {
+      background: var(--rose);
+    }
+    .note,
+    footer,
+    summary {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+      margin: 18px 0;
+    }
+    .box {
+      background: var(--panel);
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .box span {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .box strong {
+      display: block;
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--green);
+    }
+    select {
+      background: var(--panel);
+      color: var(--text);
+      width: 100%;
+      display: block;
+      border: 1px solid #647490;
+      border-radius: 5px;
+      cursor: pointer;
+      padding: 10px 9px;
+      font: 500 16px/1.35 system-ui;
+      margin-top: 7px;
+    }
+    select:hover {
+      border-color: var(--green);
+    }
+    :focus-visible {
+      outline: 2px solid var(--yellow);
+      outline-offset: 3px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    table {
+      width: 100%;
+      text-align: right;
+      border-collapse: collapse;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 11px 9px;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      padding-left: 4px;
+    }
+    tbody th {
+      font-weight: 500;
+    }
+    thead th {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .scroll {
+      overflow: auto;
+      margin-top: 12px;
+      padding-bottom: 6px;
+    }
+    tr.selected {
+      background: #1c3838;
+    }
+    tr.selected > th,
+    .gain {
+      color: var(--green);
+    }
+    .loss {
+      color: var(--rose);
+    }
+    #detail {
+      border-top: 2px solid var(--green);
+      margin-top: 18px;
+      padding: 18px;
+      background: var(--panel);
+    }
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+    #matchups {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 14px;
+    }
+    #matchups button {
+      padding: 8px 2px;
+      cursor: pointer;
+      color: var(--muted);
+      font: 600 14px system-ui;
+      background: #2b374b;
+      border: 1px solid #465773;
+      border-radius: 4px;
+    }
+    #matchups .up {
+      background: var(--green);
+      color: #142829;
+    }
+    #matchups .down {
+      background: var(--rose);
+      color: #331815;
+    }
+    #matchups .ww {
+      background: #256556;
+      color: #eafff5;
+    }
+    #matchups button:hover {
+      border-color: white;
+    }
+    #matchups [aria-pressed='true'] {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+    #match {
+      margin-top: 15px;
+      min-height: 86px;
+    }
+    #match p {
+      margin-top: 4px;
+      font-size: 15px;
+      max-width: none;
+    }
+    summary {
+      font-size: 16px;
+      color: var(--yellow);
+      cursor: pointer;
+      font-weight: 600;
+      margin: 15px 0;
+    }
+    @media (max-width: 730px) {
+      main {
+        padding: 18px 15px 40px;
+      }
+      header {
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+      .desktop {
+        display: none;
+      }
+      section {
+        padding: 23px 0;
+      }
+      .intro {
+        font-size: 16px;
+      }
+      .hero,
+      #detail {
+        padding: 14px;
+      }
+      .grid,
+      .cols {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .strip {
+        grid-template-columns: 1fr 86px;
+        gap: 6px;
+      }
+      .track {
+        grid-column: 1/-1;
+        grid-row: 2;
+      }
+      #totals {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .box {
+        padding: 9px;
+      }
+      .box span {
+        font-size: 12px;
+        display: block;
+      }
+      .box strong {
+        font-size: 19px;
+      }
+      th,
+      td {
+        padding: 9px 7px;
+      }
+      table {
+        font-size: 14px;
+      }
+      .key {
+        gap: 7px 12px;
+        font-size: 13px;
+      }
+      #matchups {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .key span {
+        white-space: nowrap;
+      }
+    }
+    @media (max-width: 730px) {
+      table,
+      tbody {
+        display: block;
+        width: 100%;
+      }
+      table thead {
+        position: absolute;
+        clip: rect(0 0 0 0);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+      tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 10px;
+        margin-bottom: 12px;
+        background: #1b2334;
+        border-radius: 7px;
+        padding: 12px;
+      }
+      tbody th,
+      tbody td {
+        display: block;
+        white-space: normal;
+        border: 0;
+        text-align: left;
+        padding: 0;
+        line-height: 1.4;
+      }
+      tbody th:first-child {
+        grid-column: 1/-1;
+        color: var(--yellow);
+        font-weight: bold;
+        border-bottom: 1px solid var(--line);
+        padding: 0 0 6px;
+      }
+      tbody td:before {
+        display: block;
+        content: attr(data-label);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #matchups:has(> button:nth-child(5):last-child) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+  </style>
+  <main>
+    <header>
+      MUTTS Crawl &nbsp; / &nbsp; Build Review 19<span
+        >Offline <span class="desktop">study </span>· 0.8.12</span
+      >
+    </header>
+    <section>
+      <div class="eyebrow">Multiple Enemy balance</div>
+      <h1>Four Foes give you time to act</h1>
+      <p class="intro">
+        At 150 BP, fights with four Basic Foes lasted about twice as many rounds as fights with a single
+        Basic Boss. Only
+        <strong>2 of 128</strong> group fights ended before the character took a normal action. Against
+        the Boss, that happened <strong>31 times</strong>.
+      </p>
+      <div class="hero">
+        <h3>Three encounters at the 150 BP checkpoint</h3>
+        <div class="key">
+          <span>Win</span><span>Loss after acting</span><span>Loss before acting</span>
+        </div>
+        <div id="hero"></div>
+        <p class="note">
+          Each row shows 128 fights. The number at right is wins. Reactions can occur before a normal
+          action.
+        </p>
+      </div>
+      <p>
+        <strong>For review</strong> &nbsp; The revised proposal covers optional groups from Basic through
+        Mythic. The live playtest still uses solo enemies. All guardian rules remain unchanged.
+      </p>
+    </section>
+    <section>
+      <div class="eyebrow">01 &nbsp; / &nbsp; First eligible encounters</div>
+      <h2>Proposed encounter thresholds</h2>
+      <p>
+        Three Foes become eligible 12.5 BP after two Foes and 12.5 BP before four Foes.
+        Each tier follows the same spacing. Two Elites enter alongside four Foes as a separate option.
+      </p>
+      <div class="scroll" tabindex="0" role="region" aria-label="All proposed thresholds">
+        <table id="thresholds"></table>
+      </div>
+      <p class="note">
+        Compare the unrounded power value with each threshold. Group thresholds above 200 BP await testing.
+      </p>
+      <h3>Results at the tested checkpoints</h3>
+      <p>
+        For each group, the solo comparison is the strongest standard tier available at that checkpoint.
+        The second sample uses 12 additional Journeys and fresh Enemy draws. Seven reached 200 BP.
+      </p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Tested checkpoints">
+        <table id="summary">
+          <thead>
+            <tr>
+              <th>Formation</th>
+              <th>Test BP</th>
+              <th>Group wins</th>
+              <th>Solo wins</th>
+              <th>Group, second sample</th>
+              <th>Solo, second sample</th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+      <p class="note">
+        The 125 and 140 comparisons use one Basic Elite. At 150, the standard Basic Boss and Heroic Foe
+        recipes produced identical results. That solo comparison is counted once.
+      </p>
+      <h3>Three-Foe test results</h3>
+      <p>
+        The study tested three Basic Foes at 140 BP and three Heroic Foes at 185 BP.
+        The proposed entry points are now 137.5 and 187.5 BP. Those exact thresholds await testing.
+      </p>
+      <h3>Heroic encounters</h3>
+      <p>
+        At 175, two Heroic Foes produced 59 wins in 128 tests. Four starts accounted for 57 of those
+        wins. The revised proposal keeps the early difficulty spike.
+      </p>
+      <p>
+        At 200, the two larger groups become eligible as optional fights. Four of seven additional starts
+        went winless against four Heroic Foes and the same four went winless against two Heroic Elites.
+      </p>
+    </section>
+    <section>
+      <div class="eyebrow">02 &nbsp; / &nbsp; Explore the trials</div>
+      <h2>Compare matched encounters</h2>
+      <div class="grid">
+        <label>Earned checkpoint<select id="power"></select></label>
+        <label>Sample<select id="sample"></select></label>
+        <label id="trainingLabel"
+          >Training priority<select id="training">
+            <option value="both">Both strategies</option>
+            <option value="take">Defend first</option>
+            <option value="universal">Universal first</option>
+          </select></label
+        >
+      </div>
+      <p id="description" class="note"></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Results by formation">
+        <table id="scores"></table>
+      </div>
+      <p class="note">
+        First counts Initiative wins. No action counts fights without a non-End choice on a normal turn.
+        Rounds exclude deployment and the unused surprise round. P90 is the number of rounds that 90% of
+        fights finished within.
+      </p>
+      <div class="cols">
+        <label>Compare<select id="left"></select></label>
+        <label>With<select id="right"></select></label>
+      </div>
+      <div class="grid" id="totals" aria-live="polite"></div>
+      <p id="contrast"></p>
+      <article id="detail">
+        <div class="cols">
+          <div>
+            <div class="eyebrow">Individual draws</div>
+            <h3>Select a Journey and a fight</h3>
+          </div>
+          <label>Character · seed<select id="character"></select></label>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Character matchup results">
+          <table id="profile"></table>
+        </div>
+        <div id="matchups"></div>
+        <p class="note">
+          + gained a win in the second formation, − lost one, W won both, L lost both. Select a square to
+          see the actual opponents.
+        </p>
+        <div id="match" aria-live="polite"></div>
+      </article>
+    </section>
+    <section>
+      <div class="eyebrow">03 &nbsp; / &nbsp; Checks</div>
+      <h2>What happens if the order changes?</h2>
+      <p>
+        We reversed the Enemy slots while retaining the same builds, player and starting random seed.
+        This changes deployment preferences and which Enemy receives each Initiative die. Later choices
+        and rolls can also diverge.
+      </p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Slot reversal">
+        <table id="reorder"></table>
+      </div>
+      <p class="note">
+        A changed outcome is a win that became a loss or a loss that became a win. These replays share
+        the original lineups.
+      </p>
+      <details>
+        <summary>Study design and limitations</summary>
+        <p>
+          Eight Journey seeds used both Training priorities. Both chose Stamina for the shared
+          Improvement. Each character faced eight seeded lineups per checkpoint. Together these cover
+          each of the 64 standard Enemy archetypes once in each occupied slot per priority. The
+          additional sample used the original Training order on 12 more Journey seeds with five draws
+          each. Seven of those Journeys reached 200 BP.
+        </p>
+        <p>
+          Each test uses a fully rested character at the first town return at or above the listed power.
+          Power can overshoot a threshold and stays hidden during play. Enemy order, range, Initiative,
+          normal combat rules and the automated player's choices affect the result. A win means victory
+          over the whole formation. Damage is the owner's final Damage Value as a percentage of their
+          Defeat Threshold, averaged across wins only.
+        </p>
+        <p>
+          Samples share Journeys and dice, so they cannot predict human win rates. Each group uses
+          distinct standard designs of the same tier. Specialist encounters, mixed tiers, dungeon
+          attrition, rewards and player-facing group controls are outside this study.
+        </p>
+      </details>
+    </section>
+    <footer>
+      Build Review 19 &nbsp; · &nbsp; MUTTS Crawl &nbsp; · &nbsp; Offline simulations using f00e4c0
+    </footer>
+  </main>
+  <script>
+    const { forms, rows, thresholds } = /*EVIDENCE*/null
+    const $ = (id) => document.getElementById(id)
+    const data = rows.map(
+      ([
+        s,
+        b,
+        f,
+        a,
+        seed,
+        name,
+        i,
+        w,
+        pos,
+        turn,
+        act,
+        round,
+        attacks,
+        early,
+        incoming,
+        dmg,
+        hp,
+        power,
+        plans,
+        draw,
+      ]) => ({
+        s,
+        b,
+        f,
+        a,
+        seed,
+        name,
+        i,
+        w,
+        pos,
+        turn,
+        act,
+        r: round - 2,
+        attacks,
+        early,
+        incoming,
+        dmg,
+        hp,
+        power,
+        plans: plans.split('|'),
+        draw,
+      })
+    )
+    const primary = [
+      [125, 'ff', 'e'],
+      [140, 'fff', 'e'],
+      [150, 'ffff', 'b'],
+      [150, 'ee', 'b'],
+      [175, 'hh', 'j'],
+      [185, 'hhh', 'j'],
+      [200, 'hhhh', 'k'],
+      [200, 'jj', 'k'],
+    ]
+    const rollups = {
+      125: ['e', 'f', 'ff'],
+      140: ['e', 'ff', 'fff'],
+      145: ['e', 'fff'],
+      150: ['b', 'fff', 'ffff', 'ee'],
+      175: ['j', 'ffff', 'ee', 'hh'],
+      185: ['j', 'hh', 'hhh'],
+      200: ['k', 'hh', 'hhh', 'hhhh', 'jj'],
+    }
+    const sum = (g, k) => g.reduce((v, x) => v + k(x), 0)
+    const wins = (g) => sum(g, (x) => x.w)
+    const rate = (v, n) => ((100 * v) / n).toFixed(1) + '%'
+    const fraction = (g) => wins(g) + ' / ' + g.length
+    function list(b, f, s = 'main', a = 'both') {
+      return data
+        .filter(
+          (x) =>
+            x.b == b &&
+            x.f === f &&
+            (a === 'both' || x.a === a) &&
+            (s === 'main'
+              ? !['check', 'heroes', 'laterCheck', 'reverse'].includes(x.s)
+              : s === 'check'
+                ? ['check', 'heroes', 'laterCheck'].includes(x.s)
+                : x.s === s)
+        )
+        .sort((x, y) => x.a.localeCompare(y.a) || x.i - y.i)
+    }
+    const head = (arr) =>
+      '<thead><tr>' + arr.map((v) => '<th scope="col">' + v + '</th>').join('') + '</tr></thead>'
+    const cells = (arr) => arr.map((v) => '<td>' + v + '</td>').join('')
+    const row = (t, arr, cls = '') =>
+      '<tr class="' + cls + '"><th scope="row">' + t + '</th>' + cells(arr) + '</tr>'
+    function options(id, items, preferred) {
+      $(id).innerHTML = items.map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('')
+      if (items.some(([k]) => k == preferred)) $(id).value = preferred
+    }
+    $('hero').innerHTML = ['b', 'ee', 'ffff']
+      .map((f) => {
+        const a = list(150, f)
+        const no = sum(a, (x) => !x.act && !x.w)
+        return (
+          '<div class="strip"><span>' +
+          forms[f] +
+          '</span><div class="track"><i style="width:' +
+          rate(wins(a), a.length) +
+          '"></i><i style="width:' +
+          rate(no, a.length) +
+          '"></i></div><strong>' +
+          fraction(a) +
+          '</strong></div>'
+        )
+      })
+      .join('')
+    $('thresholds').innerHTML =
+      head(['Minimum BP', 'New solo options', 'New group options']) +
+      '<tbody>' +
+      thresholds.map((x) => row(x.bp, [x.solo, x.group])).join('') +
+      '</tbody>'
+    $('summary').innerHTML +=
+      '<tbody>' +
+      primary
+        .map(([b, f, t]) =>
+          row(forms[f], [
+            b,
+            fraction(list(b, f)),
+            fraction(list(b, t)),
+            fraction(list(b, f, 'check')),
+            fraction(list(b, t, 'check')),
+          ])
+        )
+        .join('') +
+      '</tbody>'
+    $('reorder').innerHTML =
+      head(['Group', 'BP', 'Original wins', 'Reversed wins', 'Changed outcome']) +
+      '<tbody>' +
+      primary
+        .slice(0, 4)
+        .map(([b, f]) => {
+          const a = list(b, f),
+            z = list(b, f, 'reverse')
+          return row(forms[f], [
+            b,
+            fraction(a),
+            fraction(z),
+            a.filter((x, i) => x.w !== z[i].w).length + ' / ' + a.length,
+          ])
+        })
+        .join('') +
+      '</tbody>'
+    let left,
+      right,
+      pick = 0
+    function render() {
+      const b = +$('power').value,
+        s = $('sample').value,
+        extra = s === 'check',
+        a = extra ? 'take' : $('training').value
+      $('trainingLabel').hidden = extra
+      const keys = rollups[b].filter((f) => list(b, f, s, a).length)
+      const sides = keys.map((f) => [f, forms[f]])
+      options('left', sides, keys[0])
+      options(
+        'right',
+        sides.slice(1),
+        { 125: 'ff', 140: 'fff', 145: 'fff', 150: 'ffff', 175: 'hh', 185: 'hhh', 200: 'jj' }[b]
+      )
+      $('description').textContent =
+        (extra
+          ? (b === 200 ? '7' : '12') + ' additional Journeys · 5 draws each · Defend first'
+          : '8 Journeys · 8 draws per strategy · ' +
+            (a === 'both' ? '2 Training strategies' : $('training').selectedOptions[0].text)) +
+        ' · ' +
+        list(b, keys[0], s, a).length +
+        ' fights per row'
+      $('scores').innerHTML =
+        head(['Encounter', 'Wins', 'Win rate', 'First', 'No action', 'Mean rounds', 'P90', 'Damage']) +
+        '<tbody>' +
+        keys
+          .map((f) => {
+            const g = list(b, f, s, a),
+              n = g.length,
+              won = g.filter((x) => x.w)
+            return row(forms[f], [
+              fraction(g),
+              rate(wins(g), n),
+              sum(g, (x) => x.pos === 1),
+              sum(g, (x) => !x.act),
+              (sum(g, (x) => x.r) / n).toFixed(2),
+              g.map((x) => x.r).sort((x, y) => x - y)[Math.ceil(n * 0.9) - 1],
+              won.length
+                ? rate(
+                    sum(won, (x) => x.dmg / x.hp),
+                    won.length
+                  )
+                : '—',
+            ])
+          })
+          .join('') +
+        '</tbody>'
+      function compare() {
+        const l = $('left').value,
+          r = $('right').value
+        left = list(b, l, s, a)
+        right = list(b, r, s, a)
+        if (
+          !left.every(
+            (x, i) => x.draw === right[i].draw && x.a === right[i].a && x.seed === right[i].seed
+          )
+        )
+          throw Error('Mismatch')
+        const gain = left.filter((x, i) => x.w < right[i].w).length,
+          loss = left.filter((x, i) => x.w > right[i].w).length
+        $('totals').innerHTML = [
+          ['Wins gained', gain],
+          ['Wins lost', loss],
+          ['Same result', left.length - gain - loss],
+        ]
+          .map(([n, v]) => '<div class="box"><span>' + n + '</span><strong>' + v + '</strong></div>')
+          .join('')
+        $('contrast').textContent =
+          'Switching from ' +
+          forms[l] +
+          ' to ' +
+          forms[r] +
+          ' changed wins from ' +
+          wins(left) +
+          ' to ' +
+          wins(right) +
+          '. Fights without a normal action went from ' +
+          sum(left, (x) => !x.act) +
+          ' to ' +
+          sum(right, (x) => !x.act) +
+          '.'
+        Array.from($('scores').tBodies[0].rows).forEach((tr, i) =>
+          tr.classList.toggle('selected', keys[i] === r)
+        )
+        const chars = [...new Map(left.map((x) => [x.seed, x.name + ' · ' + x.seed])).entries()].sort(
+          (x, y) => x[1].localeCompare(y[1])
+        )
+        options('character', chars, $('character').value || 8)
+        show()
+      }
+      $('left').onchange = () => {
+        const r = $('right').value
+        options(
+          'right',
+          sides.filter(([k]) => k !== $('left').value),
+          r
+        )
+        compare()
+      }
+      $('right').onchange = compare
+      compare()
+    }
+    function show() {
+      const seed = +$('character').value
+      const [g, h] = [left, right].map((z) => z.filter((x) => x.seed === seed))
+      const label = (x) => (x.a === 'take' ? 'Defend first' : 'Universal first')
+      $('profile').innerHTML =
+        head(['Training', 'Actual BP', forms[g[0].f], forms[h[0].f], 'No action']) +
+        '<tbody>' +
+        [...new Set(g.map((x) => x.a))]
+          .map((arm) => {
+            const a = g.filter((x) => x.a === arm),
+              b = h.filter((x) => x.a === arm)
+            return row(label(a[0]), [
+              a[0].power.toFixed(1),
+              fraction(a),
+              fraction(b),
+              sum(a, (x) => !x.act) + ' → ' + sum(b, (x) => !x.act),
+            ])
+          })
+          .join('') +
+        '</tbody>'
+      $('matchups').innerHTML = g
+        .map((x, i) => {
+          const y = h[i],
+            tag = x.w === y.w ? (x.w ? 'W' : 'L') : x.w < y.w ? '+' : '−'
+          return (
+            '<button class="' +
+            (tag === '+' ? 'up' : tag === '−' ? 'down' : tag === 'W' ? 'ww' : '') +
+            '" aria-label="' +
+            label(x) +
+            ' draw ' +
+            (x.i + 1) +
+            ' ' +
+            tag +
+            '">' +
+            tag +
+            '</button>'
+          )
+        })
+        .join('')
+      const line = (x) =>
+        '<p><strong>' +
+        forms[x.f] +
+        '</strong> · ' +
+        x.plans.join(', ') +
+        ' · ' +
+        (x.w ? 'Win' : 'Loss') +
+        ' · ' +
+        x.r +
+        ' round' +
+        (x.r === 1 ? '' : 's') +
+        ' · ' +
+        (x.act ? 'Acted in round ' + (x.act - 2) : 'No normal action') +
+        '</p>'
+      function draw(i) {
+        pick = i
+        Array.from($('matchups').children).forEach((el, k) =>
+          el.setAttribute('aria-pressed', String(k === i))
+        )
+        $('match').innerHTML =
+          '<small>' +
+          label(g[i]) +
+          ' · Encounter seed ' +
+          g[i].draw +
+          '</small>' +
+          line(g[i]) +
+          line(h[i])
+      }
+      Array.from($('matchups').children).forEach((el, i) => (el.onclick = () => draw(i)))
+      draw(pick % g.length)
+    }
+    function reset() {
+      const samples = [['main', 'Paired Journeys']]
+      if (+$('power').value !== 145) samples.push(['check', 'Additional Journeys'])
+      options('sample', samples, $('sample').value)
+      $('sample').parentElement.hidden = samples.length === 1
+      render()
+    }
+    options(
+      'power',
+      Object.keys(rollups).map((b) => [b, b + ' BP']),
+      150
+    )
+    $('power').onchange = reset
+    $('sample').onchange = $('training').onchange = render
+    $('character').onchange = show
+    reset()
+    function labelCells(table) {
+      const titles = Array.from(table.tHead.rows[0].cells, (c) => c.textContent)
+      for (const cell of table.querySelectorAll('tbody td')) cell.dataset.label = titles[cell.cellIndex]
+    }
+    for (const table of document.querySelectorAll('table')) {
+      labelCells(table)
+      new MutationObserver(() => labelCells(table)).observe(table, { childList: true })
+    }
+  </script>
+</html>

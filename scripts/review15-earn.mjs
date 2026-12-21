@@ -31,13 +31,12 @@ export function summary(b) {
     stamina: b.universal[1].points,
   }
 }
-function earn(out, seed, route) {
+export function earn(out, seed, route, { limit = 72, ceiling = 200, observe, audit } = {}) {
   const write = (key, data) => writeFileSync(join(out, key), gzipSync(data))
   const key = seed + '-' + route
   const taken = new Set(),
     events = [],
-    rows = [],
-    limit = 72
+    rows = []
   const cuts = [],
     support = []
   const start = journey(seed, seed % 3)
@@ -145,7 +144,8 @@ function earn(out, seed, route) {
     (j, n) => {
       const row = log(j, n),
         band = row.band,
-        end = band >= 200 || n === limit
+        end = band >= ceiling || n === limit
+      observe?.(j, row)
       if (!taken.has(band)) {
         taken.add(band)
         assert(j.place === 'town' && !j.dungeon && !j.training && !j.battle && !j.party.pending)
@@ -176,9 +176,22 @@ function earn(out, seed, route) {
     },
     true,
     {
+      ...audit,
       upgrade,
       flee: canFlee,
-      priority: (p) => (guard(p) ? 4 : p.labels.includes('Attack') ? 3 : p.fn === 'Passive' ? 2 : 1),
+      // Review 18 changes only the order of legal Training purchases.
+      // Selecting Health marks both Universal Skills for one fee. The
+      // existing Improvement policy already spends that mark on Stamina.
+      priority: (p) =>
+        route === 'universal' && p.name === 'Health'
+          ? 5
+          : guard(p)
+            ? 4
+            : p.labels.includes('Attack')
+              ? 3
+              : p.fn === 'Passive'
+                ? 2
+                : 1,
     }
   )
 }

@@ -1,3 +1,4 @@
+import { varyKit, type LegacyPool } from './archetypes/variation.ts'
 // SRD 35, Enemy Rules. Every plan begins with four linked purchases. Keep the
 // repeatable route open even without any charges, Free uses or conditions.
 import { favorInnate } from './innate.ts'
@@ -60,13 +61,13 @@ export function generateEnemy(
   seed: number,
   tier: EnemyPackage = 'Basic Foe',
   nameSkills?: (skills: Purchase[], seed: number) => void,
-  legacy = false
+  legacy: LegacyPool | false = false
 ): Build {
   if (!enemyPackages.includes(tier)) throw Error('Unknown Enemy package')
   const b = budget(tier)
   const rank = b.flaws / b.limit - 1
   const r = stream(seed)
-  const plan = r.pick(legacy ? classicPlans : enemyPlans)
+  const plan = r.pick(legacy === true ? classicPlans : enemyPlans)
   const health = Math.round((b.limit * (46 + r.draw(13))) / 100)
   const skills: Purchase[] = []
   function buy(name: string, ...tags: Tag[]) {
@@ -303,6 +304,9 @@ export function generateEnemy(
       if (!addFoe(plan, seed, b.limit, buy)) throw Error('Unknown Enemy archetype')
   }
   if (rank) extendPlan(rank, skills, buy, developed && (plan === 'Kiln' || plan === 'Molting'))
+  // Vary the core four purchases and the first matching promotion.
+  // Keep the remaining tier-specific counters and phase transitions intact.
+  if (!legacy) varyKit(seed, skills, [], {}, Math.min(6, skills.length))
   nameSkills?.(skills, seed)
   function flaw(name: string, cost: number, ...tags: Tag[]) {
     skills.push(purchase(name, cost, ['flaw.function', ...tags]))

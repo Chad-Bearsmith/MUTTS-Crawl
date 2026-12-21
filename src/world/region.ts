@@ -4,7 +4,8 @@ import { stream } from '../rules/construction.ts'
 import { placeName } from '../settingNames.ts'
 import type { EnemyPackage } from '../rules/creation.ts'
 import type { Build } from '../rules/build.ts'
-import { opponentTier, powerBand, encounterKind } from '../encounters/scaling.ts'
+import { worldGroup } from '../encounters/groups.ts'
+import { opponentTier, powerBand, powerValue, encounterKind } from '../encounters/scaling.ts'
 import { specialist, type SoloKind } from '../encounters/generate.ts'
 import type { Region } from '../bellwater.ts'
 
@@ -203,6 +204,7 @@ export type World = {
   completions: number
   epochs: number[]
   tiers: EnemyPackage[]
+  groups: (EnemyPackage[] | undefined)[]
   rivals: (Build | undefined)[]
   town: Town
   pos: number
@@ -210,12 +212,13 @@ export type World = {
   cleared: number[]
   fighting?: number
 }
-export const home = (initial?: { seed: number; build: Build }): World => ({
+export const home = (initial?: { seed: number; build: Build; original?: boolean }): World => ({
   tiers: [],
+  groups: [],
   rivals: initial
     ? valley(initial.seed).sites.map((site, i) =>
         site.type === 'enemy'
-          ? specialist(trailSeed(initial.seed, i), site.tier, initial.build)
+          ? specialist(trailSeed(initial.seed, i), site.tier, initial.build, undefined, initial.original)
           : undefined
       )
     : [],
@@ -235,7 +238,7 @@ export const route = (m: MapData, from: number, to: number) => path(from, to, (p
 
 // Refill only cleared sites. Keep the selected package even when the party
 // later trains, sells equipment, or returns from another Expedition.
-export function repopulate(w: World, seed: number, build: Build): World {
+export function repopulate(w: World, seed: number, build: Build, original = false): World {
   const completions = w.completions + 1,
     epochs = w.epochs.slice()
   const next = {
@@ -243,6 +246,7 @@ export function repopulate(w: World, seed: number, build: Build): World {
     completions,
     epochs,
     tiers: w.tiers.slice(),
+    groups: w.groups.slice(),
     rivals: w.rivals.slice(),
     cleared: [],
   }
@@ -251,7 +255,12 @@ export function repopulate(w: World, seed: number, build: Build): World {
     epochs[i] = completions
     const draw = trailSeed(seed, i, completions)
     next.tiers[i] = opponentTier(draw, ceiling)
-    next.rivals[i] = specialist(draw, next.tiers[i], build)
+    next.rivals[i] = specialist(draw, next.tiers[i], build, undefined, original)
+    if (!original)
+      next.groups[i] = worldGroup(
+        { seed: draw, tier: next.tiers[i], rival: next.rivals[i] },
+        powerValue(build)
+      )
   }
   return next
 }

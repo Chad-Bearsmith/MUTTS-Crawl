@@ -38,7 +38,8 @@ for (let seed = 0; seed < 28; seed++) {
   }
   if (cases.has('survived') && cases.has('Critical Success') && cases.has('Rewards')) break
 }
-let cleared = use(clearGuard(use(use(use(visit(journey(0, 0), 3), 3), 4), 2)), 1)
+// In the Review 22 draw the third Build clears this seeded Kiln route.
+const cleared = use(clearGuard(use(use(use(visit(journey(0, 2), 3), 3), 4), 2)), 1)
 if (cleared.dungeon?.complete) keep('Training', use(cleared, 1))
 console.log([...cases.keys()])
 const server = await preview({ preview: { host: '127.0.0.1', port: 4213, strictPort: true } })
@@ -218,7 +219,7 @@ try {
       await page.locator('.explore-field canvas').waitFor()
     }
     if (name === 'Training') {
-      await page.locator('.service button:enabled').first().click()
+      await page.locator('.service > button:enabled').first().click()
       await page.locator('.commands .gold').click()
       await page.locator('.desk .scroll>button').first().click()
       if (await page.locator('.commands .gold').count()) await page.locator('.commands .gold').click()

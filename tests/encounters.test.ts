@@ -151,7 +151,7 @@ test('SRD Enemy Defeat · remove and lock immediately, no Improvement, one defea
   assert.deepEqual(alive.player.skills.at(-1), offer)
   assert.throws(() => stepCombat(alive, { type: 'accept' }))
   assert.equal(c.player.skills.length, 6)
-  const { combat: w } = simulate(exampleSetup(0))
+  const { combat: w } = simulate(exampleSetup(8))
   assert.equal(w.stage, 'won')
   const e = w.state.field.find((t) => !t.allied)!
   assert.ok(e.removed && e.recoveryLocked && e.defeated)

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MUTTS Crawl · Build Review 22</title>
+<style>
+:root{color-scheme:dark;--bg:#191723;--box:#262235;--light:#fcf0d5;--line:#504259;--mint:#88dcc6;--amber:#ffc479}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--light);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1110px;padding:34px 24px;margin:auto}
+p{max-width:82ch;color:#d7cfe0;margin:8px 0 16px}
+small,.tag{color:var(--amber);font-size:13px;letter-spacing:1.5px;text-transform:uppercase;font-weight:bold}
+h1,h2,h3{line-height:1.2;margin:10px 0}
+h1{font: bold clamp(32px,5vw,50px)/1.1 Georgia,serif}
+h2{font-size:25px}h3{font-size:17px}
+b,strong{color:var(--mint)}
+nav,.grid{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin:24px 0 16px}
+label{font-size:14px;color:var(--amber);font-weight:600}
+select,button{cursor:pointer;font:inherit;background:#342b46;color:var(--light);border:1px solid #8c7192;border-radius:6px;padding:11px 13px}
+select{display:block;margin-top:4px;width:100%}
+button:hover,select:hover{border-color:var(--mint)}
+header,.counts{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 18px}
+.counts{color:#d7cfe0;font-size:14px;margin-bottom:18px}
+#rolls{display:grid;gap:10px}
+article{background:var(--box);border:1px solid var(--line);padding:14px 18px;border-radius:8px}
+article.same{background:transparent}
+.cost{font-size:14px;font-variant-numeric:tabular-nums;color:#cebfd3}
+.pair{display:grid;gap:8px 18px;grid-template-columns:1fr 1fr}
+.tags{line-height:1.8;font-size:14px;color:#daccde}
+.tags span{display:inline-block;margin-right:.32em}
+.add{font-weight:600;color:var(--mint)}
+.drop{color:#ffb9a6}
+.grid>div{border-top:2px solid var(--line);padding-top:12px}
+figure{margin:0;font-size:26px;font-variant-numeric:tabular-nums}
+details{margin:22px 0}
+summary{color:var(--amber);cursor:pointer}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
+tr.selected{color:var(--mint)}
+@media(max-width:680px){nav,.grid,.pair{grid-template-columns:1fr}main{padding:20px 12px}article{padding:12px}}
+</style>
+<main>
+<small>MUTTS Crawl &nbsp; / &nbsp; Build Review 22</small>
+<h1>One identity, different tactics</h1>
+<p>Compare the same draw before and after the change. Choose a roster and archetype to explore three different rolls. Enemy details are visible only in this review.</p>
+<nav>
+<label>Roster<select id="pool"></select></label>
+<label>Archetype<select id="plan"></select></label>
+<label>Example<select id="roll"></select></label>
+</nav>
+<header><h2 id="name"></h2><div id="seed"></div></header>
+<div class="counts" id="counts"></div>
+<div id="rolls"></div>
+<h2 style="margin-top:38px">Roster audit</h2>
+<p>Counts come from paired samples. They exclude names, ordering, Flaws, numerical amounts and damage-type swaps. Range, cooldown type, triggers and effects count. Active counts also exclude Passives. Different combinations can share a strategy.</p>
+<label>Sample<select id="tier"></select></label>
+<div class="grid" id="numbers"></div>
+<details open><summary>Individual archetypes</summary>
+<table><thead><tr><th>Archetype</th><th>Draws</th><th>Full builds</th><th>Active</th></tr></thead><tbody id="rows"></tbody></table>
+</details>
+<p>Specialist samples use a compatible opponent for each role. The Puppeteers are checked at both eligible ranks. Comparable ranks can have identical BP budgets. Each column is deduplicated independently.</p>
+</main>
+<script>
+const data=/*ROSTER*/null;
+const el=id=>document.getElementById(id)
+const num=n=>n.toLocaleString('en-US')
+const arrow=(a,b)=>num(a)+' → <b>'+num(b)+'</b>'
+function choices(id,names,preferred){
+ el(id).replaceChildren(...names.map(name=>new Option(name,name)))
+ if(names.includes(preferred))el(id).value=preferred
+}
+function table(){
+ const group=el('tier').value, {samples,totals:[p,a,q,b],details}=data.details[group]
+ el('numbers').innerHTML=['Paired draws','Full builds','Active combinations'].map((l,i)=>'<div><small>'+l+'</small><figure>'+[num(samples),arrow(p,q),arrow(a,b)][i]+'</figure></div>').join('')
+ el('rows').innerHTML=Object.entries(details).map(([plan,[n,p,a,q,b]])=>'<tr class="'+(el('plan').value===plan?'selected':'')+'"><td>'+plan+'</td><td>'+num(n)+'</td><td>'+arrow(p,q)+'</td><td>'+arrow(a,b)+'</td></tr>').join('')
+}
+function examples(){
+ const group=el('pool').value, name=el('plan').value
+ const {draw,before,after}=data.entries[group][name][el('roll').selectedIndex]
+ const [n,p,a,q,b]=data.details[group].details[name]
+ el('name').textContent=name
+ el('seed').textContent=draw
+ el('counts').innerHTML='<span>'+num(n)+' paired draws</span><span>Full builds &nbsp;'+arrow(p,q)+'</span><span>Active combinations &nbsp;'+arrow(a,b)+'</span>'
+ function tags(labels,other,style){return '<div class="tags">'+labels.map(t=>'<span class="'+(other.includes(t)?'':style)+'">['+t+']</span>').join('')+'</div>'}
+ el('rolls').innerHTML=after.map(([title,cost,total,labels],i)=>{
+   const [,,old,prior]=before[i]
+   const same=prior.join()===labels.join()
+   const unit=labels.includes('Passive')||labels.includes('Flaw')?'Magnitude':'Skill Total'
+   const amount=(labels.includes('Flaw')?' FP':' BP')+' · '+unit+' '+(old===total?total:arrow(old,total))
+   return '<article class="'+(same?'same':'')+'"><header><h3>'+title+'</h3><div class="cost">'+cost+amount+'</div></header>'+(same?tags(labels,labels,''):'<div class="pair"><div><small>Previous</small>'+tags(prior,labels,'drop')+'</div><div><small>Revised</small>'+tags(labels,prior,'add')+'</div></div>')+'</article>'
+ }).join('')
+ table()
+}
+function selectRole(){
+ choices('roll',['Roll 1','Roll 2','Roll 3'])
+ el('tier').value=el('pool').value
+ examples()
+}
+function roster(){
+ choices('plan',Object.keys(data.entries[el('pool').value]).sort(),'Grave Gardener')
+ selectRole()
+}
+choices('pool',Object.keys(data.entries))
+choices('tier',Object.keys(data.details))
+el('pool').onchange=roster
+el('plan').onchange=selectRole
+el('roll').onchange=examples
+el('tier').onchange=table
+roster()
+</script>
+</html>

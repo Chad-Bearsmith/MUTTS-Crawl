@@ -7,7 +7,8 @@ import { stock } from '../journey/goods.ts'
 import { stepParty } from '../rules/party.ts'
 import { repopulate } from '../world/region.ts'
 import { specialist } from '../encounters/generate.ts'
-import { powerBand } from '../encounters/scaling.ts'
+import { placeDungeonGroup } from '../encounters/groups.ts'
+import { powerBand, powerValue } from '../encounters/scaling.ts'
 import { startContract } from '../encounters/run.ts'
 import { derive, distance } from './layout.ts'
 import { change, discover, gate, here, mist, move, progress, tick, travel } from './explore.ts'
@@ -22,7 +23,14 @@ export function opponent(j: Journey, i: number) {
   const d = j.dungeon!,
     e = here(d).spawns[i]
   return startContract(
-    { kind: e.kind, seed: e.seed, choice: j.choice, legacy: j.legacy, tier: e.tier },
+    {
+      kind: e.group ? 'Patrol' : e.kind,
+      group: e.group,
+      seed: e.seed,
+      choice: j.choice,
+      legacy: j.legacy,
+      tier: e.tier,
+    },
     j.party,
     j.looks,
     {
@@ -47,7 +55,14 @@ export function visit(
     const moon = !a.kiln && derive(seed, 'moon/' + j.visits) % 4 === 0
     j.dungeon = discover(seed, j.visits++, moon, powerBand(j.party.build))
     for (const map of j.dungeon.maps)
-      for (const e of map.spawns) e.rival = specialist(e.seed, e.tier, j.party.build, mist(j.dungeon, e))
+      for (const e of map.spawns)
+        e.rival = specialist(e.seed, e.tier, j.party.build, mist(j.dungeon, e), !!j.legacy)
+    if (!j.legacy)
+      placeDungeonGroup(
+        j.dungeon.maps.flatMap((m) => m.spawns),
+        powerValue(j.party.build),
+        j.dungeon.maps[0].seed
+      )
     if (j.world.foot !== undefined) j.dungeon.foot = center(j.dungeon.pos)
     castTraders(j.dungeon.maps, j.identity.model, j.residents)
     if (a.kiln) {
@@ -179,7 +194,7 @@ export function visit(
       }
       if (d.complete) return back()
       d.complete = true
-      j.world = repopulate(j.world, j.seed, j.party.build)
+      j.world = repopulate(j.world, j.seed, j.party.build, !!j.legacy)
       f.unlocked = true
       grant(30, (d.kiln ? 'Kiln' : 'Belfry') + ' complete · Town Lift ready')
       return

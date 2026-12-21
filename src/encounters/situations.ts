@@ -1,3 +1,4 @@
+import { varyKit } from '../rules/archetypes/variation.ts'
 // Build Review 07. Each role buys real purchases. The encounter director
 // knows the party at generation time. Tactical decisions see the field only.
 import { compile, stream } from '../rules/construction.ts'
@@ -182,6 +183,7 @@ function kit(seed: number, role: Starter | Rival, tier: EnemyPackage | 'Flexible
     )
   return {
     r,
+    context,
     build,
     buy,
     flaw,
@@ -569,10 +571,21 @@ export function matchups(player: Build, tier: EnemyPackage, mist?: number) {
   if (tier === 'Basic Boss' || tier === 'Basic Elite') roles.push('Twin Puppeteer', 'Salt Puppeteer')
   return { roles, damage }
 }
-export function rival(role: Rival, seed: number, tier: EnemyPackage, player: Build, mist?: number) {
+export function rival(
+  role: Rival,
+  seed: number,
+  tier: EnemyPackage,
+  player: Build,
+  mist?: number,
+  original = false
+) {
   const options = matchups(player, tier, mist)
   if (!options.roles.includes(role)) throw Error('Missing encounter context for ' + role)
-  const { r, build, buy, flaw, body, shot, focus, guard, recover, damage } = kit(seed, role, tier)
+  const { r, build, context, buy, flaw, body, shot, focus, guard, recover, damage } = kit(
+    seed,
+    role,
+    tier
+  )
   const common = () => focus('True Aim', 'Stamina', 'Defend')
   if (role === 'Twin Puppeteer' || role === 'Salt Puppeteer') {
     body(
@@ -745,6 +758,7 @@ export function rival(role: Rival, seed: number, tier: EnemyPackage, player: Bui
       flaw('Open Joints', 125, 'bane.amplify-bane')
     }
   }
+  if (!original) varyKit(seed, build.skills, build.independent, context())
   checkDistinctChoices(build)
   const { left } = funding(tier, build)
   if (
@@ -761,7 +775,13 @@ export function rival(role: Rival, seed: number, tier: EnemyPackage, player: Bui
 
 // Context permits a specialist. The draw can still give an unrelated foe.
 // Never re-roll opposition during the battle or consult a future result.
-export function selectRival(seed: number, tier: EnemyPackage, player: Build, mist?: number) {
+export function selectRival(
+  seed: number,
+  tier: EnemyPackage,
+  player: Build,
+  mist?: number,
+  original = false
+) {
   const { roles } = matchups(player, tier, mist)
   const r = stream((seed ^ 0x7122b33c) >>> 0)
   // Two Puppeteer variants are one family, never two tickets. Keep the
@@ -771,5 +791,5 @@ export function selectRival(seed: number, tier: EnemyPackage, player: Build, mis
   const draw = r.draw(4)
   if (draw === 0 || (!special.length && draw !== 1)) return
   const role = draw > 1 ? r.pick(special) : r.pick(roles.filter((v) => !special.includes(v)))
-  return { role, build: rival(role, seed, tier, player, mist) }
+  return { role, build: rival(role, seed, tier, player, mist, original) }
 }

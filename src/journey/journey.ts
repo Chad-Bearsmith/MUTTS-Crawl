@@ -1,3 +1,4 @@
+import { priorGenerator, type LegacyPool } from '../rules/archetypes/variation.ts'
 import { generatorVersion } from '../generation.ts'
 import { home, townName, townSeed, type World } from '../world/region.ts'
 import { area, nearestTown, travel, type TravelAct } from '../world/travel.ts'
@@ -8,6 +9,7 @@ import type { Belfry } from '../dungeon/explore.ts'
 import { party, stepParty, settleFight, relieve, type Party, type PartyCommand } from '../rules/party.ts'
 import type { Reference } from '../rules/progression.ts'
 import { labelOf } from '../rules/bindings.ts'
+import { rewardTier } from '../encounters/groups.ts'
 import { expedition, type Contract } from '../encounters/generate.ts'
 import type { PickIndex } from '../encounters/removals.ts'
 import { play, type Run, type Beat } from '../encounters/run.ts'
@@ -44,7 +46,7 @@ export type Act =
   | { type: 'flaw'; name: string; method: 'reduce' | 'remove' | 'reward' }
 type Evolution = { ref: Reference; tag: string; title: string; appearance?: Look }
 export type Journey = {
-  readonly legacy?: true
+  readonly legacy?: LegacyPool
   seed: number
   choice: Contract['choice']
   readonly identity: Identity
@@ -77,7 +79,7 @@ export function journey(
   seed: number,
   choice: Contract['choice'],
   identity: Identity = defaultHero,
-  legacy?: true
+  legacy?: LegacyPool
 ): Journey {
   if (
     !Number.isInteger(seed) ||
@@ -111,7 +113,7 @@ export function journey(
     residents: townResidents(seed, identity.model),
     looks,
     history: [],
-    world: home({ seed, build: b }),
+    world: home({ seed, build: b, original: !!legacy }),
     place: 'town',
     sold: [],
     earnings: 0,
@@ -177,9 +179,7 @@ function settle(j: Journey, exit: 'finish' | 'flee') {
   j.sold = []
   j.party = stepParty(s, { type: 'awardWealth', amount: pay })
   j.message = 'Victory · +' + pay + '¤'
-  const tiers = Object.values(battle.tiers)
-  if (tiers.length !== 1) throw Error('Journey victory needs one Enemy tier')
-  const table = drop(j.seed, j.wins, tiers[0])
+  const table = drop(j.seed, j.wins, rewardTier(battle.tiers))
   if (table.relief && j.party.build.skills.some((p) => p.fn === 'Flaw')) {
     j.relief++
     j.message += ' · Free Flaw Removal'
@@ -406,12 +406,12 @@ export function advance(before: Journey, a: Act): Journey {
 export const slot = 'journey-v17'
 // Keep the storage namespace discoverable. Each replay selects its original
 // pool of starting and Enemy recipes for its entire lifetime.
-export const currentGenerator = 'crawl-64-v1'
+export const currentGenerator = 'crawl-64-v2'
 export function encode({ seed, choice, identity, history, battle, legacy }: Journey) {
   return JSON.stringify({
     version: slot,
     unread: battle?.review?.length || undefined,
-    generator: legacy ? generatorVersion : currentGenerator,
+    generator: legacy === true ? generatorVersion : (legacy ?? currentGenerator),
     seed,
     choice,
     identity,
@@ -424,7 +424,9 @@ export function restore(json: string) {
     data?.version !== slot ||
     'rewardsFrom' in data ||
     'offersFrom' in data ||
-    (data.generator !== generatorVersion && data.generator !== currentGenerator) ||
+    (data.generator !== generatorVersion &&
+      data.generator !== priorGenerator &&
+      data.generator !== currentGenerator) ||
     !data.identity ||
     !Array.isArray(data.history) ||
     data.history.length > 50000
@@ -434,7 +436,11 @@ export function restore(json: string) {
     data.seed,
     data.choice,
     data.identity,
-    data.generator === generatorVersion ? true : undefined
+    data.generator === generatorVersion
+      ? true
+      : data.generator === priorGenerator
+        ? priorGenerator
+        : undefined
   )
   let ticks = 0
   // Reconstruct unread results from the final pick only. Never import a

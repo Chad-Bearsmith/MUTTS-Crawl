@@ -150,7 +150,7 @@ test('The Kiln uses a distinct layout, resets on departure and grants Training o
   assert.deepEqual(restore(encode(x)), x)
 })
 test('An optional wilderness Skirmish resolves once, stays cleared and banks earnings in either town', () => {
-  let j = advance(journey(0, 0), { type: 'explore' })
+  let j = advance(journey(0, 1), { type: 'explore' })
   const index = area(j).sites.findIndex((s) => s.name === 'Skirmish')
   j = visit(j, index)
   assert.equal(Object.keys(j.battle!.tiers).length, 1)

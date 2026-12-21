@@ -1,0 +1,120 @@
+.play .rollcall {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 17rem 1fr 22rem 23rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+}
+.play .rollcall .people {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.play .rollcall .target-row {
+  display: flex;
+  width: 100%;
+  gap: 4rem;
+  justify-content: flex-start;
+  align-items: center;
+  background: var(--secondary1);
+  height: 40rem;
+  box-shadow: inset 0 0 0 1rem var(--line);
+  padding: 2rem 1rem;
+  overflow-wrap: normal;
+  color: var(--cream);
+  text-align: left;
+}
+.play .rollcall .target-row[aria-pressed='true'] {
+  background: var(--primary1);
+  box-shadow: inset 0 0 0 1rem var(--gold);
+}
+.play .rollcall button.target-row:enabled:hover {
+  box-shadow: inset 0 0 0 1rem var(--light);
+}
+.play .rollcall .who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+  line-height: 1;
+}
+.play .rollcall .target-row .who > span:not(.bitmap, .stacked) {
+  color: var(--gold);
+  font: 12rem/1 var(--face);
+  white-space: pre;
+}
+.play .rollcall .target-row .who em {
+  font: 11rem/1 var(--face);
+  color: #88ede0;
+}
+.play .rollcall .rheading,
+.play .rollcall .pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 13rem/1 var(--face);
+  color: var(--gold);
+}
+.play .rollcall .pages:has(> :only-child) {
+  justify-content: center;
+}
+.play .rollcall .pages button,
+.play .rollcall .rheading button {
+  color: var(--gold);
+  font: 13rem/1 var(--face);
+  padding: 1rem 2rem;
+}
+.play .rollcall .pages button:enabled:hover {
+  color: var(--light);
+}
+
+.play .rollcall.scout-list {
+  grid-template-rows: 1fr 26rem 26rem;
+  flex: 1;
+}
+.play .rollcall .who .stacked.wrapped {
+  line-height: 1;
+  gap: 0;
+}
+.play .rollcall .who:has(.wrapped) {
+  gap: 0;
+}
+.play .rollcall .who:has(.wrapped) :is(em, span:not(.bitmap)) {
+  font-size: 10rem;
+}
+.play .group-play .page:has(> .rollcall) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+}
+.play .group-play .page .scout:has(> :nth-child(4)) {
+  display: grid;
+  grid-template-columns: 36rem 36rem;
+  gap: 2rem;
+  justify-content: center;
+}
+
+.play .group-play aside .rollcall button.target-row {
+  padding: 2rem 1rem;
+  border: none;
+  clip-path: none;
+}
+.play .group-play aside .rollcall .pages button {
+  height: 22rem;
+  min-height: 0;
+  font-size: 12rem;
+  padding: 1rem 2rem;
+}
+
+.play .rollcall .rheading {
+  padding-inline: 2rem;
+}
+.play .rollcall .rheading span + span {
+  color: #88ede0;
+}
+.play .group-play aside .rollcall .pages button {
+  min-width: 39rem;
+}

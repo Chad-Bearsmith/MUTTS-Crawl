@@ -1,3 +1,4 @@
+import { useRef, type MouseEvent } from 'react'
 import { arrangeZone, facesLeft } from '../formation.ts'
 import { type Look } from './cast.ts'
 import type { Beat, Run } from './run.ts'
@@ -22,15 +23,39 @@ export function Figure({
     <img className="stance" src={figures[id][0]} alt="" />
   )
 }
+// Transparent canvas margins are not targets. For a covered unit use its
+// exposed pixels, the Zone banner or its portrait in the roster.
+const masks = new WeakMap<HTMLImageElement, Uint8ClampedArray>()
+function painted(img: HTMLImageElement, x: number, y: number, left: boolean) {
+  if (!img.complete || !img.naturalWidth) return false
+  const rect = img.getBoundingClientRect()
+  // Invert the CSS landscape fallback before testing a mirrored frame.
+  const rotated = document.documentElement.hasAttribute('data-rotated')
+  const horizontal = (x - rect.left) / rect.width,
+    vertical = (y - rect.top) / rect.height
+  const px = Math.floor(128 * (rotated ? vertical : horizontal))
+  const py = Math.floor(128 * (rotated ? 1 - horizontal : vertical))
+  if (px < 0 || px >= 128 || py < 0 || py >= 128) return false
+  let pixels = masks.get(img)
+  if (!pixels) {
+    const a = document.createElement('canvas')
+    a.width = a.height = 128
+    const g = a.getContext('2d')!
+    g.drawImage(img, 0, 0)
+    pixels = g.getImageData(0, 0, 128, 128).data
+    masks.set(img, pixels)
+  }
+  return pixels[4 * (128 * py + (left ? 127 - px : px)) + 3] > 0
+}
 export function EncounterField({
   run,
   beat,
   preview,
   acting,
   target,
+  selected,
   inspect,
   inspectZone,
-
   deploy,
   aim,
 }: {
@@ -39,12 +64,25 @@ export function EncounterField({
   preview?: number
   acting: string
   target: string
+  selected?: string[]
   inspect: (id: string) => void
   inspectZone: (zone: number) => void
-
   deploy: (zone: number) => void
   aim: (id: string) => void
 }) {
+  const canvas = useRef<HTMLElement>(null)
+  function aimAt(e: MouseEvent<HTMLButtonElement>, id: string, zone: number) {
+    if (e.detail === 0) return aim(id)
+    const candidates = Array.from(canvas.current!.querySelectorAll<HTMLButtonElement>('.fighter')).sort(
+      (a, b) => Number(b.style.zIndex) - Number(a.style.zIndex)
+    )
+    const found = candidates.find((b) =>
+      painted(b.querySelector('img')!, e.clientX, e.clientY, b.dataset.left === 'true')
+    )
+    if (found) return aim(found.dataset.unit!)
+    if (field.filter((u) => !u.removed && u.zone === zone).length > 1) return inspectZone(zone)
+    aim(id)
+  }
   const c = beat?.combat ?? run.combat
   const { field } = c.state
   const deploying = c.stage === 'deploy' && !beat
@@ -65,16 +103,23 @@ export function EncounterField({
   // Never animate an earlier action toward the next decision's target.
   const pending = beat ? beat.facing : c.state.stack.at(-1)?.event
   const source = pending?.source ?? acting
-  const targets = pending?.targets ?? (beat ? [] : [target])
+  const marked = beat?.facing.targets ?? selected ?? [target]
+  const targets = pending?.targets ?? marked
   return (
-    <section className="field expedition" aria-label="Encounter Battlefield">
+    <section ref={canvas} className="field expedition" aria-label="Encounter Battlefield">
       <div className="scenery" aria-hidden="true" />
       <div className="columns">
         {zones.map((z, i) => (
           <button
             key={z}
             aria-label={'Combat Zone ' + roman[z]}
-            className={slots[i].has(acting) ? 'actor-zone' : slots[i].has(target) ? 'target-zone' : ''}
+            className={
+              slots[i].has(acting)
+                ? 'actor-zone'
+                : marked.some((id) => slots[i].has(id))
+                  ? 'target-zone'
+                  : ''
+            }
             disabled={!!beat || (deploying ? !eligible.includes(z) : !slots[i].size)}
             aria-pressed={deploying ? preview === z : undefined}
             onClick={() => (deploying ? deploy(z) : inspectZone(z))}
@@ -96,10 +141,12 @@ export function EncounterField({
           const hit = beat?.changes[id]
           const left = facesLeft(u, field, positions, source, targets)
 
-          const chosen = target === id && !deploying
+          const chosen = marked.includes(id) && !deploying
           return (
             <button
               key={id}
+              data-left={left}
+              data-unit={id}
               className={
                 'unit-hit fighter' +
                 (chosen ? ' reticle' : '') +
@@ -112,11 +159,11 @@ export function EncounterField({
               style={{
                 left: pos.x - 32 + 'rem',
                 top: pos.y - 58 + 'rem',
-                zIndex: Math.round(pos.y),
+                zIndex: Math.round(pos.y) + (chosen ? 280 : 0),
                 opacity: u.defeated ? 0.5 : 1,
               }}
               disabled={!!beat}
-              onClick={() => (deploying ? inspect(id) : aim(id))}
+              onClick={(e) => (deploying ? inspect(id) : aimAt(e, id, u.zone))}
             >
               <span
                 className={(u.allied ? 'ally' : 'enemy') + (left ? ' facing-left' : ' facing-right')}

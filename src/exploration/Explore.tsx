@@ -1,3 +1,4 @@
+import { Approach } from '../encounters/Roster.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Rail, Header } from '../journey/Art.tsx'
 import { Modal } from '../Modal.tsx'
@@ -97,9 +98,10 @@ export function Explore(props: Options) {
     accept(o)
     if (!['down', 'up'].includes(o.kind)) show({ title })
   }
-  const live = useRef({ j, locked, send, interact, journal, popup, open })
+  const scout = popup?.mark?.kind === 'enemy' ? art?.groups.get(popup.mark.i) : undefined
+  const live = useRef({ j, locked, send, interact, journal, popup, open, scout, accept })
   useLayoutEffect(() => {
-    live.current = { j, locked, send, interact, journal, popup, open }
+    live.current = { j, locked, send, interact, journal, popup, open, scout, accept }
     if (current.sentFrom !== j) current.sentFrom = undefined
     if (locked) stop()
     if (art) panel(bar.current!.getContext('2d')!, j, action)
@@ -200,8 +202,16 @@ export function Explore(props: Options) {
         (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]'))
       )
         return
-      const { locked, interact, popup, open, journal } = live.current
+      const { locked, interact, popup, open, journal, scout, accept } = live.current
       const k = e.key.toLowerCase()
+      if (scout && popup?.mark) {
+        if (k === 'escape') show(undefined)
+        else if ((k === ' ' || k === 'enter') && !(e.target instanceof HTMLButtonElement)) {
+          e.preventDefault()
+          if (!e.repeat) accept(popup.mark)
+        }
+        return
+      }
       if (popup && k === ' ') {
         e.preventDefault()
         if (!e.repeat) show(undefined)
@@ -291,7 +301,7 @@ export function Explore(props: Options) {
           </div>
         )}
       </div>
-      <div className="explore-panel" inert={props.paused}>
+      <div className="explore-panel" hidden={!!scout} inert={props.paused || !!scout}>
         <Rail heading={d ? (d.kiln ? 'Sunken Kiln' : 'Flooded Belfry') : 'Windmill Hills'}>
           <Header j={j} />
         </Rail>
@@ -324,7 +334,10 @@ export function Explore(props: Options) {
           />
         ))}
       </div>
-      {popup && (
+      {scout && (
+        <Approach entries={scout} fight={() => accept(popup!.mark!)} back={() => show(undefined)} />
+      )}
+      {popup && !scout && (
         <Modal title={popup.title} close={() => show(undefined)}>
           {popup.journal ? (
             <>

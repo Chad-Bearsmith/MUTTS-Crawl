@@ -1,0 +1,347 @@
+.review .field .approach {
+  width: 340rem;
+  height: 270rem;
+  image-rendering: pixelated;
+}
+.review .badge {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 3rem 6rem 4rem;
+  border: 1rem solid var(--edge3);
+  background: var(--secondary0);
+  box-shadow: 0 0 0 1rem var(--line);
+  font: 12rem/1 var(--face);
+  color: var(--gold);
+}
+.review .badge:after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 4rem);
+  border-top: 5rem solid var(--edge3);
+  border-inline: 4rem solid transparent;
+}
+.review .top > span {
+  text-align: center;
+}
+.review .columns small {
+  position: absolute;
+  top: 6rem;
+  left: calc(50% + 11rem);
+  padding: 1rem 3rem;
+  background: var(--secondary0);
+  font: 12rem/1 var(--face);
+  color: var(--gold);
+  box-shadow: 0 0 0 1rem var(--line);
+}
+.review .unit-hit:not(.reticle):hover i {
+  display: none;
+}
+.review .fighter.reticle i {
+  filter: none;
+}
+/* The frame begins at 698. The 4px trim puts the native art at 702. */
+.play .review .rbox,
+.play .review .rollcall {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4rem;
+  height: 100%;
+  min-width: 0;
+}
+.play .review .rollcall {
+  display: grid;
+  grid-template-rows: 18rem 1fr 17rem 25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+}
+.review .people {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.play .review .review-unit {
+  display: flex;
+  width: 100%;
+  gap: 4rem;
+  justify-content: flex-start;
+  align-items: center;
+  background: var(--secondary1);
+  height: 40rem;
+  box-shadow: inset 0 0 0 1rem var(--line);
+  padding: 2rem 1rem;
+  overflow-wrap: normal;
+  color: var(--cream);
+  text-align: left;
+}
+.play .review .review-unit[aria-pressed='true'] {
+  background: var(--primary1);
+  box-shadow: inset 0 0 0 1rem var(--gold);
+}
+.play .review button.review-unit:enabled:hover {
+  box-shadow: inset 0 0 0 1rem var(--light);
+}
+.review .who,
+.review .hit > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+  line-height: 1;
+}
+.review .review-unit .who > span:not(.bitmap, .stacked) {
+  color: var(--gold);
+  font: 12rem/1 var(--face);
+  white-space: pre;
+}
+.review .review-unit .who em {
+  font: 11rem/1 var(--face);
+  color: #88ede0;
+}
+.review .rheading,
+.review .pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 13rem/1 var(--face);
+  color: var(--gold);
+}
+.review .scout-list .rheading,
+.review .pages:has(> :only-child) {
+  justify-content: center;
+}
+.play .review .pages button,
+.play .review .rheading button {
+  color: var(--gold);
+  font: 13rem/1 var(--face);
+  padding: 1rem 2rem;
+}
+.play .review .pages button:enabled:hover,
+.review .guard:hover {
+  color: var(--light);
+}
+.play .review .rbox > h3 {
+  margin: 2rem 0;
+  border-bottom: 1rem solid var(--edge2);
+  padding-bottom: 3rem;
+}
+.play .review .report {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  flex: 1;
+}
+.review .event {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 4rem 0;
+  line-height: 1;
+  border-bottom: 1rem solid var(--edge2);
+}
+.review .event .byline {
+  font-size: 12rem;
+}
+.review .event .hit {
+  background: var(--secondary1);
+  padding: 2rem 1rem;
+  display: flex;
+  gap: 4rem;
+  align-items: center;
+  font: 12rem/1 var(--face);
+  text-align: left;
+}
+.review .event .hit b {
+  font-weight: 400;
+  color: var(--gold);
+  font-size: 13rem;
+}
+.review .event .hit strong {
+  color: var(--gold);
+  font-weight: 400;
+}
+.review .one .event {
+  border: none;
+  padding: 0;
+}
+.review .impact {
+  color: #ffac94;
+}
+.play .review .incoming {
+  justify-content: space-between;
+}
+.play .review .guard {
+  font: 14rem/1 var(--face);
+  color: var(--light);
+  min-height: 21rem;
+}
+.play .review .incoming .pair button:first-child {
+  flex: 1.9;
+}
+.play .review .critical {
+  gap: 8rem;
+}
+.play .review .locations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+}
+.play .review .locations button {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+  text-align: center;
+}
+.review .locations small {
+  color: var(--gold);
+}
+.review .lineup {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+.play .review .scout-list {
+  gap: 2rem;
+  grid-template-rows: 17rem 1fr 23rem 23rem;
+}
+.play .review .rbox,
+.play .review .rollcall {
+  width: 124rem;
+}
+.play .review .incoming .review-unit {
+  height: 42rem;
+}
+.play .review .who > .stacked {
+  align-items: start;
+}
+.play .review .rheading,
+.play .review .pages {
+  padding-inline: 3rem;
+}
+.play .review .pages button,
+.play .review .rheading button {
+  min-height: 16rem;
+  box-shadow: none;
+  background: none;
+  border: none;
+}
+.play .review .people {
+  justify-content: center;
+}
+.play .review .people:has(> :nth-child(2)):not(:has(> :nth-child(4))) {
+  gap: 6rem;
+}
+.play .review .rbox .report.one {
+  display: flex;
+  flex-direction: column;
+}
+.play .review .report.one .event {
+  margin-block: auto;
+  gap: 5rem;
+}
+.play .review .report.one .event:has(.hit:nth-of-type(5)) {
+  gap: 1rem;
+  padding: 0;
+}
+.play .review .event .hit .impact {
+  font-size: 11rem;
+}
+.play .review .event .hit span {
+  max-width: 100%;
+}
+.play .review .report.one .hit:has(strong) strong {
+  display: block;
+}
+.play .review .lineup .review-unit > span:last-child {
+  margin-left: auto;
+}
+.play .review .review-unit[aria-pressed='true'] em {
+  color: var(--gold);
+}
+.play .review .review-unit:disabled {
+  opacity: 1;
+}
+.play .review .review-unit:disabled .portrait {
+  opacity: 0.75;
+}
+.play .review .rollcall .review-unit:disabled .who em {
+  color: #ffae95;
+}
+/* The rail has no scrolling container. Only long reports scroll internally. */
+.play .review aside .page:not(:has(.turn-page)) {
+  scrollbar-gutter: auto;
+  overflow: hidden;
+}
+.play .review .report.one .event:has(.hit:nth-of-type(5)) .hit {
+  padding-block: 0;
+}
+.play .review .report.one .event:has(.hit:nth-of-type(5)) .byline {
+  display: none;
+}
+.play .review .report.one .event:has(.hit:nth-of-type(5)) .hit strong {
+  display: inline;
+}
+.play .review .short-result {
+  line-height: 1.04;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.play .review .short-result .review-unit {
+  height: 39rem;
+}
+.play .review .short-result .who {
+  font: 11rem/1 var(--face);
+}
+.play .review .short-result .review-unit .who > span {
+  white-space: normal;
+  font-size: 11rem;
+}
+.play .review .rbox .pair {
+  padding: 0;
+}
+.play .review .rbox .pair button {
+  width: 0;
+  min-width: 0;
+}
+.play .review .exhausted .report {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+}
+.play .review .exhausted .report .review-unit {
+  height: 36rem;
+  padding-block: 0;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+.play .review .rbox.exhausted {
+  gap: 2rem;
+}
+.play .review .report.short-result:not(.exhausted *) .review-unit {
+  margin-block: 1rem;
+}
+.play .review .short-result .review-unit .who > em {
+  font-size: 11rem;
+  color: #ffb797;
+}
+.play .review .report.one .event:has(.hit:nth-of-type(5)) .hit > span > span:last-child {
+  font-size: 11rem;
+}
+
+.play .review .rbox .pair.repeat button {
+  font-size: 12rem;
+  white-space: nowrap;
+  padding-inline: 1rem;
+  min-height: 24rem;
+}
+.play .review .event .good > div {
+  font-size: 12rem;
+  line-height: 1.2;
+}
+.play .review .lineup .review-unit {
+  height: 37rem;
+}

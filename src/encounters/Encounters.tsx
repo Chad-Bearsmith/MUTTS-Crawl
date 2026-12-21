@@ -1,3 +1,5 @@
+import { choose, exact, same, targets } from './targets.ts'
+import { TargetPicker, type Picker } from './Roster.tsx'
 import { useEffect, useRef, useState } from 'react'
 
 import { Modal } from '../Modal.tsx'
@@ -42,7 +44,7 @@ function RoleMark({ target = false }: { target?: boolean }) {
 type Dialog =
   | 'Journey Menu'
   | 'Flee Combat?'
-  | 'Choose Target'
+  | 'Friendly Fire?'
   | 'Battle Log'
   | 'Turn Results'
   | 'Acting'
@@ -147,18 +149,28 @@ export function Encounters({ audio, link }: Props) {
   const [modal, open] = useState<Dialog | null>(null)
   const [removing, selectRemovals] = useState<Option>()
   const [detail, inspect] = useState('')
+  const [picker, setPicker] = useState<Picker>()
+  const [chosen, setChosen] = useState<string[]>()
+  const [warning, warn] = useState<Option>()
   const menuButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (modal || detail || removing) return
     function escape(e: KeyboardEvent) {
-      if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || menuButton.current?.closest('[inert]'))
+      if (
+        link.suspended ||
+        e.key !== 'Escape' ||
+        e.repeat ||
+        e.defaultPrevented ||
+        menuButton.current?.closest('[inert]')
+      )
         return
       e.preventDefault()
-      open('Journey Menu')
+      if (picker) setPicker(undefined)
+      else open('Journey Menu')
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [modal, detail, removing])
+  }, [modal, detail, removing, picker, link.suspended])
   const [history, queue] = useState<Beat[]>(() => (link.confirmResults ? (run.review ?? []) : []))
   const [zone, deploy] = useState(2)
   const [focus, control] = useState(run.lastAction?.id ?? 'player')
@@ -222,23 +234,18 @@ export function Encounters({ audio, link }: Props) {
   const uses = options.filter((o) => o.cmd.type === 'use' && user(o) === unit.id)
   const k =
     skills.find((p) => p.name === selected) ??
-    uses.find((o) => o.target && !member(c, o.target).allied)?.skill ??
+    uses.find((o) => o.preview?.parts.some((t) => !member(c, t.id).allied))?.skill ??
     skills[0]
   const actions = uses.filter((o) => o.skill === k)
-  const autoSelf =
-    k?.labels.includes('Self Only') ||
-    (k?.labels.includes('Self') && actions.every((o) => !o.target || o.target === unit.id))
-  const dest = autoSelf
-    ? unit.id
-    : (alive.find((u) => u.id === target && (!u.defeated || actions.some((o) => o.target === target)))
-        ?.id ??
-      actions.find((o) => o.target && enemies.some((u) => u.id === o.target))?.target ??
-      actions[0]?.target ??
-      first.id)
-  const applicable = actions.filter(
-    (o) =>
-      !o.target || o.target === dest || (o.cmd.type === 'use' && o.cmd.choice.targets.includes(dest))
-  )
+  const { sets, deferred } = targets(actions)
+  const area = !!k?.bindings.some((b) => b.id === 'unique.explosive-n')
+  const attack = !!k?.labels.includes('Attack')
+  const preferred = sets.filter((s) => s.ids.every((id) => member(c, id).allied !== attack))
+  const defaults = preferred.length ? preferred : sets
+  const initial = defaults.find((s) => s.ids.includes(target)) ?? defaults[0]
+  const ids = picker?.ids ?? chosen ?? initial?.ids ?? []
+  const dest = ids[0] ?? alive.find((u) => u.id === target && !u.defeated)?.id ?? first.id
+  const applicable = [...(exact(sets, ids)?.choices ?? []), ...deferred]
   const use = applicable[0]
   const reaction = next.title === 'Reaction' || next.title === 'After Resolution'
   const frame = c.state.stack.at(-1)
@@ -260,13 +267,21 @@ export function Encounters({ audio, link }: Props) {
     open(null)
     inspect('')
   }
-  function send(o: Option, remove?: number[]) {
+  function send(o: Option, remove?: number[], confirmed = false) {
     if (busy) return
+    if (!confirmed && !remove && friendly(o).length) {
+      warn(o)
+      open('Friendly Fire?')
+      return
+    }
     if (o.removals && !remove) {
       selectRemovals(o)
       return
     }
     selectRemovals(undefined)
+    setChosen(undefined)
+    setPicker(undefined)
+    warn(undefined)
     const beats: Beat[] = []
     const index = options.indexOf(o)
     const r = play(s, remove?.length ? { index, remove } : index, beats)
@@ -288,16 +303,95 @@ export function Encounters({ audio, link }: Props) {
           : beats.map((b) => ({ ...b, confirm: false }))
     )
   }
+  function friendly(o: Option) {
+    if (o.cmd.type !== 'use' || !o.skill?.labels.includes('Attack')) return []
+    return (
+      o.preview?.parts
+        .filter(
+          (p) =>
+            member(c, p.id).allied && p.effects.some((e) => ['Damage', 'Bane'].includes(e.effect.kind))
+        )
+        .map((p) => cast[p.id].name) ?? []
+    )
+  }
+  const aiming = next.title === 'Your Turn' && !!k && !!end
+  function showList(zone?: number) {
+    if (aiming && sets.length) setPicker({ ids, page: 0, zone })
+    else open(zone ?? 'Combatants')
+  }
+  function keep(next: string[]) {
+    if (!exact(sets, next)) return
+    setChosen(next)
+    aim(next[0])
+    setPicker(undefined)
+  }
   function take(id: string) {
-    if (c.stage === 'turn' && next.title === 'Your Turn') {
-      aim(id)
-      if (autoSelf) change(skills.find((p) => p.labels.includes('Attack'))?.name ?? '')
-      close()
-    } else inspect(id)
+    if (!aiming) return inspect(id)
+    if (!sets.some((s) => s.ids.includes(id))) {
+      if (
+        !picker &&
+        !member(c, id).allied &&
+        (k.labels.includes('Self Only') || sets.every((s) => s.ids.every((t) => member(c, t).allied))) &&
+        !attack
+      ) {
+        aim(id)
+        setChosen(undefined)
+        change(skills.find((p) => p.labels.includes('Attack'))?.name ?? '')
+      } else showList(member(c, id).zone)
+      return
+    }
+    const next = choose(sets, ids, id, area, unit.id)
+    if (picker) setPicker({ ...picker, ids: next })
+    else if (next === ids && !ids.includes(id)) setPicker({ ids: [id], page: 0 })
+    else if (!next.length || !exact(sets, next)) setPicker({ ids: next, page: 0 })
+    else keep(next)
+    close()
   }
   function rotate(by: number) {
+    setChosen(undefined)
     change(skills[(skills.indexOf(k) + by + skills.length) % skills.length].name)
   }
+  useEffect(() => {
+    if (!aiming || busy || paused || removing) return
+    function key(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.repeat ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey ||
+        (e.target instanceof Element && e.target.closest('dialog,input,select,textarea'))
+      )
+        return
+      if (!picker && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault()
+        rotate(e.key === 'ArrowRight' ? 1 : -1)
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const legal = sets.filter((s) =>
+          s.ids.every(
+            (id) =>
+              !member(c, id).allied && (picker?.zone === undefined || member(c, id).zone === picker.zone)
+          )
+        )
+        if (!legal.length) return
+        e.preventDefault()
+        const i = legal.findIndex((s) => same(s.ids, ids))
+        const next =
+          legal[i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : -1) + legal.length) % legal.length].ids
+        if (picker) setPicker({ ...picker, ids: next })
+        else keep(next)
+      } else if (
+        (e.key === 'Enter' || e.key === ' ') &&
+        picker &&
+        !(e.target instanceof HTMLButtonElement)
+      ) {
+        e.preventDefault()
+        keep(ids)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
   function card(id: string, asTarget = false) {
     const u = member(c, id),
       count = active(u.conditions).length
@@ -315,11 +409,15 @@ export function Encounters({ audio, link }: Props) {
         <button
           className="balance"
           aria-label={asTarget ? 'Choose Target' : 'Command Units'}
-          onClick={() => open(asTarget ? 'Choose Target' : 'Acting')}
+          onClick={() => (asTarget ? showList() : open('Acting'))}
         >
           <span className="role-label">
             <RoleMark target={asTarget} />
-            <Label>{(asTarget ? 'Target' : 'Acting') + ' · ' + roman[u.zone]}</Label>
+            <Label>
+              {asTarget && ids.length > 1
+                ? ids.length + ' Targets'
+                : (asTarget ? 'Target' : 'Acting') + ' · ' + roman[u.zone]}
+            </Label>
           </span>
           <span className="ap-value">
             <RoleMark />
@@ -359,23 +457,21 @@ export function Encounters({ audio, link }: Props) {
       </button>
     )
   }
-  function list(units: typeof field, mode: 'control' | 'target' | 'inspect') {
+  function list(units: typeof field, mode: 'control' | 'inspect') {
     return (
       <div className="roster">
         {units.map((u) => (
           <div key={u.id}>
             <button
-              aria-label={
-                (mode === 'control' ? 'Command ' : mode === 'target' ? 'Choose ' : 'View ') +
-                cast[u.id].name
-              }
+              aria-label={(mode === 'control' ? 'Command ' : 'View ') + cast[u.id].name}
               onClick={() => {
                 if (mode === 'inspect') inspect(u.id)
-                else if (mode === 'control') {
+                else {
+                  setChosen(undefined)
                   control(u.id)
                   change('')
                   close()
-                } else take(u.id)
+                }
               }}
             >
               <Figure enemy={!u.allied} look={cast[u.id]} />
@@ -428,12 +524,13 @@ export function Encounters({ audio, link }: Props) {
                 : dest
         }
         inspect={inspect}
-        inspectZone={open}
+        inspectZone={showList}
+        selected={aiming && sets.length ? ids : undefined}
 
         deploy={deploy}
         aim={take}
       />
-      {!!recent.length && (
+      {!picker && !!recent.length && (
         <button className="turn-recap" onClick={() => open('Turn Results')}>
           <Label>Turn Results</Label>
         </button>
@@ -449,13 +546,26 @@ export function Encounters({ audio, link }: Props) {
           </button>
         </div>
         <div className="page" key={s.picks.length + '-' + (busy ? history.length : 'ready')}>
-          {busy ? (
+          {picker && aiming ? (
+            <TargetPicker
+              run={s}
+              sets={sets}
+              picker={picker}
+              setPicker={setPicker}
+              area={area}
+              caster={unit.id}
+              skill={k.displayName ?? k.name}
+              take={take}
+              select={() => keep(ids)}
+              back={() => setPicker(undefined)}
+            />
+          ) : busy ? (
             <Result run={visible} beat={beat} next={advanceResult} />
           ) : reaction && frame ? (
             <Reaction run={s} send={send} cost={cost} />
           ) : deployment ? (
             <>
-              <h3>{cast.enemy0.name}</h3>
+              <h3>{enemies.length > 1 ? enemies.length + ' Enemies' : cast.enemy0.name}</h3>
               <button className="scout" onClick={() => open('Combatants')} aria-label="Scout Enemies">
                 {enemies.map((u) => (
                   <Figure enemy={!u.allied} look={cast[u.id]} key={u.id} />
@@ -643,8 +753,17 @@ export function Encounters({ audio, link }: Props) {
             </>
           ) : modal === 'Combatants' ? (
             list(view.state.field, 'inspect')
-          ) : modal === 'Choose Target' ? (
-            list(alive, 'target')
+          ) : modal === 'Friendly Fire?' && warning ? (
+            <>
+              <p>
+                {warning.skill?.displayName ?? warning.skill?.name} will target{' '}
+                {friendly(warning).join(', ')}.
+              </p>
+              <div className="pair">
+                <button onClick={close}>Back</button>
+                <button onClick={() => send(warning, undefined, true)}>Use</button>
+              </div>
+            </>
           ) : modal === 'Acting' ? (
             <>
               {list(
@@ -670,6 +789,7 @@ export function Encounters({ audio, link }: Props) {
                   <button
                     aria-label={'Select ' + (p.displayName ?? p.name)}
                     onClick={() => {
+                      setChosen(undefined)
                       change(p.name)
                       close()
                     }}
@@ -704,7 +824,7 @@ export function Encounters({ audio, link }: Props) {
           ) : typeof modal === 'number' ? (
             list(
               alive.filter((u) => u.zone === modal),
-              next.title === 'Your Turn' ? 'target' : 'inspect'
+              'inspect'
             )
           ) : null}
         </Modal>

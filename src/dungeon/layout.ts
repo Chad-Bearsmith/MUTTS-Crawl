@@ -29,6 +29,7 @@ export type Spawn = {
   mood: Mood
   kind: SoloKind
   tier: EnemyPackage
+  group?: EnemyPackage[]
   rival?: Build
   guardian: boolean
 }

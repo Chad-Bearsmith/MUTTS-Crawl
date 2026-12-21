@@ -1,3 +1,4 @@
+import { varyKit, type LegacyPool } from './archetypes/variation.ts'
 // Build Review 09. Profile first, purchases second. No encounter, appearance,
 // or future rolls enter this draw. Profiles are never stored on the character.
 import { favorInnate } from './innate.ts'
@@ -121,13 +122,13 @@ const close = ['range.same-zone', 'range.distance-1']
 const mid = [...close, 'range.distance-2']
 const ranges = [[], close, mid, [...mid, 'range.distance-3'], ['range.any']]
 
-export function generateBuild(seed: number, choice = 0, legacy = false): Build {
-  const card = draft(seed, legacy)[choice]
+export function generateBuild(seed: number, choice = 0, legacy: LegacyPool | false = false): Build {
+  const card = draft(seed, legacy === true)[choice]
   if (!card) throw Error('Unknown starting choice')
-  return assembleStarter(card, seed)
+  return assembleStarter(card, seed, !!legacy)
 }
 
-export function assembleStarter(card: Card, seed = card.seed): Build {
+export function assembleStarter(card: Card, seed = card.seed, original = false): Build {
   const { plan, reach } = card
   const r = stream(card.seed)
   const words = stream((card.seed ^ 0x1a62e4cb) >>> 0)
@@ -634,6 +635,7 @@ export function assembleStarter(card: Card, seed = card.seed): Build {
       compile(name, i ? 100 - health : health, [{ id: 'function.universal' }])
     ),
   }
+  if (!original) varyKit(card.seed, skills, independent, context)
   checkDefaultStarter(build)
   return build
 }
