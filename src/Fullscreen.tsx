@@ -24,8 +24,9 @@ export function mobileDisplay() {
 
 // The browser owns fullscreen and may exit it on app switch. Reacquire only
 // on a real interaction, when the Fullscreen API has transient activation.
-export function followMobileFullscreen() {
+export function followMobileFullscreen(onEntered: () => void) {
   if (!mobileDisplay()) return
+  let active = true
   let pending = false
   let retryAt = 0
   function activate(event: MouseEvent | KeyboardEvent) {
@@ -43,6 +44,11 @@ export function followMobileFullscreen() {
       return
     pending = true
     void enterFullscreen()
+      .then(() => {
+        // The next system overlay can resize the viewport before the
+        // browser delivers fullscreenchange. Save the initial fit now.
+        if (active) onEntered()
+      })
       .catch(() => {
         // Don't repeatedly request permission on every button after denial.
         retryAt = performance.now() + 30000
@@ -58,6 +64,7 @@ export function followMobileFullscreen() {
   document.addEventListener('keydown', activate, true)
   document.addEventListener('visibilitychange', resume)
   return () => {
+    active = false
     document.removeEventListener('click', activate, true)
     document.removeEventListener('keydown', activate, true)
     document.removeEventListener('visibilitychange', resume)

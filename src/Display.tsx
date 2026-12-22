@@ -51,7 +51,6 @@ export function Display({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const root = document.documentElement
     const mobile = mobileDisplay()
-    const stopFullscreen = followMobileFullscreen()
     // A toolbar resizes the visual viewport many times on its way in or
     // out. Measure the stable CSS viewport instead. In a browser tab use
     // the space available with bars showing. Fullscreen gets the whole area.
@@ -158,6 +157,7 @@ export function Display({ children }: { children: ReactNode }) {
       measure()
       void lockLandscape()
     }
+    const stopFullscreen = followMobileFullscreen(measure)
     measure()
     void lockLandscape()
     const observer = bounds ? new ResizeObserver(measure) : undefined

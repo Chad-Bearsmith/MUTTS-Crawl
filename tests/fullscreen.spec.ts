@@ -187,6 +187,31 @@ test.describe('mobile browser controls', () => {
     await page.setViewportSize({ width: 844, height: 390 })
     await expect(button(page, 'Rolled Builds')).toBeVisible()
   })
+  test('an overlay between fullscreen entry and its change event keeps the fitted frame', async ({
+    page,
+  }) => {
+    await page.goto('./')
+    await button(page, 'Settings').waitFor()
+    await page.evaluate(() => {
+      // The Fullscreen API can resolve before the next rendering step
+      // delivers fullscreenchange. Deliver that event explicitly below.
+      const root = document.documentElement
+      Object.defineProperty(root, 'requestFullscreen', {
+        value: async () => {
+          Object.defineProperty(document, 'fullscreenElement', { value: root })
+        },
+      })
+    })
+    await button(page, 'Settings').tap()
+    expect(await fullscreen(page)).toBe(true)
+    await overlay(page, 314, 24, 40)
+    expect(await pixels(page)).toEqual([306, 45, 1920, 1080])
+    await page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')))
+    expect(await pixels(page)).toEqual([306, 45, 1920, 1080])
+    await overlay(page, 390)
+    await button(page, 'Back').tap()
+    await expect(button(page, 'New Journey')).toBeVisible()
+  })
   test('fullscreen keeps the native scale through temporary overlays and resume', async ({ page }) => {
     await page.goto('./')
     await button(page, 'Settings').tap()
