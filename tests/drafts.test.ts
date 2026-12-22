@@ -57,9 +57,20 @@ test('Three distinct plans, budgeted independently of opponent, slot and appeara
           child.flaws.reduce((sum, p) => sum + p.points, 0),
           100
         )
-        assert.ok(child.flaws.every((p) => p.labels.some((l) => l.startsWith('Amplify '))))
-        assert.equal(child.skills[0].fn, 'Reaction')
-        assert.ok(child.skills[0].labels.includes('1 Free'))
+        assert.ok(
+          child.flaws.every((p) =>
+            p.labels.some((l) => l.startsWith('Amplify ') || l === 'Reduce Recover')
+          )
+        )
+        const body = b.skills.find((p) => p.name === child.ownerSkill)!
+        if (body.labels.includes('Self-Directed')) {
+          assert(body.labels.includes('Autonomous 1'))
+          assert.equal(child.skills[0].fn, 'Action')
+          assert(!child.skills[0].labels.includes('1 Free'))
+        } else {
+          assert.equal(child.skills[0].fn, 'Reaction')
+          assert.ok(child.skills[0].labels.includes('1 Free'))
+        }
       }
     }
     assert.ok(children <= 1)

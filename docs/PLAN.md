@@ -1,12 +1,27 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 41 release
+
+Goal — Publish the approved Independent Skill expansion as 0.8.26 and verify new and existing Journeys.
+
+- [x] Record designer approval, update the player guide and prepare the release without changing the reviewed generator.
+- [ ] Verify the production build, publish to main and check GitHub Pages, offline updates and save replay.
+
+## Codex Plan · Build Review 41 — Independent Skill variety
+
+Goal — Expand tactical variety across starting and rewarded Independent Skills. Keep ownership, rarity, progression, existing saves and the approved 0.8.25 playtest intact.
+
+- [x] Give all eight starting partnerships multiple appropriate responses. Expand the Reward pool with distinct jobs, conditional options and legal ways to use the first opportunity without owner AP.
+- [x] Count behavior, Tag combinations and Flaws separately. Test matched opponents, real response windows, growth, costs and save replay. Rework weak or unreachable combinations.
+- [x] Verify the release build and provide examples and measurements for designer review before publication. [Build Review 41](BUILD-REVIEW-41.md) covers 34 Reward roles, 33 starter pairings and 74 generated examples. Type checks, 390 game tests, 84 browser tests and the playable Journey suite passed. The designer approved this revision for release.
+
 ## Codex Plan · Build Review 40 release
 
 Goal — Release the approved Independent Skills, Wounded percentages and centered title in 0.8.25. Preserve existing Journey purchases and the approved title artwork.
 
 - [x] Verify the new Journey generator and saved choices, Wounded labels and title position at both pixel scales. The lettering spans 500 native pixels of a 638-pixel image. Its center now sits at x=480 on the 960-pixel frame. Seed 853, Build 1 retained its alternate Independent Reward and exact Flaws when exported under both v10 and v11.
 - [x] Type checks, 386 game tests, the production build, 84 browser tests and playable Journey checks passed. The first browser run lacked eight asset manifests in the temporary copy. All checks passed with the complete reference set. Tests covered desktop and emulated phone offline play, 576 dungeon completions, 6,912 refills and 12 tiers.
-- [ ] Publish to GitHub Pages and check the deployed files, desktop and phone interaction, update behavior and offline reuse.
+- [x] Publish to GitHub Pages and verify the live game. [Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/50984193240) deployed 82ba130. Live HTML, script, CSS and service worker matched the production build. Desktop and emulated phone checks confirmed alignment, new v11 saves and v10/v11 Independent Reward choices. An active 0.8.24 Journey updated at the title and resumed offline with [Under 70% Wounded] on Tail Fin.
 
 ## Codex Plan · Build Review 40 — Independent Skill generation, Flaws and synergy
 

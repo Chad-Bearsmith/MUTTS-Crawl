@@ -2,7 +2,13 @@
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
 import { preview } from 'vite'
-import { journey, encode, variedFlawGenerator, currentGenerator } from '../../src/journey/journey.ts'
+import {
+  journey,
+  encode,
+  variedFlawGenerator,
+  partnerGenerator,
+  currentGenerator,
+} from '../../src/journey/journey.ts'
 const server = await preview({
   configFile: false,
   root: process.argv[2] ?? process.cwd(),
@@ -19,8 +25,14 @@ try {
       [48, 1, 'Tail Fin', 'Under 70% Wounded', 70],
       [1, 1, 'Coal Bed', 'Over 50% Wounded', 50],
       [16, 2, 'Wisp', 'Support', 0],
+      [1457684129, 2, 'Wisp', 'Self-Directed', 0],
     ]) {
-      const v = mobile && amount ? variedFlawGenerator : currentGenerator
+      const v =
+        seed === 1457684129
+          ? currentGenerator
+          : mobile && amount
+            ? variedFlawGenerator
+            : partnerGenerator
       const j = journey(seed, choice, undefined, undefined, v)
       const p = await browser.newPage({
         isMobile: mobile,
@@ -52,7 +64,11 @@ try {
       const pop = p.locator('.tip:popover-open')
       await pop.waitFor()
       if (amount) assert((await pop.innerText()).includes(amount + '% of your Defeat Threshold'))
-      else assert.match(await p.locator('dialog').innerText(), /Thin Glass/)
+      else
+        assert.match(
+          await p.locator('dialog').innerText(),
+          v === currentGenerator ? /Crack the Shell/ : /Thin Glass/
+        )
       assert.doesNotMatch(await p.locator('dialog').textContent(), /×10\)%/)
       assert(await p.locator('dialog').evaluate((n) => n.scrollWidth <= n.clientWidth))
       assert.deepEqual(errors, [])

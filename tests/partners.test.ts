@@ -8,6 +8,7 @@ import {
   restore,
   advance,
   currentGenerator,
+  partnerGenerator,
   variedFlawGenerator,
   dungeonGenerator,
 } from '../src/journey/journey.ts'
@@ -94,7 +95,7 @@ test('Review 40 · all eight starter roles retain independent funding, range, Sh
 })
 
 test('Review 40 · the Mirror Monk has no Action window for On X. Both grants work without one, even after later growth', () => {
-  const s = journey(38, 0).party
+  const s = journey(38, 0, undefined, undefined, partnerGenerator).party
   assert(s.build.skills.some((p) => p.fn === 'Action' && p.labels.includes('Unreactable')))
   for (const [i, tier] of enemyPackages.entries()) {
     const table = { kind: 'Independent' as const, tier, seed: i + 60, relief: false }
@@ -131,7 +132,7 @@ test('Review 40 · the Mirror Monk has no Action window for On X. Both grants wo
   }
 })
 
-test('Review 40 · actual first victory, two Independent Reward choices and saved v10/v11 replays', () => {
+test('Review 40 · actual first victory, two Independent Reward choices and saved v10/v11/v12 replays', () => {
   const raw = JSON.stringify({
     version: 'encounters-v13',
     seed: 16,
@@ -143,10 +144,11 @@ test('Review 40 · actual first victory, two Independent Reward choices and save
   assert.equal(exportRun(oldBattle), raw)
   assert.deepEqual(oldBattle.combat.player, generateBuild(16, 2, false, false))
   assert.notDeepEqual(oldBattle.combat.player, generateBuild(16, 2))
-  for (const v of [dungeonGenerator, variedFlawGenerator, currentGenerator] as const) {
+  for (const v of [dungeonGenerator, variedFlawGenerator, partnerGenerator, currentGenerator] as const) {
     const start = journey(16, 2, undefined, undefined, v)
-    assert.equal(!!start.party.partners, v === currentGenerator)
-    assert.deepEqual(start.party.build, generateBuild(16, 2, false, v === currentGenerator))
+    const mode = v === currentGenerator ? 'varied' : v === partnerGenerator
+    assert.equal(start.party.partners ?? false, mode)
+    assert.deepEqual(start.party.build, generateBuild(16, 2, false, mode))
     assert.deepEqual(restore(encode(start)).party, start.party)
     if (v === dungeonGenerator) continue
     let j = visit(journey(853, 0, undefined, undefined, v), 64)

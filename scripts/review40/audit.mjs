@@ -14,6 +14,9 @@ import { hasDamagePlan } from '../../src/rules/buildPolicy.ts'
 import { recovery } from '../../src/dungeon/downtime.ts'
 import { rival } from '../../src/encounters/situations.ts'
 import { members } from '../../src/rules/combat.ts'
+import { partnerOptions } from '../../src/rules/partnerRoles.ts'
+const varied = process.argv.includes('--varied')
+const mode = varied ? 'varied' : true
 const cases = pool(8).pc,
   rng = stream(400004)
 const summary = {},
@@ -31,8 +34,13 @@ function inspect(s, key, points, modern, meta) {
   assert.equal(sum(c.flaws), points)
   assert.equal(u.body.points, points)
   assert.equal(sum(c.skills), points)
-  assert(!recovery(p))
-  assert(p.labels.includes('1 Free') || p.labels.includes('Innate'))
+  if (varied && u.body.labels.includes('Self-Directed')) {
+    assert(p.fn === 'Action' && u.body.labels.some((l) => l.startsWith('Autonomous ')))
+    assert.equal(recovery(p), p.labels.includes('Recover'))
+  } else {
+    assert(!recovery(p))
+    assert(p.labels.includes('1 Free') || p.labels.includes('Innate'))
+  }
   const data = (summary[key] ??= {
     n: 0,
     count: {},
@@ -61,7 +69,7 @@ function inspect(s, key, points, modern, meta) {
     )
     if (!shots.length) data.opening++
     if (
-      p.labels.includes('Support') &&
+      (p.labels.includes('Support') || (varied && p.labels.includes('Recipient Only'))) &&
       !p.labels.includes('Any') &&
       shots.some(
         (q) =>
@@ -73,8 +81,8 @@ function inspect(s, key, points, modern, meta) {
   }
   if (modern) {
     assert.equal(data.opening + data.short, 0)
-    assert(!p.labels.includes('Attack'))
-    assert.equal(p.fn, 'Reaction')
+    if (!varied) assert(!p.labels.includes('Attack'))
+    assert.equal(p.fn, u.body.labels.includes('Self-Directed') ? 'Action' : 'Reaction')
   }
   const mods = c.flaws.map((f) =>
     f.bindings.slice(1).map((b) => [b.id, b.n, b.x === p.name ? 'own' : b.x])
@@ -156,24 +164,28 @@ const job = (p) => ['Support', 'Defend', 'Recover'].find((label) => p.labels.inc
 for (const [plan, group] of cases) {
   for (const { card, seed, choice } of group) {
     const b = assembleStarter(card, seed, false, false),
-      v = assembleStarter(card, seed, false, true)
+      v = assembleStarter(card, seed, false, mode)
     if (!v.independent.length) {
       assert.deepEqual(v, b)
       solo++
       continue
     }
-    assert.deepEqual(b.skills, v.skills)
+    if (varied) {
+      const purchases = (build) =>
+        build.skills.map((p) => [p.name, p.fn, p.points, p.fn === 'Independent' ? undefined : p.cost])
+      assert.deepEqual(purchases(b), purchases(v))
+    } else assert.deepEqual(b.skills, v.skills)
     assert.deepEqual(b.universal, v.universal)
     assert(hasDamagePlan(v, 'player'))
     const ledger = funding('Flexible Basic', v)
     assert.equal(ledger.left.general + ledger.left.earned + Object.values(ledger.unused)[0], 0)
     assert.equal(ledger.spent.at(-1).independent, 100)
-    assert.deepEqual(assembleStarter(card, seed, false, true), v)
+    assert.deepEqual(assembleStarter(card, seed, false, mode), v)
     inspect(party(b, seed), 'originalStarts', 100, false)
     const s = {
       ...party(v, seed),
       live: true,
-      partners: true,
+      partners: mode,
       mandatoryTags: true,
       expandedTags: true,
       variedFlaws: true,
@@ -210,10 +222,10 @@ for (const [plan, group] of cases) {
     fused++
   }
   const { card, seed, choice } = group[0]
-  const s = party(assembleStarter(card, seed, false, true), seed)
+  const s = party(assembleStarter(card, seed, false, mode), seed)
   Object.assign(s, {
     live: true,
-    partners: true,
+    partners: mode,
     mandatoryTags: true,
     variedFlaws: true,
     expandedTags: true,
@@ -227,7 +239,18 @@ for (const [plan, group] of cases) {
     const a = bonus(s, table),
       b = otherBonus(s, table, a)
     assert(b)
-    assert.notEqual(job(a.independent.skills[0]), job(b.independent.skills[0]))
+    if (varied) {
+      const classify = (gift) => {
+        const p = gift.independent.skills[0]
+        const el = p.bindings.find((t) => t.id === 'trigger.on-x')?.x ?? 'Fire'
+        const option = partnerOptions(s.build.skills, table.seed, bp, el).find(
+          (x) => x.title === p.name.replace(/ \d+$/, '')
+        )
+        assert(option)
+        return option.job
+      }
+      assert.notEqual(classify(a), classify(b))
+    } else assert.notEqual(job(a.independent.skills[0]), job(b.independent.skills[0]))
     assert.deepEqual(a, bonus(s, table))
     assert.deepEqual(b, otherBonus(s, table, a))
     for (const gift of [a, b]) {
@@ -271,7 +294,18 @@ for (const [plan, group] of cases) {
 const odds = {}
 for (let i = 0; i < 100000; i++) inc(odds, drop(i, 1).kind)
 console.log(
-  JSON.stringify({ solo, trained, fused, grants, followups, twins, odds, summary, samples }, (_, x) =>
-    x instanceof Set ? x.size : x
+  JSON.stringify(
+    {
+      solo,
+      trained,
+      fused,
+      grants,
+      followups,
+      twins,
+      odds,
+      summary,
+      samples: process.argv.includes('--summary') ? undefined : samples,
+    },
+    (_, x) => (x instanceof Set ? x.size : x)
   )
 )

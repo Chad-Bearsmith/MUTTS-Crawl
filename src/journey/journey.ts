@@ -95,6 +95,7 @@ export function journey(
   legacy?: LegacyPool,
   offers:
     | typeof currentGenerator
+    | typeof partnerGenerator
     | typeof variedFlawGenerator
     | typeof dungeonGenerator
     | typeof hazardGenerator
@@ -119,11 +120,11 @@ export function journey(
     throw Error('Invalid character')
 
   if (![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
-  const partners = !legacy && offers === currentGenerator
+  const partners = !legacy && (offers === currentGenerator ? 'varied' : offers === partnerGenerator)
   const b = generateBuild(seed, choice, legacy, partners)
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
-  if (partners) s.partners = true
+  if (partners) s.partners = partners
   if (partners || (!legacy && offers === variedFlawGenerator)) s.variedFlaws = true
   if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
   const zoneVariants = legacy ? undefined : zoneMode(offers)
@@ -514,7 +515,9 @@ export const dungeonGenerator = 'crawl-64-v9'
 // with its original rules, including offered and accepted Consequences.
 export const variedFlawGenerator = 'crawl-64-v10'
 // New partner purchases and weaknesses change combat outcomes and Reward choices.
-export const currentGenerator = 'crawl-64-v11'
+export const partnerGenerator = 'crawl-64-v11'
+// A different opening response can change legal commands, including a pending Reward.
+export const currentGenerator = 'crawl-64-v12'
 const zoneGenerators = {
   fixed: fixedZoneGenerator,
   varied: variedZoneGenerator,
@@ -523,6 +526,7 @@ const zoneGenerators = {
 function zoneMode(generator: string) {
   if (
     generator === currentGenerator ||
+    generator === partnerGenerator ||
     generator === variedFlawGenerator ||
     generator === dungeonGenerator ||
     generator === hazardGenerator
@@ -552,7 +556,9 @@ export function encode({
         : (legacy ??
           (world.revisedDungeons
             ? party.partners
-              ? currentGenerator
+              ? party.partners === 'varied'
+                ? currentGenerator
+                : partnerGenerator
               : party.variedFlaws
                 ? variedFlawGenerator
                 : dungeonGenerator
@@ -582,6 +588,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== partnerGenerator &&
       data.generator !== variedFlawGenerator &&
       data.generator !== dungeonGenerator &&
       data.generator !== hazardGenerator &&
@@ -613,7 +620,8 @@ export function restore(json: string) {
       : data.generator === priorGenerator
         ? priorGenerator
         : undefined,
-    data.generator === variedFlawGenerator ||
+    data.generator === partnerGenerator ||
+      data.generator === variedFlawGenerator ||
       data.generator === dungeonGenerator ||
       data.generator === priorOfferGenerator ||
       data.generator === singleTagGenerator ||

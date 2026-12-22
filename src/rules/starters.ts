@@ -1,6 +1,7 @@
 import { varyKit, type LegacyPool } from './archetypes/variation.ts'
 // Build Review 09. Profile first, purchases second. No encounter, appearance,
 // or future rolls enter this draw. Profiles are never stored on the character.
+import { varyPartner } from './partnerRoles.ts'
 import { partnerFlaws, alignPartner } from './partners.ts'
 import { favorInnate } from './innate.ts'
 import { compile, stream, type Purchase } from './construction.ts'
@@ -127,14 +128,19 @@ export function generateBuild(
   seed: number,
   choice = 0,
   legacy: LegacyPool | false = false,
-  partners = true
+  partners: boolean | 'varied' = 'varied'
 ): Build {
   const card = draft(seed, legacy === true)[choice]
   if (!card) throw Error('Unknown starting choice')
   return assembleStarter(card, seed, !!legacy, !legacy && partners)
 }
 
-export function assembleStarter(card: Card, seed = card.seed, original = false, partners = true): Build {
+export function assembleStarter(
+  card: Card,
+  seed = card.seed,
+  original = false,
+  partners: boolean | 'varied' = 'varied'
+): Build {
   const { plan, reach } = card
   const r = stream(card.seed)
   const words = stream((card.seed ^ 0x1a62e4cb) >>> 0)
@@ -644,7 +650,8 @@ export function assembleStarter(card: Card, seed = card.seed, original = false, 
   if (!original) varyKit(card.seed, skills, independent, context)
   if (!original && partners)
     for (const child of independent) {
-      const p = alignPartner(child.skills[0], skills)
+      const base = alignPartner(child.skills[0], skills)
+      const p = partners === 'varied' ? varyPartner(card.seed, child.ownerSkill, base, skills) : base
       child.skills[0] = p
       child.flaws = partnerFlaws(card.seed, p, skills)
     }

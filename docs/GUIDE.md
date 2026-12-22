@@ -36,7 +36,9 @@ With Multiremoval, choose any number of eligible conditions on the listed target
 
 ## Rewards and Upgrades
 
-Every victory pays Wealth. If a bonus appears, compare the offered names to see their Tags and totals. You can take one or decline. For a permanent Skill, select your character or an Independent first. Each has its own choices. A new Independent arrives with a Skill and its own Flaws. Compare when each response triggers, whom it can reach and how often you can use it for free. A paid repeat spends your AP. The Enemy tier determines how much BP a Skill Reward gets.
+Every victory pays Wealth. If a bonus appears, compare the offered names to see their Tags and totals. You can take one or decline. For a permanent Skill, select your character or an Independent first. Each has its own choices. The Enemy tier determines the BP of a Skill Reward. A new Independent arrives with a Skill and its own Flaws. Check its range and who pays for each use. A Reaction with [1 Free] can respond once per round without spending AP. Additional uses can cost you AP.
+
+An Independent with [Autonomous 1] or [Autonomous 2] gets that many AP at the start of your turn. Unspent AP expire at the next grant. You still choose its actions. [Self-Directed] means it can only spend its own AP. For example, Wisp can spend 1 AP on Crack the Shell to weaken an enemy before you use Sun Mark, leaving your AP available.
 
 A Tag Reward funds every Tag shown in that choice. Check the preview for a change to future Training fees. During Improvement or Fusion, the Skill pays for the chosen Tags out of its updated BP. You get three distinct Tag options whenever three are legal. With fewer available, you see all of them. Check the resulting Total, Magnitude or Defeat Threshold before committing. **No Addition** keeps the BP gain. You can also remove a legal Tag. An arrow between two Tags means you must confirm the exchange to get that option. When an Attack gains a second Damage type, choose which one to use each time you attack.
 
@@ -58,7 +60,7 @@ Every **town Market** restocks once when you complete a dungeon. Each town has i
 
 ## Saves and Offline Play
 
-Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtests 0.8.8 through 0.8.25 use `journey-v17` saves. **Start a new Journey in 0.8.25 for the [revised Independent Skills and Flaws](BUILD-REVIEW-40.md).** Existing Journeys keep their recorded Builds, rules and pending offers. The title alignment and Wounded percentages apply to every save. For example, [Under 70% Wounded] works at or below 70% of the Defeat Threshold.
+Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtests 0.8.8 through 0.8.26 use `journey-v17` saves. **Start a new Journey in 0.8.26 for the [expanded Independent Skills](BUILD-REVIEW-41.md).** Existing Journeys keep their recorded Builds, rules and pending offers. The title alignment and Wounded percentages apply to every save. For example, [Under 70% Wounded] works at or below 70% of the Defeat Threshold.
 
 Journeys begun in 0.8.24 or later use [varied personal Consequences and Enemy Flaws](BUILD-REVIEW-39.md).
 

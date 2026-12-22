@@ -86,7 +86,10 @@ test('Review 22 · each player and standard Enemy plan has active alternatives o
     seed++
   ) {
     for (const c of draft(seed)) {
-      if (!players.has(c.plan) && changed(assembleStarter(c, seed, true), assembleStarter(c, seed)))
+      if (
+        !players.has(c.plan) &&
+        changed(assembleStarter(c, seed, true), assembleStarter(c, seed, false, false))
+      )
         players.add(c.plan)
     }
     const name = enemyPlan(seed)

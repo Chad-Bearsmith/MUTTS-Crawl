@@ -18,6 +18,8 @@ In `crawl-64-v9`, retain v8 encounter generation and change only the approved [f
 
 ## Build generation
 
+In `crawl-64-v12`, follow [Build Review 41](BUILD-REVIEW-41.md). Choose a signature suited to the owner and preserve a legal opening. Give paid Actions their own AP with [Autonomous N] and [Self-Directed]. At creation, reserve two AP for repeatable jobs on Reward bodies of at least 175 BP. Check the resulting Defeat Threshold. Keep the original Independent appearance rates and separate Flaw budgets. Preserve the recorded generator for existing saves.
+
 In `crawl-64-v11`, use [Build Review 40](BUILD-REVIEW-40.md) for starting and rewarded Independents. Preserve the previous personal and standard Enemy Flaw rules. Check whether the owner's Actions allow the response and whether it can reach the target. Give the two new Independent Reward options distinct jobs. Fund each Independent from one to three weaknesses on its own ledger. Later Skill grants leave those weaknesses intact.
 
 In `crawl-64-v10`, follow [Build Review 39](BUILD-REVIEW-39.md). Select a personal Consequence from resolved events and lasting purchases. Choose Tags and Static Magnitude before calculating FP. This grants no BP. Standard Enemy weaknesses vary in strength while spending the full tier budget. Keep the existing specialist and Independent designs. Continue each older Journey with its recorded generator so pending offers, purchases and decision indices replay unchanged.

@@ -1,5 +1,6 @@
 // Build Review 10. A prize buys one permanent purchase. A new companion's
 // creation budget is separate from later grants made to its own inventory.
+import { newPartner, partnerOptions } from '../rules/partnerRoles.ts'
 import { partnerFlaws } from '../rules/partners.ts'
 import { favorInnate } from '../rules/innate.ts'
 import { nameKey } from '../naming.ts'
@@ -90,6 +91,24 @@ export function prize(
   const damage = [...new Set(source.flatMap((p) => p.labels.filter((l) => elements.includes(l))))]
   const element = r.pick(damage.length ? damage : elements)
   const image = words.pick(images[element])
+  if (s.partners === 'varied' && newBody) {
+    const unique = (name: string) => fresh(used, name)
+    const { body, skill } = newPartner(
+      owner,
+      seed,
+      points,
+      element,
+      image,
+      unique,
+      otherThan,
+      s.build.independent.flatMap((c) => c.skills)
+    )
+    return {
+      type: 'awardSkill',
+      skill: body,
+      independent: { skills: [skill], flaws: partnerFlaws(seed, skill, owner, unique) },
+    }
+  }
   const has = (label: string) => kit.some((p) => p.labels.includes(label))
   const hasPassive = (label: string) => kit.some((p) => p.fn === 'Passive' && p.labels.includes(label))
   const choices: { weight: number; skill: Purchase; role: string }[] = []
@@ -194,6 +213,20 @@ export function prize(
       )
     if (!otherThan.labels.includes('Reduce Bane'))
       add(2, 'Ward', 'Quiet Harbor', passive, 'boon.reduce-bane', boost('Health'))
+  }
+  if (s.partners === 'varied' && actor.body && !otherThan) {
+    // A later Skill can open a different turn without buying a second body.
+    // Keep the established self-care and passive offers in the same draw.
+    const own = actor.body.labels.some((l) => l.startsWith('Autonomous '))
+    const pool = partnerOptions(owner, seed, points, element)
+    const taken = new Set(
+      pool.filter((p) => kit.some((q) => q.name.replace(/ \d+$/, '') === p.title)).map((p) => p.job)
+    )
+    for (const p of pool) {
+      if (taken.has(p.job) || (p.body === 'direct' && !own)) continue
+      if (p.body === 'close' && !actor.body.labels.includes('Anchored')) continue
+      add(1, p.role, p.title, ...p.tags)
+    }
   }
   if (partners && (!otherThan || newBody)) {
     // Non-Defend Reactions need a real window. A matching element on an

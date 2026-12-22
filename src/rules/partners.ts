@@ -6,6 +6,9 @@ import { at } from './archetypes/kit.ts'
 
 type Profile = keyof typeof traits
 const traits = {
+  thorn: ['Brittle Spine', 'Fire', 'Cold', 'Bludgeoning'],
+  silk: ['Torn Wing', 'Slashing', 'Fire', 'Piercing'],
+  chime: ['False Note', 'Psychic', 'Radiant', 'Void'],
   balm: ['Spilled Tonic', 'Cold', 'Acid', 'Bludgeoning'],
   light: ['Thin Glass', 'Cold', 'Bludgeoning', 'Void'],
   guard: ['Split Shell', 'Bludgeoning', 'Acid', 'Electric'],
@@ -28,7 +31,9 @@ const elements = [
 ]
 function profile(p: Purchase): Profile {
   const has = (label: string) => p.labels.includes(label)
-  if (has('On Stamina')) return 'balm'
+  if (has('Attack')) return has('Move') ? 'rope' : has('Blind') || has('Immobile') ? 'silk' : 'thorn'
+  if (has('Move') && !has('Recover') && !has('Defend')) return 'rope'
+  if (has('On Stamina')) return has('Recover') ? 'balm' : 'chime'
   if (has('Support')) return 'light'
   if (has('Move') && has('Recover')) return 'rope'
   if (has('Recover')) return 'song'
