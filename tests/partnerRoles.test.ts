@@ -1,7 +1,13 @@
 // SRD Independent Skills, AP at the beginning of a turn and Trigger Events.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { journey, encode, restore, partnerGenerator } from '../src/journey/journey.ts'
+import {
+  journey,
+  encode,
+  restore,
+  variedPartnerGenerator,
+  partnerGenerator,
+} from '../src/journey/journey.ts'
 import { prize } from '../src/journey/prizes.ts'
 import { grant, prepare, useSkill, finish } from '../src/rules/runtime.ts'
 import { members } from '../src/rules/combat.ts'
@@ -12,7 +18,7 @@ import { partnerOptions, makeBody, makeResponse } from '../src/rules/partnerRole
 import { budget, enemyPackages } from '../src/rules/creation.ts'
 
 test('Review 41 · independent Actions use their own grant once per turn and cannot borrow', () => {
-  const s = journey(38, 0).party
+  const s = journey(38, 0, undefined, undefined, variedPartnerGenerator).party
   for (const [ticket, points, n] of [
     [2, 100, 1],
     [292, 175, 2],
@@ -99,7 +105,7 @@ test('Review 41 · every job compiles at every tier, including the short-range m
 
 test('Review 41 · Wisp shares the school it can use. Old saves retain the original Support and reach', () => {
   const prev = journey(1457684129, 2, undefined, undefined, partnerGenerator)
-  const next = journey(1457684129, 2)
+  const next = journey(1457684129, 2, undefined, undefined, variedPartnerGenerator)
   for (const j of [prev, next]) {
     const restored = restore(encode(j))
     assert.deepEqual(restored.party, j.party)

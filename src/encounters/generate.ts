@@ -44,7 +44,7 @@ export function expedition(
   existing?: Build,
   specialistBuild?: Build,
   variedFlaws = false,
-  partners: boolean | 'varied' = 'varied'
+  partners: boolean | 'varied' | 'adaptive' = 'adaptive'
 ): Setup & { tiers: EnemyPackage[] } {
   const r = stream(seed)
   if (!kinds.includes(kind) || ![0, 1, 2].includes(choice)) throw Error('Unknown encounter')

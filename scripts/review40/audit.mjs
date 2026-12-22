@@ -15,8 +15,9 @@ import { recovery } from '../../src/dungeon/downtime.ts'
 import { rival } from '../../src/encounters/situations.ts'
 import { members } from '../../src/rules/combat.ts'
 import { partnerOptions } from '../../src/rules/partnerRoles.ts'
-const varied = process.argv.includes('--varied')
-const mode = varied ? 'varied' : true
+const adaptive = process.argv.includes('--adaptive')
+const varied = adaptive || process.argv.includes('--varied')
+const mode = adaptive ? 'adaptive' : varied ? 'varied' : true
 const cases = pool(8).pc,
   rng = stream(400004)
 const summary = {},
@@ -71,6 +72,12 @@ function inspect(s, key, points, modern, meta) {
     if (
       (p.labels.includes('Support') || (varied && p.labels.includes('Recipient Only'))) &&
       !p.labels.includes('Any') &&
+      !(
+        adaptive &&
+        u.body.labels.includes('Stationary') &&
+        u.body.labels.includes('Detached') &&
+        p.labels.includes('2')
+      ) &&
       shots.some(
         (q) =>
           q.labels.includes('Any') ||
@@ -127,13 +134,18 @@ function inspect(s, key, points, modern, meta) {
       refresh(copy, [{ type: 'receive', kind: 'Damage', labels: ['Fire'], success: true }])
       refresh(copy, [{ type: 'use', labels: [p.name, ...p.labels] }])
       refresh(copy, [{ type: 'resolve', labels: [p.name, ...p.labels], success: true }])
+      if (adaptive) {
+        refresh(copy, [{ type: 'resolve', labels: [p.name, ...p.labels], success: false }])
+        refresh(copy, [{ type: 'receive', kind: 'Bane', labels: ['Blind'], success: true }])
+      }
       assert.deepEqual(effect(), before)
     }
     for (const f of c.flaws) {
       const g = f.bindings.find((t) => t.id.startsWith('flaw.n-'))
       const cond = copy.conditions.find((z) => z.origin === f.name)
-      assert.equal(cond.magnitude, f.magnitude + (g?.n ?? 0) * 3)
-      assert(!cond.inactive)
+      const matched = g?.id !== 'flaw.n-on-x' || g.x === 'Fire'
+      assert.equal(cond.magnitude, f.magnitude + (matched ? (g?.n ?? 0) : 0) * 3)
+      if (!adaptive || g) assert(!cond.inactive)
     }
     const attack = s.build.skills.find((q) => q.fn === 'Action' && q.labels.includes('Attack'))
     samples.push({
@@ -242,11 +254,35 @@ for (const [plan, group] of cases) {
     if (varied) {
       const classify = (gift) => {
         const p = gift.independent.skills[0]
-        const el = p.bindings.find((t) => t.id === 'trigger.on-x')?.x ?? 'Fire'
-        const option = partnerOptions(s.build.skills, table.seed, bp, el).find(
+        const el =
+          p.bindings.find((t) => t.id === 'trigger.on-x')?.x ??
+          s.build.skills
+            .find(
+              (q) =>
+                q.fn === 'Action' &&
+                q.labels.includes('Attack') &&
+                !q.labels.includes('Unreactable') &&
+                !q.labels.includes('Undefendable')
+            )
+            ?.labels.find((l) =>
+              [
+                'Fire',
+                'Cold',
+                'Electric',
+                'Slashing',
+                'Bludgeoning',
+                'Acid',
+                'Psychic',
+                'Piercing',
+                'Void',
+                'Radiant',
+              ].includes(l)
+            ) ??
+          'Fire'
+        const option = partnerOptions(s.build.skills, table.seed, bp, el, adaptive).find(
           (x) => x.title === p.name.replace(/ \d+$/, '')
         )
-        assert(option)
+        assert(option, p.name + ' on ' + plan)
         return option.job
       }
       assert.notEqual(classify(a), classify(b))

@@ -30,8 +30,20 @@ import {
 } from './archetypes/kit.ts'
 
 type Job =
-  'guard' | 'rescue' | 'aim' | 'supply' | 'position' | 'counter' | 'pursuit' | 'disrupt' | 'pressure'
-type Body = 'close' | 'roam' | 'summon' | 'direct' | 'nearby'
+  | 'guard'
+  | 'rescue'
+  | 'aim'
+  | 'supply'
+  | 'position'
+  | 'counter'
+  | 'pursuit'
+  | 'disrupt'
+  | 'pressure'
+  | 'relay'
+  | 'reserve'
+  | 'outpost'
+  | 'intercept'
+type Body = 'close' | 'roam' | 'summon' | 'direct' | 'nearby' | 'post' | 'decoy' | 'reborn'
 export type PartnerRole = {
   role: string
   title: string
@@ -59,7 +71,13 @@ const bind = (tags: Tag[]) => tags.map((t) => (typeof t === 'string' ? { id: t }
 const damageTypes = (p: Purchase) =>
   p.labels.filter((_, i) => lookup(p.bindings[i].id).category === 'Damage')
 const names = (p: Purchase) => p.name.replace(/ \d+$/, '')
-export function partnerOptions(owner: Purchase[], seed: number, points: number, element: string) {
+export function partnerOptions(
+  owner: Purchase[],
+  seed: number,
+  points: number,
+  element: string,
+  expanded = false
+) {
   const r = stream((seed ^ 0xef3972c5) >>> 0)
   // Keep the tactical draw independent of range and charge pricing.
   const alt = stream((seed ^ 0x9584a21b) >>> 0)
@@ -577,6 +595,243 @@ export function partnerOptions(owner: Purchase[], seed: number, points: number, 
     charges(4, 5, 6),
     ...at(2)
   )
+  if (expanded) {
+    const live = (label: string) =>
+      actor.some(
+        (p) =>
+          ['Action', 'Reaction'].includes(p.fn) &&
+          p.labels.includes(label) &&
+          !p.labels.includes('Unreactable')
+      )
+    const defendRoll = 'trigger.on-defend'
+    // Earn the exact reserve a real owner purchase spends. A blocked shot
+    // still has value, and guarding creates a different way to charge up.
+    if (stock) {
+      const token = { id: 'boon.z-boon', z: stock }
+      if (shots.length)
+        add(
+          'reserve',
+          'Spool',
+          'Salvage the Shot',
+          'close',
+          9,
+          ...rally,
+          token,
+          luck('Attack'),
+          fail,
+          cd,
+          ...at(0)
+        )
+      if (live('Defend'))
+        add(
+          'reserve',
+          'Dynamo',
+          'Bank the Impact',
+          'nearby',
+          9,
+          reaction,
+          defendRoll,
+          grant,
+          token,
+          boost('Stamina'),
+          free,
+          ...toOwner,
+          success,
+          charges(4, 5),
+          ...at(1)
+        )
+    }
+    // A shield can turn into a counteroffensive or a second chance to recover.
+    if (live('Defend')) {
+      add(
+        'relay',
+        'Bugler',
+        'Sound the Return',
+        'close',
+        4,
+        reaction,
+        defendRoll,
+        grant,
+        twist(boost('Attack'), luck('Attack')),
+        free,
+        ...toOwner,
+        success,
+        cd,
+        ...at(0)
+      )
+      add(
+        'relay',
+        'Stitcher',
+        'Stitch the Gap',
+        'nearby',
+        4,
+        reaction,
+        defendRoll,
+        heal,
+        clean,
+        free,
+        ...toOwner,
+        hurt,
+        charges(3, 4),
+        ...at(2)
+      )
+    }
+    if (live('Recover'))
+      add(
+        'relay',
+        'Cradle',
+        'Shelter the Mended',
+        'nearby',
+        5,
+        reaction,
+        'trigger.on-recover',
+        grant,
+        twist(luck('Defend'), boost('Defend')),
+        clean,
+        free,
+        ...toTarget,
+        success,
+        charges(4, 5),
+        ...at(2)
+      )
+    if (live('Bolster'))
+      add(
+        'relay',
+        'Shuttle',
+        'Ride the Blessing',
+        'nearby',
+        5,
+        reaction,
+        'trigger.on-boon',
+        move,
+        clean,
+        grant,
+        boost('Stamina'),
+        free,
+        ...toTarget,
+        success,
+        charges(4, 5),
+        ...at(2)
+      )
+    add(
+      'rescue',
+      'Sieve',
+      'Wash Out the Hex',
+      'close',
+      3,
+      reaction,
+      'trigger.on-bane',
+      clean,
+      grant,
+      twist(luck('Defend'), boost('Defend')),
+      free,
+      ...toTarget,
+      success,
+      charges(5, 6),
+      ...at(0)
+    )
+    // Oppose the defender only on a promising roll. Never spend the owner's AP.
+    if (shots.some((p) => !p.labels.includes('Undefendable')))
+      add(
+        'disrupt',
+        'Lockpick',
+        'Pick the Guard',
+        'roam',
+        3,
+        reaction,
+        defendRoll,
+        'opposition.oppose',
+        free,
+        ...toOwner,
+        initial,
+        charges(4, 5),
+        ...reach
+      )
+    // Fixed emplacements must cover a lane on deployment. A forward
+    // battery works at close range even when the owner stays back.
+    if (shots.length)
+      add(
+        'outpost',
+        'Ballista',
+        'Pin to the Bank',
+        'post',
+        4,
+        ...strike,
+        hit(element),
+        'bane.immobile',
+        initial,
+        charges(4, 5),
+        ...at(2)
+      )
+    add(
+      'outpost',
+      'Palisade',
+      'Hold the Ford',
+      'post',
+      4,
+      ...respond,
+      move,
+      initial,
+      charges(4, 5),
+      ...at(1)
+    )
+    // Summon is never a trigger. Transfer a hit using Interpose, then
+    // repair at scene end, or on redeployment for the more expensive form.
+    if (points >= 125)
+      add(
+        'intercept',
+        'Effigy',
+        'Borrow My Shell',
+        'decoy',
+        4,
+        ...respond,
+        'unique.interpose',
+        clean,
+        initial,
+        charges(3, 4),
+        ...at(1)
+      )
+    if (points >= 175)
+      add(
+        'intercept',
+        'Firebird',
+        'Ashen Exchange',
+        'reborn',
+        4,
+        ...respond,
+        'unique.interpose',
+        move,
+        initial,
+        charges(3, 4),
+        ...at(1)
+      )
+    add(
+      'position',
+      'Drover',
+      'Drive Them Back',
+      'direct',
+      4,
+      action,
+      attack,
+      move,
+      twist(hinder('Defend'), x('bane.amplify-x', element)),
+      charges(5, 6),
+      ...at(3)
+    )
+    add(
+      'supply',
+      'Veil',
+      'Hide the Trail',
+      'direct',
+      4,
+      action,
+      grant,
+      'boon.hidden',
+      n('unique.n-targets', 2),
+      charges(3, 4),
+      ...at(2)
+    )
+  }
   return options
 }
 
@@ -584,6 +839,9 @@ const directed = [n('independent.autonomous-n', 1), 'independent.self-directed']
 function bodyTags(entry: PartnerRole, points: number, seed: number): Tag[] {
   const form = entry.body
   const r = stream((seed ^ 0xd737c51b) >>> 0)
+  if (form === 'post') return ['independent.detached', 'independent.stationary']
+  if (form === 'decoy') return ['independent.summon', 'independent.reset']
+  if (form === 'reborn') return ['independent.summon', 'independent.reset', 'independent.revive']
   if (form === 'close') return ['independent.anchored']
   if (form === 'roam') return ['independent.detached']
   if (form === 'summon') return ['independent.summon']
@@ -624,21 +882,45 @@ const styles: Record<string, string[]> = {
   Rattle: ['Nurse', 'Herbalist', 'Tender'],
   Crest: ['Bastion', 'Bell', 'Skiff'],
 }
-export function varyPartner(seed: number, name: string, base: Purchase, owner: Purchase[]) {
-  const stylesFor = styles[name]
+const additions: Record<string, string[]> = {
+  Wisp: ['Lockpick', 'Ballista'],
+  Flicker: ['Lockpick', 'Drover'],
+  Latch: ['Palisade', 'Bugler'],
+  Echo: ['Stitcher', 'Sieve'],
+  Patter: ['Bugler', 'Veil'],
+  Hitch: ['Palisade', 'Drover'],
+  Rattle: ['Stitcher', 'Sieve'],
+  Crest: ['Palisade', 'Bugler'],
+}
+export function varyPartner(
+  seed: number,
+  name: string,
+  base: Purchase,
+  owner: Purchase[],
+  expanded = false
+) {
+  const stylesFor = expanded && styles[name] ? [...styles[name], ...additions[name]] : styles[name]
   const r = stream((seed ^ 0x51c672d1) >>> 0)
   if (!stylesFor || r.draw(3) === 0) return base
   const element = damageTypes(owner.find((p) => p.fn === 'Action' && p.labels.includes('Attack'))!)[0]
-  const options = partnerOptions(owner, seed, 100, element).filter((p) => stylesFor.includes(p.role))
+  const options = partnerOptions(owner, seed, 100, element, expanded).filter((p) =>
+    stylesFor.includes(p.role)
+  )
   const pick = r.pick(options)
   const index = owner.findIndex((p) => p.fn === 'Independent' && p.name === name)
-  if (pick.body === 'direct' || pick.body === 'close')
+  if (pick.body === 'direct' || pick.body === 'close' || pick.body === 'post')
     owner[index] = makeBody(name, pick, 100, seed, false)
   const response = makeResponse(pick, 100)
   // Keep a dedicated Shared specialist on the partner's actual school.
   // Only swap within the same price band when the old school has no user.
   for (const [was, now] of [
     ['Support', 'Attack'],
+    ...(expanded
+      ? [
+          ['Support', 'Oppose'],
+          ['Move', 'Bolster'],
+        ]
+      : []),
     ['Bolster', 'Support'],
   ]) {
     if (!response.labels.includes(now) || owner.some((p) => p.labels.includes(was))) continue
@@ -660,9 +942,10 @@ export function newPartner(
   image: string,
   fresh: (n: string) => string,
   otherThan?: Purchase,
-  owned: Purchase[] = []
+  owned: Purchase[] = [],
+  expanded = false
 ) {
-  const options = partnerOptions(owner, seed, points, element)
+  const options = partnerOptions(owner, seed, points, element, expanded)
   const previous = otherThan && options.find((p) => p.title === names(otherThan))?.job
   const existing = new Set([...owner, ...owned].map(names))
   const alternatives = options.filter((p) => p.job !== previous)

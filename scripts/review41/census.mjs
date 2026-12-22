@@ -4,7 +4,11 @@ import { stream } from '../../src/rules/construction.ts'
 import { party } from '../../src/rules/party.ts'
 import { bonus, otherBonus } from '../../src/journey/goods.ts'
 import assert from 'node:assert/strict'
-const mode = process.argv.includes('--previous') ? true : 'varied'
+const mode = process.argv.includes('--adaptive')
+  ? 'adaptive'
+  : process.argv.includes('--previous')
+    ? true
+    : 'varied'
 const sample = {},
   exposure = {},
   byTier = {},

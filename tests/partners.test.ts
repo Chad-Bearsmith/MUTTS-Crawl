@@ -8,6 +8,7 @@ import {
   restore,
   advance,
   currentGenerator,
+  variedPartnerGenerator,
   partnerGenerator,
   variedFlawGenerator,
   dungeonGenerator,
@@ -144,9 +145,20 @@ test('Review 40 · actual first victory, two Independent Reward choices and save
   assert.equal(exportRun(oldBattle), raw)
   assert.deepEqual(oldBattle.combat.player, generateBuild(16, 2, false, false))
   assert.notDeepEqual(oldBattle.combat.player, generateBuild(16, 2))
-  for (const v of [dungeonGenerator, variedFlawGenerator, partnerGenerator, currentGenerator] as const) {
+  for (const v of [
+    dungeonGenerator,
+    variedFlawGenerator,
+    partnerGenerator,
+    variedPartnerGenerator,
+    currentGenerator,
+  ] as const) {
     const start = journey(16, 2, undefined, undefined, v)
-    const mode = v === currentGenerator ? 'varied' : v === partnerGenerator
+    const mode =
+      v === currentGenerator
+        ? 'adaptive'
+        : v === variedPartnerGenerator
+          ? 'varied'
+          : v === partnerGenerator
     assert.equal(start.party.partners ?? false, mode)
     assert.deepEqual(start.party.build, generateBuild(16, 2, false, mode))
     assert.deepEqual(restore(encode(start)).party, start.party)

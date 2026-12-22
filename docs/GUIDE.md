@@ -40,6 +40,10 @@ Every victory pays Wealth. If a bonus appears, compare the offered names to see 
 
 An Independent with [Autonomous 1] or [Autonomous 2] gets that many AP at the start of your turn. Unspent AP expire at the next grant. You still choose its actions. [Self-Directed] means it can only spend its own AP. For example, Wisp can spend 1 AP on Crack the Shell to weaken an enemy before you use Sun Mark, leaving your AP available.
 
+Open Party and select an Independent to check its Skills and Flaws. Some weaknesses grow when a Skill succeeds or fails. Others apply only above or below a Wounded threshold. A partner’s own Flaws pay for its defining Skill and stay with that partner.
+
+Check placement before combat. [Detached] lets you deploy a partner in a different Combat Zone. [Stationary] keeps it there. For example, a Wisp with Pin to the Bank can follow a Radiant shot only if its target is within two Zones of Wisp. An Effigy can take a hit with [Interpose] and recover at scene end with [Reset]. A Firebird with [Revive] can also recover when you withdraw and redeploy it.
+
 A Tag Reward funds every Tag shown in that choice. Check the preview for a change to future Training fees. During Improvement or Fusion, the Skill pays for the chosen Tags out of its updated BP. You get three distinct Tag options whenever three are legal. With fewer available, you see all of them. Check the resulting Total, Magnitude or Defeat Threshold before committing. **No Addition** keeps the BP gain. You can also remove a legal Tag. An arrow between two Tags means you must confirm the exchange to get that option. When an Attack gains a second Damage type, choose which one to use each time you attack.
 
 In Journeys started in 0.8.15 or later, a **+** between Tags joins them into one choice. For example, [Attack] + [Fire] adds both Tags. A Reward includes the full 15 BP for that pair. An Upgrade can add one Tag, remove one or do both. If the result would be missing a mandatory Tag, the game can offer one [additional change](BUILD-REVIEW-26.md). Read the preview before confirming. Removing [Attack] may also remove its Damage Tag if another effect remains.
@@ -60,7 +64,7 @@ Every **town Market** restocks once when you complete a dungeon. Each town has i
 
 ## Saves and Offline Play
 
-Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtests 0.8.8 through 0.8.26 use `journey-v17` saves. **Start a new Journey in 0.8.26 for the [expanded Independent Skills](BUILD-REVIEW-41.md).** Existing Journeys keep their recorded Builds, rules and pending offers. The title alignment and Wounded percentages apply to every save. For example, [Under 70% Wounded] works at or below 70% of the Defeat Threshold.
+Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtests 0.8.8 through 0.8.27 use `journey-v17` saves. **Start a new Journey in 0.8.27 for the [new Independent archetypes and Flaws](BUILD-REVIEW-42.md).** Existing Journeys keep their recorded Builds, rules and pending offers. The title alignment and Wounded percentages apply to every save. For example, [Under 70% Wounded] works at or below 70% of the Defeat Threshold.
 
 Journeys begun in 0.8.24 or later use [varied personal Consequences and Enemy Flaws](BUILD-REVIEW-39.md).
 

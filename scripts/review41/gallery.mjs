@@ -6,9 +6,16 @@ import { party, stepParty } from '../../src/rules/party.ts'
 import { rollEffects } from '../../src/rules/conditions.ts'
 import { bonus, otherBonus } from '../../src/journey/goods.ts'
 import { tagText } from '../../src/tagText.ts'
-const src = '.artifacts/review41/'
-const { sample, exposure, pair, results } = JSON.parse(readFileSync(src + 'census.json', 'utf8'))
+import { notes, highCards } from '../review42/gallery.mjs'
+const adaptive = process.argv.includes('--adaptive')
+const mode = adaptive ? 'adaptive' : 'varied'
+const src = adaptive ? '.artifacts/review42/' : '.artifacts/review41/'
+const { sample, exposure, pair, results } = JSON.parse(
+  readFileSync(src + (adaptive ? 'full.json' : 'census.json'), 'utf8')
+)
+if (adaptive) sample.push(...highCards(sample))
 const descriptions = {
+  ...notes,
   'Take My Place':
     'Stand between an ally and a hit. Check the remaining Threshold on both sides before redirecting it.',
   'Hold the Crossing': 'Stop incoming Damage while staying with the owner.',
@@ -64,16 +71,20 @@ const esc = (s) =>
 const tags = (a) => a.map((t) => '<span>' + esc(tagText(t)) + '</span>').join(' ')
 const cards = sample
   .sort((a, b) =>
-    a.key === b.key
-      ? a.plan.localeCompare(b.plan) || a.own - b.own || a.role.localeCompare(b.role)
-      : a.key === 'starter'
+    adaptive && !!notes[a.role] !== !!notes[b.role]
+      ? notes[a.role]
         ? -1
         : 1
+      : a.key === b.key
+        ? a.plan.localeCompare(b.plan) || a.own - b.own || a.role.localeCompare(b.role)
+        : a.key === 'starter'
+          ? -1
+          : 1
   )
   .map((x) => {
     assert.equal(draft(x.seed)[x.choice].plan, x.plan)
-    let s = party(generateBuild(x.seed, x.choice), x.seed)
-    s.partners = 'varied'
+    let s = party(generateBuild(x.seed, x.choice, false, mode), x.seed)
+    s.partners = mode
     if (x.key === 'reward') {
       const table = { kind: 'Independent', relief: false, seed: x.ticket, tier: x.tier }
       const first = bonus(s, table)
@@ -85,6 +96,10 @@ const cards = sample
     assert.deepEqual(u.body.labels, x.bodyTags)
     assert.deepEqual(p.labels, x.skill)
     assert.equal(p.name, x.role)
+    assert.deepEqual(
+      s.build.independent.at(-1).flaws.map((f) => [f.name, f.points, f.magnitude, ...f.labels.slice(1)]),
+      x.flaws
+    )
     assert(descriptions[x.role])
     const shared = u.catalog.filter((c) => c.inherited).map((c) => c.purchase.name)
     const mod = rollEffects(u.conditions, [p.name, ...p.labels], true)
@@ -95,11 +110,20 @@ const cards = sample
       ? ' ' + (mod.delta >= 0 ? '+ ' : '− ') + Math.abs(mod.delta) + ' from conditions'
       : ''
     return (
-      '<article data-source="' +
+      '<article data-new="' +
+      (notes[x.role] ? 'new' : '') +
+      '" data-bp="' +
+      x.points +
+      '" data-flaws="' +
+      x.flaws.length +
+      '" data-growth="' +
+      (x.flaws.some((f) => f.slice(3).some((l) => /^\d+ (When|On) /.test(l))) ? 'growing' : 'fixed') +
+      '" data-source="' +
       x.key +
       '" data-ap="' +
       x.own +
       '"><header><b>' +
+      (adaptive && notes[x.role] ? 'New · ' : '') +
       esc(head) +
       '</b><strong>' +
       note +
@@ -118,7 +142,9 @@ const cards = sample
       add +
       '</h3><div>' +
       tags(x.skill) +
-      '</div><details><summary>Body, Flaws and owner</summary><h4>' +
+      '</div><details' +
+      (adaptive ? ' open' : '') +
+      '><summary>Body, Flaws and owner</summary><h4>' +
       x.points +
       ' BP · Body Total ' +
       x.bodyTotal +
@@ -132,11 +158,19 @@ const cards = sample
             '<h4>' + esc(name) + ' · ' + fp + ' FP · Magnitude ' + m + '</h4>' + tags(rest)
         )
         .join('') +
+      (adaptive ? '<details><summary>Owner Skills</summary>' : '') +
       '<h4>' +
       esc(attack.name) +
       ' · Owner’s Attack</h4>' +
       tags(attack.labels) +
+      (adaptive
+        ? s.build.skills
+            .filter((sk) => sk !== attack && sk.fn !== 'Independent')
+            .map((sk) => '<h4>' + esc(sk.name) + '</h4>' + tags(sk.labels))
+            .join('')
+        : '') +
       (shared.length ? '<p>Shared Skills include ' + esc(shared.join(', ')) + '.</p>' : '') +
+      (adaptive ? '</details>' : '') +
       '<small>Seed ' +
       x.seed +
       ' · Build ' +
@@ -151,17 +185,17 @@ const starter = exposure.starter[1],
   reward = exposure.reward[1] + exposure.reward[2]
 const pct = (n, d = 12000) => ((100 * n) / d).toFixed(1) + '%'
 writeFileSync(
-  process.argv[2] ?? src + 'review.html',
+  process.argv.slice(2).find((t) => t !== '--adaptive') ?? src + 'review.html',
   `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MUTTS Crawl · Independent Skills</title>
 <style>
-*{box-sizing:border-box}body{background:#191728;color:#fff0cf;margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:1250px;margin:auto;padding:clamp(15px,3vw,40px)}.intro{max-width:75ch}h1,h2{font:700 2rem/1.1 Georgia,serif;margin:12px 0 4px}h1{font-size:clamp(2rem,5vw,3.7rem)}h3,h4{font-size:1rem;color:#ffd08a;margin:15px 0 6px}b,small,label,.owner{color:#d6cde2}b,strong,small{font-size:.85rem}strong,a{color:#8aead5}p{margin:8px 0}.owner{margin-top:0;font-size:.94rem}nav,header{display:flex;gap:10px;align-items:center;justify-content:space-between}nav{flex-wrap:wrap;justify-content:start;margin:24px auto 12px}select,input{color:#fff2dd;background:#343049;font:inherit;border:1px solid #82728b;padding:9px 11px;border-radius:5px;max-width:100%}label{display:grid;gap:4px;max-width:100%;font-size:.89rem}input{width:18em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));gap:15px;margin:15px auto 30px;align-items:start}article{padding:20px;background:#29243b;border:1px solid #524865;border-top:3px solid #a07c6a;border-radius:7px;overflow-wrap:anywhere}article[data-ap="1"],article[data-ap="2"]{border-top-color:#6cb9b0}span{display:inline-block;background:#3a334e;color:#f5e6ff;font-size:.85em;padding:3px 7px;margin:1px 0;border-radius:3px}summary{color:#94e4db;cursor:pointer}details{margin:16px 0 0;border-top:1px solid #514558;padding-top:10px}small{display:block;margin:14px 0}footer{padding-bottom:18px}
-</style><main><strong>MUTTS CRAWL &nbsp; / &nbsp; BUILD REVIEW 41</strong><h1>Independent Skills</h1><p class="intro">Eight starting partnerships and ${results.reward.role} Reward roles. Browse one generated example per starting pairing and Reward role, plus seven higher-tier examples with 2 AP. Open a card to check its owner, Threshold, Flaws and seed.</p><p class="intro"><strong>Autonomous and Self-Directed</strong> appeared on ${pct(starter)} of starting Independents and ${pct(reward)} of Reward cards. ${pct(pair, 6000)} of the two-card Independent offers included at least one. Each pool contained 12,000 samples.</p>
-<nav><label>Source<select id="src"><option value="">All sources</option><option value="starter">Starting Build</option><option value="reward">Reward</option></select></label><label>AP model<select id="ap"><option value="">All AP models</option><option value="0">Reaction</option><option value="1">Autonomous 1</option><option value="2">Autonomous 2</option></select></label><label>Find a partner, Build or Tag<input type="search" id="query" placeholder="Wisp, Stamina, Hinder…"></label></nav><b id="count" aria-live="polite"></b><section>${cards.join('')}</section><footer>Designer review · Offline examples · Existing Journeys keep their original generation rules.<small>MUTTS rules and Tag data by Chad Bearsmith. Crawl adaptations under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</small></footer></main><script>
+*{box-sizing:border-box}body{background:#191728;color:#fff0cf;margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:1250px;margin:auto;padding:clamp(15px,3vw,40px)}.intro{max-width:75ch}h1,h2{font:700 2rem/1.1 Georgia,serif;margin:12px 0 4px}h1{font-size:clamp(2rem,5vw,3.7rem)}h3,h4{font-size:1rem;color:#ffd08a;margin:15px 0 6px}b,small,label,.owner{color:#d6cde2}b,strong,small{font-size:.85rem}strong,a{color:#8aead5}p{margin:8px 0}.owner{margin-top:0;font-size:.94rem}nav,header{display:flex;gap:10px;align-items:center;justify-content:space-between}nav{flex-wrap:wrap;justify-content:start;margin:24px auto 12px}select,input{color:#fff2dd;background:#343049;font:inherit;border:1px solid #82728b;padding:9px 11px;border-radius:5px;max-width:100%}label{display:grid;gap:4px;max-width:100%;font-size:.89rem}input{width:18em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));gap:15px;margin:15px auto 30px;align-items:start}article[hidden]{display:none}article{padding:20px;background:#29243b;border:1px solid #524865;border-top:3px solid #a07c6a;border-radius:7px;overflow-wrap:anywhere}article[data-ap="1"],article[data-ap="2"]{border-top-color:#6cb9b0}span{display:inline-block;background:#3a334e;color:#f5e6ff;font-size:.85em;padding:3px 7px;margin:1px 0;border-radius:3px}summary{color:#94e4db;cursor:pointer}details{margin:16px 0 0;border-top:1px solid #514558;padding-top:10px}small{display:block;margin:14px 0}footer{padding-bottom:18px}
+</style><main><strong>MUTTS CRAWL &nbsp; / &nbsp; BUILD REVIEW ${adaptive ? 42 : 41}</strong><h1>Independent Skills${adaptive ? ' &amp; Flaws' : ''}</h1><p class="intro">Eight starting partnerships and ${results.reward.role} Reward roles. ${adaptive ? 'Review all 49 opening combinations and 48 Reward roles, with 14 new roles listed first. There are also nine 2 AP variants and eight 300 BP examples.' : 'Browse one generated example per starting pairing and Reward role, plus seven higher-tier examples with 2 AP.'} ${adaptive ? 'Use the filters to compare growth and Flaw budgets.' : 'Open a card to check its owner, Threshold, Flaws and seed.'}</p><p class="intro"><strong>Autonomous and Self-Directed</strong> appeared on ${pct(starter)} of starting Independents and ${pct(reward)} of Reward cards. ${pct(pair, 6000)} of the two-card Independent offers included at least one. Each pool contained 12,000 samples.</p>
+<nav>${adaptive ? '<label>Archetype<select id="new"><option value="">All roles</option><option value="new">New roles</option></select></label><label>Flaws<select id="growth"><option value="">All Flaws</option><option value="growing">With growth</option><option value="fixed">Without growth</option></select></label><label>Flaw budget<select id="bp"><option value="">All budgets</option><option value="100">100 FP</option><option value="125">125 FP</option><option value="175">175 FP</option><option value="300">300 FP</option></select></label>' : ''}<label>Source<select id="src"><option value="">All sources</option><option value="starter">Starting Build</option><option value="reward">Reward</option></select></label><label>AP model<select id="ap"><option value="">All AP models</option><option value="0">Reaction</option><option value="1">Autonomous 1</option><option value="2">Autonomous 2</option></select></label><label>Find a partner, Build or Tag<input type="search" id="query" placeholder="Wisp, Stamina, Hinder…"></label></nav><b id="count" aria-live="polite"></b><section>${cards.join('')}</section><footer>Designer review · Offline examples · Existing Journeys keep their original generation rules.<small>MUTTS rules and Tag data by Chad Bearsmith. Crawl adaptations under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</small></footer></main><script>
 const all=[...document.querySelectorAll('article')], get=id=>document.getElementById(id).value
 function update(){
 let shown=0
 for(const a of all){
- a.hidden=(get('src')&&get('src')!==a.dataset.source)||(get('ap')&&get('ap')!==a.dataset.ap)||!a.textContent.toLowerCase().includes(get('query').trim().toLowerCase())
+ a.hidden=['new','growth','bp'].some(k=>document.getElementById(k)&&get(k)&&get(k)!==a.dataset[k])||(get('src')&&get('src')!==a.dataset.source)||(get('ap')&&get('ap')!==a.dataset.ap)||!a.textContent.toLowerCase().includes(get('query').trim().toLowerCase())
  if(!a.hidden)shown++
 }
 document.getElementById('count').textContent=shown+' of '+all.length+' examples'

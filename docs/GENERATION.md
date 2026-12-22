@@ -18,6 +18,8 @@ In `crawl-64-v9`, retain v8 encounter generation and change only the approved [f
 
 ## Build generation
 
+In `crawl-64-v13`, follow [Build Review 42](BUILD-REVIEW-42.md). Keep the v12 appearance rates and separate funding. Check the owner’s real resource spender, trigger timing and reach before offering a role. Allow deliberate forward deployment for fixed partners. Price the body separately from its first Skill. Fund that Skill exactly from the partner’s own Flaws. Vary onset, severity and exposure. At most one weakness grows, starting at Magnitude 5. Preserve the recorded generator for older Journeys.
+
 In `crawl-64-v12`, follow [Build Review 41](BUILD-REVIEW-41.md). Choose a signature suited to the owner and preserve a legal opening. Give paid Actions their own AP with [Autonomous N] and [Self-Directed]. At creation, reserve two AP for repeatable jobs on Reward bodies of at least 175 BP. Check the resulting Defeat Threshold. Keep the original Independent appearance rates and separate Flaw budgets. Preserve the recorded generator for existing saves.
 
 In `crawl-64-v11`, use [Build Review 40](BUILD-REVIEW-40.md) for starting and rewarded Independents. Preserve the previous personal and standard Enemy Flaw rules. Check whether the owner's Actions allow the response and whether it can reach the target. Give the two new Independent Reward options distinct jobs. Fund each Independent from one to three weaknesses on its own ledger. Later Skill grants leave those weaknesses intact.

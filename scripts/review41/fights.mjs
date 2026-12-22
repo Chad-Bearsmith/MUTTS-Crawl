@@ -23,7 +23,7 @@ function increased(a, b, kind) {
   const old = flags(a, kind)
   return [...flags(b, kind)].some(([k, n]) => n > (old.get(k) ?? 0))
 }
-export function fight(player, foe, seed, mute = false, apart = false) {
+export function fight(player, foe, seed, mute = false, apart = false, cover = 'both') {
   const child = player.independent.at(-1),
     id = 'player/' + child.ownerSkill,
     p = child.skills[0]
@@ -56,6 +56,14 @@ export function fight(player, foe, seed, mute = false, apart = false) {
           if (owner.ap < 2 || sharedTurn === c.state.time.turn || a.choice.ownAP !== 0) return false
         } else if (own ? a.choice.ownAP !== 1 : !a.choice.free) return false
         const target = a.choice.targets[0]
+        if (has('Hidden') && has('2 Targets'))
+          return (
+            a.choice.targets.includes('player') &&
+            a.choice.targets.includes(id) ===
+              (cover === 'both' || (cover === 'rotate' && pet.damage > 0))
+          )
+        if (has('Oppose'))
+          return !e.resolved && e.source === 'enemy0' && target === 'enemy0' && e.initial >= 0
         if (has('Attack')) return target === 'enemy0' && !unit(c, target).defeated
         if (has('Support'))
           return (
@@ -93,6 +101,13 @@ export function fight(player, foe, seed, mute = false, apart = false) {
     if (mine(cmd)) {
       assert(!mute)
       r.used++
+      if (
+        cmd.choice.interpose &&
+        e?.targets.includes('player') &&
+        next.state.stack.at(-2)?.event.targets.includes(id) &&
+        !next.state.stack.at(-2)?.event.targets.includes('player')
+      )
+        r.redirected = (r.redirected ?? 0) + 1
       if (own) {
         assert(!cmd.choice.free && cmd.choice.ownAP === 1 && pet.ap > 0)
         assert.equal(owner.ap, leader.ap)
@@ -117,6 +132,7 @@ export function fight(player, foe, seed, mute = false, apart = false) {
       if (cmd.effect !== 'free') assert(after.ap < pet.ap)
     }
     if (frame?.skill === signature && result?.results) {
+      if (result.delayed?.length) r.scheduled = (r.scheduled ?? 0) + result.delayed.length
       let changed = false
       for (const group of result.results) {
         const t = unit(c, group.id),
@@ -130,7 +146,7 @@ export function fight(player, foe, seed, mute = false, apart = false) {
           increased(u, t, ally ? 'Bane' : 'Boon')
         )
           changed = true
-        if (has('Support') || has('Defend')) {
+        if (has('Support') || has('Defend') || has('Oppose')) {
           const key = has('Support') ? 'support' : 'opposition'
           const before = c.state.stack.at(-2)?.adjustments.get(t.id)?.[key] ?? []
           const added = next.state.stack.at(-2)?.adjustments.get(t.id)?.[key]?.slice(before.length)
@@ -155,7 +171,7 @@ export function draw(i, modern = true, tier = 'Basic Foe') {
     k = Math.floor(i / 64) % 8
   const [plan, list] = reward ? plans[j] : starts[k]
   const { seed, card } = list[reward ? k : j % 8]
-  const mode = modern ? 'varied' : true
+  const mode = modern === 'adaptive' ? modern : modern ? 'varied' : true
   let b = assembleStarter(card, seed, false, mode)
   const rng = stream(i + 40001),
     ticket = rng.draw(2 ** 32),
@@ -171,7 +187,7 @@ export function draw(i, modern = true, tier = 'Basic Foe') {
 if (import.meta.main) {
   const [mode = 'new', start = 0, end = 1024, stride = 1] = process.argv.slice(2)
   for (let i = +start; i < +end; i += +stride) {
-    const { plan, b, foe, dice } = draw(i, mode !== 'old')
+    const { plan, b, foe, dice } = draw(i, mode.startsWith('adaptive') ? 'adaptive' : mode !== 'old')
     if (mode === 'shared') {
       const k = b.skills.findIndex((p) => p.name === b.independent.at(-1).ownerSkill)
       const body = b.skills[k]
@@ -187,7 +203,9 @@ if (import.meta.main) {
       assert.equal(b.skills[k].total - body.total, 25)
     }
     try {
-      console.log(JSON.stringify({ i, plan, ...fight(b, foe, dice, mode === 'mute', i % 2 === 1) }))
+      console.log(
+        JSON.stringify({ i, plan, ...fight(b, foe, dice, mode.endsWith('mute'), i % 2 === 1) })
+      )
     } catch (e) {
       console.error(i, plan, b.independent.at(-1).skills[0].labels)
       throw e

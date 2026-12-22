@@ -7,6 +7,7 @@ import {
   encode,
   variedFlawGenerator,
   partnerGenerator,
+  variedPartnerGenerator,
   currentGenerator,
 } from '../../src/journey/journey.ts'
 const server = await preview({
@@ -21,15 +22,19 @@ const browser = await chromium.launch({
 })
 try {
   for (const mobile of [false, true]) {
-    for (const [seed, choice, name, label, amount] of [
+    for (const [seed, choice, name, label, amount, signature] of [
       [48, 1, 'Tail Fin', 'Under 70% Wounded', 70],
       [1, 1, 'Coal Bed', 'Over 50% Wounded', 50],
       [16, 2, 'Wisp', 'Support', 0],
       [1457684129, 2, 'Wisp', 'Self-Directed', 0],
+      [1457684129, 2, 'Wisp', 'Stationary', 0, 'Pin to the Bank'],
+      [2571255623, 0, 'Patter', '2 Targets', 0, 'Hide the Trail'],
+      [3098215656, 0, 'Rattle', 'Over 20% Wounded', 20, 'Stitch the Gap'],
     ]) {
-      const v =
-        seed === 1457684129
-          ? currentGenerator
+      const v = signature
+        ? currentGenerator
+        : seed === 1457684129
+          ? variedPartnerGenerator
           : mobile && amount
             ? variedFlawGenerator
             : partnerGenerator
@@ -63,17 +68,22 @@ try {
       await select(tag)
       const pop = p.locator('.tip:popover-open')
       await pop.waitFor()
+      if (signature) assert((await p.locator('dialog').innerText()).includes(signature))
       if (amount) assert((await pop.innerText()).includes(amount + '% of your Defeat Threshold'))
-      else
+      else if (!signature)
         assert.match(
           await p.locator('dialog').innerText(),
-          v === currentGenerator ? /Crack the Shell/ : /Thin Glass/
+          v === variedPartnerGenerator ? /Crack the Shell/ : /Thin Glass/
         )
       assert.doesNotMatch(await p.locator('dialog').textContent(), /×10\)%/)
       assert(await p.locator('dialog').evaluate((n) => n.scrollWidth <= n.clientWidth))
       assert.deepEqual(errors, [])
       await p.screenshot({
-        path: '.artifacts/review40/' + (mobile ? 'touch' : 'desktop') + seed + '.png',
+        path:
+          (signature ? '.artifacts/review42/' : '.artifacts/review40/') +
+          (mobile ? 'touch' : 'desktop') +
+          seed +
+          '.png',
       })
       console.log(v, mobile ? 'touch' : 'keyboard', name, label)
       await p.close()

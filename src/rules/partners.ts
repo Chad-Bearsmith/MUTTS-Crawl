@@ -41,6 +41,10 @@ function profile(p: Purchase): Profile {
   return 'drum'
 }
 
+export function weaknessTheme(p: Purchase) {
+  return traits[profile(p)]
+}
+
 type Kind = 'type' | 'bane' | 'mend'
 type Part = { kind: Kind; cost: number; mods: Binding[]; weight: number }
 const candidates: Part[] = []

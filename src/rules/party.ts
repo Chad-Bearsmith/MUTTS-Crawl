@@ -50,7 +50,7 @@ export type Party = {
   expandedTags?: true
   mandatoryTags?: true
   variedFlaws?: true
-  partners?: true | 'varied'
+  partners?: true | 'varied' | 'adaptive'
   marks: Reference[]
   pending?: Improvement
   phase: 'play' | 'improve'

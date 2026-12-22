@@ -59,7 +59,16 @@ test('Three distinct plans, budgeted independently of opponent, slot and appeara
         )
         assert.ok(
           child.flaws.every((p) =>
-            p.labels.some((l) => l.startsWith('Amplify ') || l === 'Reduce Recover')
+            p.labels.some(
+              (l) =>
+                l.startsWith('Amplify ') ||
+                [
+                  'Reduce Recover',
+                  'Reduce Boon',
+                  'Reduce Remove Bane',
+                  'Reduce Environmental Boon',
+                ].includes(l)
+            )
           )
         )
         const body = b.skills.find((p) => p.name === child.ownerSkill)!

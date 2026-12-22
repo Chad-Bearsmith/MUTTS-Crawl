@@ -1,6 +1,7 @@
 import { varyKit, type LegacyPool } from './archetypes/variation.ts'
 // Build Review 09. Profile first, purchases second. No encounter, appearance,
 // or future rolls enter this draw. Profiles are never stored on the character.
+import { adaptiveFlaws } from './partnerFlaws.ts'
 import { varyPartner } from './partnerRoles.ts'
 import { partnerFlaws, alignPartner } from './partners.ts'
 import { favorInnate } from './innate.ts'
@@ -128,7 +129,7 @@ export function generateBuild(
   seed: number,
   choice = 0,
   legacy: LegacyPool | false = false,
-  partners: boolean | 'varied' = 'varied'
+  partners: boolean | 'varied' | 'adaptive' = 'adaptive'
 ): Build {
   const card = draft(seed, legacy === true)[choice]
   if (!card) throw Error('Unknown starting choice')
@@ -139,7 +140,7 @@ export function assembleStarter(
   card: Card,
   seed = card.seed,
   original = false,
-  partners: boolean | 'varied' = 'varied'
+  partners: boolean | 'varied' | 'adaptive' = 'adaptive'
 ): Build {
   const { plan, reach } = card
   const r = stream(card.seed)
@@ -651,9 +652,12 @@ export function assembleStarter(
   if (!original && partners)
     for (const child of independent) {
       const base = alignPartner(child.skills[0], skills)
-      const p = partners === 'varied' ? varyPartner(card.seed, child.ownerSkill, base, skills) : base
+      const p =
+        partners === true
+          ? base
+          : varyPartner(card.seed, child.ownerSkill, base, skills, partners === 'adaptive')
       child.skills[0] = p
-      child.flaws = partnerFlaws(card.seed, p, skills)
+      child.flaws = (partners === 'adaptive' ? adaptiveFlaws : partnerFlaws)(card.seed, p, skills)
     }
   checkDefaultStarter(build)
   return build

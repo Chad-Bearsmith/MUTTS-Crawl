@@ -1,11 +1,27 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 42 release
+
+Goal — Publish the approved Independent archetypes and Flaws as 0.8.27 and verify the game and offline update path.
+
+- [x] Record the approval and update player guidance. Preserve the reviewed generator and existing Journey decisions.
+- [ ] Check the production build, publish to main, verify GitHub Actions and compare the live assets with the release. Check v12 and v13 Journeys and the PWA update.
+
+## Codex Plan · Build Review 42 — Independent Flaws and archetypes
+
+Goal — Give Independents thematic weaknesses of varied impact and expand the decisions they offer in combat. Keep starter and Reward odds, separate FP funding, and the 0.8.26 playtest intact.
+
+- [x] Compare all nine BP limits. Check exact funding, role eligibility, genuinely distinct alternatives, shared Skills and progression.
+- [x] Exercise the new roles in combat and compare matched fights against the prior generator and withheld signatures. Verify 114 examples and repeat Veil with different target choices.
+- [x] Check old saves and new Journeys, desktop and touch play, production build and regressions. Type checks, 398 game tests, 84 browser tests and playable Journey checks passed.
+- [x] Designer approved [Build Review 42](BUILD-REVIEW-42.md) for the playtest.
+
 ## Codex Plan · Build Review 41 release
 
 Goal — Publish the approved Independent Skill expansion as 0.8.26 and verify new and existing Journeys.
 
 - [x] Record designer approval, update the player guide and prepare the release without changing the reviewed generator.
-- [ ] Verify the production build, publish to main and check GitHub Pages, offline updates and save replay.
+- [x] Verify the release build and publish to main. [GitHub Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/51085640446) deployed 4f7b0c7. The live HTML, service worker, script and CSS matched the staged files. Desktop and emulated phone checks verified v12 exports, v11 and v12 Reward choices and Wisp spending its own AP while Rowan kept both. An active v11 Journey updated at the title and resumed offline with Flare intact.
 
 ## Codex Plan · Build Review 41 — Independent Skill variety
 
