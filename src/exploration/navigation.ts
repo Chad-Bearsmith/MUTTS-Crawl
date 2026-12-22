@@ -131,6 +131,25 @@ export function paths(g: Grid, from: number, goal?: (n: number) => boolean) {
   }
   return { prev, route: [] as number[] }
 }
+// Overworld ground taps have one exact destination. Only reject a tap when
+// the entire destination patch has been visited without finding the player.
+// Set iteration visits newly added neighbours in order. At the budget, leave
+// the decision and the route's tie-breaking to the ordinary forward search.
+export function isolatedGround(g: Grid, from: number, to: number): boolean {
+  const seen = new Set([to])
+  for (const p of seen) {
+    if (p === from) return false
+    for (const d of step) {
+      const next = p + d
+      if (!seen.has(next) && pass(g, next)) {
+        seen.add(next)
+        if (seen.size >= 2048) return false
+      }
+    }
+  }
+  return true
+}
+
 // A single byte per cell stores the return direction. Only two frontier
 // rows stay resident, even if a tap across a river requires a long detour.
 const taps = new WeakMap<Grid, Uint8Array>()

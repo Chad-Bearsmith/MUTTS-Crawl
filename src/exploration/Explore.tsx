@@ -13,7 +13,17 @@ import { dungeonStock } from '../dungeon/expedition.ts'
 import { Skill } from '../encounters/Info.tsx'
 import { closest, grid, load, foot, painter, usable, names } from './scene.ts'
 import { actions, buttons, panel, chart } from './panel.ts'
-import { px, py, node, inReach, travelPath, step, pass, type Mark } from './navigation.ts'
+import {
+  px,
+  py,
+  node,
+  inReach,
+  isolatedGround,
+  travelPath,
+  step,
+  pass,
+  type Mark,
+} from './navigation.ts'
 import './explore.css'
 
 type Options = Screen & {
@@ -355,6 +365,7 @@ export function Explore(props: Options) {
     if ((o && !usable(j, o)) || (!o && !pass(g, to))) return
     const match = (p: number) => (o ? inReach(p, o) : p === to)
     if (match(foot(j))) return o && interact(o)
+    if (!d && !o && isolatedGround(g, foot(j), to)) return
     current.queue = travelPath(g, foot(j), match)
     if (current.queue.length) current.target = o
   }

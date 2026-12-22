@@ -72,7 +72,7 @@ Every **town Market** restocks once when you complete a dungeon. New stock accou
 
 ## Saves and Offline Play
 
-**Playtest 0.8.30 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
+**Playtest 0.8.31 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
 
 Your first Continue with a compatible save from 0.8.8 through 0.8.27 (`journey-v17`) converts it once. Longer Journeys can take a while on this first open. **To keep a copy that works with the older game, export it before opening it in 0.8.28.** Earlier releases cannot open new `journey-v18` files.
 
