@@ -287,7 +287,13 @@ export const route = (m: MapData, from: number, to: number) => path(from, to, (p
 
 // Refill only cleared sites. Keep the selected package even when the party
 // later trains, sells equipment, or returns from another Expedition.
-export function repopulate(w: World, seed: number, build: Build, original = false): World {
+export function repopulate(
+  w: World,
+  seed: number,
+  build: Build,
+  original = false,
+  priorPower = false
+): World {
   const completions = w.completions + 1,
     epochs = w.epochs.slice()
   const next = {
@@ -300,7 +306,7 @@ export function repopulate(w: World, seed: number, build: Build, original = fals
     rivals: w.rivals.slice(),
     cleared: [],
   }
-  const ceiling = powerBand(build)
+  const ceiling = powerBand(build, priorPower)
   const map =
     w.terrain && w.cleared.length ? expandedArea(seed, arrivalsFor(completions), w.tiers) : undefined
   for (const i of w.cleared) {
@@ -311,7 +317,7 @@ export function repopulate(w: World, seed: number, build: Build, original = fals
     if (!original)
       next.groups[i] = worldGroup(
         { seed: draw, tier: next.tiers[i], rival: next.rivals[i] },
-        powerValue(build)
+        powerValue(build, priorPower)
       )
     if (next.terrain && map) {
       const site = map.sites[i]

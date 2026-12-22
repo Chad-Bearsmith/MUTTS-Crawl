@@ -49,6 +49,8 @@ Track dungeon visits, dungeon completions and individual combat wins separately.
 
 Apply [Build Review 11](BUILD-REVIEW-11.md) at site creation. Sample the highest five eligible BP investments once per Expedition or overworld refill. Keep the selected package and any [situational Enemy](BUILD-REVIEW-07.md) fixed through changes to equipment, party purchases and Mist. Determine the actual Environmental Zone from the current water level when combat starts. For new Journeys apply [Review 20](BUILD-REVIEW-20.md) to ordinary slots. Check the unrounded average at each midpoint, replace the entire rolled slot, and freeze the group alongside each solo package. Roll once across all floors for at most one optional group. Always keep mandatory guardians, specialists and actual Bosses solo. Earlier generator revisions continue to draw only solo opponents. Every Expedition requires at least one visible guardian victory. A relic or bell can still be protected by a Basic Foe.
 
+[Review 46](EQUIPMENT-DESIGN.md) counts the permanent personal Skills of regular Independents alongside their bodies. Exclude all Equipment, including attached Skills, transferred items, purchased Independent bodies and their personal Skills. Each owned purchase contributes at most once. Shared copies add nothing. Keep the previous calculation for recorded legacy commands.
+
 Review replacement distribution, the frequency of new entrances and long-run map capacity in [Milestone 9](PLAN.md#codex-plan--milestone-9--build-and-run-refinement). A clear need not add an entrance every time.
 
 ## Overworld Size Target

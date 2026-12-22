@@ -1,5 +1,21 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 46 release
+
+Goal — Publish 0.8.29 on GitHub Pages. Preserve existing prices and saved shelves.
+
+- [x] Record approval, update the player guide and prepare the reviewed Market and BP Power changes for publication.
+- [ ] Verify GitHub Actions, compare the live files and check purchases, resale and the installed update path.
+
+## Codex Plan · Build Review 46 — Procedural Equipment
+
+Goal — Test town generation and party-wide difficulty scoring across the 64 starter archetypes. Preserve existing treasure, trader stock, prices, threshold tables and previous save decisions.
+
+- [x] Audit the Tag library and establish the [Equipment Design & Generation Guide](EQUIPMENT-DESIGN.md).
+- [x] Implement varied, ownership-aware Market offers including Independent purchases and test linked equipment.
+- [x] Count permanent Independent Skills, exclude all Equipment, and verify old saves, held stock and new encounters.
+- [x] Test all starter archetypes, mechanics, state and interface. The designer approved [Build Review 46](BUILD-REVIEW-46.md) for release with the existing Equipment prices.
+
 ## Codex Plan · Build Review 44 release
 
 Goal — Publish direct Journey saves as 0.8.28 and verify conversion, recovery and offline play.

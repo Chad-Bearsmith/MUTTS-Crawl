@@ -1,3 +1,4 @@
+import { independentGear } from '../rules/equipment.ts'
 // Build Review 10. A prize buys one permanent purchase. A new companion's
 // creation budget is separate from later grants made to its own inventory.
 import { newPartner, partnerOptions } from '../rules/partnerRoles.ts'
@@ -65,7 +66,8 @@ export function prize(
   otherThan?: Purchase
 ): Bonus {
   const actor = s.field.find((u) => u.body?.name === recipient)
-  if (!actor || (newBody && recipient !== undefined)) throw Error('Invalid Reward recipient')
+  if (!actor || (actor.body && independentGear(actor.body)) || (newBody && recipient !== undefined))
+    throw Error('Invalid Reward recipient')
   const r = stream(seed)
   const words = stream((seed ^ 0x7411af07) >>> 0)
   const used = new Set(

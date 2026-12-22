@@ -1,0 +1,322 @@
+[
+  {
+    "plan": "Orchard Keeper",
+    "seed": 2654435769,
+    "choice": 1
+  },
+  {
+    "plan": "Gale Sailor",
+    "seed": 1013904242,
+    "choice": 2
+  },
+  {
+    "plan": "Pilgrim Ox",
+    "seed": 3668340011,
+    "choice": 0
+  },
+  {
+    "plan": "Coin Diver",
+    "seed": 2027808484,
+    "choice": 1
+  },
+  {
+    "plan": "Bark Tanner",
+    "seed": 387276957,
+    "choice": 2
+  },
+  {
+    "plan": "Moon Moth",
+    "seed": 3041712726,
+    "choice": 0
+  },
+  {
+    "plan": "Cloud Scribe",
+    "seed": 1401181199,
+    "choice": 1
+  },
+  {
+    "plan": "Moor Strider",
+    "seed": 4055616968,
+    "choice": 2
+  },
+  {
+    "plan": "Briar Knight",
+    "seed": 2415085441,
+    "choice": 0
+  },
+  {
+    "plan": "Fire Eater",
+    "seed": 774553914,
+    "choice": 1
+  },
+  {
+    "plan": "Amber Host",
+    "seed": 1788458156,
+    "choice": 0
+  },
+  {
+    "plan": "Storm Glass",
+    "seed": 147926629,
+    "choice": 1
+  },
+  {
+    "plan": "Wheelwright",
+    "seed": 1161830871,
+    "choice": 0
+  },
+  {
+    "plan": "Town Crier",
+    "seed": 3816266640,
+    "choice": 1
+  },
+  {
+    "plan": "Millwright",
+    "seed": 2175735113,
+    "choice": 2
+  },
+  {
+    "plan": "Thicket Cook",
+    "seed": 535203586,
+    "choice": 0
+  },
+  {
+    "plan": "Bone Piper",
+    "seed": 3189639355,
+    "choice": 1
+  },
+  {
+    "plan": "Salt Skater",
+    "seed": 1549107828,
+    "choice": 2
+  },
+  {
+    "plan": "Honey Knife",
+    "seed": 2563012070,
+    "choice": 1
+  },
+  {
+    "plan": "Beacon Thief",
+    "seed": 295853258,
+    "choice": 2
+  },
+  {
+    "plan": "Wind Dancer",
+    "seed": 3964193269,
+    "choice": 2
+  },
+  {
+    "plan": "Kiln Doctor",
+    "seed": 2323661742,
+    "choice": 0
+  },
+  {
+    "plan": "Plague Mask",
+    "seed": 3337565984,
+    "choice": 2
+  },
+  {
+    "plan": "Crane Archer",
+    "seed": 56502930,
+    "choice": 1
+  },
+  {
+    "plan": "Ash Weaver",
+    "seed": 2710938699,
+    "choice": 2
+  },
+  {
+    "plan": "Thread Mender",
+    "seed": 3724842941,
+    "choice": 1
+  },
+  {
+    "plan": "Canyon Guide",
+    "seed": 443779887,
+    "choice": 0
+  },
+  {
+    "plan": "Sun Shepherd",
+    "seed": 1457684129,
+    "choice": 2
+  },
+  {
+    "plan": "Veil Fisher",
+    "seed": 4112119898,
+    "choice": 0
+  },
+  {
+    "plan": "Quiet Judge",
+    "seed": 2471588371,
+    "choice": 1
+  },
+  {
+    "plan": "Ink Smuggler",
+    "seed": 831056844,
+    "choice": 2
+  },
+  {
+    "plan": "Glassblower",
+    "seed": 3485492613,
+    "choice": 0
+  },
+  {
+    "plan": "Sundial Keeper",
+    "seed": 1844961086,
+    "choice": 1
+  },
+  {
+    "plan": "River Smith",
+    "seed": 2858865328,
+    "choice": 0
+  },
+  {
+    "plan": "Lantern Eel",
+    "seed": 1218333801,
+    "choice": 1
+  },
+  {
+    "plan": "Borrowed Hours",
+    "seed": 3872769570,
+    "choice": 2
+  },
+  {
+    "plan": "Rook Keeper",
+    "seed": 2232238043,
+    "choice": 0
+  },
+  {
+    "plan": "Shrine Fox",
+    "seed": 2619515000,
+    "choice": 2
+  },
+  {
+    "plan": "Rain Runner",
+    "seed": 978983473,
+    "choice": 0
+  },
+  {
+    "plan": "Wake Sentinel",
+    "seed": 352356188,
+    "choice": 0
+  },
+  {
+    "plan": "Moon Fencer",
+    "seed": 1126910102,
+    "choice": 1
+  },
+  {
+    "plan": "Coal Broker",
+    "seed": 2140814344,
+    "choice": 0
+  },
+  {
+    "plan": "Salt Marshal",
+    "seed": 1514187059,
+    "choice": 0
+  },
+  {
+    "plan": "Grave Gardener",
+    "seed": 2915368258,
+    "choice": 1
+  },
+  {
+    "plan": "Glass Diver",
+    "seed": 1662113688,
+    "choice": 1
+  },
+  {
+    "plan": "Mirror Monk",
+    "seed": 21582161,
+    "choice": 2
+  },
+  {
+    "plan": "Twin Chime",
+    "seed": 2676017930,
+    "choice": 0
+  },
+  {
+    "plan": "Beacon Keeper",
+    "seed": 1035486403,
+    "choice": 1
+  },
+  {
+    "plan": "Tea Brewer",
+    "seed": 3689922172,
+    "choice": 2
+  },
+  {
+    "plan": "Undertow",
+    "seed": 2049390645,
+    "choice": 0
+  },
+  {
+    "plan": "Candle Tender",
+    "seed": 3063294887,
+    "choice": 2
+  },
+  {
+    "plan": "Lock Warden",
+    "seed": 4077199129,
+    "choice": 1
+  },
+  {
+    "plan": "Tide Reader",
+    "seed": 169508790,
+    "choice": 0
+  },
+  {
+    "plan": "Dusk Hunter",
+    "seed": 3837848801,
+    "choice": 0
+  },
+  {
+    "plan": "Seal Cutter",
+    "seed": 3119797817,
+    "choice": 0
+  },
+  {
+    "plan": "Drum Major",
+    "seed": 2880447489,
+    "choice": 2
+  },
+  {
+    "plan": "Reef Keeper",
+    "seed": 1239915962,
+    "choice": 0
+  },
+  {
+    "plan": "Blacksmith’s Heir",
+    "seed": 613288677,
+    "choice": 0
+  },
+  {
+    "plan": "Bell Jumper",
+    "seed": 2014469876,
+    "choice": 1
+  },
+  {
+    "plan": "Kite Courier",
+    "seed": 2401746833,
+    "choice": 0
+  },
+  {
+    "plan": "Hollow Flute",
+    "seed": 3415651075,
+    "choice": 2
+  },
+  {
+    "plan": "Reed Piper",
+    "seed": 2549673462,
+    "choice": 1
+  },
+  {
+    "plan": "Riddle Teller",
+    "seed": 4098781290,
+    "choice": 0
+  },
+  {
+    "plan": "Rope Maker",
+    "seed": 1560499879,
+    "choice": 2
+  }
+]

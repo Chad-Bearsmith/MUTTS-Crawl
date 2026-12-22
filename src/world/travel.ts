@@ -60,7 +60,7 @@ export function challenge(j: Journey, i: number) {
   run.stage = s.stage
   return run
 }
-export function travel(j: Journey, a: TravelAct) {
+export function travel(j: Journey, a: TravelAct, priorPower = false) {
   if (j.place !== 'town' && j.place !== 'world') throw Error('Return to town first')
   const w = (j.world = { ...j.world })
   const m = area(j)
@@ -127,6 +127,6 @@ export function travel(j: Journey, a: TravelAct) {
       return
     case 'dungeon':
       if ('boss' in a || 'moon' in a || 'kiln' in a) throw Error('Invalid dungeon options')
-      return visit(j, { type: 'enter', kiln: s.kiln, entrance: a.index })
+      return visit(j, { type: 'enter', kiln: s.kiln, entrance: a.index }, false, priorPower)
   }
 }

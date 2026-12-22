@@ -46,7 +46,8 @@ export function opponent(j: Journey, i: number) {
 export function visit(
   j: Journey,
   a: ExpeditionAct | { type: 'enter'; kiln: boolean; entrance: number },
-  legacyEconomy = false
+  legacyEconomy = false,
+  priorPower = false
 ) {
   if (a.type === 'enter') {
     if (j.place !== 'world' || j.party.field[0].defeated) throw Error('Reach the entrance first')
@@ -61,7 +62,7 @@ export function visit(
       seed,
       j.visits++,
       moon,
-      powerBand(j.party.build),
+      powerBand(j.party.build, priorPower),
       j.world.revisedDungeons ? (a.kiln ? 'kiln' : 'belfry') : 'classic'
     )
     j.dungeon.outsideEarnings = j.earnings
@@ -77,7 +78,7 @@ export function visit(
     if (!j.legacy)
       placeDungeonGroup(
         j.dungeon.maps.flatMap((m) => m.spawns),
-        powerValue(j.party.build),
+        powerValue(j.party.build, priorPower),
         j.dungeon.maps[0].seed
       )
     if (j.world.foot !== undefined) j.dungeon.foot = center(j.dungeon.pos)
@@ -227,7 +228,7 @@ export function visit(
       if (d.complete) return back()
       if (!legacyEconomy) secureDungeon(j)
       d.complete = true
-      j.world = repopulate(j.world, j.seed, j.party.build, !!j.legacy)
+      j.world = repopulate(j.world, j.seed, j.party.build, !!j.legacy, priorPower)
       f.unlocked = true
       grant(30, (d.kiln ? 'Kiln' : 'Belfry') + ' complete · Town Lift ready')
       return

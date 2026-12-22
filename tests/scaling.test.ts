@@ -45,9 +45,11 @@ test('Review 11 · five purchased BP values, a single Universal candidate and no
   for (let i = 0; i < 200 && !partner.independent.length; i++) partner = generateBuild(i, 0)
   assert(partner.independent.length)
   partner.independent[0].skills[0].points = 500
-  assert.equal(powerValue(partner), 100)
+  assert.equal(powerValue(partner, true), 100)
+  assert.equal(powerValue(partner), 180)
   partner.skills.find((q) => q.fn === 'Independent')!.points += 50
-  assert.equal(powerValue(partner), 110)
+  assert.equal(powerValue(partner, true), 110)
+  assert.equal(powerValue(partner), 190)
 })
 
 test('Review 11 · every solo package is generated at its limit, never a step early', () => {

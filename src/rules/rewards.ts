@@ -1,3 +1,4 @@
+import { independentGear } from './equipment.ts'
 // SRD Wealth & Rewards. Transfer the actual instances, including spent Uses,
 // remaining Charges and partially depleted Static Magnitudes. A transfer
 // never recalculates the price, refreshes a tracker or creates a second copy.
@@ -34,6 +35,8 @@ export function handover(from: Unit, to: Unit, name: string, payer?: Unit, field
     (payer && (![from, to].includes(payer) || payer.defeated || from.removed || to.removed))
   )
     throw Error('Invalid transfer')
+  if ((to.body && independentGear(to.body)) || (from.body && independentGear(from.body)))
+    throw Error('Independent equipment has fixed Skills')
   const items = owned(from)
     .filter((i) => !i.inherited && i.purchase.purpose === 'Reward')
     .map(({ purchase: p }) => ({ id: p.name, owner: from.id, bindings: p.bindings }))
@@ -51,7 +54,7 @@ export function handover(from: Unit, to: Unit, name: string, payer?: Unit, field
     i.purchase.labels.some((t) => t === 'Shared' || t === 'Shared Only')
   )
   const prior = field.filter((u) => u.owner === from.id)
-  const recipients = field.filter((u) => u.owner === to.id)
+  const recipients = field.filter((u) => u.owner === to.id && !(u.body && independentGear(u.body)))
   if (shared.length && (to.body || !recipients.length))
     throw Error('Shared Skills require an owner with Independent Skills')
   if ([...to.catalog, ...to.held].some((i) => moved.has(i.purchase.name)))

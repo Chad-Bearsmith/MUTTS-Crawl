@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { currentState, decodeState } from '../src/journey/direct.ts'
-import { advance, singleTagGenerator, encode, type Journey } from '../src/journey/journey.ts'
+import { advance, singleTagGenerator, encode, townStock, type Journey } from '../src/journey/journey.ts'
 import { valleyJourney as journey } from '../scripts/valley-fixture.ts'
 import { approach, use, visit } from '../scripts/play-route.ts'
 import { stock } from '../src/journey/goods.ts'
@@ -346,7 +346,7 @@ test.describe('landscape phone at 2× physical output', () => {
   })
   test('Market · inspect adaptive equipment and buy the displayed tonic by touch', async ({ page }) => {
     const start = journey(0, 0)
-    const list = stock(0, 0, false, start.party)
+    const list = townStock(start)
     await loadJourney(page, start)
     await button(page, 'Market').tap()
     await expect(page.locator('.desk h3').first()).toContainText('Restock on Dungeon Clear')

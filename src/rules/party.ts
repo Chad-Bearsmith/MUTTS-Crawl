@@ -1,3 +1,4 @@
+import { fixedPersonalSkill, independentGear } from './equipment.ts'
 import { companions } from './earned.ts'
 import { kitContext } from './earnedBindings.ts'
 import { useful } from './opportunities.ts'
@@ -156,11 +157,12 @@ function dependencies(field: Unit[], extra: Context = {}) {
   const missing = new Set<string>()
   for (const owner of field.filter((u) => !u.owner)) {
     const children = field.filter((t) => t.owner === owner.id)
+    const canShare = children.some((u) => u.body && !independentGear(u.body))
     const inherited = children.flatMap((u) =>
       u.catalog.filter((i) => i.inherited && i.purchase.labels.includes('Inherited Only'))
     )
     for (const { purchase: p } of [...owner.catalog, ...owner.held, ...inherited]) {
-      if (!children.length && p.labels.some((t) => t === 'Shared' || t === 'Shared Only'))
+      if (!canShare && p.labels.some((t) => t === 'Shared' || t === 'Shared Only'))
         missing.add(JSON.stringify([owner.id, p.name, 'Shared']))
       if (children.length < 2 && p.labels.some((t) => t === 'Inherited' || t === 'Inherited Only'))
         missing.add(JSON.stringify([owner.id, p.name, 'Inherited']))
@@ -460,7 +462,14 @@ export type PartyCommand =
     }
   | { type: 'awardWealth'; amount: number }
   | { type: 'awardTag'; skill: Reference; tag: Binding; companion?: Binding; context?: Context }
-  | { type: 'buyEquipment'; skill: Purchase; price: number; context?: Context }
+  | {
+      type: 'buyEquipment'
+      skill: Purchase
+      price: number
+      context?: Context
+      independent?: Omit<Independent, 'ownerSkill'>
+      attachments?: Purchase[]
+    }
   | { type: 'townRest' }
   | { type: 'training'; train: Reference[] }
   | { type: 'activeScene' }
@@ -518,6 +527,11 @@ function act(s: Party, a: PartyCommand) {
     }
     case 'sell': {
       const p = ownedSkills(s.build, a.skill).find((p) => p.name === a.skill.name)
+      if (
+        a.skill.independent &&
+        s.build.skills.some((q) => q.name === a.skill.independent && independentGear(q))
+      )
+        throw Error('Sell the whole Independent')
       if (!p || !rewardTagged(p) || p.bindings.some((b) => b.id === 'reward-unique.attached-to-x'))
         throw Error('Not for sale')
       if (!Number.isSafeInteger(a.price) || a.price <= 0 || !Number.isSafeInteger(s.wealth + a.price))
@@ -547,7 +561,13 @@ function act(s: Party, a: PartyCommand) {
       // Post-creation grants never draw on the body's original FP budget.
       if (a.type === 'awardSkill' && a.recipient !== undefined) {
         const child = s.build.independent.find((i) => i.ownerSkill === a.recipient)
-        if (!child || a.independent || p.fn === 'Independent' || rewardTagged(p))
+        if (
+          !child ||
+          s.build.skills.some((q) => q.name === a.recipient && independentGear(q)) ||
+          a.independent ||
+          p.fn === 'Independent' ||
+          rewardTagged(p)
+        )
           throw Error('Invalid Independent Reward')
         const granted = compile(p.name, p.points, p.bindings, {
           purpose: 'Reward',
@@ -574,7 +594,12 @@ function act(s: Party, a: PartyCommand) {
       if ([...s.build.universal, ...s.build.skills].some((q) => q.name === granted.name))
         throw Error('Duplicate Reward')
       if (a.type === 'buyEquipment') {
-        if (!granted.labels.includes('Transferable')) throw Error('Equipment requires Transferable')
+        if (independentGear(granted)) {
+          if (!a.independent?.skills.length || a.attachments?.length)
+            throw Error('Invalid Independent equipment')
+          s.build.independent.push(createIndependent(s.build, granted, a.independent, a.context))
+        } else if (!granted.labels.includes('Transferable') || a.independent)
+          throw Error('Equipment requires Transferable')
         if (!Number.isSafeInteger(a.price) || a.price < 1 || s.wealth < a.price)
           throw Error('Invalid price or insufficient Wealth')
         s.wealth -= a.price
@@ -584,6 +609,22 @@ function act(s: Party, a: PartyCommand) {
       if (a.type === 'awardSkill' && p.unsecured && granted.labels.includes('Transferable'))
         granted.unsecured = true
       s.build.skills.push(granted)
+      if (a.type === 'buyEquipment')
+        for (const child of a.attachments ?? []) {
+          if (
+            !child.bindings.some(
+              (t) => t.id === 'reward-unique.attached-to-x' && t.x === granted.name
+            ) ||
+            [...s.build.skills, ...s.build.universal].some((p) => p.name === child.name)
+          )
+            throw Error('Invalid attached Skill')
+          s.build.skills.push(
+            compile(child.name, child.points, child.bindings, {
+              purpose: 'Reward',
+              context: context(s.build),
+            })
+          )
+        }
       sync(s)
       return
     }
@@ -669,14 +710,19 @@ function createIndependent(
   items?: Omit<Independent, 'ownerSkill'>,
   extra?: Context
 ): Independent {
-  const shared = b.skills.filter((p) => p.labels.includes('Shared') || p.labels.includes('Shared Only'))
+  const fixed = independentGear(body)
+  const shared = fixed
+    ? []
+    : b.skills.filter((p) => p.labels.includes('Shared') || p.labels.includes('Shared Only'))
   const seen = new Set(shared.map((p) => p.name))
   let scope = shared.reduce(extend, extra ?? {})
   function bind(p: Purchase, purpose: 'Skill' | 'Flaw') {
     if (seen.has(p.name)) throw Error('Duplicate Independent purchase')
     seen.add(p.name)
+    const fixedSkill = fixed && purpose === 'Skill'
+    if (fixedSkill && !fixedPersonalSkill(p)) throw Error('Invalid fixed equipment Skill')
     const next = compile(p.name, p.points, p.bindings, {
-      purpose,
+      purpose: fixedSkill ? 'Reward' : purpose,
       context: scope,
       independent: true,
       uncredited: p.uncredited,

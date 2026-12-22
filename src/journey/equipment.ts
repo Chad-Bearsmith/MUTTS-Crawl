@@ -1,10 +1,9 @@
-// The display, purchase, trader and treasure paths all call stock(). The
-// three BP bands are independent of the rolls used to select the design.
+// This is the baseline for town, trader and treasure stock. Only the town
+// Market rotates the designs after the three budgets are drawn.
 import { favorInnate } from '../rules/innate.ts'
 import { compile, stream, type Purchase } from '../rules/construction.ts'
 import { lookup, type Binding } from '../rules/library.ts'
-// Only these permanent Skill properties influence equipment. Towns keep
-// this small snapshot between clears, while dungeon loot uses the live party.
+// Earlier saves only stored these properties. Dungeon loot uses the live party.
 export type Outfit = { build: { skills: Pick<Purchase, 'fn' | 'labels' | 'bindings'>[] } }
 type Tag = string | Binding
 const x = (id: string, x: string) => ({ id, x })

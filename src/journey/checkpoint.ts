@@ -42,7 +42,7 @@ export function assemble(base: Base, head: Head | undefined) {
     data.rules41From ??= n
     data.economyFrom ??= n
   }
-  const { version, generator, seed, choice, identity, rules41From, economyFrom } = data
+  const { version, generator, seed, choice, identity, rules41From, economyFrom, equipmentFrom } = data
   return JSON.stringify({
     version,
     unread: head.unread,
@@ -52,6 +52,7 @@ export function assemble(base: Base, head: Head | undefined) {
     identity,
     rules41From,
     economyFrom,
+    equipmentFrom,
     history: actions.concat(head.tail),
   })
 }

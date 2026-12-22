@@ -1,3 +1,4 @@
+import { equipment, independentGear } from '../rules/equipment.ts'
 import { modelOf } from '../encounters/cast.ts'
 import { createPortal } from 'react-dom'
 import { createContext, useContext, type ReactNode, useState } from 'react'
@@ -60,7 +61,7 @@ export function Sheet({
             .filter(
               (i) =>
                 i.ref.independent === u.body?.name &&
-                (view === 'all' || i.p.labels.includes('Transferable') === (view === 'Equipment'))
+                (view === 'all' || equipment(i.p) === (view === 'Equipment'))
             )
             .map(({ p, ref }) => (
               <div key={p.name}>
@@ -352,6 +353,16 @@ export function Improve({ j: { party: s }, send }: Screen) {
     </>
   )
 }
+function FixedDetails({ kit }: { kit: { skills: Purchase[]; flaws: Purchase[] } }) {
+  return (
+    <details>
+      <summary>Fixed Skills &amp; Flaws</summary>
+      {[...kit.skills, ...kit.flaws].map((p) => (
+        <Skill key={p.name} p={p} />
+      ))}
+    </details>
+  )
+}
 export function Market({ j, send }: Screen) {
   const s = j.party
   return (
@@ -359,19 +370,32 @@ export function Market({ j, send }: Screen) {
       <h3>
         Restock on Dungeon Clear<small>{s.wealth}¤</small>
       </h3>
-      {townStock(j).map(({ skill, price }, index) => {
+      {townStock(j).map(({ skill, price, independent, attachments }, index) => {
         const sold = j.sold.includes(index + 3 * j.world.town)
-        const owned = s.build.skills.some((p) => p.name === skill.name)
+        const owned = s.build.skills.some(
+          (p) => p.name === skill.name || attachments?.some((a) => a.name === p.name)
+        )
+        const blocked =
+          !sold &&
+          !owned &&
+          s.wealth >= price &&
+          attempt(() => stepParty(s, { type: 'buyEquipment', skill, price, independent, attachments }))
+            .error
         return (
           <div key={index} className="service">
             <Skill p={skill} />
+            {independent && <FixedDetails kit={independent} />}
+            {attachments?.map((p) => (
+              <Skill key={p.name} p={p} />
+            ))}
+            {blocked && <p>{blocked}</p>}
             <button
-              disabled={sold || owned || s.wealth < price}
+              disabled={sold || owned || !!blocked || s.wealth < price}
               onClick={() => send({ type: 'buy', index })}
             >
               {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
             </button>
-            {!sold && !owned && s.wealth >= price && (
+            {!sold && !owned && !blocked && s.wealth >= price && (
               <small>{s.wealth - price} Wealth after purchase</small>
             )}
           </div>
@@ -380,7 +404,7 @@ export function Market({ j, send }: Screen) {
       <h3>Owned Equipment</h3>
 
       {inventory(s)
-        .filter(({ p }) => p.labels.includes('Transferable'))
+        .filter(({ p }) => p.labels.includes('Transferable') || independentGear(p))
         .map(({ p, ref }, i) => {
           const { remaining, price, from } = resale(s, ref)
           const blocked = attempt(() => stepParty(s, { type: 'sell', skill: ref, price })).error
@@ -391,6 +415,18 @@ export function Market({ j, send }: Screen) {
                 {remaining !== undefined ? ' · ' + remaining + ' Uses Remaining' : ''}
               </b>
               <Skill p={p} />
+              {inventory(s)
+                .filter(
+                  (t) =>
+                    t.ref.independent === ref.independent &&
+                    t.p.bindings.some((b) => b.id === 'reward-unique.attached-to-x' && b.x === p.name)
+                )
+                .map((t) => (
+                  <Skill key={t.p.name} p={t.p} />
+                ))}
+              {independentGear(p) && (
+                <FixedDetails kit={s.build.independent.find((i) => i.ownerSkill === p.name)!} />
+              )}
               {blocked && <p>{blocked}</p>}
               <div className="picks">
                 <button
@@ -402,20 +438,21 @@ export function Market({ j, send }: Screen) {
                 >
                   Sell · {price}¤
                 </button>
-                {s.field
-                  .filter((u) => u.id !== from)
-                  .map((u) => {
-                    const transfer = { type: 'transfer' as const, from, to: u.id, name: p.name }
-                    const reason = attempt(() => stepParty(s, transfer)).error
-                    return (
-                      <div key={u.id}>
-                        <button disabled={!!reason} onClick={() => send(transfer)}>
-                          Give to {u.body?.name ?? j.identity.name}
-                        </button>
-                        {reason && reason !== blocked && <small>{reason}</small>}
-                      </div>
-                    )
-                  })}
+                {!independentGear(p) &&
+                  s.field
+                    .filter((u) => u.id !== from && !(u.body && independentGear(u.body)))
+                    .map((u) => {
+                      const transfer = { type: 'transfer' as const, from, to: u.id, name: p.name }
+                      const reason = attempt(() => stepParty(s, transfer)).error
+                      return (
+                        <div key={u.id}>
+                          <button disabled={!!reason} onClick={() => send(transfer)}>
+                            Give to {u.body?.name ?? j.identity.name}
+                          </button>
+                          {reason && reason !== blocked && <small>{reason}</small>}
+                        </div>
+                      )
+                    })}
               </div>
             </div>
           )

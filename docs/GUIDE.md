@@ -52,7 +52,9 @@ Journeys started since 0.8.14 use the [expanded Tag pool](BUILD-REVIEW-25.md) fo
 
 [Unlucky] gives Disadvantage and reduces Tag cost by 15 BP. A funded Reward also adds 15 BP to the Skill. During Improvement or Fusion, choosing [Unlucky] raises the Skill Total by 15 compared with taking the same BP gain alone. A Skill with [Lucky] cannot take [Unlucky].
 
-Try equipment to change tactics without spending a permanent Skill Reward. Equipment can transfer between your character and Independents. Check remaining Uses before you sell a consumable. See the [Review 10 rules and examples](BUILD-REVIEW-10.md).
+Try Equipment to change tactics without spending a permanent Skill Reward. Ordinary Equipment can transfer between your character and regular Independents. Attached Skills travel and sell together. Check remaining Uses before you sell a consumable.
+
+**Purchasing an Independent.** Open **Fixed Skills & Flaws** before buying an Independent. It joins the party with a fixed kit. It cannot take new Skills, receive equipment, inherit Shared Skills or improve. You can sell it from the Market as one purchase. Starting and earned Independents keep their normal progression.
 
 **Complete the dungeon objective to keep its loot.** Combat Wealth, chest coins and equipment you find stay at risk until you finish the objective. Defeating the guardian alone leaves the loot at risk. You can use or transfer equipment right away. The Journal lists outstanding treasure, and the exit shows exactly what you will lose. If you finish the objective, you secure the dungeon loot immediately. Return safely for Training and Improvement.
 
@@ -60,11 +62,11 @@ Try equipment to change tactics without spending a permanent Skill Reward. Equip
 - **Flee or take a Consequence.** You also lose any unbanked overworld Wealth. A Consequence applies a Flaw. Rest in town before leaving again.
 - **Shop in a dungeon.** Traders accept only secured Wealth. Purchases, existing equipment, permanent Skill and Tag Rewards, and Improvement marks stay with you. Spent Uses stay spent.
 
-Every **town Market** restocks once when you complete a dungeon. Each town has its own stock. A victory in combat, a Rest, a Fusion or an early exit leaves the same offers and sold items in place. A dungeon merchant keeps sales for that floor during the visit. Re-entering generates a fresh dungeon. A blocked sale or transfer names the dependency. Fusion warns you before sacrificing the last Attack in your party.
+Every **town Market** restocks once when you complete a dungeon. In [0.8.29](BUILD-REVIEW-46.md), new stock takes your existing purchases into account. Prices are unchanged. An existing Journey keeps its current stock until the next dungeon completion. Each town has its own stock. A victory in combat, a Rest, a Fusion or an early exit leaves the same offers and sold items in place. A dungeon merchant keeps sales for that floor during the visit. Re-entering generates a fresh dungeon. A blocked sale or transfer names the dependency. Fusion warns you before sacrificing the last Attack in your party.
 
 ## Saves and Offline Play
 
-**Playtest 0.8.28 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
+**Playtest 0.8.29 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
 
 Your first Continue with a compatible save from 0.8.8 through 0.8.27 (`journey-v17`) converts it once. Longer Journeys can take a while on this first open. **To keep a copy that works with the older game, export it before opening it in 0.8.28.** Earlier releases cannot open new `journey-v18` files.
 

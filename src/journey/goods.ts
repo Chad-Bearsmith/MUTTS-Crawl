@@ -1,3 +1,4 @@
+import { independentGear } from '../rules/equipment.ts'
 import type { Binding } from '../rules/library.ts'
 import { outfitter, type Outfit } from './equipment.ts'
 import { budget, type EnemyPackage } from '../rules/creation.ts'
@@ -41,6 +42,8 @@ export function item(s: Party, ref: Reference) {
 }
 export function resale(s: Party, ref: Reference) {
   const p = item(s, ref)
+  if (independentGear(p))
+    return { from: 'player', price: Math.ceil(price(p.points) / 4), remaining: undefined }
   if (!p.labels.includes('Transferable')) throw Error('Choose equipment')
   const u = s.field.find((u) => u.body?.name === ref.independent)!
   const max = p.bindings.find((b) => b.id === 'reward.uses')?.n

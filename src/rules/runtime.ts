@@ -1,3 +1,4 @@
+import { independentGear } from './equipment.ts'
 // SRD 33 Skill Rules, Independent Skills, Banes & Boons, R10–12, R15.
 // The encounter supplies its turn, explicit player choices and one seeded die.
 // Preview and invalid decisions never change the event or a payer's resources.
@@ -88,7 +89,10 @@ export function unit(
     catalog.push({ purchase: p, inherited, uses: { count: 0, permanent: 0, free: 0 } })
   }
   for (const p of own) add(p, false)
-  for (const p of parent?.skills ?? []) add(p, true)
+  if (parent) {
+    const fixed = independentGear(parent.body)
+    for (const p of parent.skills) if (p.fn === 'Flaw' || !fixed) add(p, true)
+  }
   const actor: Unit = {
     ...structuredClone(base),
     ap,

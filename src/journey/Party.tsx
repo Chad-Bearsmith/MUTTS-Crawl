@@ -1,3 +1,4 @@
+import { equipment } from '../rules/equipment.ts'
 import { useState } from 'react'
 import { type Journey } from './journey.ts'
 import { modelOf } from '../encounters/cast.ts'
@@ -16,10 +17,8 @@ export function PartyView({ j, close }: { j: Journey; close: () => void }) {
   const own = inventory(s).filter((i) => i.ref.independent === name)
   const purchases = own.map((i) => i.p)
   const groups: Record<string, Purchase[]> = {
-    Skills: purchases.filter(
-      (p) => !['Universal', 'Flaw'].includes(p.fn) && !p.labels.includes('Transferable')
-    ),
-    Equipment: purchases.filter((p) => p.labels.includes('Transferable')),
+    Skills: purchases.filter((p) => !['Universal', 'Flaw'].includes(p.fn) && !equipment(p)),
+    Equipment: purchases.filter(equipment),
     Flaws: name
       ? (s.build.independent.find((i) => i.ownerSkill === name)?.flaws ?? [])
       : purchases.filter((p) => p.fn === 'Flaw'),
@@ -64,7 +63,8 @@ export function PartyView({ j, close }: { j: Journey; close: () => void }) {
           {!list.length && <p>No {tab}</p>}
           {list.slice(page * 6, page * 6 + 6).map((p) => {
             const ref = own.find((i) => i.p === p)?.ref
-            const remaining = ref && tab === 'Equipment' ? resale(s, ref).remaining : undefined
+            const remaining =
+              ref && p.labels.includes('Transferable') ? resale(s, ref).remaining : undefined
             return (
               <button key={p.name} onClick={() => inspect(p)}>
                 <Label max={145} big>

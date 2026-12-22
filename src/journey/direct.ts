@@ -1,3 +1,4 @@
+import { fixedPersonalSkill, independentGear } from '../rules/equipment.ts'
 import { decision } from '../encounters/decisions.ts'
 import { townResidents } from './characters.ts'
 import { item } from './goods.ts'
@@ -14,13 +15,13 @@ export const stateVersion = 'journey-v18'
 export const importBytes = 32_000_000
 
 export function currentState(j: Journey): Journey {
-  return { ...j, history: [], rules41From: 0, economyFrom: 0 }
+  return { ...j, history: [], rules41From: 0, economyFrom: 0, equipmentFrom: 0 }
 }
 
 export function encodeState(j: Journey) {
   // Preserve the current combat and the results still awaiting confirmation.
   // Recompute legal menu options from the state on load, never from a file.
-  const { history, rules41From, economyFrom, ...state } = j
+  const { history, rules41From, economyFrom, equipmentFrom, ...state } = j
   const data = {
     version: stateVersion,
     generator: generatorOf(j),
@@ -104,6 +105,13 @@ function validate(j: Journey, generator: string) {
     )
   )
   check(Array.isArray(j.sold) && Array.isArray(j.market.build.skills))
+  if ('owned' in j.market) {
+    const { owned, partners } = j.market
+    check(Array.isArray(owned) && Array.isArray(partners))
+    for (const entry of owned) check(typeof entry.name === 'string' && count(entry.points))
+    for (const name of partners) check(typeof name === 'string')
+    for (const x of j.market.build.skills) purchase(x as Purchase)
+  }
   check(
     p.live === true && seed(p.rng) && ['play', 'improve'].includes(p.phase) && Array.isArray(p.marks)
   )
@@ -115,7 +123,11 @@ function validate(j: Journey, generator: string) {
   for (const u of ['Health', 'Stamina']) check(p.build.universal.some((x) => x.name === u))
   for (const x of [...p.build.universal, ...p.build.skills]) purchase(x)
   for (const partner of p.build.independent) {
-    check(p.build.skills.some((x) => x.fn === 'Independent' && x.name === partner.ownerSkill))
+    const body = p.build.skills.find((x) => x.fn === 'Independent' && x.name === partner.ownerSkill)
+    check(body)
+    if (independentGear(body)) {
+      check(partner.skills.length > 0 && partner.skills.every(fixedPersonalSkill))
+    }
     for (const x of [...partner.skills, ...partner.flaws]) purchase(x)
   }
   field(p.field)
@@ -206,7 +218,14 @@ export function decodeState(raw: string): Journey {
   const { version, generator, state, checksum: expected } = JSON.parse(raw)
   check(version === stateVersion && expected === checksum(JSON.stringify({ version, generator, state })))
   const decoded = unpack(state) as Journey
-  check(!('history' in decoded || 'rules41From' in decoded || 'economyFrom' in decoded))
+  check(
+    !(
+      'history' in decoded ||
+      'rules41From' in decoded ||
+      'economyFrom' in decoded ||
+      'equipmentFrom' in decoded
+    )
+  )
   const j = currentState(decoded)
   validate(j, generator)
   return j

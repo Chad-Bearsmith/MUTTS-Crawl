@@ -1,14 +1,23 @@
 // Crawl Build Review 11. The selector spends only its own seeded draws.
+import { equipment } from '../rules/equipment.ts'
 import type { Build } from '../rules/build.ts'
 import { budget, enemyPackages, type EnemyPackage } from '../rules/creation.ts'
 import { stream } from '../rules/construction.ts'
 
-// Rank the original purchases by invested BP, before Tag costs.
-// The owner's Independent body counts once. Its separately funded kit belongs to it.
-export function powerValue(b: Build) {
-  const pool = b.skills
+// Review 46. Read purchases once from each owner, never runtime copies of
+// Shared Skills. Pre-46 command histories need the former owner-only score.
+export function powerValue(b: Build, prior = false) {
+  const fixed = new Set(b.skills.filter(equipment).map((p) => p.name))
+  const candidates = prior
+    ? b.skills
+    : [...b.skills, ...b.independent.flatMap((i) => (fixed.has(i.ownerSkill) ? [] : i.skills))]
+  const pool = candidates
     .filter(
-      (p) => p.fn !== 'Flaw' && p.purpose !== 'Flaw' && !p.bindings.some((t) => t.id === 'reward.uses')
+      (p) =>
+        p.fn !== 'Flaw' &&
+        p.purpose !== 'Flaw' &&
+        !p.bindings.some((t) => t.id === 'reward.uses') &&
+        (prior || !equipment(p))
     )
     .map((p) => p.points)
   pool.push(b.universal.reduce((n, p) => n + p.points, 0))
@@ -23,8 +32,8 @@ for (const tier of enemyPackages) {
   bands.set(limit, [...(bands.get(limit) ?? []), tier])
 }
 const limits = [...bands.keys()].sort((a, b) => a - b)
-export function powerBand(b: Build) {
-  const value = powerValue(b)
+export function powerBand(b: Build, prior = false) {
+  const value = powerValue(b, prior)
   return limits.findLast((limit) => limit <= value) ?? limits[0]
 }
 type Role = 'ordinary' | 'guard' | 'final'
