@@ -1,5 +1,16 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 35 — Economy, Wealth, Markets & Fusion
+
+Goal — Check what a player can earn, keep and spend in the released game. Reproduce safe treasure farming and compare remedies without applying unapproved changes.
+
+- [x] Reconcile real wins, treasure, purchases, forfeiture and restocks across new Journeys.
+- [x] Compare starting purchases and Fusion in matched fights. Audit eligibility, fees, Independent ownership, secondary losses and high-BP price steps.
+- [x] Test alternative resale rules against the same loot, including repeated early returns. Check impacts on regular explorers.
+- [x] Deliver reproducible results and decision points for the designer. Keep all experimental rules isolated.
+
+[Review 35 findings](BUILD-REVIEW-35.md) · Measured 12 resale models, replayed 320 matched visits for each finalist and extended the combined proposal to 640 visits. Verified the Market issue on desktop and phone. Found-item pricing, lasting Consequence targets and transaction feedback await designer review. 0.8.22 remains live.
+
 ## Codex Plan · Build Review 34 — Dungeon Generation & Exploration
 
 Goal — Measure what changes from one Expedition to another and what a player gains by exploring. Use only the current approved artwork. Keep any design changes in an isolated study until reviewed.
@@ -9,7 +20,7 @@ Goal — Measure what changes from one Expedition to another and what a player g
 - [x] Compare matched player decisions and Downtime. Test promising changes in isolation and recheck outliers.
 - [x] Review desktop and landscape phone play, deliver reproducible findings and identify decisions for the designer.
 
-[Review 34 findings](BUILD-REVIEW-34.md) · Designer approved distinct final objectives, a targeted Kiln corridor, stable object focus and Owned at traders. 0.8.22 passed the approved route comparison, v8 replay, desktop and phone checks and local release suite. Verify Pages after publication. Carry equipment resale into the economy review.
+[Review 34 findings](BUILD-REVIEW-34.md) · Designer approved distinct final objectives, a targeted Kiln corridor, stable object focus and Owned at traders. 0.8.22 passed the approved route comparison, v8 replay, desktop and phone checks and local release suite. [Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/50925806471) verified and published 85ccf8c. Public HTML, script, CSS and offline worker matched the build. Confirmed v8 and v9 imports, desktop and phone controls, trader and chest focus, final Journal prompts and offline resume on Pages. Carry equipment resale into the economy review.
 
 ## Codex Plan · Build Review 33 — Bane-only Environmental Zones
 

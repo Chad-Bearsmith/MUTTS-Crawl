@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MUTTS Crawl · Economy review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #171627;
+      color: #f6eddb;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      margin: auto;
+      padding: 24px clamp(14px, 4vw, 54px) 60px;
+      max-width: 1060px;
+    }
+    header,
+    section {
+      padding: 26px 0;
+      border-bottom: 1px solid #514055;
+    }
+    h1,
+    h2 {
+      line-height: 1.15;
+      font-family: Georgia, serif;
+      margin: 10px 0;
+      color: #fff1d4;
+    }
+    h1 {
+      font-size: clamp(35px, 5vw, 56px);
+    }
+    h2 {
+      font-size: 29px;
+    }
+    small,
+    p,
+    footer {
+      color: #d5cde1;
+    }
+    p {
+      max-width: 78ch;
+      margin: 10px 0;
+    }
+    .k {
+      color: #ffc783;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+    strong,
+    output {
+      color: #8fe1cc;
+    }
+    b {
+      color: #ffcf93;
+    }
+    select,
+    input {
+      color: inherit;
+      background: #28253b;
+      border: 1px solid #827291;
+      padding: 9px 12px;
+      border-radius: 5px;
+      font: inherit;
+      max-width: 100%;
+    }
+    select:focus,
+    input:focus {
+      outline: 2px solid #86ecd4;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-width: 100%;
+      margin: 10px 0;
+      font-size: 14px;
+      color: #efe4d2;
+    }
+    .row {
+      display: flex;
+      gap: 12px 22px;
+      align-items: end;
+      flex-wrap: wrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+    article {
+      background: #242138;
+      padding: 17px;
+      border-left: 3px solid #d6a865;
+    }
+    h3 {
+      font-size: 16px;
+      margin: 0 0 12px;
+    }
+    article small {
+      display: block;
+      margin: 8px 0;
+    }
+    .line {
+      display: grid;
+      grid-template-columns: 72px 1fr 50px;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      margin: 8px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .line i {
+      background: #403b55;
+      height: 12px;
+    }
+    .line em {
+      display: block;
+      background: #eda968;
+      height: 100%;
+    }
+    .line:last-child em {
+      background: #6dcfb8;
+    }
+    .line span {
+      text-align: right;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      margin: 12px 0;
+    }
+    td,
+    th {
+      border-bottom: 1px solid #403750;
+      padding: 9px 6px;
+      text-align: right;
+    }
+    th {
+      font-weight: 600;
+      color: #e1cede;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    tr:first-child td {
+      background: #2e283d;
+    }
+    td.pos {
+      color: #96e3d0;
+    }
+    td.neg {
+      color: #f6aaa9;
+    }
+    .wide {
+      overflow-x: auto;
+    }
+    aside {
+      padding: 17px 20px;
+      background: #202d38;
+      border-left: 3px solid #83dbc5;
+      margin: 18px 0;
+    }
+    footer {
+      font-size: 13px;
+      padding-top: 20px;
+    }
+    @media (max-width: 550px) {
+      table {
+        font-size: 13px;
+      }
+      td,
+      th {
+        padding: 8px 3px;
+      }
+      .row {
+        gap: 4px 12px;
+      }
+      section {
+        padding: 22px 0;
+      }
+    }
+  </style>
+  <header>
+    <div class="k">MUTTS Crawl &nbsp; / &nbsp; Build Review 35 &nbsp; / &nbsp; 0.8.22</div>
+    <h1>What pays for a Journey?</h1>
+    <p>
+      Five trips to collect treasure and leave without fighting earned a median <b>476 Wealth</b>.
+      Selling equipment accounted for 87% of all earnings. Collecting treasure raised clears from 79 to
+      103 across 128 matched starts.
+    </p>
+    <aside>
+      <strong>Recommendation for review</strong><br />Keep equipment useful as soon as it is found. Value
+      found equipment at one-fifth of its BP when sold. Keep the current resale rate of 25% of the
+      purchase price for bought gear. Prorate remaining Uses and round up once. All changes here are
+      offline experiments.
+    </aside>
+  </header>
+  <section>
+    <div class="k">01 &nbsp; / &nbsp; Resale</div>
+    <h2>What would a different rule change?</h2>
+    <label>Sale rule for equipment found in treasure<select id="policy"></select></label>
+    <p id="explain"></p>
+    <div class="grid" id="figures" aria-live="polite"></div>
+    <small
+      >Bars use one scale and show median gains above the initial 100 Wealth. The first group covers 128
+      five-trip histories. The second covers 64 five-visit histories, including losses. The last covers
+      103 successful first attempts. The groups serve different purposes and take different amounts of
+      time.</small
+    >
+    <div class="row">
+      <label
+        >Purchase to save for<select id="target">
+          <option value="200">200 · First tool</option>
+          <option value="450">450 · 125 BP tool</option>
+          <option value="550" selected>550 · Full Flaw treatment</option>
+          <option value="700">700 · 150 BP tool</option>
+        </select></label
+      >
+    </div>
+    <p id="afford" aria-live="polite"></p>
+    <p>
+      Training comes before the first chance to sell loot. Across the five-visit runs, all tested prices
+      covered the recorded Training choices. The price-only replay checked the proposed rule against all
+      320 visits.
+    </p>
+    <h3>Saving for ten visits</h3>
+    <small
+      >Fixed test with both proposed changes. Found gear sells for 20% of BP and new Rattled targets use
+      lasting Skills. All remaining Wealth was saved after Training. Select a visit to see purchasing
+      power.</small
+    >
+    <label
+      >Visit <output id="visitN">5</output><input id="visit" type="range" min="1" max="10" value="5"
+    /></label>
+    <div id="timeline" aria-live="polite"></div>
+    <small
+      >Each row counts characters out of 64 with enough Wealth. They may need to wait for stock. No
+      purchases were made in this experiment.</small
+    >
+  </section>
+  <section>
+    <div class="k">02 &nbsp; / &nbsp; Opening choices</div>
+    <h2>Same draft, same destination</h2>
+    <p>
+      Each route starts from the same 64 drafts in two dungeons. The direct route goes straight for the
+      objective. The other routes change one decision. A win gained or lost means the outcome flipped
+      from the direct attempt.
+    </p>
+    <div class="wide">
+      <table>
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th>Clears</th>
+            <th>Gained</th>
+            <th>Lost</th>
+            <th>Cash¹</th>
+            <th>Full Training²</th>
+          </tr>
+        </thead>
+        <tbody id="opening"></tbody>
+      </table>
+    </div>
+    <small
+      >¹ Median balance on a clear, before Training and sales. ² Clears with enough Wealth to train all
+      unmarked eligible Skills. The tonic and Fusion routes skip treasure.</small
+    >
+    <div class="row">
+      <label>Archetype<select id="draft"></select></label
+      ><label
+        >Dungeon<select id="entrance">
+          <option value="16">Belfry</option>
+          <option value="17">Kiln</option>
+        </select></label
+      >
+    </div>
+    <div id="individual" aria-live="polite"></div>
+    <small
+      >These are observed opening results with one combat policy. The player can make different choices.
+      Each archetype appears once per location.</small
+    >
+  </section>
+  <section>
+    <div class="k">03 &nbsp; / &nbsp; Fusion</div>
+    <h2>Price the primary before fusing</h2>
+    <p>
+      All 1,785 legal opening pairs cost 50 Wealth and yield a 125 BP primary. In 257 cases the
+      sacrificed Skill was the last Attack available if the player took only the BP. Show that loss
+      before confirmation and let the player decide.
+    </p>
+    <div class="row">
+      <label>Primary BP<input id="primary" type="number" min="1" max="300" value="100" /></label
+      ><label>Secondary BP<input id="secondary" type="number" min="1" max="300" value="100" /></label>
+    </div>
+    <aside id="quote" aria-live="polite"></aside>
+    <small
+      >Arithmetic only, for two otherwise eligible Skills of the same owner. A pair needs a positive
+      gain. Pairing Independent Skills may add separate inner costs. The calculator assumes no Tag
+      changes.</small
+    >
+  </section>
+  <section>
+    <div class="k">04 &nbsp; / &nbsp; Town services</div>
+    <h2>What needs attention</h2>
+    <p>
+      <b>Rattled.</b> Seed 15, third draft, Kiln. The Market rejected a direct sale of Radiant Shroud.
+      After giving it to Crest, selling it earned 50 Wealth. The Flaw still named the missing item.
+      Target lasting Skills in future Consequences and explain conflicts before confirming transactions.
+    </p>
+    <p>
+      <b>Market stock.</b> All 1,024 opening shelves had a tonic within budget, 324 also had a charm, and
+      none offered a tool at 100 Wealth. Only nine of 7,168 simulated restocks repeated the entire shelf
+      exactly.
+    </p>
+    <p>
+      <b>Training.</b> Of the 45 clears after buying a 100-Wealth tonic, 36 could not pay for every
+      unmarked Skill. Show remaining Wealth before purchase. A 50-Wealth Fusion trades away a Skill
+      permanently, even if the next fight goes badly.
+    </p>
+    <p>
+      <b>Flaws.</b> Full removal of a 55 FP Flaw costs 550 Wealth. Weakening it by 5 FP costs 50 and
+      brings the remaining cost to 500. Preserve the existing prices.
+    </p>
+  </section>
+  <footer>
+    Review study · 41 distinct world seeds · No network or saves required. Repeat trips use the same
+    entrance. Five-visit explorers collect all treasure, face mandatory guardians, spend on Training and
+    sell what they can after each attempt. They decline bonus offers and take BP-only Improvements. The
+    continuing sample uses one entrance per draft. No late-game campaign forecasts.
+  </footer>
+  <script>
+    const data = REPORT_DATA
+    const $ = (id) => document.getElementById(id)
+    const policies = {
+      fifthBP: '20% of BP · Recommended',
+      current: 'Current · 25% of shop price',
+      tenthPrice: '10% of shop price',
+      quarterBP: '25% of BP',
+      sixthBP: 'One-sixth of BP',
+      tenthBP: '10% of BP',
+      cap50: '25% of price · 50 maximum',
+      cap25: '25% of price · 25 maximum',
+      cap20: '25% of price · 20 maximum',
+      cap15: '25% of price · 15 maximum',
+      cap10: '25% of price · 10 maximum',
+      noSale: 'Coins only · No sale value',
+    }
+    const modes = { direct: 'Direct', loot: 'All treasure', tonic: 'Buy tonic', fuse: 'Fuse Attack' }
+    const opt = (id, key, val) => $(id).add(new Option(val, key))
+    for (const [k, v] of Object.entries(policies)) opt('policy', k, v)
+    for (const d of data.drafts.toSorted((a, b) => a.plan.localeCompare(b.plan)))
+      opt('draft', d.i, d.plan)
+    $('draft').value = '0'
+    function savings() {
+      const row = data.overview.ten.cadence[Number($('visit').value) - 1]
+      $('visitN').textContent = row.visit + ' of 10'
+      $('timeline').innerHTML =
+        '<article><h3>Median balance · ' +
+        row.median +
+        ' Wealth</h3>' +
+        row.held
+          .map(
+            (n, i) =>
+              '<div class="line">' +
+              [200, 450, 550, 700][i] +
+              ' <i><em style="background:#88dbc7;width:' +
+              (n / 64) * 100 +
+              '%"></em></i><span>' +
+              n +
+              '/64</span></div>'
+          )
+          .join('') +
+        '</article>'
+    }
+    $('visit').oninput = savings
+    savings()
+    const base = data.overview.scenarios[0]
+    function compare() {
+      const key = $('policy').value,
+        mode = data.overview.scenarios.find((m) => m.key === key)
+      const p = data.saleModels.find((m) => m.key === key),
+        need = +$('target').value
+      $('explain').textContent =
+        'For a full 150 BP tool worth 700 in town, this sale would return ' +
+        data.examples[key] +
+        ' Wealth. The live game pays 175.'
+      const line = (label, value) =>
+        '<div class="line">' +
+        label +
+        '<i><em style="width:' +
+        value / 9 +
+        '%"></em></i><span>' +
+        value +
+        '</span></div>'
+      $('figures').innerHTML = [
+        ['early', 'Five safe returns', 'No fights or Training'],
+        ['journey', 'Five attempts', 'After Training and resale'],
+        ['full', 'One full clear', 'All treasure, before Training'],
+      ]
+        .map(
+          ([id, h, s]) =>
+            '<article><h3>' +
+            h +
+            '</h3><small>' +
+            s +
+            '</small>' +
+            line('Live', base[id].median) +
+            line('Selected', mode[id].median) +
+            '</article>'
+        )
+        .join('')
+      const count = (a) => a.filter((x) => 100 + x >= need).length
+      $('afford').innerHTML =
+        'Including starting cash, <strong>' +
+        count(p.early) +
+        ' of 128</strong> safe return histories and <strong>' +
+        count(p.journey) +
+        ' of 64</strong> five-attempt histories could afford this amount. This measures funds alone.'
+    }
+    $('opening').innerHTML = data.overview.battle
+      .map(
+        (r) =>
+          '<tr><td>' +
+          modes[r.mode] +
+          '</td><td>' +
+          r.clears +
+          '/128</td><td>' +
+          r.gained +
+          '</td><td>' +
+          r.lost +
+          '</td><td>' +
+          r.beforeTraining +
+          '</td><td>' +
+          r.canTrainAll +
+          '/' +
+          r.clears +
+          '</td></tr>'
+      )
+      .join('')
+    function individual() {
+      const i = +$('draft').value,
+        rows = data.battles.filter((r) => r.i === i && r.index === +$('entrance').value),
+        f = rows.find((r) => r.mode === 'fuse'),
+        t = rows.find((r) => r.mode === 'tonic')
+      $('individual').innerHTML =
+        '<p>Seed ' +
+        t.seed +
+        ' · Draft ' +
+        (t.build + 1) +
+        ' · ' +
+        t.depth +
+        ' floor' +
+        (t.depth > 1 ? 's' : '') +
+        '</p><table><tr><th>Plan</th><th>Result</th><th>Cash</th><th>Train all¹</th></tr>' +
+        rows
+          .map(
+            (r) =>
+              '<tr><td>' +
+              modes[r.mode] +
+              '</td><td class="' +
+              (r.clear ? 'pos' : 'neg') +
+              '">' +
+              (r.clear ? 'Cleared' : 'Consequence') +
+              '</td><td>' +
+              r.cash +
+              '</td><td>' +
+              (r.train ?? '—') +
+              '</td></tr>'
+          )
+          .join('') +
+        '</table><small>¹ Optional cost to train every unmarked Skill. Balances precede Training and any sales.</small><p>' +
+        t.item +
+        ' cost ' +
+        t.cost +
+        '. The Fusion spent ' +
+        f.cost +
+        ' and sacrificed <b>' +
+        f.sacrifice +
+        '</b>.</p>'
+    }
+    function quote() {
+      const a = +$('primary').value,
+        b = +$('secondary').value
+      if (![a, b].every((n) => Number.isInteger(n) && n >= 1 && n <= 300)) {
+        $('quote').textContent = 'Enter whole BP values from 1 to 300.'
+        return
+      }
+      const fee = (n) => 2 * 5 ** Math.max(0, Math.floor(n / 50) - 1)
+      const n = Math.ceil((a + b) / 2) + 25
+      $('quote').innerHTML =
+        n <= a
+          ? 'Ineligible. The primary must gain BP.'
+          : '<strong>' +
+            a +
+            ' → ' +
+            n +
+            ' BP</strong> · Fusion costs ' +
+            5 * fee(a) +
+            ' Wealth. Training changes from ' +
+            fee(a) +
+            ' to ' +
+            fee(n) +
+            '. The secondary is lost.'
+    }
+    for (const id of ['policy', 'target']) $(id).onchange = compare
+    for (const id of ['draft', 'entrance']) $(id).onchange = individual
+    for (const id of ['primary', 'secondary']) $(id).oninput = quote
+    compare()
+    individual()
+    quote()
+  </script>
+</html>
