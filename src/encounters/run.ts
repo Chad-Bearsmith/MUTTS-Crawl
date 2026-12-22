@@ -35,7 +35,9 @@ export function begin(
   specialistBuild?: Party['build'],
   sources?: Combat['state']['environments']
 ): Run {
-  const spec = expedition(contract, prior?.build, specialistBuild, prior?.variedFlaws)
+  // Journey has already purchased its own party. Standalone encounter
+  // files through v13 have no party snapshot and use the older draft.
+  const spec = expedition(contract, prior?.build, specialistBuild, prior?.variedFlaws, false)
   if (sources) spec.environments = structuredClone(sources)
   else if (belfry?.mist)
     spec.environments = {

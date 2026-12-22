@@ -1,3 +1,4 @@
+import { tagText, thresholdText } from '../tagText.ts'
 import { Tip } from '../SkillInfo.tsx'
 import { labelOf } from '../rules/bindings.ts'
 import { conditions, lookup, quote, type Binding } from '../rules/library.ts'
@@ -12,7 +13,7 @@ function rules(b: Binding, automatic = false): string {
   if (b.id === 'bane.compel-x' || b.id === 'bane.compel')
     return 'Applies Compel at Final Degrees of Success / 5. Before acting each turn, spend 1 AP once for all Compels and reduce each by 1. The description has no additional effect.'
   const t = lookup(b.id)
-  const x = typeof b.x === 'object' ? labelOf(b.x) : b.x
+  const x = typeof b.x === 'object' ? tagText(labelOf(b.x)) : b.x
   const condition = conditions.find((c) => c.kind === t.category && c.label === t.label)
   const selection =
     b.id === 'effect.remove-specific'
@@ -22,7 +23,7 @@ function rules(b: Binding, automatic = false): string {
           ? 'Selects every eligible match automatically.'
           : 'You can select nothing and still resolve the other effects.'
         : ''
-  const words = [selection, t.ruleText, condition?.ruleText]
+  const words = [selection, thresholdText(t.ruleText, b.n), condition?.ruleText]
     .filter(Boolean)
     .join(' ')
     .replace(/\(X specified [^)]+\)/g, (match) => x ?? match)
@@ -41,7 +42,7 @@ export function Tags({ p }: { p: Purchase }) {
           <Tip
             key={i}
             tag
-            label={'[' + p.labels[i] + ']'}
+            label={'[' + tagText(p.labels[i]) + ']'}
             help={
               rules(b, p.labels.includes('Automatic')) +
               (t.cost.kind === 'inherent' ? '' : ' (' + quote(b) + ' ' + (t.cost.unit ?? 'BP') + ')')
@@ -54,7 +55,7 @@ export function Tags({ p }: { p: Purchase }) {
 }
 function summary(p: Purchase) {
   const groups = (...categories: string[]) =>
-    p.labels.filter((_, i) => categories.includes(lookup(p.bindings[i].id).category))
+    p.labels.filter((_, i) => categories.includes(lookup(p.bindings[i].id).category)).map(tagText)
   const effects = groups('Effect', 'Damage', 'Bane', 'Boon', 'Opposition', 'Independent')
   const limits = groups('Trigger', 'Unique', 'Restriction', 'Flaw')
   const range = groups('Range')

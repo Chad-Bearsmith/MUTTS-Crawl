@@ -1,3 +1,4 @@
+import { tagText, thresholdText } from './tagText.ts'
 import { boundLabel, type Flaw } from './rules/flaws.ts'
 import { lookup, quote, conditions } from './rules/library.ts'
 import type { Condition } from './rules/conditions.ts'
@@ -181,9 +182,9 @@ export function BuildFlaws({ flaws, current }: { flaws: Flaw[]; current?: Condit
                 <Tip
                   key={j}
                   tag
-                  label={'[' + boundLabel(b) + ']'}
+                  label={'[' + tagText(boundLabel(b)) + ']'}
                   help={
-                    lookup(b.id).ruleText +
+                    thresholdText(lookup(b.id).ruleText, b.n) +
                     ' ' +
                     quote(b) +
                     ' Flaw Points. ' +

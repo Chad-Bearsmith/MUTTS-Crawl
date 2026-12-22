@@ -256,7 +256,9 @@
   width: 319rem;
   height: 106rem;
   top: 17rem;
-  left: 80.5rem;
+  /* The lettering spans the first 500 native pixels. Exclude the shooting
+     star and its trail when centering over the menu. 1rem = 2 native pixels. */
+  left: calc(50% - 125rem);
 }
 .play .crossing nav {
   position: absolute;

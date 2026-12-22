@@ -1,5 +1,6 @@
 // Build Review 10. A prize buys one permanent purchase. A new companion's
 // creation budget is separate from later grants made to its own inventory.
+import { partnerFlaws } from '../rules/partners.ts'
 import { favorInnate } from '../rules/innate.ts'
 import { nameKey } from '../naming.ts'
 import { compile, stream, type Purchase } from '../rules/construction.ts'
@@ -78,13 +79,19 @@ export function prize(
   const kit = actor.catalog
     .map((i) => i.purchase)
     .filter((p) => !p.labels.includes('No Improvement') && p.fn !== 'Flaw')
-  const source = owner.filter((p) => p.fn === 'Action' && p.labels.includes('Attack'))
+  const independent = newBody || recipient !== undefined
+  const partners = s.partners && independent
+  const source = owner.filter(
+    (p) =>
+      p.fn === 'Action' &&
+      p.labels.includes('Attack') &&
+      (!partners || (!p.labels.includes('Unreactable') && !p.labels.includes('Shared Only')))
+  )
   const damage = [...new Set(source.flatMap((p) => p.labels.filter((l) => elements.includes(l))))]
   const element = r.pick(damage.length ? damage : elements)
   const image = words.pick(images[element])
   const has = (label: string) => kit.some((p) => p.labels.includes(label))
   const hasPassive = (label: string) => kit.some((p) => p.fn === 'Passive' && p.labels.includes(label))
-  const independent = newBody || recipient !== undefined
   const choices: { weight: number; skill: Purchase; role: string }[] = []
   const add = (weight: number, role: string, title: string, ...tags: Tag[]) => {
     if (weight <= 0) return
@@ -94,7 +101,11 @@ export function prize(
       tags.map((t) => (typeof t === 'string' ? { id: t } : t)),
       { independent, purpose: newBody ? 'Skill' : 'Reward' }
     )
-    const existing = newBody ? owner.filter((q) => q.labels.includes('Shared')) : kit
+    const existing = newBody
+      ? owner.filter(
+          (q) => q.labels.includes('Shared') || (partners && q.labels.includes('Shared Only'))
+        )
+      : kit
     if (existing.some((q) => signature(q) === signature(p))) return
     // A different timing roll on the same Warden is still the same
     // reward choice. Compare the final name including any inventory suffix.
@@ -184,7 +195,99 @@ export function prize(
     if (!otherThan.labels.includes('Reduce Bane'))
       add(2, 'Ward', 'Quiet Harbor', passive, 'boon.reduce-bane', boost('Health'))
   }
-  if (independent && (!otherThan || newBody)) {
+  if (partners && (!otherThan || newBody)) {
+    // Non-Defend Reactions need a real window. A matching element on an
+    // Unreactable or Shared Only Attack does not create one for the owner.
+    const known = newBody
+      ? owner.filter((p) => p.labels.includes('Shared') || p.labels.includes('Shared Only'))
+      : kit
+    const present = (label: string) =>
+      known.some(
+        (p) => p.fn === 'Reaction' && p.labels.includes(label) && !p.labels.includes('Self Only')
+      )
+    const ally = 'restriction.recipient-only',
+      sourceOnly = 'restriction.source-only'
+    const hit = 'restriction.if-initial-success'
+    const timing = stream((seed ^ 0x61405d8c) >>> 0)
+    const charges = { id: 'restriction.charges', n: timing.pick([4, 5, 6]) }
+    const shots = source.filter((p) => p.labels.includes(element))
+    const long = shots.some((p) => p.labels.some((t) => ['Any', '3', '4'].includes(t)))
+    if ((newBody || !present('Defend')) && !otherThan?.labels.includes('Defend')) {
+      add(
+        present('Defend') ? 1 : has('Defend') ? 4 : 7,
+        'Warden',
+        'Hold the Crossing',
+        reaction,
+        repeat ? 'trigger.on-damage' : 'trigger.on-attack',
+        'opposition.defend',
+        ...reactive,
+        ally,
+        hit,
+        ...(repeat ? ['unique.innate'] : [free, cd]),
+        'range.same-zone'
+      )
+      add(
+        present('Defend') ? 1 : has('Remove Bane') ? 2 : 5,
+        'Bell',
+        'Break the Curse',
+        reaction,
+        ...guard,
+        clean,
+        free,
+        notMe,
+        ally,
+        charges,
+        'range.same-zone',
+        'range.distance-1'
+      )
+    }
+    if (shots.length && !present('Support'))
+      add(
+        5,
+        'Guide',
+        'Mark the Opening',
+        reaction,
+        onHit,
+        'effect.support',
+        free,
+        ...reactive,
+        ally,
+        ...(long ? [charges, 'range.any'] : [cd, ...far])
+      )
+    if (shots.length && !present('Recover') && !otherThan?.labels.includes('Recover'))
+      add(
+        has('Recover') ? 3 : 6,
+        'Piper',
+        'Mending Refrain',
+        reaction,
+        onHit,
+        'effect.recover',
+        free,
+        ...reactive,
+        sourceOnly,
+        'restriction.if-success',
+        'restriction.if-target-wounded',
+        cd,
+        ...far
+      )
+    if ((newBody || !present('On Stamina')) && !otherThan?.labels.includes('Recover'))
+      add(
+        has('Recover') ? 3 : 6,
+        'Nurse',
+        'Morning Balm',
+        reaction,
+        'trigger.on-stamina',
+        'effect.recover',
+        clean,
+        free,
+        'restriction.reactive',
+        sourceOnly,
+        ally,
+        'restriction.if-target-wounded',
+        { id: 'restriction.charges', n: 3 },
+        ...(newBody || actor.body?.labels.includes('Anchored') ? ['range.same-zone'] : far)
+      )
+  } else if (independent && (!otherThan || newBody)) {
     // These are free responses to the owner's shot or an ally being hit.
     // The recipient must actually be within reach of the companion.
     const responds = (effect: string) =>
@@ -408,6 +511,24 @@ export function prize(
       }
     }
   }
+  // An unusual set of Shared purchases can exhaust the normal choices.
+  // Rescue a hurt ally after Damage without competing for the next AP.
+  if (partners && newBody && !choices.length)
+    add(
+      1,
+      'Lifeguard',
+      'After the Storm',
+      reaction,
+      'trigger.on-damage',
+      'effect.recover',
+      free,
+      ...reactive,
+      'restriction.recipient-only',
+      'restriction.if-success',
+      'restriction.if-target-wounded',
+      { id: 'restriction.charges', n: 4 },
+      ...far
+    )
   // Even after exhausting the finite distinct recipes the rolled Skill
   // remains available as a separate reserve with a separate charge counter.
   if (!choices.length)
@@ -437,10 +558,16 @@ export function prize(
     points,
     [
       { id: 'function.independent' },
-      ...(pick.role === 'Warden' ? [{ id: 'independent.anchored' }] : []),
+      ...(pick.role === 'Warden' || pick.role === 'Nurse' ? [{ id: 'independent.anchored' }] : []),
     ],
     { purpose: 'Reward' }
   )
+  if (partners)
+    return {
+      type: 'awardSkill',
+      skill: body,
+      independent: { skills: [skill], flaws: partnerFlaws(seed, skill, owner, (n) => fresh(used, n)) },
+    }
   const weak = elements.filter((l) => !damage.includes(l))
   const weaknesses = weak.length ? weak : elements.slice()
   const count = r.draw(3) === 0 && weaknesses.length > 1 ? 2 : 1

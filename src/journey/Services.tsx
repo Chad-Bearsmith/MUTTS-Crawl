@@ -5,6 +5,7 @@ import { Skill } from '../encounters/Info.tsx'
 import { Figure } from '../encounters/Field.tsx'
 import { training } from '../rules/advancement.ts'
 import type { Purchase } from '../rules/construction.ts'
+import { tagText } from '../tagText.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { fusionQuote, rewardTagged, type Pair, type Reference } from '../rules/progression.ts'
 import { relieve, stepParty, trainingFee, upgradeRepairs, type Party } from '../rules/party.ts'
@@ -158,7 +159,7 @@ function strength(p: Purchase) {
   return 'Total ' + p.total
 }
 function changeText(tag: string, companion?: string) {
-  return '[' + tag + ']' + (companion ? ' + [' + companion + ']' : '')
+  return '[' + tagText(tag) + ']' + (companion ? ' + [' + tagText(companion) + ']' : '')
 }
 
 // Do not silently drop a dependent Tag. Each menu entry describes the
@@ -175,7 +176,7 @@ function removalChoices(s: Party, p: Purchase, add?: number) {
   const pairs = new Set<string>()
   for (let remove = 1; remove < p.labels.length; remove++) {
     const repairs = upgradeRepairs(s, add, remove)
-    const lost = '[' + p.labels[remove] + ']'
+    const lost = changeText(p.labels[remove])
     if (!repairs.length) {
       if (!s.mandatoryTags || attempt(() => stepParty(s, { type: 'upgrade', add, remove })).value)
         options.push({ value: String(remove), label: lost, remove, lost })
@@ -189,7 +190,7 @@ function removalChoices(s: Party, p: Purchase, add?: number) {
         pairs.add(key)
       }
       const pair = edit.remove === undefined ? lost : changeText(p.labels[remove], p.labels[edit.remove])
-      const gained = edit.tag && labelOf(edit.tag)
+      const gained = edit.tag && tagText(labelOf(edit.tag))
       options.push({
         value: remove + '-' + repair,
         label: gained ? pair + ' → [' + gained + ']' : pair,
@@ -283,7 +284,7 @@ export function Improve({ j: { party: s }, send }: Screen) {
                       onClick={() => select(i === add ? undefined : i)}
                     >
                       <span>
-                        {removed !== undefined && <>[{p.labels[removed]}] → </>}
+                        {removed !== undefined && <>{changeText(p.labels[removed])} → </>}
                         {addition(i)}
                       </span>
                       <span>{strength(next)}</span>
@@ -322,7 +323,7 @@ export function Improve({ j: { party: s }, send }: Screen) {
           <Skill p={preview.value.skill} />
           {remove !== undefined && (
             <p>
-              Lose {picked?.lost ?? '[' + p.labels[remove] + ']'}
+              Lose {picked?.lost ?? changeText(p.labels[remove])}
               {add !== undefined ? ' · Gain ' + addition(add, picked?.gained) : ''}
             </p>
           )}
@@ -633,7 +634,7 @@ export function Prize({ j, send }: Screen) {
       ? b.skill.name
       : b.companion
         ? changeText(labelOf(b.tag), labelOf(b.companion))
-        : labelOf(b.tag)
+        : tagText(labelOf(b.tag))
   function chooseOwner(name: string) {
     setRecipient(name)
     setAlternate(false)

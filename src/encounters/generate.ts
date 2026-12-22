@@ -43,7 +43,8 @@ export function expedition(
   { seed, kind, choice, tier, group, legacy }: Contract,
   existing?: Build,
   specialistBuild?: Build,
-  variedFlaws = false
+  variedFlaws = false,
+  partners = true
 ): Setup & { tiers: EnemyPackage[] } {
   const r = stream(seed)
   if (!kinds.includes(kind) || ![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
@@ -82,6 +83,6 @@ export function expedition(
       throw Error('Invalid enemy funding or Damage plan')
     return { id: 'enemy' + i, build }
   })
-  const player = existing ?? generateBuild(seed, choice, legacy)
+  const player = existing ?? generateBuild(seed, choice, legacy, partners)
   return { seed, tiers, player, enemies, ...(variedFlaws ? { variedFlaws: true } : {}) }
 }

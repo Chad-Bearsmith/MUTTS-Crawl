@@ -18,7 +18,8 @@ import {
 import type { Reference } from '../rules/progression.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { rewardTier } from '../encounters/groups.ts'
-import { expedition, type Contract } from '../encounters/generate.ts'
+import type { Contract } from '../encounters/generate.ts'
+import { generateBuild } from '../rules/starters.ts'
 import { recordPick, replayPick, type Run, type Beat, type RecordedPick } from '../encounters/run.ts'
 import type { Look } from '../encounters/cast.ts'
 import { models, townResidents } from './characters.ts'
@@ -94,6 +95,7 @@ export function journey(
   legacy?: LegacyPool,
   offers:
     | typeof currentGenerator
+    | typeof variedFlawGenerator
     | typeof dungeonGenerator
     | typeof hazardGenerator
     | typeof variedZoneGenerator
@@ -116,10 +118,13 @@ export function journey(
   )
     throw Error('Invalid character')
 
-  const b = expedition({ seed, choice, kind: 'Skirmish', legacy }).player
+  if (![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
+  const partners = !legacy && offers === currentGenerator
+  const b = generateBuild(seed, choice, legacy, partners)
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
-  if (!legacy && offers === currentGenerator) s.variedFlaws = true
+  if (partners) s.partners = true
+  if (partners || (!legacy && offers === variedFlawGenerator)) s.variedFlaws = true
   if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
   const zoneVariants = legacy ? undefined : zoneMode(offers)
   const regional = !!zoneVariants || (!legacy && offers === regionalGenerator)
@@ -148,7 +153,7 @@ export function journey(
       build: b,
       original: !!legacy,
       regional,
-      revisedDungeons: !legacy && (offers === currentGenerator || offers === dungeonGenerator),
+      revisedDungeons: !legacy && (!!s.variedFlaws || offers === dungeonGenerator),
       zoneVariants,
     }),
     place: 'town',
@@ -507,14 +512,21 @@ export const hazardGenerator = 'crawl-64-v8'
 export const dungeonGenerator = 'crawl-64-v9'
 // Enemy weaknesses can change the next legal command. Restore each Journey
 // with its original rules, including offered and accepted Consequences.
-export const currentGenerator = 'crawl-64-v10'
+export const variedFlawGenerator = 'crawl-64-v10'
+// New partner purchases and weaknesses change combat outcomes and Reward choices.
+export const currentGenerator = 'crawl-64-v11'
 const zoneGenerators = {
   fixed: fixedZoneGenerator,
   varied: variedZoneGenerator,
   hazards: hazardGenerator,
 }
 function zoneMode(generator: string) {
-  if (generator === currentGenerator || generator === dungeonGenerator || generator === hazardGenerator)
+  if (
+    generator === currentGenerator ||
+    generator === variedFlawGenerator ||
+    generator === dungeonGenerator ||
+    generator === hazardGenerator
+  )
     return 'hazards'
   if (generator === variedZoneGenerator) return 'varied'
   if (generator === fixedZoneGenerator) return 'fixed'
@@ -539,9 +551,11 @@ export function encode({
         ? generatorVersion
         : (legacy ??
           (world.revisedDungeons
-            ? party.variedFlaws
+            ? party.partners
               ? currentGenerator
-              : dungeonGenerator
+              : party.variedFlaws
+                ? variedFlawGenerator
+                : dungeonGenerator
             : world.zoneVariants
               ? zoneGenerators[world.zoneVariants]
               : world.regional
@@ -568,6 +582,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== variedFlawGenerator &&
       data.generator !== dungeonGenerator &&
       data.generator !== hazardGenerator &&
       data.generator !== variedZoneGenerator &&
@@ -598,7 +613,8 @@ export function restore(json: string) {
       : data.generator === priorGenerator
         ? priorGenerator
         : undefined,
-    data.generator === dungeonGenerator ||
+    data.generator === variedFlawGenerator ||
+      data.generator === dungeonGenerator ||
       data.generator === priorOfferGenerator ||
       data.generator === singleTagGenerator ||
       data.generator === valleyGenerator ||

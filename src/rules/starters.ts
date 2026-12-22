@@ -1,6 +1,7 @@
 import { varyKit, type LegacyPool } from './archetypes/variation.ts'
 // Build Review 09. Profile first, purchases second. No encounter, appearance,
 // or future rolls enter this draw. Profiles are never stored on the character.
+import { partnerFlaws, alignPartner } from './partners.ts'
 import { favorInnate } from './innate.ts'
 import { compile, stream, type Purchase } from './construction.ts'
 import { extend, boonCosts, type Build } from './build.ts'
@@ -122,13 +123,18 @@ const close = ['range.same-zone', 'range.distance-1']
 const mid = [...close, 'range.distance-2']
 const ranges = [[], close, mid, [...mid, 'range.distance-3'], ['range.any']]
 
-export function generateBuild(seed: number, choice = 0, legacy: LegacyPool | false = false): Build {
+export function generateBuild(
+  seed: number,
+  choice = 0,
+  legacy: LegacyPool | false = false,
+  partners = true
+): Build {
   const card = draft(seed, legacy === true)[choice]
   if (!card) throw Error('Unknown starting choice')
-  return assembleStarter(card, seed, !!legacy)
+  return assembleStarter(card, seed, !!legacy, !legacy && partners)
 }
 
-export function assembleStarter(card: Card, seed = card.seed, original = false): Build {
+export function assembleStarter(card: Card, seed = card.seed, original = false, partners = true): Build {
   const { plan, reach } = card
   const r = stream(card.seed)
   const words = stream((card.seed ^ 0x1a62e4cb) >>> 0)
@@ -636,6 +642,12 @@ export function assembleStarter(card: Card, seed = card.seed, original = false):
     ),
   }
   if (!original) varyKit(card.seed, skills, independent, context)
+  if (!original && partners)
+    for (const child of independent) {
+      const p = alignPartner(child.skills[0], skills)
+      child.skills[0] = p
+      child.flaws = partnerFlaws(card.seed, p, skills)
+    }
   checkDefaultStarter(build)
   return build
 }

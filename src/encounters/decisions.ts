@@ -17,6 +17,7 @@ import { windowFor, targets as recipients } from '../rules/encounter.ts'
 import { relativeField, type Unit } from '../rules/runtime.ts'
 import { removalValue } from './terrain.ts'
 import { best, deployment, moveScore, planTurn } from './tactics.ts'
+import { tagText } from '../tagText.ts'
 import { concrete } from '../rules/bindings.ts'
 import { canInitiate, canTargetEnvironment } from '../rules/declaration.ts'
 import { decide } from '../rules/simulation.ts'
@@ -259,7 +260,7 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
             }
             const detail = [
               choice.damage,
-              choice.omit && 'Ignore ' + p.labels[choice.omit[0]],
+              choice.omit && 'Ignore ' + tagText(p.labels[choice.omit[0]]),
               choice.interpose && 'Interpose',
               choice.zones?.map((z) => roman[z]).join(' '),
               choice.includeSelf === undefined

@@ -18,6 +18,8 @@ In `crawl-64-v9`, retain v8 encounter generation and change only the approved [f
 
 ## Build generation
 
+In `crawl-64-v11`, use [Build Review 40](BUILD-REVIEW-40.md) for starting and rewarded Independents. Preserve the previous personal and standard Enemy Flaw rules. Check whether the owner's Actions allow the response and whether it can reach the target. Give the two new Independent Reward options distinct jobs. Fund each Independent from one to three weaknesses on its own ledger. Later Skill grants leave those weaknesses intact.
+
 In `crawl-64-v10`, follow [Build Review 39](BUILD-REVIEW-39.md). Select a personal Consequence from resolved events and lasting purchases. Choose Tags and Static Magnitude before calculating FP. This grants no BP. Standard Enemy weaknesses vary in strength while spending the full tier budget. Keep the existing specialist and Independent designs. Continue each older Journey with its recorded generator so pending offers, purchases and decision indices replay unchanged.
 
 Use the [Skill & Build Design Guide](BUILD-DESIGN.md) for player, Enemy and Independent Skills, relationships, Restrictions and Flaws. Apply these naming rules after checking the Build. Keep seed behavior stable within a revision. Use a separate version when replayed choices change. See [Build Review 07](BUILD-REVIEW-07.md) for situational encounters, [Build Review 08](BUILD-REVIEW-08.md) for standard Enemies and [Build Review 09](BUILD-REVIEW-09.md) for starting choices.

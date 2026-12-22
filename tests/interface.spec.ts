@@ -99,6 +99,22 @@ test('Earlier combat choices stay out of Continue and the original file remains 
   expect(Buffer.concat(chunks).toString()).toBe(raw)
 })
 
+test('Crossing centers the lettering over the menu at native and double scale', async ({ page }) => {
+  await page.goto('./')
+  const title = page.getByRole('img', { name: 'MUTTS Crawl', exact: true })
+  await expect(title).toBeVisible()
+  for (const scale of [1, 2]) {
+    await page.setViewportSize({ width: 960 * scale, height: 540 * scale })
+    await expect.poll(async () => (await title.boundingBox())?.width).toBe(638 * scale)
+    const logo = (await title.boundingBox())!
+    const menu = (await page.locator('.crossing nav').boundingBox())!
+    // Title.png has 500 columns of type, then a gap and the star at x=526.
+    expect(logo.x + 250 * scale).toBe(menu.x + menu.width / 2)
+    expect(logo.x + logo.width).toBeLessThanOrEqual(960 * scale)
+    expect(logo.y + logo.height).toBeLessThanOrEqual(menu.y)
+  }
+})
+
 test('Crossing has one traveler and one stable highlight, including edges and keyboard focus', async ({
   page,
 }) => {

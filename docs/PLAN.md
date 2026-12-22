@@ -1,12 +1,31 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 40 release
+
+Goal — Release the approved Independent Skills, Wounded percentages and centered title in 0.8.25. Preserve existing Journey purchases and the approved title artwork.
+
+- [x] Verify the new Journey generator and saved choices, Wounded labels and title position at both pixel scales. The lettering spans 500 native pixels of a 638-pixel image. Its center now sits at x=480 on the 960-pixel frame. Seed 853, Build 1 retained its alternate Independent Reward and exact Flaws when exported under both v10 and v11.
+- [x] Type checks, 386 game tests, the production build, 84 browser tests and playable Journey checks passed. The first browser run lacked eight asset manifests in the temporary copy. All checks passed with the complete reference set. Tests covered desktop and emulated phone offline play, 576 dungeon completions, 6,912 refills and 12 tiers.
+- [ ] Publish to GitHub Pages and check the deployed files, desktop and phone interaction, update behavior and offline reuse.
+
+## Codex Plan · Build Review 40 — Independent Skill generation, Flaws and synergy
+
+Goal — Give each starting and rewarded Independent a useful role at its actual AP cost, with varied weaknesses that fit its job. Preserve the approved budgets, rarity and previous Journeys. Review locally before publication.
+
+- [x] Audit purchase relationships, reach, AP, funding and exposure to attacks across both sources.
+- [x] Iterate on candidate designs using the same Builds, enemies, seeds and policies. Check direct effects and tradeoffs.
+- [x] Verify ownership, progression, replay, recovery and compatibility. Present tested examples and any remaining limitations.
+- [x] Check bound Under and Over percentages through Party details on desktop and emulated touch. Keep pricing and replay labels unchanged.
+
+[Build Review 40](BUILD-REVIEW-40.md) is approved. The sample covers 64 starters and 768 pairs of Independent Rewards. In 1,024 matched Basic Foe encounters, wins changed from 278 to 287 for starters and 396 to 399 for Rewards. All 386 game and 83 browser tests passed. Higher tiers were checked for grant compatibility. The approved changes are included in the 0.8.25 release plan.
+
 ## Codex Plan · Build Review 39 release
 
 Goal — Publish the approved personal Consequences and standard Enemy Flaws in 0.8.24. Keep earlier Journeys on their recorded generator and preserve specialist and Independent designs.
 
 - [x] Verify the v10 generator and replay a pending offer, cancellation, survival, loot forfeiture and treatment on five v9 and five v10 Journeys.
 - [x] Check the release build, 381 game tests and 83 browser tests. The regional route uses seed 17, draft two to cover both clearances with the new Enemy Builds.
-- [ ] Publish to main and verify the Pages deployment, live files and saved Journey behavior.
+- [x] Publish to main and verify the Pages deployment, live files and saved Journey behavior. [Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/50956543285) verified and deployed 78651e2. The live HTML, script, CSS and worker matched the repository-root production build. Desktop and emulated phone checks covered creating and exporting v10 Journeys, reloading pending offers, survival and treatment. A paired 0.8.23 to 0.8.24 update waited for the title. After one fresh install timeout, the live offline retry passed with the original v9 Rattled offer, 55 FP and 550 Wealth removal price.
 
 ## Codex Plan · Build Review 39 — Consequence pricing and Flaw variety
 
