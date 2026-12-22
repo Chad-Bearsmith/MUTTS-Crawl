@@ -56,17 +56,23 @@ Try Equipment to change tactics without spending a permanent Skill Reward. Ordin
 
 **Purchasing an Independent.** Open **Fixed Skills & Flaws** before buying an Independent. It joins the party with a fixed kit. It cannot take new Skills, receive equipment, inherit Shared Skills or improve. You can sell it from the Market as one purchase. Starting and earned Independents keep their normal progression.
 
+**Equipment Fusion.** In town, open **Fusion → Equipment** when one owner has two eligible items. Choose which one to keep. Average the two main Skills’ BP, round up and add 25. The result must increase the kept item’s BP. Its attachments stay with it. The other item and all its attachments are lost. Review the fee, losses and remaining Wealth before confirming.
+
+Only secured, durable Equipment qualifies. Rechargeable items are eligible. Items with [N Uses], purchased Independents and their personal Skills cannot fuse. The kept item receives one optional Tag Upgrade. [Transferable], [No Improvement] and the effects required by attached pieces stay in place. The fee starts at five times the kept Skill’s Training rate. It rises if selling the fused item would otherwise earn more than selling both items separately after fees.
+
+**Victory Wealth.** Check the amount before choosing **Fight**. Each original Enemy contributes once based on its tier. The second consecutive victory pays 1.5 times the base amount. Subsequent wins pay double until the streak resets. Summons add no Wealth. The final guardian sets the value of the dungeon objective and cash chests when you enter. See the [payout table](BUILD-REVIEW-47.md#wealth).
+
 **Complete the dungeon objective to keep its loot.** Combat Wealth, chest coins and equipment you find stay at risk until you finish the objective. Defeating the guardian alone leaves the loot at risk. You can use or transfer equipment right away. The Journal lists outstanding treasure, and the exit shows exactly what you will lose. If you finish the objective, you secure the dungeon loot immediately. Return safely for Training and Improvement.
 
 - **Leave early through an exit.** You lose the dungeon loot and keep Wealth earned on the overworld.
 - **Flee or take a Consequence.** You also lose any unbanked overworld Wealth. A Consequence applies a Flaw. Rest in town before leaving again.
 - **Shop in a dungeon.** Traders accept only secured Wealth. Purchases, existing equipment, permanent Skill and Tag Rewards, and Improvement marks stay with you. Spent Uses stay spent.
 
-Every **town Market** restocks once when you complete a dungeon. In [0.8.29](BUILD-REVIEW-46.md), new stock takes your existing purchases into account. Prices are unchanged. An existing Journey keeps its current stock until the next dungeon completion. Each town has its own stock. A victory in combat, a Rest, a Fusion or an early exit leaves the same offers and sold items in place. A dungeon merchant keeps sales for that floor during the visit. Re-entering generates a fresh dungeon. A blocked sale or transfer names the dependency. Fusion warns you before sacrificing the last Attack in your party.
+Every **town Market** restocks once when you complete a dungeon. New stock accounts for your [existing purchases](BUILD-REVIEW-46.md). As your permanent Skills grow, Markets can offer Equipment up to 300 BP alongside lower-priced items. Dungeon merchants and treasure can also reach 300 BP. Fusion can go higher. Prices are unchanged. An existing Journey keeps its current stock until the next dungeon completion. Each town has its own stock. A victory in combat, a Rest, a Fusion or an early exit leaves the same offers and sold items in place. A dungeon merchant keeps the same stock and sales for that floor during the visit. Dungeons already in progress when you update keep the previous payouts and stock until you leave. Re-entering generates a fresh dungeon. A blocked sale or transfer names the dependency. Fusion warns you before sacrificing the last Attack in your party.
 
 ## Saves and Offline Play
 
-**Playtest 0.8.29 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
+**Playtest 0.8.30 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
 
 Your first Continue with a compatible save from 0.8.8 through 0.8.27 (`journey-v17`) converts it once. Longer Journeys can take a while on this first open. **To keep a copy that works with the older game, export it before opening it in 0.8.28.** Earlier releases cannot open new `journey-v18` files.
 
@@ -92,7 +98,7 @@ New Journeys use a [384 × 256 world](BUILD-REVIEW-29b.md) with eight connected 
 
 - Towns offer free Rest, markets, Fusion, transfers and personal Flaw treatment. In new Journeys, personal Flaws depend on what happened in the fight or during Rest. The Tags and Magnitude determine the FP price. Spend 50 Wealth to lower Magnitude by one, down to 5. Remove a Flaw for ten times its current FP in Wealth or use a rare relief Reward. Independent funding Flaws stay with their owner.
 - Leave town through `{type: "explore", native: true}`. Use `stride` outdoors and `walk` in dungeons. The older coarse paths remain available to headless tests only. Landmark visits and story reads leave no entry in saves or collections. Use `interact` nearby to read its story, enter a town or dungeon, or choose a battle. Walk between regions without a loading screen. Movement has no environmental checks or hidden battles.
-- Fresh characters start against single Basic Foes. Mandatory guardians, specialists and Bosses always fight solo. As your Skills grow, stronger opponents can appear in new dungeons and at cleared overworld sites. Enemies already on the map keep their Builds. Defeat the opposition, flee or resolve Death or Consequence. A streak pays 10, 15 and then 20 Wealth per victory. A safe return banks overworld earnings. Complete the objective to secure dungeon earnings. A replacement rolls its own local [Environmental Zone](ENVIRONMENTAL-ZONES.md).
+- Fresh characters start against single Basic Foes. Mandatory guardians, specialists and Bosses always fight solo. As your Skills grow, stronger opponents can appear in new dungeons and at cleared overworld sites. Enemies already on the map keep their Builds. Defeat the opposition, flee or resolve Death or Consequence. A streak against single Basic Foes pays 10, 15 and then 20 Wealth per victory. A safe return banks overworld earnings. Complete the objective to secure dungeon earnings. A replacement rolls its own local [Environmental Zone](ENVIRONMENTAL-ZONES.md).
 
 ## Flooded Belfry and Sunken Kiln
 

@@ -1,5 +1,22 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 47 release
+
+Goal — Publish 0.8.30 to GitHub Pages with the approved Wealth, generation and Equipment Fusion rules.
+
+- [x] Record approval, update the player guide and preserve the reviewed game files.
+- [ ] Verify GitHub Actions and the published files. Check a live purchase, Fusion, saved Upgrade and automatic offline update.
+
+## Codex Plan · Build Review 47 — Wealth and Equipment Fusion
+
+Goal — Make high-tier rewards and purchases work together without changing Equipment prices. Keep this review local until approval.
+
+- [x] Compare fresh and high-tier combat, group, objective and treasure payouts across 9,216 generated visits.
+- [x] Generate Equipment through 300 BP. Check prices, saved stock, active visits and loot forfeiture on 40 synthetic routes.
+- [x] Fuse durable Equipment with an optional Tag Upgrade, preserving ownership, links and restrictions across 320 pairs and 1,280 resulting choices.
+- [x] Verify 1,024 archived saves, active visits, the high-tier purchase flow and Fusion on desktop and emulated phones. All 421 rules and save cases passed. All 95 browser cases passed across the full run and focused reruns. The packaged play checks passed in stages.
+- [x] Designer approved [Build Review 47](BUILD-REVIEW-47.md) for release with the current Equipment prices.
+
 ## Codex Plan · Build Review 46 release
 
 Goal — Publish 0.8.29 on GitHub Pages. Preserve existing prices and saved shelves.

@@ -1,5 +1,6 @@
 // Crawl designer rulings. Fusion consumes a purchase, not a copy granted
 // through Shared. The Training price always uses the old primary BP.
+import { attachments, durable, price } from './equipment.ts'
 import { training } from './advancement.ts'
 import { bind, stream, type Purchase } from './construction.ts'
 import { labelOf, type Context } from './bindings.ts'
@@ -17,11 +18,31 @@ export function ownedSkills(b: Build, ref: Reference) {
 export function rewardTagged(p: Purchase) {
   return p.bindings.some((b) => lookup(b.id).contexts.includes('Reward'))
 }
-function ingredient(b: Build, ref: Reference) {
+export function fusionKind(b: Build, ref: Reference, p: Purchase) {
+  if (p.fn === 'Universal' || p.fn === 'Flaw') return
+  if (rewardTagged(p)) return durable(ownedSkills(b, ref), p) ? 'Equipment' : undefined
+  return p.fn === 'Independent' ? 'Independent' : 'Skill'
+}
+function ingredient(b: Build, ref: Reference, allowGear = false) {
   const p = ownedSkills(b, ref).find((q) => q.name === ref.name)
-  if (!p || p.fn === 'Universal' || p.fn === 'Flaw' || rewardTagged(p))
+  if (!p || !fusionKind(b, ref, p) || (!allowGear && rewardTagged(p)))
     throw Error('Ineligible fusion Skill')
   return p
+}
+// A fee based only on the primary's Training band can turn an immediate
+// resale into profit at a price step. Keep normal fees and list prices,
+// and cover only any additional resale gain for durable Equipment.
+export function equipmentFusionFee(
+  a: number,
+  b: number,
+  result: number,
+  lost: Purchase[] = [],
+  kept: Purchase[] = []
+) {
+  // Resale rounds once per set, including its attached parts.
+  const sale = (bp: number, parts: Purchase[]) =>
+    Math.ceil(parts.reduce((sum, p) => sum + price(p.points), price(bp)) / 4)
+  return Math.max(5 * training(a), sale(result, kept) - sale(a, kept) - sale(b, lost))
 }
 function fusionCost(a: Purchase, other: Purchase) {
   const sum = a.points + other.points
@@ -35,8 +56,9 @@ export type Pair = { primary: string; secondary: string }
 export function fusionQuote(b: Build, primary: Reference, secondary: Reference, pairs?: Pair[]) {
   if (primary.independent !== secondary.independent || primary.name === secondary.name)
     throw Error('Choose two different Skills of the same owner')
-  const a = ingredient(b, primary),
-    other = ingredient(b, secondary)
+  const a = ingredient(b, primary, true),
+    other = ingredient(b, secondary, true)
+  if (rewardTagged(a) !== rewardTagged(other)) throw Error('Equipment fusion requires two durable items')
   if ((a.fn === 'Independent') !== (other.fn === 'Independent'))
     throw Error('Independent Skills must fuse together')
   const main = fusionCost(a, other)
@@ -65,10 +87,18 @@ export function fusionQuote(b: Build, primary: Reference, secondary: Reference, 
     const y = ingredient(b, { name: pair.secondary, independent: other.name })
     return { skill, secondary: y.name, ...fusionCost(x, y) }
   })
+  const lost = ordinary.filter((p) => !consumed.has(p.name)).map((p) => p.name)
+  if (rewardTagged(a)) {
+    const kit = ownedSkills(b, primary)
+    const consumedParts = attachments(kit, other)
+    const retained = attachments(kit, a)
+    main.cost = equipmentFusionFee(a.points, other.points, main.points, consumedParts, retained)
+    lost.push(...consumedParts.map((p) => p.name))
+    attached.push(...retained.map((p) => p.name))
+  }
+  const flaws = removed?.flaws.map((p) => p.name) ?? []
   const cost = inner.reduce((total, pair) => total + pair.cost, main.cost)
   if (!Number.isSafeInteger(cost)) throw Error('Invalid fusion cost')
-  const lost = ordinary.filter((p) => !consumed.has(p.name)).map((p) => p.name)
-  const flaws = removed?.flaws.map((p) => p.name) ?? []
   return { main, cost, inner, lost, flaws, equipment, attached }
 }
 

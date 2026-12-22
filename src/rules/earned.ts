@@ -1,6 +1,8 @@
 // Reviews 25–26. SRD 35 Wealth & Rewards, SRD 38 Upgrading a Skill.
 // Offer policy only. The caller tries the actual purchase on a copy of the
 // party, including sync, dependency checks, pricing, and one optional removal.
+import { durable } from './equipment.ts'
+import { ownedSkills, type Reference } from './progression.ts'
 import { concrete, labelOf, reference } from './bindings.ts'
 import { stream, type Purchase } from './construction.ts'
 import { definitions, kitContext, variants, type Kit } from './earnedBindings.ts'
@@ -8,7 +10,6 @@ import { favorInnate } from './innate.ts'
 import { lookup, missingRequirement, quote, type Binding, type Definition } from './library.ts'
 import { useful } from './opportunities.ts'
 import type { Party } from './party.ts'
-import type { Reference } from './progression.ts'
 
 export type Choice = { tag: Binding; companion?: Binding; remove?: number; weight: number }
 export type Validate = (tag: Binding, remove?: number, companion?: Binding) => void
@@ -232,7 +233,12 @@ export function earnedOffers(
   alternative = false,
   exclude?: Binding
 ) {
-  if (['Universal', 'Flaw'].includes(p.fn) || p.labels.includes('No Improvement')) return []
+  if (['Universal', 'Flaw'].includes(p.fn)) return []
+  if (
+    p.labels.includes('No Improvement') &&
+    (gain === 'funded' || !durable(ownedSkills(s.build, ref), p))
+  )
+    return []
   // Two purchases advanced from identical dice states still get different menus.
   const salt = [ref.independent ?? '', p.name]
     .join('/')

@@ -53,6 +53,7 @@ export function assemble(base: Base, head: Head | undefined) {
     rules41From,
     economyFrom,
     equipmentFrom,
+    scalingFrom: data.scalingFrom,
     history: actions.concat(head.tail),
   })
 }

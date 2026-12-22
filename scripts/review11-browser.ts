@@ -50,6 +50,7 @@ try {
     await page.locator('.map-hit').tap()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Defeat the guardian at the objective.')
+    await expect(dialog).toContainText('+30 Wealth')
     await expect(dialog).not.toContainText(/Power Value|Power Band|[0-9]+ BP/)
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
@@ -59,6 +60,7 @@ try {
       phone ? 'This guardian protects the objective.' : 'Defeat the guardian first.'
     )
     if (phone) {
+      await expect(dialog).toContainText('Victory +10 Wealth')
       await button('Fight').tap()
       await button('Menu').waitFor()
       await button('Menu').tap()

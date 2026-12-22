@@ -1,3 +1,5 @@
+import { payout } from '../journey/journey.ts'
+import { clearPay } from '../journey/economy.ts'
 import { Approach } from '../encounters/Roster.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Rail, Header } from '../journey/Art.tsx'
@@ -7,7 +9,7 @@ import { here, progress, mission, gate } from '../dungeon/explore.ts'
 import { district } from '../world/atlas.ts'
 import { area } from '../world/travel.ts'
 import { secured, dungeonRisk, lossText } from '../journey/spoils.ts'
-import { stock } from '../journey/goods.ts'
+import { dungeonStock } from '../dungeon/expedition.ts'
 import { Skill } from '../encounters/Info.tsx'
 import { closest, grid, load, foot, painter, usable, names } from './scene.ts'
 import { actions, buttons, panel, chart } from './panel.ts'
@@ -143,12 +145,17 @@ export function Explore(props: Options) {
       return show({
         title: art!.enemies.get(o.i)!.name,
         mark: o,
-        message:
+        message: [
+          art!.tiers.get(o.i)!.enemy0,
+          'Victory +' + payout(j, art!.tiers.get(o.i)) + ' Wealth',
           d && here(d).spawns[o.i].guardian
             ? d.level === d.depth - 1
               ? 'This guardian protects the objective.'
               : 'Defeat this guardian to use the stairs.'
             : undefined,
+        ]
+          .filter(Boolean)
+          .join(' · '),
         confirm: 'Fight',
       })
     if (!d) {
@@ -412,7 +419,12 @@ export function Explore(props: Options) {
         ))}
       </div>
       {scout && (
-        <Approach entries={scout} fight={() => accept(popup!.mark!)} back={() => show(undefined)} />
+        <Approach
+          pay={payout(j, art!.tiers.get(popup!.mark!.i))}
+          entries={scout}
+          fight={() => accept(popup!.mark!)}
+          back={() => show(undefined)}
+        />
       )}
       {popup && !scout && (
         <Modal title={popup.title} close={() => show(undefined)}>
@@ -423,7 +435,7 @@ export function Explore(props: Options) {
                   <p>
                     {d.complete
                       ? 'Dungeon complete. Use the Town Lift or the entrance to return.'
-                      : mission[d.goal]}
+                      : mission[d.goal] + ' · +' + clearPay(d.wealthBP) + ' Wealth'}
                   </p>
                   <p>
                     {here(d).sites.some((s) => s.kind === 'key') &&
@@ -477,7 +489,7 @@ export function Explore(props: Options) {
           ) : popup.shop && d ? (
             <>
               <p>{wallet} secured Wealth available</p>
-              {stock(here(d).sites[popup.mark!.i].seed, 0, false, j.party).map(
+              {dungeonStock(d, here(d).sites[popup.mark!.i].seed, j.party).map(
                 ({ skill, price }, buy) => (
                   <div className="service" key={buy}>
                     <Skill p={skill} />

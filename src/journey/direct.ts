@@ -1,6 +1,8 @@
 import { fixedPersonalSkill, independentGear } from '../rules/equipment.ts'
 import { decision } from '../encounters/decisions.ts'
 import { townResidents } from './characters.ts'
+import { validLimit } from './economy.ts'
+import { budget } from '../rules/creation.ts'
 import { item } from './goods.ts'
 import { lookup } from '../rules/library.ts'
 import type { Purchase } from '../rules/construction.ts'
@@ -15,13 +17,13 @@ export const stateVersion = 'journey-v18'
 export const importBytes = 32_000_000
 
 export function currentState(j: Journey): Journey {
-  return { ...j, history: [], rules41From: 0, economyFrom: 0, equipmentFrom: 0 }
+  return { ...j, history: [], rules41From: 0, economyFrom: 0, equipmentFrom: 0, scalingFrom: 0 }
 }
 
 export function encodeState(j: Journey) {
   // Preserve the current combat and the results still awaiting confirmation.
   // Recompute legal menu options from the state on load, never from a file.
-  const { history, rules41From, economyFrom, equipmentFrom, ...state } = j
+  const { history, rules41From, economyFrom, equipmentFrom, scalingFrom, ...state } = j
   const data = {
     version: stateVersion,
     generator: generatorOf(j),
@@ -105,7 +107,8 @@ function validate(j: Journey, generator: string) {
     )
   )
   check(Array.isArray(j.sold) && Array.isArray(j.market.build.skills))
-  if ('owned' in j.market) {
+  if (j.market.limit !== undefined) check(validLimit(j.market.limit))
+  if (j.market.owned !== undefined) {
     const { owned, partners } = j.market
     check(Array.isArray(owned) && Array.isArray(partners))
     for (const entry of owned) check(typeof entry.name === 'string' && count(entry.points))
@@ -176,6 +179,15 @@ function validate(j: Journey, generator: string) {
         d.maps.length === d.depth &&
         d.floors.length === d.depth
     )
+    if (d.wealthBP !== undefined) {
+      const final = d.maps.at(-1)?.spawns.find((e) => e.guardian)
+      check(final && validLimit(d.wealthBP) && budget(final.tier).limit === d.wealthBP)
+      check(Array.isArray(d.traderKit?.build.skills))
+      for (const p of d.traderKit!.build.skills) {
+        check(Array.isArray(p.labels) && Array.isArray(p.bindings))
+        for (const t of p.bindings) lookup(t.id)
+      }
+    } else check(!d.traderKit)
     for (const [i, map] of d.maps.entries()) {
       check(
         map.ground instanceof Set &&
@@ -223,7 +235,8 @@ export function decodeState(raw: string): Journey {
       'history' in decoded ||
       'rules41From' in decoded ||
       'economyFrom' in decoded ||
-      'equipmentFrom' in decoded
+      'equipmentFrom' in decoded ||
+      'scalingFrom' in decoded
     )
   )
   const j = currentState(decoded)

@@ -37,6 +37,7 @@ import {
   type Bonus,
 } from './goods.ts'
 import { abandon, secureDungeon } from './spoils.ts'
+import { combatPay } from './economy.ts'
 import { restock, townOffers, type Offer } from './market.ts'
 import { independentGear } from '../rules/equipment.ts'
 import { decision } from '../encounters/decisions.ts'
@@ -67,6 +68,7 @@ export type Journey = {
   rules41From: number
   economyFrom: number
   equipmentFrom: number
+  scalingFrom: number
   market: ReturnType<typeof restock>
   party: Party
   looks: Record<string, Look>
@@ -159,6 +161,7 @@ export function journey(
     rules41From: 0,
     economyFrom: 0,
     equipmentFrom: 0,
+    scalingFrom: 0,
     market: restock(s, 0),
     world: home({
       seed,
@@ -187,7 +190,12 @@ export function townStock(j: Journey, historical = false): Offer[] {
     ? stock(seed, j.wins, !!(town % 2), j.party)
     : townOffers(seed, !!(town % 2), j.market, !!j.world.terrain)
 }
-export const payout = (j: Journey) => Math.min(20, 10 + j.streak * 5)
+// Preserve the value of an existing dungeon until the player leaves it.
+export function payout(j: Journey, tiers = j.battle?.tiers, scaled = true) {
+  if (!tiers || !scaled || (j.dungeon && j.dungeon.wealthBP === undefined))
+    return Math.min(20, 10 + j.streak * 5)
+  return combatPay(j.streak, Object.values(tiers))
+}
 export const removal = (points: number) => 10 * points
 function unsafeReturn(j: Journey, legacyEconomy: boolean) {
   const loss = abandon(j, false, legacyEconomy)
@@ -201,7 +209,13 @@ function survived(j: Journey, name: string, legacyEconomy: boolean) {
   const loss = unsafeReturn(j, legacyEconomy)
   j.message = 'Survived · ' + name + (loss ? ' · Lost ' + loss : '') + '. Rest before leaving.'
 }
-function settle(j: Journey, exit: 'finish' | 'flee', historical: boolean, legacyEconomy: boolean) {
+function settle(
+  j: Journey,
+  exit: 'finish' | 'flee',
+  historical: boolean,
+  legacyEconomy: boolean,
+  scaled: boolean
+) {
   const battle = j.battle!
   if (exit === 'finish' && !finished(battle.combat)) throw Error('Unfinished encounter')
   const s = settleFight(j.party, battle.combat, exit).party
@@ -235,7 +249,7 @@ function settle(j: Journey, exit: 'finish' | 'flee', historical: boolean, legacy
     const w = j.world
     j.world = { ...w, cleared: [...w.cleared, w.fighting!], fighting: undefined }
   }
-  const pay = payout(j)
+  const pay = payout(j, battle.tiers, scaled)
   if (!j.dungeon?.complete || legacyEconomy) j.earnings += pay
   j.wins++
   j.streak++
@@ -343,7 +357,8 @@ function act(
   playback?: Beat[],
   historical = false,
   legacyEconomy = false,
-  priorEquipment = false
+  priorEquipment = false,
+  scaled = true
 ) {
   if ((a.type === 'reward' || a.type === 'evolve') && typeof a.accept !== 'boolean')
     throw Error('Expected decision')
@@ -364,7 +379,8 @@ function act(
       j.battle = replayPick(j.battle, a.index, playback)
       return
     }
-    if (a.type === 'finish' || a.type === 'flee') return settle(j, a.type, historical, legacyEconomy)
+    if (a.type === 'finish' || a.type === 'flee')
+      return settle(j, a.type, historical, legacyEconomy, scaled)
     throw Error('Finish the encounter first')
   }
   if (j.evolution) {
@@ -436,13 +452,13 @@ function act(
     visit(j, a, legacyEconomy, priorEquipment)
     if (!historical && j.world.completions > clears) {
       j.sold = []
-      j.market = restock(j.party, j.market.cycle + 1, priorEquipment)
+      j.market = restock(j.party, j.market.cycle + 1, priorEquipment, scaled)
     }
     return
   }
   if (j.place === 'belfry') throw Error('Reach a town exit first')
   if (a.type === 'explore' || a.type === 'stride' || a.type === 'interact')
-    return travel(j, a, priorEquipment)
+    return travel(j, a, priorEquipment, scaled)
   if (j.place === 'world') throw Error('Return to town first')
   switch (a.type) {
     case 'flaw':
@@ -502,7 +518,8 @@ function applyAction(before: Journey, input: Act, history: Act[]) {
       (last?.type === 'walk' && a.type === 'walk' && last.dir === a.dir)
     if (
       repeat &&
-      history.length > Math.max(before.rules41From, before.economyFrom, before.equipmentFrom) &&
+      history.length >
+        Math.max(before.rules41From, before.economyFrom, before.equipmentFrom, before.scalingFrom) &&
       (last.count ?? 1) + (a.count ?? 1) <= (a.type === 'wait' ? 120 : 80)
     )
       history[history.length - 1] = { ...last, count: (last.count ?? 1) + (a.count ?? 1) }
@@ -590,7 +607,17 @@ export function generatorOf({ legacy, party, world }: Journey) {
                   : priorOfferGenerator))
 }
 export function encode(j: Journey) {
-  const { seed, choice, identity, history, battle, rules41From, economyFrom, equipmentFrom } = j
+  const {
+    seed,
+    choice,
+    identity,
+    history,
+    battle,
+    rules41From,
+    economyFrom,
+    equipmentFrom,
+    scalingFrom,
+  } = j
   return JSON.stringify({
     version: slot,
     unread: battle?.review?.length || undefined,
@@ -602,6 +629,7 @@ export function encode(j: Journey) {
     economyFrom: economyFrom < history.length ? economyFrom : undefined,
     equipmentFrom:
       (!history.length && j.market.owned) || equipmentFrom < history.length ? equipmentFrom : undefined,
+    scalingFrom: scalingFrom < history.length ? scalingFrom : undefined,
     history,
   })
 }
@@ -662,6 +690,10 @@ export function readReplay(json: string, source: 'local' | 'file' = 'file') {
       (!Number.isSafeInteger(data.economyFrom) ||
         data.economyFrom < 0 ||
         data.economyFrom >= data.history.length)) ||
+    (data.scalingFrom !== undefined &&
+      (!Number.isSafeInteger(data.scalingFrom) ||
+        data.scalingFrom < 0 ||
+        data.scalingFrom >= data.history.length)) ||
     (data.equipmentFrom !== undefined &&
       (!Number.isSafeInteger(data.equipmentFrom) ||
         data.equipmentFrom < 0 ||
@@ -707,6 +739,7 @@ function* replay(json: string, source: 'local' | 'file' = 'file') {
   // v17 replays predate party-wide scoring. Keep old tier draws and item
   // indexes through the last original command. A direct v18 save already
   // has its maps and shelf snapshot, so only future generation changes.
+  j.scalingFrom = data.scalingFrom ?? data.history.length
   j.equipmentFrom = data.equipmentFrom ?? data.history.length
   if (j.equipmentFrom || data.equipmentFrom === undefined) j.market = restock(j.party, 0, true)
   const { history, unread } = data
@@ -725,7 +758,8 @@ function* replay(json: string, source: 'local' | 'file' = 'file') {
         unread && i === history.length - 1 ? playback : undefined,
         historical,
         oldEconomy,
-        i < j.equipmentFrom
+        i < j.equipmentFrom,
+        i >= j.scalingFrom
       ) === 'story'
     )
       throw Error('Invalid Journey command')

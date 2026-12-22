@@ -36,10 +36,12 @@ function Row({
 }
 export function Approach({
   entries,
+  pay,
   fight,
   back,
 }: {
   entries: Scout[]
+  pay: number
   fight: () => void
   back: () => void
 }) {
@@ -53,8 +55,8 @@ export function Approach({
             </div>
           ))}
         </div>
-        <button className="gold" onClick={fight}>
-          Fight
+        <button className="gold" aria-label="Fight" onClick={fight}>
+          Fight · +{pay}¤
         </button>
         <button onClick={back}>Back</button>
       </div>

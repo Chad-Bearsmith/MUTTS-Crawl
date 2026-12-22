@@ -46,10 +46,12 @@ export async function load(j: Journey) {
   const files: Record<string, string> = { ...(!d ? hillsFiles : d.kiln ? kilnFiles : belfryFiles) }
   files.player = figures[j.identity.model][0]
   const groups = new Map<number, Scout[]>()
+  const tiers = new Map<number, import('../encounters/run.ts').Run['tiers']>()
   const enemies = new Map<number, Look>()
   for (const o of grid(j).marks) {
     if (o.kind === 'enemy') {
       const run = d ? opponent(j, o.i) : challenge(j, o.i)
+      tiers.set(o.i, run.tiers)
       const look = run.cast.enemy0
       if (run.contract.group)
         groups.set(
@@ -74,7 +76,7 @@ export async function load(j: Journey) {
       images[k] = img
     })
   )
-  return { images, enemies, groups }
+  return { images, enemies, groups, tiers }
 }
 export function painter(
   initial: Journey,

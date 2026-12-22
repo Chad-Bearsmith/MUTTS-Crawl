@@ -25,6 +25,9 @@ type Progress = {
   clock: number
 }
 export type Belfry = {
+  // Frozen on entry. Older visits retain their unscaled trader and loot.
+  wealthBP?: number
+  traderKit?: import('../journey/equipment.ts').Outfit
   // Overworld earnings bank on a safe town return even after retreat.
   outsideEarnings?: number
   family?: import('../encounters/zonePlan.ts').Family

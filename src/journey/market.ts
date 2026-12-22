@@ -1,5 +1,6 @@
 // Build Review 46. Town stock uses a frozen snapshot. Traders and finds
 // still use the original outfitter and never draw from the town streams.
+import { powerBand } from '../encounters/scaling.ts'
 import { derive } from '../dungeon/layout.ts'
 import { compile, stream, type Purchase } from '../rules/construction.ts'
 import { lookup } from '../rules/library.ts'
@@ -7,7 +8,7 @@ import { adaptiveFlaws } from '../rules/partnerFlaws.ts'
 import { newPartner } from '../rules/partnerRoles.ts'
 import type { Party } from '../rules/party.ts'
 import { nameKey } from '../naming.ts'
-import { outfitter } from './equipment.ts'
+import { outfitter, type Outfit } from './equipment.ts'
 import { price, stock } from './goods.ts'
 import { designs, linkedTool } from './merchandise.ts'
 
@@ -18,7 +19,15 @@ export type Offer = {
   attachments?: Purchase[]
 }
 
-export function restock(s: Party, cycle: number, prior = false) {
+type Snapshot = {
+  cycle: number
+  build: { skills: Purchase[] }
+  owned: { name: string; points: number }[]
+  partners: string[]
+  limit?: number
+}
+type Market = Snapshot | (Outfit & { cycle: number; owned?: never; partners?: never; limit?: never })
+export function restock(s: Party, cycle: number, prior = false, scaled = true): Market {
   const permanent = s.build.skills.filter((p) => !p.labels.includes('No Improvement') && p.fn !== 'Flaw')
   if (prior) {
     const skills = permanent.map(({ fn, labels, bindings }) => ({ fn, labels, bindings }))
@@ -31,10 +40,15 @@ export function restock(s: Party, cycle: number, prior = false) {
     points: p.points,
   }))
   const partners = s.build.independent.flatMap((i) => i.skills.map((p) => p.name))
-  return { cycle, build: { skills: structuredClone(permanent) }, owned, partners }
+  const limit = scaled ? powerBand(s.build) : 100
+  return {
+    cycle,
+    build: { skills: structuredClone(permanent) },
+    owned,
+    partners,
+    ...(limit > 150 ? { limit } : {}),
+  }
 }
-type Market = ReturnType<typeof restock>
-type Snapshot = Extract<Market, { owned: unknown }>
 const noImprovement = { id: 'reward-restriction.no-improvement' }
 export function fixedCompanion(
   seed: number,
@@ -103,7 +117,7 @@ function linked(charm: Purchase, tool: Offer, kit: Purchase[]) {
 }
 
 export function townOffers(seed: number, mill: boolean, snapshot: Market, zones: boolean): Offer[] {
-  const base: Offer[] = stock(seed, snapshot.cycle, mill, snapshot, zones)
+  const base: Offer[] = stock(seed, snapshot.cycle, mill, snapshot, zones, snapshot.limit)
   if (!snapshot.owned) return base
   return rotate(base, seed, mill, snapshot)
 }
@@ -138,8 +152,8 @@ function rotate(base: Offer[], seed: number, mill: boolean, snapshot: Snapshot) 
       ])
       if (works(model)) return model
     }
-    if (slot === 2 && bp === 100 && draw >= 12 && draw < 28) {
-      const pair = linkedTool(derive(salt, label + 'pair'), mill)
+    if (slot === 2 && (bp === 100 || bp > 150) && draw >= 12 && draw < 28) {
+      const pair = linkedTool(derive(salt, label + 'pair'), mill, bp)
       if (works(pair)) return pair
     }
     // Try a new role even when the current Build already covers the basics.

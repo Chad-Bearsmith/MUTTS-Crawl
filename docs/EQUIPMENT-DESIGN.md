@@ -1,6 +1,6 @@
 # Equipment Design & Generation Guide
 
-**MUTTS Crawl · Build Review 46 · Approved for 0.8.29**
+**MUTTS Crawl · Build Reviews 46 and 47 · Approved for 0.8.30**
 
 Equipment gives a player a new decision they can try without committing a permanent Skill Reward. Start with a situation, an actor and the turn on which the purchase should pay off. Follow the [Skill & Build Design Guide](BUILD-DESIGN.md) and the [rules sources](../SOURCES.md) for Wealth & Rewards, Independent Skills, Skill Costs, Trigger Events and Recovery. The designer's Review 46 rulings govern fixed Independent purchases and difficulty.
 
@@ -36,6 +36,8 @@ A 100 BP linked tool can spend 60 on a shield and 40 on a response. A different 
 
 Charge once for a purchased Independent's body. Its own Flaws cover its signature Skill, up to the body's BP. No extra Wealth or owner FP is credited for those Flaws. Resale pays 25% of list value rounded up after prorating remaining Uses. A 125 BP Independent costs 450 Wealth and sells for 113.
 
+**Durable Equipment Fusion.** Use the same owner’s secured transferable roots only. A part with [N Uses] disqualifies its whole set. Consume the sacrificed set together. Keep the primary’s support pieces unchanged. Only the primary main Skill receives the BP increase and optional Upgrade. Protect ownership Tags and the linked effects. Use the [approved Fusion fee and resale calculation](BUILD-REVIEW-47.md#fusion).
+
 ## 3 · Decide whether the Skill can travel
 
 1. **Check scope.** Choose a legal Crawl Action, Reaction or Passive. Use the dedicated constructor for Independent bodies and Flaws. Keep Universal Skills innate to the character. Exclude Expertise, Fatigue, Stunting, Control, Versatile and legacy Compel from new stock. Use [Compel X] for new designs.
@@ -50,13 +52,15 @@ The audit lists all 221 Tag IDs. A candidate classification means the Tag can be
 
 Freeze the buyer's permanent Skills, owned names and BP, and personal Skill names used for collision avoidance at Journey creation and each completed dungeon. Keep town seeds distinct. Every town refreshes once per completion, including towns the player has yet to visit. Keep the wallet out of selection. Resting, shopping, moving gear, using the final dose, reloading, fighting and leaving early cannot change the shelf.
 
+Start with the following base rolls. Above 150 BP, apply the [higher-budget draws](BUILD-REVIEW-47.md#equipment) through 300 BP. Freeze the town band at restock and the dungeon budget at entry. Continue pricing each purchase individually.
+
 | Slot | BP | Wealth | Role |
 | --- | --- | --- | --- |
 | Charm | 50 / 75 / 100 | 100 / 150 / 200 | Passive reinforcement, conditional protection or a countermeasure |
 | Tonic | 10 / 25 / 50 | 20 / 50 / 100 | Five Uses of Recovery with a secondary decision |
 | Tool | 100 / 125 / 150 | 200 / 450 / 700 | An independent tactic, a linked pair or a purchased Independent |
 
-Preserve the existing special Unweave draw and its 100 BP price. The Market gives charms and tonics a 42% chance to try the expanded pool. Other tool rolls reserve the first 12 percentage points for Independents and the next 16 for linked sets when the budget is 100 BP. Expanded designs are considered up to the 60% mark. These are attempt weights. Eligibility, accessory fit and ownership change the final rates.
+Preserve the existing special Unweave draw and its 100 BP price. The Market gives charms and tonics a 42% chance to try the expanded pool. Other tool rolls reserve the first 12 percentage points for Independents and the next 16 for linked sets when the budget is 100 BP or above 150 BP. Expanded designs are considered up to the 60% mark. These are attempt weights. Eligibility, accessory fit and ownership change the final rates.
 
 Pick the tool before finalizing the charm. Protect the elemental Signet or role-specific charm against losing its only matching Skill. Prefer an unowned option to an equal or weaker repeat, using up to eight baseline redraws and an expanded fallback. Retain a stronger familiar copy for exchange when another unowned option remains at or below its price. If every compatible option is owned, the shelf can still show a duplicate. Preserve the current dungeon trader, treasure and loot rules.
 

@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MUTTS Crawl · Wealth &amp; Equipment Fusion</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --paper: #fff2d8;
+        --quiet: #c2bfd9;
+        --ink: #151326;
+        --bg: #201d37;
+        --edge: #443b60;
+        --mint: #93e5d8;
+        --gold: #ffc375;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--ink);
+        color: var(--paper);
+        font:
+          16px/1.52 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1056px;
+        margin: auto;
+        padding: 40px 24px 52px;
+      }
+      header {
+        border-top: 2px solid var(--gold);
+        padding-top: 24px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 12px;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        line-height: 1.05;
+        font-weight: 500;
+        letter-spacing: -0.025em;
+      }
+      h1 {
+        font-size: clamp(35px, 5vw, 58px);
+      }
+      h2 {
+        margin: 25px 0 16px;
+        font-size: 34px;
+      }
+      p,
+      li,
+      small {
+        color: var(--quiet);
+      }
+      p {
+        max-width: 81ch;
+      }
+      b {
+        color: var(--paper);
+      }
+      em {
+        font-style: normal;
+        color: var(--gold);
+      }
+      .tag {
+        font:
+          bold 12px/1.6 ui-monospace,
+          monospace;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mint);
+      }
+      .grid,
+      .choices,
+      .headline {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .grid > * {
+        flex: 1 1 270px;
+      }
+      .choices {
+        gap: 6px;
+        margin: 18px 0;
+      }
+      .headline {
+        align-items: center;
+        justify-content: space-between;
+      }
+      button,
+      select {
+        font: inherit;
+        background: #2e2947;
+        color: var(--paper);
+        border: 1px solid #655a81;
+        padding: 9px 12px;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--gold);
+      }
+      button[aria-pressed='true'] {
+        background: var(--gold);
+        color: var(--ink);
+        border-color: var(--gold);
+      }
+      .choices button {
+        flex: 1 0 50px;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--mint);
+        outline-offset: 2px;
+      }
+      .card {
+        padding: 18px 20px;
+        border: 1px solid var(--edge);
+        background: var(--bg);
+        border-radius: 8px;
+      }
+      strong {
+        display: block;
+        font-size: clamp(24px, 4.4vw, 39px);
+        color: var(--gold);
+        line-height: 1.4;
+      }
+      .card small {
+        display: block;
+        font-size: 14px;
+      }
+      .bars {
+        margin: 18px 0;
+      }
+      .bar {
+        height: 9px;
+        background: #3a3553;
+        margin: 4px 0 18px;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--mint);
+      }
+      .bar#old i {
+        background: #9d94c1;
+      }
+      section {
+        margin-top: 32px;
+        border-top: 1px solid var(--edge);
+      }
+      .table {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: right;
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--edge);
+      }
+      th {
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        padding-left: 0;
+      }
+      tr.active {
+        background: #39324c;
+        color: var(--gold);
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        margin: 0 auto 10px;
+      }
+      figure {
+        margin: 20px 0;
+      }
+      figcaption {
+        font-size: 14px;
+        color: var(--quiet);
+        text-align: center;
+      }
+      label {
+        color: var(--quiet);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      select {
+        max-width: 100%;
+      }
+      details {
+        margin-top: 24px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--mint);
+      }
+      .spread {
+        margin: 18px 0;
+      }
+      #selection {
+        font-size: 17px;
+        margin-bottom: 14px;
+      }
+      @media (max-width: 660px) {
+        main {
+          padding: 20px 14px;
+        }
+        .card {
+          padding: 14px;
+        }
+        .choices button {
+          flex-basis: 16%;
+          padding: 8px 5px;
+        }
+        .grid > * {
+          flex-basis: 165px;
+        }
+        #route {
+          font-size: 14px;
+          width: 100%;
+        }
+        label {
+          flex-wrap: wrap;
+        }
+        .headline {
+          gap: 6px;
+        }
+        .headline b {
+          margin-left: auto;
+        }
+        h2 {
+          font-size: 28px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="tag">MUTTS Crawl &nbsp; / &nbsp; Build Review 47 &nbsp; / &nbsp; Approved for 0.8.30</p>
+        <h1>Wealth &amp; Equipment Fusion</h1>
+        <p>
+          Equipment keeps its current price. Choose a BP band to see what a successful dungeon pays and
+          how far that goes at the Market.
+        </p>
+      </header>
+      <nav id="bands" class="choices" aria-label="Select BP band"></nav>
+      <div class="headline">
+        <b id="selection"></b>
+        <select aria-label="Dungeon route" id="route">
+          <option value="direct">Guardians only</option>
+          <option value="search">Search and keep gear</option>
+          <option value="liquid" selected>Search and sell gear</option>
+          <option value="clear">All fights, keep gear</option>
+          <option value="all">All fights, sell gear</option>
+        </select>
+      </div>
+      <div class="grid spread" aria-live="polite">
+        <div class="card">Wealth per clear<strong id="income"></strong><small id="range"></small></div>
+        <div class="card">
+          Equipment price<strong id="price"></strong><small id="availability"></small>
+        </div>
+        <div class="card">
+          Clears to afford it<strong id="clears"></strong
+          ><small>At median income, starting from zero and saving it all</small>
+        </div>
+      </div>
+      <p id="scenario"></p>
+      <div class="card bars">
+        <h3>Same maps, same search route</h3>
+        <p>Fight the required guardians, collect all treasure and sell every unused find.</p>
+        <div class="headline">0.8.29 <b id="prior"></b></div>
+        <div id="old" class="bar"><i></i></div>
+        <div class="headline">0.8.30 <b id="next"></b></div>
+        <div id="now" class="bar"><i></i></div>
+        <small id="sales"></small>
+      </div>
+      <section>
+        <h2>Combat and dungeon pay</h2>
+        <p>
+          Each original Enemy contributes its tier amount once. A group counts as one victory. The streak
+          multiplier applies to the sum. Summoned units add nothing. The final guardian sets the
+          objective bonus and treasure scale when you enter.
+        </p>
+        <div class="table">
+          <table>
+            <thead>
+              <tr>
+                <th>Enemy</th>
+                <th>BP</th>
+                <th>First win</th>
+                <th>Second</th>
+                <th>Third onward</th>
+                <th>Objective</th>
+              </tr>
+            </thead>
+            <tbody id="pay"></tbody>
+          </table>
+        </div>
+        <p class="spread">
+          Cash chests pay 50–150% of the final guardian’s first-win rate. Dungeon Wealth and found
+          Equipment stay at risk until completion. Leaving early forfeits both.
+        </p>
+      </section>
+      <section>
+        <h2>Equipment Fusion</h2>
+        <p>
+          Choose two durable items owned by the same character. The new BP of the kept Skill equals the
+          rounded-up average of the two main Skills’ BP plus 25. A combination must increase BP.
+        </p>
+        <div class="card">
+          <div class="headline">
+            <label
+              >Keep
+              <select id="keep"></select></label
+            ><label
+              >Sacrifice
+              <select id="lose"></select
+            ></label>
+          </div>
+          <strong id="result"></strong>
+          <p id="quote"></p>
+          <small
+            >Example for standalone items. The fee starts at five times the kept item’s Training rate and
+            rises only to prevent extra profit on immediate resale. Linked pieces count toward
+            resale.</small
+          >
+        </div>
+        <p class="spread">
+          The kept item retains its attachments. The sacrificed item takes its attachments with it. The
+          optional Tag Upgrade preserves ownership, [No Improvement] and linked effects. Equipment with
+          [N Uses], unsecured finds, purchased Independents and their personal Skills stay out of Fusion.
+        </p>
+        <div class="choices" id="shots">
+          <button type="button">Linked items</button><button type="button">Tag Upgrade</button
+          ><button type="button">High-tier fee</button>
+        </div>
+        <figure>
+          <img src="@shot-preview" alt="Linked set Fusion preview in the local game" /><img
+            hidden
+            style="display: none"
+            src="@shot-upgrade"
+            alt="Optional Tag Upgrade in Fusion"
+          /><img
+            hidden
+            style="display: none"
+            src="@shot-high"
+            alt="Fusion fee and remaining Wealth for two high-tier items"
+          />
+          <figcaption id="caption"></figcaption>
+        </figure>
+      </section>
+      <details open>
+        <summary>What the numbers measure</summary>
+        <p class="spread">
+          9,216 generated dungeons across the Flooded Belfry and Sunken Kiln. Each band uses 64 player
+          archetypes and 16 visits per archetype, starting without a streak. Every route assumes success
+          and includes the objective bonus. The guardian can be a tier below the selected band. The
+          10th–90th percentile range shows variation across maps. Estimates exclude spending, defeats,
+          combat Skill rewards and travel time.
+        </p>
+        <p>
+          Equipment prices above are for one purchase. A linked set prices its pieces individually. The
+          Market can generate items up to 300 BP. Fusion can go higher. Shelves refresh on completion and
+          retain an affordable option. The chance shown counts shelves with at least one main Skill at
+          the selected BP.
+        </p>
+      </details>
+      <script>
+        const records = /*records*/ [],
+          quotes = /*quotes*/ []
+        const el = (id) => document.getElementById(id),
+          fmt = (n) => n.toLocaleString('en-US'),
+          put = (id, value) => (el(id).textContent = value)
+        let chosen = records.at(-1)
+        const descriptions = {
+          direct: 'Fight only the required guardians and go straight to the objective.',
+          search:
+            'Fight only the required guardians, open every chest and secret, and keep the Equipment.',
+          liquid:
+            'Fight only the required guardians, collect all treasure and sell the unused Equipment.',
+          clear: 'Defeat every patrol and guardian, collect all treasure and keep the Equipment.',
+          all: 'Defeat every patrol and guardian, collect all treasure and sell the unused Equipment.',
+        }
+        function update() {
+          const d = chosen,
+            key = el('route').value,
+            [low, med, high] = d[key]
+          put('selection', d.bp + ' BP · ' + d.name)
+          put('scenario', descriptions[key])
+          put('income', fmt(med))
+          put('range', fmt(low) + '–' + fmt(high) + ' for the middle 80% of clears')
+          put('price', fmt(d.cost))
+          put('availability', ((100 * d.featured) / d.n).toFixed(1) + '% of sampled shelves at this BP')
+          put('clears', Math.ceil(d.cost / med))
+          put('prior', fmt(d.prior[1]))
+          put('next', fmt(d.liquid[1]))
+          put(
+            'sales',
+            'Keeping all finds on this route gives a median of ' +
+              fmt(d.search[1]) +
+              ' Wealth. Training at ' +
+              d.bp +
+              ' BP costs ' +
+              fmt(d.fee) +
+              '.'
+          )
+          el('old').firstChild.style.width = (100 * d.prior[1]) / d.liquid[1] + '%'
+          for (const [i, r] of records.entries()) {
+            el('bands').children[i].setAttribute('aria-pressed', String(r === d))
+            el('pay').children[i].classList.toggle('active', r === d)
+          }
+        }
+        for (const r of records) {
+          const b = document.createElement('button')
+          b.textContent = r.bp
+          b.onclick = () => {
+            chosen = r
+            update()
+          }
+          el('bands').append(b)
+          const tr = el('pay').insertRow()
+          for (const key of ['name', 'bp', 'solo', 'second', 'third', 'objective'])
+            tr.insertCell().textContent = fmt(r[key])
+        }
+        el('route').onchange = update
+        update()
+        const x = el('keep'),
+          y = el('lose')
+        function quote() {
+          const q = quotes.find((q) => q.x === +x.value && q.y === +y.value)
+          put('result', q.z + ' BP · +' + (q.z - q.x) + ' BP')
+          put(
+            'quote',
+            'Fusion fee of ' + fmt(q.fee) + ' Wealth. The result sells for ' + fmt(q.sale) + ' Wealth.'
+          )
+        }
+        function refresh() {
+          const prev = y.value || 300
+          y.replaceChildren()
+          for (const q of quotes.filter((q) => q.x === +x.value)) y.add(new Option(q.y + ' BP', q.y))
+          y.value = +prev > +x.value - 50 ? prev : 300
+          quote()
+        }
+        for (const n of new Set(quotes.map((q) => q.x))) x.add(new Option(n + ' BP', n))
+        x.value = 275
+        x.onchange = refresh
+        y.onchange = quote
+        refresh()
+        const captions = [
+          'Frost Grip stays with Ice Lance. Coal Lance and Fire Grip are consumed.',
+          'Choose one of three additions or skip. Removals remain optional where legal.',
+          'Waystone and Gull Whistle cost 125,150 Wealth together. Fusion costs another 8,575.',
+        ]
+        const buttons = [...el('shots').children]
+        buttons.forEach(
+          (b, i) =>
+            (b.onclick = () => {
+              buttons.forEach((c, k) => {
+                c.setAttribute('aria-pressed', String(i === k))
+                const img = document.images[k]
+                img.hidden = i !== k
+                img.style.display = i === k ? 'block' : 'none'
+              })
+              put('caption', captions[i])
+            })
+        )
+        buttons[0].click()
+      </script>
+    </main>
+  </body>
+</html>

@@ -5,10 +5,10 @@ import { Figure } from '../encounters/Field.tsx'
 import { RecordSheet, Skill } from '../encounters/Info.tsx'
 import { roman } from '../encounters/generate.ts'
 import { lossText, secured } from '../journey/spoils.ts'
-import { stock } from '../journey/goods.ts'
+import { payout } from '../journey/journey.ts'
 import type { Screen } from '../journey/Services.tsx'
 import { scenes } from './downtime.ts'
-import { opponent } from './expedition.ts'
+import { dungeonStock, opponent } from './expedition.ts'
 import {
   gate,
   here,
@@ -384,7 +384,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
                 {looks[focus].name} · {run.tiers.enemy0}
               </h3>
               <p>
-                {m.spawns[focus].mood} · {run.tiers.enemy0}
+                {m.spawns[focus].mood} · Victory +{payout(j, run.tiers)} Wealth
               </p>
               {run.belfry?.mist && (
                 <p>
@@ -401,7 +401,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
           ) : (
             <>
               <p>Ferry Trader · {secured(j)} secured Wealth available.</p>
-              {stock(m.sites[focus].seed, 0, false, j.party).map(({ skill, price }, buy) => (
+              {dungeonStock(d, m.sites[focus].seed, j.party).map(({ skill, price }, buy) => (
                 <div className="service" key={buy}>
                   <Skill p={skill} />
                   <button

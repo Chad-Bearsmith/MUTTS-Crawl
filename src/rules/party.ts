@@ -1,4 +1,4 @@
-import { fixedPersonalSkill, independentGear } from './equipment.ts'
+import { attachments, durable, fixedPersonalSkill, independentGear } from './equipment.ts'
 import { companions } from './earned.ts'
 import { kitContext } from './earnedBindings.ts'
 import { useful } from './opportunities.ts'
@@ -142,9 +142,14 @@ export function settleFight(s: Party, c: Combat, exit: 'finish' | 'flee' = 'fini
 function pool(b: Build, ref: Reference) {
   return ref.independent !== undefined ? ownedSkills(b, ref) : [...b.universal, ...b.skills]
 }
-function purchase(s: Party, ref: Reference) {
+function purchase(s: Party, ref: Reference, fusion = false) {
   const p = pool(s.build, ref).find((p) => p.name === ref.name)
-  if (!p || p.fn === 'Flaw' || p.labels.includes('No Improvement')) throw Error('Ineligible Skill')
+  if (
+    !p ||
+    p.fn === 'Flaw' ||
+    (p.labels.includes('No Improvement') && !(fusion && durable(ownedSkills(s.build, ref), p)))
+  )
+    throw Error('Ineligible Skill')
   return p
 }
 function context(b: Build, extra: Context = {}) {
@@ -316,7 +321,7 @@ function requireCompanion(s: Party, before: Binding[], tag: Binding, companion: 
 export function upgradeRepairs(s: Party, add: number | undefined, remove: number): Repair[] {
   const pending = s.pending!
   if (!s.mandatoryTags || (add !== undefined && pending.companions?.[add])) return []
-  const p = purchase(s, pending.skill)
+  const p = purchase(s, pending.skill, pending.die === undefined)
   const kept = p.bindings.filter((_, i) => i !== remove)
   const after = add === undefined ? kept : [...kept, pending.choices[add]]
   const needs = requirement(after)
@@ -336,7 +341,7 @@ export function upgradeRepairs(s: Party, add: number | undefined, remove: number
 
 function upgrade(s: Party, a: Upgrade) {
   const { skill, gain, choices, companions, exchanges } = s.pending!
-  const p = purchase(s, skill)
+  const p = purchase(s, skill, s.pending!.die === undefined)
   if (a.remove !== undefined && (!Number.isInteger(a.remove) || !p.bindings[a.remove] || !a.remove))
     throw Error('Unknown Upgrade Tag')
   if (a.add !== undefined && (!Number.isInteger(a.add) || !choices[a.add]))
@@ -366,6 +371,26 @@ function upgrade(s: Party, a: Upgrade) {
     bindings.push(tag)
     if (companion) bindings.push(companion)
   }
+  if (rewardTagged(p)) {
+    // Equipment keeps its ownership and use restrictions through exchanges
+    // and mandatory repairs. Never grant shared copies of a saleable item.
+    const locked = (b: Binding) => lookup(b.id).contexts.includes('Reward')
+    if (
+      p.bindings.some((b) => locked(b) && !bindings.includes(b)) ||
+      bindings.some(
+        (b) =>
+          (locked(b) && !p.bindings.includes(b)) ||
+          ['unique.shared', 'unique.shared-only'].includes(b.id)
+      )
+    )
+      throw Error('Equipment Tags are fixed')
+    // Linked purchases depend on the primary's damage school or named Boon.
+    if (
+      attachments(ownedSkills(s.build, skill), p).length &&
+      p.bindings.some((b) => ['Damage', 'Boon'].includes(lookup(b.id).category) && !bindings.includes(b))
+    )
+      throw Error('Keep the linked effect')
+  }
   const uncredited = p.uncredited.filter((l) => bindings.some((b) => labelOf(b) === l))
   const upgraded = compile(p.name, p.points + gain, bindings, {
     purpose: p.purpose,
@@ -373,21 +398,22 @@ function upgrade(s: Party, a: Upgrade) {
     context: upgradeContext(s.build, p),
     uncredited,
   })
-  if (s.mandatoryTags && upgraded.cost < 0) throw Error('Negative cost requires approval')
+  if (s.mandatoryTags && upgraded.cost < 0 && (!rewardTagged(p) || upgraded.cost < p.cost))
+    throw Error('Negative cost requires approval')
   if (upgraded.fn !== p.fn) throw Error('Function replacement requires build review')
   if (p.total !== undefined) delete p.total
   Object.assign(p, upgraded)
   sync(s)
 }
 function offerUpgrade(s: Party, ref: Reference, gain: number, die?: number) {
-  const p = purchase(s, ref)
+  const p = purchase(s, ref, die === undefined)
   // The offer is rolled once, before the optional removal. Validation and
   // experimentation with removals never advance the Improvement dice.
   s.pending = { skill: ref, gain, choices: [], ...(die === undefined ? {} : { die }) }
   // Check the unchanged Tags too, so even an empty offer can be declined.
   upgrade(structuredClone(s), {})
   if (p.fn === 'Universal') return
-  if (s.live) {
+  if (s.live || rewardTagged(p)) {
     const list = growthOffers(
       s,
       ref,

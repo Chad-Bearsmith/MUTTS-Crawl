@@ -1,4 +1,4 @@
-import { equipment, independentGear } from '../rules/equipment.ts'
+import { attachments, equipment, independentGear } from '../rules/equipment.ts'
 import { modelOf } from '../encounters/cast.ts'
 import { createPortal } from 'react-dom'
 import { createContext, useContext, type ReactNode, useState } from 'react'
@@ -8,7 +8,7 @@ import { training } from '../rules/advancement.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { tagText } from '../tagText.ts'
 import { labelOf } from '../rules/bindings.ts'
-import { fusionQuote, rewardTagged, type Pair, type Reference } from '../rules/progression.ts'
+import { fusionQuote, fusionKind, ownedSkills, type Pair, type Reference } from '../rules/progression.ts'
 import { relieve, stepParty, trainingFee, upgradeRepairs, type Party } from '../rules/party.ts'
 import { inventory, item, resale, same } from './goods.ts'
 import { removal, otherOffer, townStock, type Journey, type Act } from './journey.ts'
@@ -179,7 +179,10 @@ function removalChoices(s: Party, p: Purchase, add?: number) {
     const repairs = upgradeRepairs(s, add, remove)
     const lost = changeText(p.labels[remove])
     if (!repairs.length) {
-      if (!s.mandatoryTags || attempt(() => stepParty(s, { type: 'upgrade', add, remove })).value)
+      if (
+        (!s.mandatoryTags && !equipment(p)) ||
+        attempt(() => stepParty(s, { type: 'upgrade', add, remove })).value
+      )
         options.push({ value: String(remove), label: lost, remove, lost })
       continue
     }
@@ -254,7 +257,8 @@ export function Improve({ j: { party: s }, send }: Screen) {
     omit('')
   }
   const base = item(stepParty(s, { type: 'upgrade' }), skill)
-  const fee = trainingFee(s, skill),
+  const gear = equipment(p)
+  const fee = gear ? 0 : trainingFee(s, skill),
     nextFee = training(
       (p.fn === 'Universal' ? s.build.universal.reduce((v, q) => v + q.points, 0) : p.points) + gain
     )
@@ -262,7 +266,7 @@ export function Improve({ j: { party: s }, send }: Screen) {
     <>
       <h3>
         {owner(skill)}
-        {die ? 'Improvement Roll ' + die : 'Fusion'} · +{gain} BP
+        {die ? 'Improvement Roll ' + die : gear ? 'Equipment Fusion' : 'Fusion'} · +{gain} BP
       </h3>
       <Skill p={p} />
       {p.fn !== 'Universal' && (
@@ -311,7 +315,12 @@ export function Improve({ j: { party: s }, send }: Screen) {
         </>
       )}
       <h3>
-        Result <small>Training · {fee === nextFee ? fee : fee + ' → ' + nextFee} Wealth</small>
+        Result{' '}
+        <small>
+          {gear
+            ? 'Equipment · ' + base.points + ' BP'
+            : 'Training · ' + (fee === nextFee ? fee : fee + ' → ' + nextFee) + ' Wealth'}
+        </small>
       </h3>
       {preview.value ? (
         <>
@@ -465,14 +474,48 @@ export function Fusion({ j: { party: s }, send }: Screen) {
     [b, second] = useState(0),
     [pairs, pair] = useState<Pair[]>([])
 
-  const pool = inventory(s).filter(({ p }) => !rewardTagged(p) && !['Universal', 'Flaw'].includes(p.fn))
+  const [gear, setGear] = useState(false)
+  const kit = inventory(s).map((i) => ({ ...i, kind: fusionKind(s.build, i.ref, i.p) }))
+  const items = kit.filter((i) => i.kind === 'Equipment').sort((x, y) => x.p.points - y.p.points)
+  const canCombine = (x: (typeof items)[number], y: (typeof items)[number]) =>
+    x.ref.independent === y.ref.independent && x.p !== y.p && y.p.points > x.p.points - 50
+  const eligible = items.filter((i) => items.some((t) => canCombine(i, t)))
+  const pool = gear ? eligible : kit.filter((i) => i.kind === 'Skill' || i.kind === 'Independent')
   const primary = pool[a]
+  const tabs = eligible.length > 0 && (
+    <div className="pair">
+      {['Skills', 'Equipment'].map((name, i) => (
+        <button
+          key={name}
+          aria-pressed={gear === !!i}
+          onClick={() => {
+            setGear(!!i)
+            first(0)
+            second(0)
+            pair([])
+          }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  )
+  if (!primary)
+    return (
+      <>
+        {tabs}
+        <p>No matching purchases available.</p>
+      </>
+    )
+  const linked = (root: typeof primary) =>
+    attachments(ownedSkills(s.build, root.ref), root.p).map((p) => <Skill key={p.name} p={p} />)
   const independent = primary.p.fn === 'Independent'
-  const others = pool.filter(
+  const others = (gear ? items : pool).filter(
     (i) =>
       i.ref.independent === primary.ref.independent &&
       i.p !== primary.p &&
-      (i.p.fn === 'Independent') === independent
+      (i.p.fn === 'Independent') === independent &&
+      (!gear || canCombine(primary, i))
   )
   const secondary = others[b]
   const options = (list: typeof pool) =>
@@ -494,36 +537,49 @@ export function Fusion({ j: { party: s }, send }: Screen) {
   const { value: q, error } = attempt(() => {
     if (!action) throw Error('No eligible secondary Skill for this owner.')
     const quote = fusionQuote(s.build, action.primary, action.secondary, action.pairs)
-    const next = stepParty(s, action)
+    const next = stepParty({ ...s, wealth: Math.max(s.wealth, quote.cost) }, action)
     const hasAttack = (party: Party) => inventory(party).some(({ p }) => p.labels.includes('Attack'))
     return { ...quote, lastAttack: hasAttack(s) && !hasAttack(next) }
   })
+  const balance =
+    q &&
+    (s.wealth < q.cost
+      ? 'Need ' + (q.cost - s.wealth) + ' more Wealth'
+      : s.wealth - q.cost + ' Wealth after Fusion')
   return (
     <>
-      <p>
-        Keep the primary. Sacrifice the secondary. Round the average BP up, then add 25. Each pair costs
-        five times its primary’s Training fee and receives an Upgrade. Sacrificed Skills lose their
-        marks.
-      </p>
-      <label>
-        Primary{' '}
-        <select
-          value={a}
-          onChange={(e) => {
-            first(+e.target.value)
-            second(0)
-            pair([])
-          }}
-        >
-          {options(pool)}
-        </select>
-      </label>
-      <Skill p={primary.p} />
-      {secondary && (
-        <>
+      {tabs}
+      {!gear && (
+        <p>
+          Keep the primary. Sacrifice the secondary. Round the average BP up, then add 25. Each pair
+          costs five times its primary’s Training fee and receives an Upgrade. Sacrificed Skills lose
+          their marks.
+        </p>
+      )}
+      {items.length > 0 && !eligible.length && (
+        <p>Equipment Fusion requires two durable items on the same owner.</p>
+      )}
+      <div className={gear ? 'fusion-items' : undefined}>
+        <label>
+          {gear ? 'Keep' : 'Primary'}{' '}
+          <select
+            disabled={gear && pool.length === 1}
+            value={a}
+            onChange={(e) => {
+              first(+e.target.value)
+              second(0)
+              pair([])
+            }}
+          >
+            {options(pool)}
+          </select>
+        </label>
+        {!gear && <Skill p={primary.p} />}
+        {secondary && (
           <label>
-            Secondary{' '}
+            {gear ? 'Sacrifice' : 'Secondary'}{' '}
             <select
+              disabled={gear && others.length === 1}
               value={b}
               onChange={(e) => {
                 second(+e.target.value)
@@ -533,6 +589,10 @@ export function Fusion({ j: { party: s }, send }: Screen) {
               {options(others)}
             </select>
           </label>
+        )}
+      </div>
+      {secondary && !gear && (
+        <>
           <Skill p={secondary.p} />
           {independent && (
             <>
@@ -567,7 +627,8 @@ export function Fusion({ j: { party: s }, send }: Screen) {
       {q ? (
         <>
           <h3>
-            {primary.p.name} → {q.main.points} BP · {q.main.cost}¤
+            {primary.p.displayName ?? primary.p.name} → {q.main.points} BP · {q.main.cost}¤
+            {gear && <small>{balance}</small>}
           </h3>
           {q.inner.map((t) => (
             <p key={t.skill.name}>
@@ -576,24 +637,37 @@ export function Fusion({ j: { party: s }, send }: Screen) {
                 ' · Training ' + trainingFee(s, t.skill) + ' → ' + training(t.points) + ' Wealth'}
             </p>
           ))}
+          {gear && q.main.cost > 5 * training(primary.p.points) && (
+            <p>
+              Fusion fee includes {q.main.cost - 5 * training(primary.p.points)}¤ for the increase in
+              resale value.
+            </p>
+          )}
           {q.lastAttack && <p role="alert">This sacrifices your party’s last Attack.</p>}
-          {training(primary.p.points) !== training(q.main.points) && (
+          {!gear && training(primary.p.points) !== training(q.main.points) && (
             <p>
               Training · {training(primary.p.points)} → {training(q.main.points)} Wealth
             </p>
           )}
-          <p>Lost permanently · {[secondary.p.name, ...q.lost, ...q.flaws].join(', ')}</p>
-          {q.equipment.length > 0 && <p>Retained · {[...q.equipment, ...q.attached].join(', ')}</p>}
+          <p>
+            Lost permanently ·{' '}
+            {[secondary.p.displayName ?? secondary.p.name, ...q.lost, ...q.flaws].join(', ')}
+          </p>
+          {(q.equipment.length > 0 || q.attached.length > 0) && (
+            <p>Retained · {[...q.equipment, ...q.attached].join(', ')}</p>
+          )}
+          {!gear && <p>{balance}</p>}
           <Controls>
             <button
               className="gold"
+              disabled={s.wealth < q.cost}
               onClick={() => {
                 if (
                   confirm(
                     'Permanently sacrifice ' +
-                      secondary.p.name +
+                      [secondary.p.displayName ?? secondary.p.name, ...q.lost].join(', ') +
                       (q.lastAttack ? ' (your last Attack)' : '') +
-                      ' and the listed losses for ' +
+                      (gear ? ' for ' : ' and the listed losses for ') +
                       q.cost +
                       '¤?'
                   )
@@ -607,6 +681,19 @@ export function Fusion({ j: { party: s }, send }: Screen) {
         </>
       ) : (
         <p>{error}</p>
+      )}
+      {gear && secondary && (
+        <details key={a + '-' + b}>
+          <summary>Inspect Equipment</summary>
+          <Skill p={primary.p} />
+          {linked(primary)}
+          <Skill p={secondary.p} />
+          {linked(secondary)}
+          <p>
+            Average the two main Skills’ BP, round up and add 25. Only the kept item gets a Tag Upgrade.
+            Its Equipment Tags stay fixed.
+          </p>
+        </details>
       )}
     </>
   )

@@ -9,17 +9,8 @@ import { type Party, type PartyCommand, stepParty } from '../rules/party.ts'
 import { type Reference } from '../rules/progression.ts'
 import { appearance, forms, hero, type Look } from '../encounters/cast.ts'
 
-// SRD 35, Skill Advancement and Wealth & Rewards. Price each purchase
-// separately at twice its progressive Learning Cost, including attachments.
-export function price(bp: number) {
-  if (!Number.isSafeInteger(bp) || bp < 1) throw Error('Invalid BP')
-  let cost = Math.min(bp, 100) * 2
-  for (let extra = bp - 100, rate = 10; extra > 0; extra -= 50, rate *= 5) {
-    cost += Math.min(extra, 50) * rate
-    if (!Number.isSafeInteger(cost)) throw Error('Invalid equipment price')
-  }
-  return cost
-}
+import { equipmentBands, price } from './economy.ts'
+export { price } from './economy.ts'
 export function roll(seed: number, n: number, salt: number) {
   return stream((seed ^ Math.imul(n + 1, salt)) >>> 0).draw(2 ** 32)
 }
@@ -70,9 +61,17 @@ export function resale(s: Party, ref: Reference) {
     price: Math.ceil(value / 4),
   }
 }
-export function stock(seed: number, cycle: number, kiln = false, party?: Outfit, zones = false) {
+export function stock(
+  seed: number,
+  cycle: number,
+  kiln = false,
+  party?: Outfit,
+  zones = false,
+  limit = 100,
+  find = false
+) {
   const r = stream(roll(seed, cycle, 0x411acb63))
-  const bands = [r.pick([50, 75, 100]), r.pick([10, 25, 50]), r.pick([100, 125, 150])]
+  const bands = equipmentBands(r, limit, find)
   return outfitter(roll(seed, cycle, 0x91d3e127), bands, kiln, party, zones).map((skill) => ({
     skill,
     price: price(skill.points),

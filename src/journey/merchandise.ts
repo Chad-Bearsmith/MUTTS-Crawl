@@ -75,9 +75,9 @@ export function asEquipment(p: Purchase, name: string, bp: number, owner: Purcha
   })
 }
 
-// Split only the 100 BP slot. Pricing each purchase separately keeps the
-// exact original price. The second Skill moves and disappears with the first.
-export function linkedTool(seed: number, mill: boolean): Offer {
+// Keep the original supporting purchase. Invest higher budgets in the
+// main Skill and price each part separately, as for sale and resale.
+export function linkedTool(seed: number, mill: boolean, budget = 100): Offer {
   const r = stream(seed)
   const school = mill ? 'Fire' : 'Cold'
   const charge = mill ? 'Temper' : 'Undertow'
@@ -101,15 +101,15 @@ export function linkedTool(seed: number, mill: boolean): Offer {
   const secondary = stored
     ? [action, attack, hit(school), ...at(2), { id: 'restriction.use-n-x', x: charge, n: 1 }, charges(3)]
     : [passive, focus(school), edge(school)]
-  const points = stored ? 60 : 75
+  const points = budget - (stored ? 40 : 25)
   const skill = compile(main, points, tags([...primary, bond, fixed]))
   const child = compile(
     side,
-    100 - points,
+    budget - points,
     tags([...secondary, x('reward-unique.attached-to-x', main), fixed]),
     { context: extend({}, skill) }
   )
-  return { skill, attachments: [child], price: price(points) + price(100 - points) }
+  return { skill, attachments: [child], price: price(points) + price(budget - points) }
 }
 
 export function designs(

@@ -24,3 +24,37 @@ export const attached = (p: Purchase) => p.bindings.some((b) => b.id === 'reward
 
 export const equipment = (p: Purchase) =>
   independentGear(p) || attached(p) || p.bindings.some((b) => b.id === 'reward-unique.transferable')
+
+export function attachments(kit: Purchase[], main: Purchase) {
+  return kit.filter((p) =>
+    p.bindings.some((b) => b.id === 'reward-unique.attached-to-x' && b.x === main.name)
+  )
+}
+
+// Only the transferable root can be offered. A finite-use or unsecured
+// part excludes its entire set, including when held by an Independent.
+export function durable(kit: Purchase[], p: Purchase) {
+  return (
+    ['Action', 'Reaction', 'Passive'].includes(p.fn) &&
+    !attached(p) &&
+    p.bindings.some((b) => b.id === 'reward-unique.transferable') &&
+    [p, ...attachments(kit, p)].every(
+      (part) =>
+        !part.unsecured &&
+        part.bindings.some((b) => b.id === 'reward-restriction.no-improvement') &&
+        !part.bindings.some((b) => b.id === 'reward.uses')
+    )
+  )
+}
+
+// SRD 35, Skill Advancement and Wealth & Rewards. Price each purchase
+// separately at twice its progressive Learning Cost, including attachments.
+export function price(bp: number) {
+  if (!Number.isSafeInteger(bp) || bp < 1) throw Error('Invalid BP')
+  let cost = Math.min(bp, 100) * 2
+  for (let extra = bp - 100, rate = 10; extra > 0; extra -= 50, rate *= 5) {
+    cost += Math.min(extra, 50) * rate
+    if (!Number.isSafeInteger(cost)) throw Error('Invalid equipment price')
+  }
+  return cost
+}

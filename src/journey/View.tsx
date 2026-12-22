@@ -401,6 +401,10 @@ export function JourneyView(props: Omit<Props, 'link'>) {
     </Rail>
   )
   const active = (popup ? pending : page) ?? pending
+  const heading =
+    active === 'Improvement' && j?.party.pending && j.party.pending.die === undefined
+      ? 'Fusion Upgrade'
+      : active
   const Content = active && active in panels ? panels[active as keyof typeof panels] : undefined
   function game(j: Journey) {
     if (j.battle)
@@ -474,7 +478,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
     return (
       <main className="village">
         <Stage j={j} page={active} />
-        <Rail heading={active ?? townName(j.seed, j.world.town, j.world.regional)}>
+        <Rail heading={heading ?? townName(j.seed, j.world.town, j.world.regional)}>
           <Header j={j} />
           {Content && <div className="commands" ref={slot} />}
           {Content ? (
@@ -527,7 +531,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
         {j && Content && (
           <section className="desk leather" key={active + '-' + panelRevision}>
             <h2>
-              <Label big>{active!}</Label>
+              <Label big>{heading!}</Label>
             </h2>
             <div className="scroll">
               <CommandSlot.Provider value={commands}>

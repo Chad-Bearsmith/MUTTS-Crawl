@@ -267,7 +267,7 @@ export function WorldMap({ j, send, paused, saved, resume, open }: Props) {
                     </h3>
 
                     <button className="gold" onClick={() => act()}>
-                      Fight · Win {payout(j)}¤
+                      Fight · Win {payout(j, run.tiers)}¤
                     </button>
                   </>
                 ) : s.type === 'town' ? (

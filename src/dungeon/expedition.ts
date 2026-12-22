@@ -4,6 +4,8 @@ import { center, mark, inReach } from '../exploration/navigation.ts'
 import type { Journey } from '../journey/journey.ts'
 import { castTraders } from '../journey/characters.ts'
 import { abandon, secured, secureDungeon } from '../journey/spoils.ts'
+import { budget } from '../rules/creation.ts'
+import { clearPay, treasurePay } from '../journey/economy.ts'
 import { stock } from '../journey/goods.ts'
 import { stepParty } from '../rules/party.ts'
 import { repopulate } from '../world/region.ts'
@@ -13,7 +15,18 @@ import { placeDungeonGroup } from '../encounters/groups.ts'
 import { powerBand, powerValue } from '../encounters/scaling.ts'
 import { startContract } from '../encounters/run.ts'
 import { derive, distance } from './layout.ts'
-import { change, discover, gate, here, mist, move, progress, tick, travel } from './explore.ts'
+import {
+  type Belfry,
+  change,
+  discover,
+  gate,
+  here,
+  mist,
+  move,
+  progress,
+  tick,
+  travel,
+} from './explore.ts'
 
 export type ExpeditionAct =
   | { type: 'walk'; dir: number; count?: number }
@@ -43,11 +56,15 @@ export function opponent(j: Journey, i: number) {
     e.terrain && battleZones(e.terrain, j.party.build, progress(d).drained, e.guardian)
   )
 }
+export function dungeonStock(d: Belfry, seed: number, party: Journey['party'], find = false) {
+  return stock(seed, 0, false, find ? party : (d.traderKit ?? party), false, d.wealthBP, find)
+}
 export function visit(
   j: Journey,
   a: ExpeditionAct | { type: 'enter'; kiln: boolean; entrance: number },
   legacyEconomy = false,
-  priorPower = false
+  priorPower = false,
+  scaled = true
 ) {
   if (a.type === 'enter') {
     if (j.place !== 'world' || j.party.field[0].defeated) throw Error('Reach the entrance first')
@@ -65,6 +82,18 @@ export function visit(
       powerBand(j.party.build, priorPower),
       j.world.revisedDungeons ? (a.kiln ? 'kiln' : 'belfry') : 'classic'
     )
+    if (scaled) {
+      const final = j.dungeon.maps.at(-1)!.spawns.find((e) => e.guardian)!
+      j.dungeon.wealthBP = budget(final.tier).limit
+      // Rewards collected inside the dungeon cannot change a merchant's stock.
+      j.dungeon.traderKit = {
+        build: {
+          skills: j.party.build.skills
+            .filter((p) => !p.labels.includes('No Improvement') && p.fn !== 'Flaw')
+            .map(({ fn, labels, bindings }) => ({ fn, labels, bindings })),
+        },
+      }
+    }
     j.dungeon.outsideEarnings = j.earnings
     for (const map of j.dungeon.maps)
       for (const e of map.spawns)
@@ -183,7 +212,7 @@ export function visit(
       const index = a.buy
       if (index === undefined || !Number.isInteger(index) || f.sold.includes(index))
         throw Error('Choose available equipment')
-      const ware = stock(t.seed, 0, false, j.party)[index]
+      const ware = dungeonStock(d, t.seed, j.party)[index]
       if (!ware) throw Error('Unknown equipment')
       const { price } = ware
       if (!legacyEconomy && price > secured(j)) throw Error('Insufficient secured Wealth')
@@ -201,7 +230,7 @@ export function visit(
     case 'chest':
     case 'secret': {
       f.taken = [...f.taken, t.pos]
-      const gear = stock(t.seed, 0, false, j.party)[derive(t.seed, 'gear') % 3].skill
+      const gear = dungeonStock(d, t.seed, j.party, true)[derive(t.seed, 'gear') % 3].skill
       if (
         (t.kind === 'secret' || derive(t.seed, 'item') % 3 === 0) &&
         !j.party.build.skills.some((p) => p.name === gear.name)
@@ -211,7 +240,7 @@ export function visit(
           skill: d.complete ? gear : { ...gear, unsecured: true },
         })
         j.message = 'Found ' + gear.name + '.'
-      } else grant(5 + (derive(t.seed, 'coins') % 11), 'Treasure')
+      } else grant(treasurePay(derive(t.seed, 'coins'), d.wealthBP), 'Treasure')
       return
     }
     case 'down':
@@ -230,7 +259,7 @@ export function visit(
       d.complete = true
       j.world = repopulate(j.world, j.seed, j.party.build, !!j.legacy, priorPower)
       f.unlocked = true
-      grant(30, (d.kiln ? 'Kiln' : 'Belfry') + ' complete · Town Lift ready')
+      grant(clearPay(d.wealthBP), (d.kiln ? 'Kiln' : 'Belfry') + ' complete · Town Lift ready')
       return
     }
   }
