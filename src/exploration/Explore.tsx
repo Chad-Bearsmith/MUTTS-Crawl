@@ -310,6 +310,19 @@ export function Explore(props: Options) {
     function release(e: KeyboardEvent) {
       if (keys.indexOf(e.key.toLowerCase()) % 4 === current.held) current.held = -1
     }
+    window.addEventListener('keydown', key)
+    window.addEventListener('keyup', release)
+    window.addEventListener('blur', stop)
+    return () => {
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', release)
+      window.removeEventListener('blur', stop)
+    }
+  }, [])
+  // Loading the saved map must not consume the first patrol interval.
+  // Start the clock once players can see and interact with their surroundings.
+  useEffect(() => {
+    if (!ready) return
     const timer = setInterval(() => {
       const { j, locked, send } = live.current
       const d = j.dungeon
@@ -322,16 +335,8 @@ export function Explore(props: Options) {
       )
         send({ type: 'wait' })
     }, 800)
-    window.addEventListener('keydown', key)
-    window.addEventListener('keyup', release)
-    window.addEventListener('blur', stop)
-    return () => {
-      window.removeEventListener('keydown', key)
-      window.removeEventListener('keyup', release)
-      window.removeEventListener('blur', stop)
-      clearInterval(timer)
-    }
-  }, [])
+    return () => clearInterval(timer)
+  }, [ready])
   function route(x: number, y: number) {
     if (locked) return
     stop()

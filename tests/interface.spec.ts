@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { currentState, decodeState } from '../src/journey/direct.ts'
 import { advance, singleTagGenerator, encode, type Journey } from '../src/journey/journey.ts'
 import { valleyJourney as journey } from '../scripts/valley-fixture.ts'
 import { approach, use, visit } from '../scripts/play-route.ts'
@@ -212,7 +213,7 @@ test('two steps before a repaint, holding, and tapping at a wall stop without a 
   await button(page, 'Export').click()
   const stream = await (await download).createReadStream()
   const data = await stream.toArray()
-  expect(JSON.parse(Buffer.concat(data).toString())).toEqual(JSON.parse(encode(stopped)))
+  expect(decodeState(Buffer.concat(data).toString())).toEqual(currentState(stopped))
 })
 
 // Inspect actual paint in addition to DOM geometry. With the old leather origin the
@@ -768,31 +769,34 @@ for (const [seed, choice, add, site] of [
       await expect(modal).toHaveCount(0)
       const expected = advance(j, { type: 'pick', index: seed === 17 ? { index: 1, remove: [1] } : 1 })
       await expect
-        .poll(() =>
-          page.evaluate(async () => {
+        .poll(async () => {
+          const raw = await page.evaluate(async () => {
             const db = await new Promise<IDBDatabase>((resolve, reject) => {
               const req = indexedDB.open('mutts-crawl')
               req.onsuccess = () => resolve(req.result)
               req.onerror = () => reject(req.error)
             })
             try {
-              return await new Promise((resolve, reject) => {
-                const req = db.transaction('runs').objectStore('runs').getAll()
-                req.onsuccess = () =>
-                  resolve(
-                    req.result
-                      .map((v) => JSON.parse(v))
-                      .filter((s) => s.raw)
-                      .map((s) => JSON.parse(s.raw).history.at(-1))
-                  )
+              return await new Promise<string>((resolve, reject) => {
+                const store = db.transaction('runs').objectStore('runs')
+                const req = store.getAllKeys()
+                req.onsuccess = () => {
+                  const key = req.result.find((k) => String(k).startsWith('journey-v18/'))!
+                  const header = store.get(key)
+                  header.onsuccess = () => {
+                    const body = store.get('state/' + JSON.parse(header.result).index + '/' + key)
+                    body.onsuccess = () => resolve(body.result)
+                  }
+                }
                 req.onerror = () => reject(req.error)
               })
             } finally {
               db.close()
             }
           })
-        )
-        .toContainEqual(expected.history.at(-1))
+          return decodeState(raw).battle?.picks.at(-1)
+        })
+        .toEqual(expected.battle!.picks.at(-1))
       await page.reload()
       await button(page, 'Continue').click()
       await page.locator('.saves button').first().click()

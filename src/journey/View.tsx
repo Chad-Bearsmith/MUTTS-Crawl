@@ -56,10 +56,11 @@ import {
 } from '../sound.ts'
 import { foot, grid } from '../exploration/scene.ts'
 import { pass, step } from '../exploration/navigation.ts'
-import { advance, payout, encode, type Journey, type Act } from './journey.ts'
+import { playAction, payout, type Journey, type Act } from './journey.ts'
 import { Frame, Label, Stage, Header, Rail, Portrait } from './Art.tsx'
 import { Draft, Saves } from './Creation.tsx'
 import { PartyView } from './Party.tsx'
+import { encodeState } from './direct.ts'
 import { download, newKey, storeJourney } from './saves.ts'
 import logo from '../../docs/visual/approved/interface-04c-v5/Title.png'
 import './play.css'
@@ -257,7 +258,8 @@ export function JourneyView(props: Omit<Props, 'link'>) {
     if (live.current) unlock()
     return pauseAudio
   }, [])
-  function change(next: Journey, resuming = false) {
+  const [panelRevision, refreshPanel] = useState(false)
+  function change(next: Journey, resuming = false, moving = false) {
     const before = live.current
     if (score) void music(scene(next), resuming ? undefined : transition(before, next))
     live.current = next
@@ -266,7 +268,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
       record(next)
       return
     }
-    void storeJourney(key.current, next)
+    void storeJourney(key.current, next, moving ? before : undefined)
       .then(() => {
         if (live.current === next) {
           record(next)
@@ -274,13 +276,16 @@ export function JourneyView(props: Omit<Props, 'link'>) {
         }
       })
       .catch(() => {
-        if (live.current === next) fail(true)
+        if (live.current === next) {
+          fail(true)
+          notify('Unable to Save · Open Menu to Export')
+        }
       })
   }
-  function start(next: Journey, id?: string) {
+  function start(next: Journey, id?: string, recovered = false) {
     key.current = id ?? newKey()
     fail(false)
-    notify('')
+    notify(recovered ? 'Recovered previous save' : '')
     change(next, !!id)
     open(pendingPanel(next))
   }
@@ -301,8 +306,10 @@ export function JourneyView(props: Omit<Props, 'link'>) {
       // the last rendered frame. Ignore an obstructed step before recording it.
       if ((a.type === 'stride' || a.type === 'walk') && !pass(grid(before), foot(before) + step[a.dir]))
         return
-      const next = advance(before, a)
-      change(next)
+      const next = playAction(before, a)
+      const moving = a.type === 'stride' || a.type === 'walk' || a.type === 'wait'
+      change(next, false, moving)
+      if (!moving) refreshPanel((prior) => !prior)
       if (
         next.message !== before.message &&
         !pendingPanel(next) &&
@@ -331,7 +338,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
   const tools = (
     <>
       <p role="status">{failed ? 'Unable to Save' : safe ? 'Saved Locally' : 'Saving…'}</p>
-      {failed && j && <button onClick={() => download(encode(j))}>Export Journey</button>}
+      {failed && j && <button onClick={() => download(encodeState(j))}>Export Journey</button>}
       {btn('Bestiary')}
       {btn('Settings')}
       <button disabled={!safe && !failed} onClick={quit}>
@@ -412,12 +419,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
             pay: payout(j),
             saved: safe,
             tools,
-            change: (battle) =>
-              change({
-                ...j,
-                battle,
-                history: [...j.history, { type: 'pick', index: battle.picks.at(-1)! }],
-              }),
+            change: (battle) => change({ ...j, battle }),
             finish: () => send({ type: 'finish' }),
           }}
         />
@@ -523,7 +525,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
           game(j)
         )}
         {j && Content && (
-          <section className="desk leather" key={active + '-' + j.history.length}>
+          <section className="desk leather" key={active + '-' + panelRevision}>
             <h2>
               <Label big>{active!}</Label>
             </h2>

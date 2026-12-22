@@ -106,3 +106,49 @@ export async function eraseSlot(key: string) {
     tx.onabort = () => reject(tx.error)
   })
 }
+
+// Read the related parts of one Journey at a single IndexedDB revision.
+export async function readRecords(keys: string[]): Promise<unknown[]> {
+  const d = await db()
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction('runs')
+    const store = tx.objectStore('runs')
+    const reads = keys.map((key) => store.get(key))
+    tx.oncomplete = () => resolve(reads.map((r) => r.result))
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
+// All writes, including a recovery copy rotation, commit or abort together.
+// Guard against another tab moving the head or deleting the same Journey.
+export async function commitRecords(
+  guard: string,
+  expected: string | undefined,
+  records: [string, unknown][],
+  additional?: [string, string | undefined]
+) {
+  const d = await db()
+  return new Promise<void>((resolve, reject) => {
+    const tx = d.transaction('runs', 'readwrite')
+    const store = tx.objectStore('runs')
+    const check = store.get(guard)
+    const prior = additional ? store.get(additional[0]) : undefined
+    const last = prior ?? check
+    let failure: unknown
+    last.onsuccess = () => {
+      try {
+        if (check.result !== expected || (prior && prior.result !== additional?.[1]))
+          throw Error('Journey changed in another window')
+        for (const [key, value] of records) {
+          if (value === undefined) store.delete(key)
+          else store.put(value, key)
+        }
+      } catch (e) {
+        failure = e
+        tx.abort()
+      }
+    }
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(failure ?? tx.error ?? Error('Save interrupted'))
+  })
+}

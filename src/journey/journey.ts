@@ -5,7 +5,7 @@ import { area, nearestTown, travel, type TravelAct } from '../world/travel.ts'
 import { downtime, type Camp, type CampAct } from '../dungeon/downtime.ts'
 import { visit, finishVisit, type ExpeditionAct } from '../dungeon/expedition.ts'
 import type { Belfry } from '../dungeon/explore.ts'
-// Journey policy lives outside the SRD engine. A save contains choices only.
+// Journey policy lives outside the SRD engine.
 import {
   party,
   stepParty,
@@ -472,32 +472,43 @@ function act(j: Journey, a: Act, playback?: Beat[], historical = false, legacyEc
       throw Error('Unavailable Journey command')
   }
 }
-export function advance(before: Journey, input: Act): Journey {
+// Live play never allocates or appends to a lifetime command stream.
+export function playAction(before: Journey, input: Act) {
+  return applyAction(before, input, before.history)
+}
+
+// Keep recording available for the simulation suite and v17 fixtures.
+export function advance(before: Journey, input: Act) {
+  return applyAction(before, input, before.history.slice())
+}
+function applyAction(before: Journey, input: Act, history: Act[]) {
   const a: Act =
     input.type === 'pick' &&
     before.battle &&
     (typeof input.index === 'number' || !('targetsFirst' in input.index))
       ? { ...input, index: recordPick(before.battle, input.index) }
       : input
-  const history = before.history.slice()
-  const last = history.at(-1)
-  const repeat =
-    (last?.type === 'stride' && a.type === 'stride' && last.dir === a.dir) ||
-    (last?.type === 'wait' && a.type === 'wait') ||
-    (last?.type === 'walk' && a.type === 'walk' && last.dir === a.dir)
-  if (
-    repeat &&
-    history.length > Math.max(before.rules41From, before.economyFrom) &&
-    (last.count ?? 1) + (a.count ?? 1) <= (a.type === 'wait' ? 120 : 80)
-  )
-    history[history.length - 1] = { ...last, count: (last.count ?? 1) + (a.count ?? 1) }
-  else history.push(structuredClone(a))
+  if (history !== before.history) {
+    const last = history.at(-1)
+    const repeat =
+      (last?.type === 'stride' && a.type === 'stride' && last.dir === a.dir) ||
+      (last?.type === 'wait' && a.type === 'wait') ||
+      (last?.type === 'walk' && a.type === 'walk' && last.dir === a.dir)
+    if (
+      repeat &&
+      history.length > Math.max(before.rules41From, before.economyFrom) &&
+      (last.count ?? 1) + (a.count ?? 1) <= (a.type === 'wait' ? 120 : 80)
+    )
+      history[history.length - 1] = { ...last, count: (last.count ?? 1) + (a.count ?? 1) }
+    else history.push(structuredClone(a))
+  }
   const j = { ...before, history }
   // Reading a landmark is transient. Only the route belongs in the save.
   if (act(j, a) === 'story') j.history = before.history
   if (j.party !== before.party) j.looks = partyLooks(j.party, j.seed, j.looks)
   return j
 }
+// The legacy replay format, separate from the live state format.
 export const slot = 'journey-v17'
 // Keep the storage namespace discoverable. Each replay selects its original
 // pool of starting and Enemy recipes for its entire lifetime.
@@ -545,44 +556,36 @@ function zoneMode(generator: string) {
   if (generator === variedZoneGenerator) return 'varied'
   if (generator === fixedZoneGenerator) return 'fixed'
 }
-export function encode({
-  seed,
-  choice,
-  identity,
-  history,
-  battle,
-  legacy,
-  party,
-  world,
-  rules41From,
-  economyFrom,
-}: Journey) {
+export function generatorOf({ legacy, party, world }: Journey) {
+  return legacy === true
+    ? generatorVersion
+    : (legacy ??
+        (world.revisedDungeons
+          ? party.partners
+            ? party.partners === 'adaptive'
+              ? currentGenerator
+              : party.partners === 'varied'
+                ? variedPartnerGenerator
+                : partnerGenerator
+            : party.variedFlaws
+              ? variedFlawGenerator
+              : dungeonGenerator
+          : world.zoneVariants
+            ? zoneGenerators[world.zoneVariants]
+            : world.regional
+              ? regionalGenerator
+              : party.mandatoryTags
+                ? valleyGenerator
+                : party.expandedTags
+                  ? singleTagGenerator
+                  : priorOfferGenerator))
+}
+export function encode(j: Journey) {
+  const { seed, choice, identity, history, battle, rules41From, economyFrom } = j
   return JSON.stringify({
     version: slot,
     unread: battle?.review?.length || undefined,
-    generator:
-      legacy === true
-        ? generatorVersion
-        : (legacy ??
-          (world.revisedDungeons
-            ? party.partners
-              ? party.partners === 'adaptive'
-                ? currentGenerator
-                : party.partners === 'varied'
-                  ? variedPartnerGenerator
-                  : partnerGenerator
-              : party.variedFlaws
-                ? variedFlawGenerator
-                : dungeonGenerator
-            : world.zoneVariants
-              ? zoneGenerators[world.zoneVariants]
-              : world.regional
-                ? regionalGenerator
-                : party.mandatoryTags
-                  ? valleyGenerator
-                  : party.expandedTags
-                    ? singleTagGenerator
-                    : priorOfferGenerator)),
+    generator: generatorOf(j),
     seed,
     choice,
     identity,
@@ -591,26 +594,53 @@ export function encode({
     history,
   })
 }
-export function restore(json: string) {
+// Only legacy v17 input requires replay budgets. Current saves never use these.
+export const replayLimits = { bytes: 32_000_000, actions: 500_000, ticks: 8_000_000 }
+export function checkSize(bytes: number, actions: number, ticks: number) {
+  if (bytes > replayLimits.bytes || actions > replayLimits.actions || ticks > replayLimits.ticks)
+    throw Error('Journey too long')
+}
+export function movementCount(history: Act[]) {
+  let ticks = 0
+  for (const a of history) {
+    if (!a || typeof a !== 'object') throw Error('Invalid Journey command')
+    if (a.type !== 'stride' && a.type !== 'walk' && a.type !== 'wait') continue
+    const n = a.count ?? 1
+    if (!Number.isSafeInteger(n) || n < 1 || n > (a.type === 'wait' ? 120 : 80))
+      throw Error('Invalid duration')
+    ticks += n
+  }
+  return ticks
+}
+const generators = new Set<string>([
+  generatorVersion,
+  priorGenerator,
+  currentGenerator,
+  variedPartnerGenerator,
+  partnerGenerator,
+  variedFlawGenerator,
+  dungeonGenerator,
+  hazardGenerator,
+  variedZoneGenerator,
+  fixedZoneGenerator,
+  regionalGenerator,
+  valleyGenerator,
+  singleTagGenerator,
+  priorOfferGenerator,
+])
+export const supportedGenerator = (id: string) => generators.has(id)
+// Existing on-device v17 saves were written without size limits. Convert
+// those once, preserving command validity checks and cancellation throughout.
+export function readReplay(json: string, source: 'local' | 'file' = 'file') {
+  if (source === 'file') checkSize(json.length, 0, 0)
+  const bytes = new TextEncoder().encode(json).length
+  if (source === 'file') checkSize(bytes, 0, 0)
   const data = JSON.parse(json)
   if (
     data?.version !== slot ||
     'rewardsFrom' in data ||
     'offersFrom' in data ||
-    (data.generator !== generatorVersion &&
-      data.generator !== priorGenerator &&
-      data.generator !== currentGenerator &&
-      data.generator !== variedPartnerGenerator &&
-      data.generator !== partnerGenerator &&
-      data.generator !== variedFlawGenerator &&
-      data.generator !== dungeonGenerator &&
-      data.generator !== hazardGenerator &&
-      data.generator !== variedZoneGenerator &&
-      data.generator !== fixedZoneGenerator &&
-      data.generator !== regionalGenerator &&
-      data.generator !== valleyGenerator &&
-      data.generator !== singleTagGenerator &&
-      data.generator !== priorOfferGenerator) ||
+    !supportedGenerator(data.generator) ||
     !data.identity ||
     !Array.isArray(data.history) ||
     (data.rules41From !== undefined &&
@@ -621,9 +651,16 @@ export function restore(json: string) {
       (!Number.isSafeInteger(data.economyFrom) ||
         data.economyFrom < 0 ||
         data.economyFrom >= data.history.length)) ||
-    data.history.length > 50000
+    (source === 'file' && data.history.length > replayLimits.actions)
   )
     throw Error('Invalid Journey')
+  const ticks = movementCount(data.history)
+  if (source === 'file') checkSize(bytes, data.history.length, ticks)
+  return { data, bytes, ticks }
+}
+
+function* replay(json: string, source: 'local' | 'file' = 'file') {
+  const { data } = readReplay(json, source)
   const j = journey(
     data.seed,
     data.choice,
@@ -652,25 +689,18 @@ export function restore(json: string) {
   j.rules41From = data.rules41From ?? data.history.length
   // Commands before this point were funded and resolved under the old rules.
   j.economyFrom = data.economyFrom ?? data.history.length
-  let ticks = 0
-  // Reconstruct unread results from the final pick only. Never import a
-  // combat snapshot or replay a confirmation as an additional command.
+  const { history, unread } = data
   const playback: Beat[] = []
-  for (const [i, a] of data.history.entries()) {
+  for (let i = 0; i < history.length; i++) {
+    yield
+    const a = history[i]
     const historical = i < j.rules41From
     const oldEconomy = i < j.economyFrom
     if (historical && j.battle) j.battle.combat.state.pre41 = true
-    if (a.type === 'stride' || a.type === 'walk' || a.type === 'wait') ticks += a.count ?? 1
-    if (ticks > 500000) throw Error('Journey too long')
     const old = j.party
     if (
-      act(
-        j,
-        a,
-        data.unread && a === data.history.at(-1) ? playback : undefined,
-        historical,
-        oldEconomy
-      ) === 'story'
+      act(j, a, unread && i === history.length - 1 ? playback : undefined, historical, oldEconomy) ===
+      'story'
     )
       throw Error('Invalid Journey command')
     if (j.party !== old) j.looks = partyLooks(j.party, j.seed, j.looks)
@@ -699,17 +729,37 @@ export function restore(json: string) {
       if (j.battle) delete j.battle.combat.state.pre41
     }
   }
-  if (data.unread !== undefined) {
+  if (unread !== undefined) {
     const results = playback.filter((b) => b.confirm)
-    if (
-      !j.battle ||
-      !Number.isSafeInteger(data.unread) ||
-      data.unread < 1 ||
-      data.unread > results.length
-    )
+    if (!j.battle || !Number.isSafeInteger(unread) || unread < 1 || unread > results.length)
       throw Error('Invalid combat result position')
-    j.battle.review = results.slice(-data.unread)
-  }
-  j.history = data.history
+    j.battle.review = results.slice(-unread)
+  } else if (j.battle?.review) j.battle.review = undefined
+  j.history = history
   return j
+}
+
+export function restore(json: string): Journey {
+  const it = replay(json)
+  for (;;) {
+    const step = it.next()
+    if (step.done) return step.value
+  }
+}
+
+// Keep paint, scrolling and cancellation responsive during a first import.
+async function finishReplay(it: Generator<void, Journey>, signal?: AbortSignal) {
+  let deadline = performance.now() + 12
+  for (;;) {
+    signal?.throwIfAborted()
+    const step = it.next()
+    if (step.done) return step.value
+    if (performance.now() >= deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      deadline = performance.now() + 12
+    }
+  }
+}
+export function replayFile(raw: string, signal?: AbortSignal, source: 'local' | 'file' = 'file') {
+  return finishReplay(replay(raw, source), signal)
 }

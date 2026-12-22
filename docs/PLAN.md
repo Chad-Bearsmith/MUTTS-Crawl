@@ -1,5 +1,21 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 44 release
+
+Goal — Publish direct Journey saves as 0.8.28 and verify conversion, recovery and offline play.
+
+- [x] Record release approval, update the player guide and check the release against the reviewed build.
+- [ ] Verify the main deployment, compare the Pages build with the release and check the installed update path.
+
+## Codex Plan · Build Review 44 — Save reliability and long Journeys
+
+Goal — Save the current state directly, independent of Journey length. Keep the previous committed state for local recovery and validate portable files separately. This supersedes the Review 44 proposal to raise the lifetime replay limits.
+
+- [x] Reproduce the 0.8.27 boundary failures and compare the earlier replay-based proposal.
+- [x] Replace lifetime recording in play with versioned state, direct exports, atomic recovery and conversion of existing v17 Journeys.
+- [x] Check exact continuation, very long routes, pending choices, interrupted storage, invalid imports, multiple tabs, offline play and performance.
+- [x] The designer approved the [direct save review](BUILD-REVIEW-44.md) for release.
+
 ## Codex Plan · Build Review 42 release
 
 Goal — Publish the approved Independent archetypes and Flaws as 0.8.27 and verify the game and offline update path.

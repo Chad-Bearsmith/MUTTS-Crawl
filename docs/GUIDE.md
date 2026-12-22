@@ -64,7 +64,13 @@ Every **town Market** restocks once when you complete a dungeon. Each town has i
 
 ## Saves and Offline Play
 
-Choose Continue to resume a save. In the Journey Menu, wait for Saved Locally before closing the browser. Manage Saves on the title screen can export, import or delete a Journey. Playtests 0.8.8 through 0.8.27 use `journey-v17` saves. **Start a new Journey in 0.8.27 for the [new Independent archetypes and Flaws](BUILD-REVIEW-42.md).** Existing Journeys keep their recorded Builds, rules and pending offers. The title alignment and Wounded percentages apply to every save. For example, [Under 70% Wounded] works at or below 70% of the Defeat Threshold.
+**Playtest 0.8.28 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
+
+Your first Continue with a compatible save from 0.8.8 through 0.8.27 (`journey-v17`) converts it once. Longer Journeys can take a while on this first open. **To keep a copy that works with the older game, export it before opening it in 0.8.28.** Earlier releases cannot open new `journey-v18` files.
+
+Use **Manage Saves** on the title screen to export, import or delete a Journey. Import creates a separate save. Keep a backup outside the browser. Clearing site data removes local saves and their recovery copies. The game normally keeps the previous save for recovery. If it restores that copy you may need to repeat your last action. If local saving fails, use **Menu → Export Journey** before leaving.
+
+Journeys started in 0.8.27 or later use the [new Independent archetypes and Flaws](BUILD-REVIEW-42.md). Existing Journeys keep their recorded Builds, rules and pending offers. The title alignment and Wounded percentages apply to every save. For example, [Under 70% Wounded] works at or below 70% of the Defeat Threshold.
 
 Journeys begun in 0.8.24 or later use [varied personal Consequences and Enemy Flaws](BUILD-REVIEW-39.md).
 

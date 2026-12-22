@@ -1,9 +1,11 @@
 // Launch the production build with the normal title, Journey, save picker and worker.
 // node scripts/review29/browser.mjs [build directory]
 import { preview } from 'vite'
+import { readFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
-import { journey, advance, encode, restore, slot } from '../../src/journey/journey.ts'
+import { decodeState } from '../../src/journey/direct.ts'
+import { journey, advance, encode, slot } from '../../src/journey/journey.ts'
 import { area } from '../../src/world/travel.ts'
 import { worldGrid } from '../../src/exploration/valley.ts'
 import { paths, step, node, px, py } from '../../src/exploration/navigation.ts'
@@ -140,19 +142,13 @@ try {
     await field.waitFor()
     await page.locator('.explore-field [role=status]').waitFor({ state: 'hidden' })
     assert.equal(await field.getAttribute('aria-label'), region)
-    const raw = await page.evaluate(async () => {
-      const db = await new Promise((res) => {
-        const r = indexedDB.open('mutts-crawl')
-        r.onsuccess = () => res(r.result)
-      })
-      const rows = await new Promise((res) => {
-        const r = db.transaction('runs').objectStore('runs').getAll()
-        r.onsuccess = () => res(r.result)
-      })
-      db.close()
-      return rows.map((s) => JSON.parse(s)).find((x) => x.raw).raw
-    })
-    const resumed = restore(raw)
+    await button('Menu').tap()
+    await button('Return to Title').tap()
+    await button('Manage Saves').tap()
+    const download = page.waitForEvent('download')
+    await button('Export').tap()
+    const raw = await readFile(await (await download).path(), 'utf8')
+    const resumed = decodeState(raw)
     const pixels = px(resumed.world.foot) - px(bridge.world.foot)
     assert.equal(py(resumed.world.foot), py(bridge.world.foot))
     assert(pixels > 256)

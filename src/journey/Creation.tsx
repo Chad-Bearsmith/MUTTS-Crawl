@@ -1,12 +1,20 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { choices, type Choice } from '../generation.ts'
+import { importBytes } from './direct.ts'
 import { journey, models, type Journey } from './journey.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { Modal } from '../Modal.tsx'
 import { Skill } from '../encounters/Info.tsx'
 import { Header, Person, Label, Rail, StackedLabel } from './Art.tsx'
-import { library, newKey, storeJourney, download, forget, parseSave, type Entry } from './saves.ts'
-import { useEffect } from 'react'
+import {
+  library,
+  importJourney,
+  exportEntry,
+  download,
+  forget,
+  continueJourney,
+  type Entry,
+} from './saves.ts'
 
 const rand = () => crypto.getRandomValues(new Uint32Array(1))[0]
 export function Inspect({ p, close, j }: { p: Purchase; close: () => void; j: Journey }) {
@@ -188,11 +196,29 @@ export function Saves({
   resume,
 }: {
   manage: boolean
-  resume: (j: Journey, key: string) => void
+  resume: (j: Journey, key: string, recovered: boolean) => void
 }) {
   const [entries, list] = useState<Entry[]>(),
     [error, fail] = useState(''),
-    [revision, refresh] = useState(0)
+    [revision, refresh] = useState(0),
+    [busy, setBusy] = useState(false)
+  const work = useRef<AbortController | undefined>(undefined)
+  useEffect(() => () => work.current?.abort(), [])
+  async function run(operation: (signal: AbortSignal) => Promise<void>, message: string) {
+    if (work.current) return
+    const controller = new AbortController()
+    work.current = controller
+    setBusy(true)
+    fail('')
+    try {
+      await operation(controller.signal)
+    } catch {
+      if (!controller.signal.aborted) fail(message)
+    } finally {
+      work.current = undefined
+      if (!controller.signal.aborted) setBusy(false)
+    }
+  }
   useEffect(() => {
     let ok = true
     library(manage)
@@ -213,24 +239,22 @@ export function Saves({
           Import Journey
           <input
             type="file"
+            disabled={busy}
             accept=".json,application/json"
             onChange={async (e) => {
               const f = e.target.files?.[0]
               e.target.value = ''
               if (!f) return
-              try {
-                if (f.size > 8000000) throw Error()
-                const j = parseSave(await f.text())
-                await storeJourney(newKey(), j)
-                fail('')
+              await run(async (signal) => {
+                if (f.size > importBytes) throw Error()
+                await importJourney(await f.text(), signal)
                 refresh((n) => n + 1)
-              } catch {
-                fail('Could not import this Journey. Existing saves are unchanged.')
-              }
+              }, 'Could not import this Journey. Existing saves are unchanged.')
             }}
           />
         </label>
       )}
+      {busy && <p role="status">{manage ? 'Importing…' : 'Opening Journey…'}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="scroll saves">
         {entries?.length === 0 && <p>No Journeys Saved</p>}
@@ -246,12 +270,23 @@ export function Saves({
             <section key={item.key}>
               {note}
               <div className="pair">
-                <button onClick={() => download(item.raw)}>Export</button>
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    try {
+                      download(await exportEntry(item))
+                    } catch {
+                      fail('Could not export this save.')
+                    }
+                  }}
+                >
+                  Export
+                </button>
                 <button
                   onClick={async () => {
                     if (confirm('Permanently delete ' + item.name + '?'))
                       try {
-                        await forget(item.key)
+                        await forget(item)
                         refresh((n) => n + 1)
                       } catch {
                         fail('Could not delete this save.')
@@ -265,14 +300,13 @@ export function Saves({
           ) : (
             <button
               key={item.key}
-              disabled={!item.model}
-              onClick={() => {
-                try {
-                  resume(parseSave(item.raw), item.key)
-                } catch {
-                  fail('Could not open this Journey. Manage Saves can export a copy.')
-                }
-              }}
+              disabled={busy || !item.model}
+              onClick={() =>
+                run(async (signal) => {
+                  const { j, recovered } = await continueJourney(item, signal)
+                  if (!signal.aborted) resume(j, item.key, recovered)
+                }, 'Could not open this Journey. Manage Saves can export a copy.')
+              }
             >
               {note}
             </button>
