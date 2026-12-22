@@ -42,7 +42,8 @@ export const roman = ['—', 'I', 'II', 'III', 'IV', 'V']
 export function expedition(
   { seed, kind, choice, tier, group, legacy }: Contract,
   existing?: Build,
-  specialistBuild?: Build
+  specialistBuild?: Build,
+  variedFlaws = false
 ): Setup & { tiers: EnemyPackage[] } {
   const r = stream(seed)
   if (!kinds.includes(kind) || ![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
@@ -69,7 +70,7 @@ export function expedition(
       while (plans.has(enemyPlan(enemySeed))) enemySeed = r.draw(2 ** 32)
       plans.add(enemyPlan(enemySeed))
     }
-    const build = specialistBuild ?? generateEnemy(enemySeed, tier, undefined, legacy)
+    const build = specialistBuild ?? generateEnemy(enemySeed, tier, undefined, legacy, variedFlaws)
     checkDistinctChoices(build)
     const { left } = funding(tier, build)
     if (
@@ -82,5 +83,5 @@ export function expedition(
     return { id: 'enemy' + i, build }
   })
   const player = existing ?? generateBuild(seed, choice, legacy)
-  return { seed, tiers, player, enemies }
+  return { seed, tiers, player, enemies, ...(variedFlaws ? { variedFlaws: true } : {}) }
 }

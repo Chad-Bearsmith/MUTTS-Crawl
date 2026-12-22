@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { journey, advance, restore, encode, type Journey } from '../src/journey/journey.ts'
+import {
+  journey,
+  dungeonGenerator,
+  advance,
+  restore,
+  encode,
+  type Journey,
+} from '../src/journey/journey.ts'
 import { dungeonRisk, finds, secured } from '../src/journey/spoils.ts'
 import { here } from '../src/dungeon/explore.ts'
 import { approach, use, visit } from '../scripts/play-route.ts'
@@ -88,7 +95,10 @@ test('Review 35 · a purchase uses secured funds and remains after retreat or Fl
 
 test('Review 35 · Consequence forfeits both finds and excludes gear from Rattled', () => {
   // Match the original 0.8.22 visit, including its order of acquisitions.
-  const j = [2, 5, 4, 3].reduce((run, i) => use(run, i), visit(journey(1, 0), 16))
+  const j = [2, 5, 4, 3].reduce(
+    (run, i) => use(run, i),
+    visit(journey(1, 0, undefined, undefined, dungeonGenerator), 16)
+  )
   const pc = j.party.field[0]
   const gear = pc.catalog.filter((i) => i.purchase.unsecured)
   assert.ok(gear.length)

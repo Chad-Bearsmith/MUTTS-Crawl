@@ -1,5 +1,51 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 39 release
+
+Goal — Publish the approved personal Consequences and standard Enemy Flaws in 0.8.24. Keep earlier Journeys on their recorded generator and preserve specialist and Independent designs.
+
+- [x] Verify the v10 generator and replay a pending offer, cancellation, survival, loot forfeiture and treatment on five v9 and five v10 Journeys.
+- [x] Check the release build, 381 game tests and 83 browser tests. The regional route uses seed 17, draft two to cover both clearances with the new Enemy Builds.
+- [ ] Publish to main and verify the Pages deployment, live files and saved Journey behavior.
+
+## Codex Plan · Build Review 39 — Consequence pricing and Flaw variety
+
+Goal — Choose personal Tags and Magnitude before calculating FP. Let player and Enemy weaknesses vary from characterful details to serious vulnerabilities. Preserve a viable strategy and exact Enemy funding. Review locally before release.
+
+- [x] Implement context-based severity and FP pricing, including Downtime. Review opportunities for mechanical variety.
+- [x] Compare seeded fights, follow-up encounters and graded Enemy weaknesses. Verify every standard archetype and tier.
+- [x] Test legal treatment, older saves, replay and regression cases. Present examples and remaining tradeoffs.
+
+[Review 39](BUILD-REVIEW-39.md) and its [reproduction notes](../scripts/review39/README.md) supersede the earlier mild-only direction and fixed personal price. Local v10 checks cover 1,428 personal offers, 1,536 paired Enemy fights, 619 paired retries after native offers, 384 matched vulnerabilities and 2,304 generated Enemy Builds. Approved for 0.8.24. New Journeys use v10. Earlier Journeys retain their own generator.
+
+## Codex Plan · Build Review 38 — Personal Consequences
+
+Goal — Expand the ways a defeat can leave a flavorful, occasional weakness while preserving the 55 FP cost, effective treatment, and a fair return to play. Review only.
+
+- [x] Replay actual losses and tie each new effect to a relevant event and lasting mechanic.
+- [x] Compare matched retries and later fights, check repeat defeats and developed characters, then refine the selection.
+- [x] Verify treatment, replay, and regression behavior. Provide a reproducible pilot for review.
+
+[Review 38](BUILD-REVIEW-38.md) and its [reproducible pilot](../scripts/review38/README.md) cover 1,428 paired retries, 805 comparisons against a different opponent, 7,246 eligible purchases and 99 regression checks. The fourth iteration offers ten families. Superseded by the approved Review 39 pricing and severity rules.
+
+## Codex Plan · Build Review 37 — Procedural Flaw pilot
+
+Goal — Test procedural Flaws for Chain Hound, Spindle, Kiln, Molting and Leech alongside lasting personal Consequences. Keep the experiment isolated from the playtest. Ordinary Flaws should add flavor and occasional weaknesses. Reserve major combat effects for deliberately designed encounters.
+
+- [x] Validate legal purchases and Skill references, budget, activation and continuing utility.
+- [x] Compare matched fresh fights with different policies and controls. Refine weak relationships and check a second sample.
+- [x] Verify Consequences, treatment, old save replay and present the pilot for review.
+
+[Review 37](BUILD-REVIEW-37.md) compares 1,920 matched cases and 805 retries. The designer approved Enemy iteration 5 and personal iteration 6 for this pilot. The [pilot](../scripts/review37/README.md) passed 99 focused regression tests and four Journey replay checks. No release changes.
+
+## Codex Plan · Build Review 36 — Flaw generation and design
+
+Goal — Review how generated Flaws interact with Skills and propose standards for meaningful weaknesses. Keep the playtest unchanged during review.
+
+- [x] Audit 6,144 standard Enemy Builds, situational encounters, both Independent sources and personal Consequences. Check FP funding, source, recipient and treatment.
+- [x] Compare 4,096 seeded matchups with and without the Basic Foe's Flaws. Try nine proposed packages across five Enemy archetypes. Run 48 focused rules tests.
+- [x] Draft the [Flaw Design & Generation Guide](BUILD-REVIEW-36.md) and provide [reproducible studies](../scripts/review36/README.md). The guide and pilot are proposals for review. No release or save changes.
+
 ## Codex Plan · Build Review 35 release
 
 Goal — Publish 0.8.23 with the approved completion rule. Supersede the study resale proposal. Keep the existing 25% rate.
@@ -7,7 +53,7 @@ Goal — Publish 0.8.23 with the approved completion rule. Supersede the study r
 - [x] Verify every departure, secured purchases, transfers, combat Rewards and replay across the release boundary.
 - [x] Check durable Consequences, transaction feedback, last Attack warnings and desktop and phone controls.
 - [x] Run release checks. All 376 rules tests, 83 browser cases, playable checks and six targeted economy scenarios passed. The 640-visit repeat test retained no loot.
-- [ ] Publish to main and verify GitHub Pages online and offline. Check the served bundle and worker against the release, then repeat the Journal, early exit, trader, Market, Fusion and completion checks.
+- [x] Publish to main and verify GitHub Pages online and offline. [Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/50934667117) verified and deployed 588ca6d. The served HTML, JS, CSS and worker matched the tested build. On Pages, desktop and emulated phone checks passed for the Journal, early exit, secured trader balances, legacy Market dependency, Fusion loss and completed Seal. An open 0.8.22 Journey updated automatically at the title, resumed offline in the Kiln and forfeited 5 Wealth and two items on retreat.
 
 ## Codex Plan · Build Review 35 — Economy, Wealth, Markets & Fusion
 

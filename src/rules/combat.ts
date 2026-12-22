@@ -1,6 +1,8 @@
 // SRD 33 Combat Rules, Enemy Rules, Independent Skills and Trigger Events.
 // A deployment, use, decision, or pass is an input. Round boundaries and
 // former Initiative slots are consequences of those inputs, never commands.
+import { personalConsequence, type Evidence } from './consequences.ts'
+import { observe } from './defeatEvidence.ts'
 import { handover, reconcileRewards, retainLosses } from './rewards.ts'
 import { generateBuild, generateEnemy, type Build, type EnemyPackage } from './build.ts'
 import { generateSkill, stream, type Purchase } from './construction.ts'
@@ -32,6 +34,7 @@ import { active, advance as decay, nameOf, priorities, reduce } from './conditio
 import { assess, objectives, work, type Goal, type Objective } from './objectives.ts'
 
 export type Setup = {
+  variedFlaws?: boolean
   objectives?: Goal[]
   seed: number
   player: Build
@@ -114,6 +117,7 @@ export type Combat = {
   slot: number
   seed: number
   player: Build
+  evidence?: Evidence
   offer?: Purchase
   critical?: { use: Use; roll: CriticalChoice['roll'] }
 }
@@ -179,6 +183,7 @@ export function combat(spec: Setup, prior?: Unit[]): Combat {
   return {
     state,
     objectives: objectives(goals, state),
+    ...(spec.variedFlaws ? { evidence: { first: order[0].id === 'player' } } : {}),
     seed,
     order,
     surprise: turnOrder(order, surprise ?? []),
@@ -251,7 +256,7 @@ export function consequence(pc: Unit, seed: number, legacyEconomy = false) {
             !p.bindings.some((b) => b.id === 'reward.uses' || b.id === 'reward-restriction.no-reset')))
     )
     .map((i) => i.purchase.name)
-  // Same 55-point Hinder consequence as the duel. No BP refund.
+  // Replay earlier Journeys and the original duel with their exact purchases.
   const name = 'Rattled'
   let unique = name
   for (let i = 2; pc.catalog.some((p) => p.purchase.name === unique); i++) unique = name + ' ' + i
@@ -270,7 +275,12 @@ function outcome(c: Combat) {
   const pc = find(c, 'player')
   if (pc.defeated) {
     c.stage = 'defeat'
-    c.offer = consequence(pc, c.seed, s.legacyEconomy)
+    if (c.evidence) {
+      const e = c.evidence
+      if (e.failedRound !== s.time.round) delete e.failed
+      if (s.field.some((u) => !u.allied && !u.defeated && !u.removed) === false) e.recurs = false
+      c.offer = personalConsequence(c.player, c.seed, e, pc).purchase
+    } else c.offer = consequence(pc, c.seed, s.legacyEconomy)
   } else if (c.objectives.some((g) => g.endsCombat && g.status === 'completed')) c.stage = 'objective'
   else if (
     !s.field.some(
@@ -525,6 +535,14 @@ function apply(c: Combat, a: Input) {
 export function reportStep(current: Combat, input: Input) {
   const next = structuredClone(current)
   const result = apply(next, structuredClone(input))
+  if (
+    next.evidence &&
+    input.type === 'pass' &&
+    result &&
+    typeof result === 'object' &&
+    'results' in result
+  )
+    observe(current, next, next.evidence, result, input.choices?.order)
   if (!next.offer && !finished(next)) advance(next)
   if (next.stage === 'turn' && !next.critical) settleCompel(next.state)
   reconcileRewards(next.player, next.state.field)

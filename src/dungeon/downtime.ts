@@ -4,6 +4,7 @@ import type { Journey } from '../journey/journey.ts'
 import { random } from '../random.ts'
 import { rest } from '../rules/advancement.ts'
 import { concrete } from '../rules/bindings.ts'
+import { personalConsequence } from '../rules/consequences.ts'
 import { consequence } from '../rules/combat.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { inRange } from '../rules/events.ts'
@@ -239,6 +240,13 @@ export function downtime(j: Journey, a: CampAct, legacyEconomy = false) {
   }
   if (s.field[0].defeated) {
     j.camp = c
-    c.offer = consequence(s.field[0], s.rng, legacyEconomy)
+    c.offer = s.variedFlaws
+      ? personalConsequence(
+          s.build,
+          s.rng,
+          { rest: a.type === 'activity' && !a.skill && a.actor === 'player' },
+          s.field[0]
+        ).purchase
+      : consequence(s.field[0], s.rng, legacyEconomy)
   }
 }

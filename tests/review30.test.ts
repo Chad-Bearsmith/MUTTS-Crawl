@@ -127,7 +127,8 @@ test('SRD 40–41 · declaring removal now may offset Hinder and Misfortune. A l
   }
 })
 test('Town Markets · a sold item stays sold through Rest, retreat and combat, then refills once at completion, before the lift', () => {
-  const start = journey(17, 0)
+  // The second Build wins both fights on this shopping route with varied Enemy Flaws.
+  const start = journey(17, 1)
   const bought = advance(start, { type: 'buy', index: 1 })
   const rested = advance(restore(encode(bought)), { type: 'townRest' })
   const trial = visit(rested, 68)

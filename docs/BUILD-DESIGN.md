@@ -656,6 +656,8 @@ The [approved Review 10](BUILD-REVIEW-10.md) records the weights, eligibility ch
 
 # How strong should a Flaw start?
 
+**[Build Review 39](BUILD-REVIEW-39.md) sets the generation standard.** Mix flavorful, situational and pronounced weaknesses. A Flaw can decide a well-matched fight. For standard Enemies, preserve the tier budget and a viable plan. For personal Consequences, choose the effect, conditions and Magnitude first. Calculate the price from the complete Tag cost plus five FP per point of Magnitude. Never award BP for accepting a Consequence.
+
 **Default for every rank.** Let a combatant use its own Skills at their supported Totals on the opening turn. Give the opponent a weakness they can exploit. Check the same principle for an Independent’s only purchase.
 
 ## Separate turn order from Skill effectiveness

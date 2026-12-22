@@ -24,7 +24,8 @@ function resume(j) {
   assert.deepEqual(copy.residents, j.residents)
   return copy
 }
-let j = journey(17, 0)
+// Use the second draft for the two clearances under the v10 Enemy rules.
+let j = journey(17, 1)
 assert.throws(() => restore(encode(j).replace(slot, 'journey-v29b-study')))
 assert.equal(new Set(j.residents.flatMap((o) => Object.values(o))).size, 48)
 assert(!j.residents.some((o) => Object.values(o).includes(j.identity.model)))

@@ -35,7 +35,7 @@ export function begin(
   specialistBuild?: Party['build'],
   sources?: Combat['state']['environments']
 ): Run {
-  const spec = expedition(contract, prior?.build, specialistBuild)
+  const spec = expedition(contract, prior?.build, specialistBuild, prior?.variedFlaws)
   if (sources) spec.environments = structuredClone(sources)
   else if (belfry?.mist)
     spec.environments = {

@@ -1,6 +1,7 @@
 import { varyKit, type LegacyPool } from './archetypes/variation.ts'
 // SRD 35, Enemy Rules. Every plan begins with four linked purchases. Keep the
 // repeatable route open even without any charges, Free uses or conditions.
+import { enemyFlaws } from './variedWeaknesses.ts'
 import { favorInnate } from './innate.ts'
 import { budget, enemyPackages, type EnemyPackage } from './creation.ts'
 import type { Build } from './build.ts'
@@ -61,7 +62,8 @@ export function generateEnemy(
   seed: number,
   tier: EnemyPackage = 'Basic Foe',
   nameSkills?: (skills: Purchase[], seed: number) => void,
-  legacy: LegacyPool | false = false
+  legacy: LegacyPool | false = false,
+  variedFlaws = false
 ): Build {
   if (!enemyPackages.includes(tier)) throw Error('Unknown Enemy package')
   const b = budget(tier)
@@ -311,7 +313,9 @@ export function generateEnemy(
   function flaw(name: string, cost: number, ...tags: Tag[]) {
     skills.push(purchase(name, cost, ['flaw.function', ...tags]))
   }
-  if (rank) {
+  if (variedFlaws) {
+    skills.push(...enemyFlaws(seed, tier, plan, skills).flaws)
+  } else if (rank) {
     // Buy distinct damage weaknesses. Each starts at 5 and grows on
     // successful incoming Damage. The remaining FP buy a static weakness.
     const types = [...elements]

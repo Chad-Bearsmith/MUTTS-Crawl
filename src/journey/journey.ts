@@ -94,6 +94,7 @@ export function journey(
   legacy?: LegacyPool,
   offers:
     | typeof currentGenerator
+    | typeof dungeonGenerator
     | typeof hazardGenerator
     | typeof variedZoneGenerator
     | typeof fixedZoneGenerator
@@ -118,6 +119,7 @@ export function journey(
   const b = expedition({ seed, choice, kind: 'Skirmish', legacy }).player
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
+  if (!legacy && offers === currentGenerator) s.variedFlaws = true
   if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
   const zoneVariants = legacy ? undefined : zoneMode(offers)
   const regional = !!zoneVariants || (!legacy && offers === regionalGenerator)
@@ -146,7 +148,7 @@ export function journey(
       build: b,
       original: !!legacy,
       regional,
-      revisedDungeons: !legacy && offers === currentGenerator,
+      revisedDungeons: !legacy && (offers === currentGenerator || offers === dungeonGenerator),
       zoneVariants,
     }),
     place: 'town',
@@ -502,14 +504,18 @@ export const variedZoneGenerator = 'crawl-64-v7'
 // v8 introduces pure hazards. Older recorded targets must keep their names.
 export const hazardGenerator = 'crawl-64-v8'
 // Keyless Bell and Seal floors change site indices. Preserve recorded routes.
-export const currentGenerator = 'crawl-64-v9'
+export const dungeonGenerator = 'crawl-64-v9'
+// Enemy weaknesses can change the next legal command. Restore each Journey
+// with its original rules, including offered and accepted Consequences.
+export const currentGenerator = 'crawl-64-v10'
 const zoneGenerators = {
   fixed: fixedZoneGenerator,
   varied: variedZoneGenerator,
   hazards: hazardGenerator,
 }
 function zoneMode(generator: string) {
-  if (generator === currentGenerator || generator === hazardGenerator) return 'hazards'
+  if (generator === currentGenerator || generator === dungeonGenerator || generator === hazardGenerator)
+    return 'hazards'
   if (generator === variedZoneGenerator) return 'varied'
   if (generator === fixedZoneGenerator) return 'fixed'
 }
@@ -533,7 +539,9 @@ export function encode({
         ? generatorVersion
         : (legacy ??
           (world.revisedDungeons
-            ? currentGenerator
+            ? party.variedFlaws
+              ? currentGenerator
+              : dungeonGenerator
             : world.zoneVariants
               ? zoneGenerators[world.zoneVariants]
               : world.regional
@@ -560,6 +568,7 @@ export function restore(json: string) {
     (data.generator !== generatorVersion &&
       data.generator !== priorGenerator &&
       data.generator !== currentGenerator &&
+      data.generator !== dungeonGenerator &&
       data.generator !== hazardGenerator &&
       data.generator !== variedZoneGenerator &&
       data.generator !== fixedZoneGenerator &&
@@ -589,7 +598,8 @@ export function restore(json: string) {
       : data.generator === priorGenerator
         ? priorGenerator
         : undefined,
-    data.generator === priorOfferGenerator ||
+    data.generator === dungeonGenerator ||
+      data.generator === priorOfferGenerator ||
       data.generator === singleTagGenerator ||
       data.generator === valleyGenerator ||
       data.generator === regionalGenerator ||

@@ -49,6 +49,7 @@ export type Party = {
   live?: boolean
   expandedTags?: true
   mandatoryTags?: true
+  variedFlaws?: true
   marks: Reference[]
   pending?: Improvement
   phase: 'play' | 'improve'
