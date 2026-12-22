@@ -1,5 +1,14 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 35 release
+
+Goal — Publish 0.8.23 with the approved completion rule. Supersede the study resale proposal. Keep the existing 25% rate.
+
+- [x] Verify every departure, secured purchases, transfers, combat Rewards and replay across the release boundary.
+- [x] Check durable Consequences, transaction feedback, last Attack warnings and desktop and phone controls.
+- [x] Run release checks. All 376 rules tests, 83 browser cases, playable checks and six targeted economy scenarios passed. The 640-visit repeat test retained no loot.
+- [ ] Publish to main and verify GitHub Pages online and offline. Check the served bundle and worker against the release, then repeat the Journal, early exit, trader, Market, Fusion and completion checks.
+
 ## Codex Plan · Build Review 35 — Economy, Wealth, Markets & Fusion
 
 Goal — Check what a player can earn, keep and spend in the released game. Reproduce safe treasure farming and compare remedies without applying unapproved changes.
@@ -9,7 +18,7 @@ Goal — Check what a player can earn, keep and spend in the released game. Repr
 - [x] Test alternative resale rules against the same loot, including repeated early returns. Check impacts on regular explorers.
 - [x] Deliver reproducible results and decision points for the designer. Keep all experimental rules isolated.
 
-[Review 35 findings](BUILD-REVIEW-35.md) · Measured 12 resale models, replayed 320 matched visits for each finalist and extended the combined proposal to 640 visits. Verified the Market issue on desktop and phone. Found-item pricing, lasting Consequence targets and transaction feedback await designer review. 0.8.22 remains live.
+[Review 35 findings](BUILD-REVIEW-35.md) · Measured 12 resale models, replayed 320 matched visits for each finalist and extended the combined proposal to 640 visits. Verified the Market issue on desktop and phone. The designer chose completion-based loot retention in place of reduced resale prices and approved the Consequence and transaction changes.
 
 ## Codex Plan · Build Review 34 — Dungeon Generation & Exploration
 

@@ -16,11 +16,21 @@ export function Controls({ children }: { children: ReactNode }) {
   return slot ? createPortal(children, slot) : null
 }
 export type Screen = { j: Journey; send: (a: Act) => void }
+function readableError(e: unknown) {
+  const message = (e as Error).message
+  if (message.startsWith('Missing dependency ')) {
+    const [, skill, kind, name] = JSON.parse(message.slice('Missing dependency '.length))
+    if (kind === 'Shared') return skill + ' requires an Independent.'
+    if (kind === 'Inherited') return skill + ' requires two Independents.'
+    return skill + ' requires ' + (kind === 'Skill' ? '' : kind + ' ') + name + '.'
+  }
+  return message
+}
 function attempt<T>(fn: () => T) {
   try {
     return { value: fn() }
   } catch (e) {
-    return { error: (e as Error).message }
+    return { error: readableError(e) }
   }
 }
 function owner(ref: Reference) {
@@ -360,6 +370,9 @@ export function Market({ j, send }: Screen) {
             >
               {sold ? 'Sold' : owned ? 'Owned' : 'Buy ' + skill.name + ' · ' + price + '¤'}
             </button>
+            {!sold && !owned && s.wealth >= price && (
+              <small>{s.wealth - price} Wealth after purchase</small>
+            )}
           </div>
         )
       })}
@@ -369,6 +382,7 @@ export function Market({ j, send }: Screen) {
         .filter(({ p }) => p.labels.includes('Transferable'))
         .map(({ p, ref }, i) => {
           const { remaining, price, from } = resale(s, ref)
+          const blocked = attempt(() => stepParty(s, { type: 'sell', skill: ref, price })).error
           return (
             <div key={i} className="service">
               <b>
@@ -376,8 +390,10 @@ export function Market({ j, send }: Screen) {
                 {remaining !== undefined ? ' · ' + remaining + ' Uses Remaining' : ''}
               </b>
               <Skill p={p} />
+              {blocked && <p>{blocked}</p>}
               <div className="picks">
                 <button
+                  disabled={!!blocked}
                   onClick={() => {
                     if (confirm('Sell ' + p.name + ' for ' + price + '¤?'))
                       send({ type: 'resell', skill: ref })
@@ -387,14 +403,18 @@ export function Market({ j, send }: Screen) {
                 </button>
                 {s.field
                   .filter((u) => u.id !== from)
-                  .map((u) => (
-                    <button
-                      key={u.id}
-                      onClick={() => send({ type: 'transfer', from, to: u.id, name: p.name })}
-                    >
-                      Give to {u.body?.name ?? j.identity.name}
-                    </button>
-                  ))}
+                  .map((u) => {
+                    const transfer = { type: 'transfer' as const, from, to: u.id, name: p.name }
+                    const reason = attempt(() => stepParty(s, transfer)).error
+                    return (
+                      <div key={u.id}>
+                        <button disabled={!!reason} onClick={() => send(transfer)}>
+                          Give to {u.body?.name ?? j.identity.name}
+                        </button>
+                        {reason && reason !== blocked && <small>{reason}</small>}
+                      </div>
+                    )
+                  })}
               </div>
             </div>
           )
@@ -436,8 +456,9 @@ export function Fusion({ j: { party: s }, send }: Screen) {
   const { value: q, error } = attempt(() => {
     if (!action) throw Error('No eligible secondary Skill for this owner.')
     const quote = fusionQuote(s.build, action.primary, action.secondary, action.pairs)
-    stepParty(s, action)
-    return quote
+    const next = stepParty(s, action)
+    const hasAttack = (party: Party) => inventory(party).some(({ p }) => p.labels.includes('Attack'))
+    return { ...quote, lastAttack: hasAttack(s) && !hasAttack(next) }
   })
   return (
     <>
@@ -513,8 +534,16 @@ export function Fusion({ j: { party: s }, send }: Screen) {
           {q.inner.map((t) => (
             <p key={t.skill.name}>
               {t.skill.name} → {t.points} BP · {t.cost}¤ · Sacrifice {t.secondary}
+              {trainingFee(s, t.skill) !== training(t.points) &&
+                ' · Training ' + trainingFee(s, t.skill) + ' → ' + training(t.points) + ' Wealth'}
             </p>
           ))}
+          {q.lastAttack && <p role="alert">This sacrifices your party’s last Attack.</p>}
+          {training(primary.p.points) !== training(q.main.points) && (
+            <p>
+              Training · {training(primary.p.points)} → {training(q.main.points)} Wealth
+            </p>
+          )}
           <p>Lost permanently · {[secondary.p.name, ...q.lost, ...q.flaws].join(', ')}</p>
           {q.equipment.length > 0 && <p>Retained · {[...q.equipment, ...q.attached].join(', ')}</p>}
           <Controls>
@@ -525,6 +554,7 @@ export function Fusion({ j: { party: s }, send }: Screen) {
                   confirm(
                     'Permanently sacrifice ' +
                       secondary.p.name +
+                      (q.lastAttack ? ' (your last Attack)' : '') +
                       ' and the listed losses for ' +
                       q.cost +
                       '¤?'

@@ -40,6 +40,7 @@ type Job = { depth: number } & (
 export type Encounter = {
   // Only while reconstructing previously recorded choices. Never a command input.
   pre41?: true
+  legacyEconomy?: true
   field: Unit[]
   time: Time
   rng: number

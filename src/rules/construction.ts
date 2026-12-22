@@ -18,6 +18,8 @@ import { random } from '../random.ts'
 type Purpose = 'Skill' | 'Flaw' | 'Reward'
 export type Purchase = {
   displayName?: string
+  // Carried by the actual treasure instance, even after transfer.
+  unsecured?: true
   name: string
   purpose: Purpose
   points: number

@@ -3,6 +3,7 @@
 import { center, mark, inReach } from '../exploration/navigation.ts'
 import type { Journey } from '../journey/journey.ts'
 import { castTraders } from '../journey/characters.ts'
+import { abandon, secured, secureDungeon } from '../journey/spoils.ts'
 import { stock } from '../journey/goods.ts'
 import { stepParty } from '../rules/party.ts'
 import { repopulate } from '../world/region.ts'
@@ -44,7 +45,8 @@ export function opponent(j: Journey, i: number) {
 }
 export function visit(
   j: Journey,
-  a: ExpeditionAct | { type: 'enter'; kiln: boolean; entrance: number }
+  a: ExpeditionAct | { type: 'enter'; kiln: boolean; entrance: number },
+  legacyEconomy = false
 ) {
   if (a.type === 'enter') {
     if (j.place !== 'world' || j.party.field[0].defeated) throw Error('Reach the entrance first')
@@ -62,6 +64,7 @@ export function visit(
       powerBand(j.party.build),
       j.world.revisedDungeons ? (a.kiln ? 'kiln' : 'belfry') : 'classic'
     )
+    j.dungeon.outsideEarnings = j.earnings
     for (const map of j.dungeon.maps)
       for (const e of map.spawns)
         e.rival = specialist(
@@ -143,14 +146,17 @@ export function visit(
     throw Error('Move next to an available object')
   const grant = (amount: number, message: string) => {
     j.party = stepParty(j.party, { type: 'awardWealth', amount })
-    j.earnings += amount
+    if (!d.complete || legacyEconomy) j.earnings += amount
     j.message = message + ' · +' + amount + '¤'
   }
   function back() {
     j.place = 'town'
     if (d.complete) j.training = true
+    const lost = abandon(j, true, legacyEconomy)
     delete j.dungeon
-    j.message = (d.complete ? 'Dungeon cleared' : 'Returned safely') + ' · ' + j.earnings + '¤ secured.'
+    j.message = d.complete
+      ? 'Dungeon cleared · Spoils secured.'
+      : 'Returned safely.' + (lost ? ' Lost ' + lost + '.' : '')
     j.earnings = j.streak = 0
   }
   switch (t.kind) {
@@ -179,8 +185,14 @@ export function visit(
       const ware = stock(t.seed, 0, false, j.party)[index]
       if (!ware) throw Error('Unknown equipment')
       const { price } = ware
+      if (!legacyEconomy && price > secured(j)) throw Error('Insufficient secured Wealth')
       j.party = stepParty(j.party, { type: 'buyEquipment', price, skill: ware.skill })
-      j.earnings = Math.max(0, j.earnings - price)
+      if (legacyEconomy) {
+        j.earnings = Math.max(0, j.earnings - price)
+        // Old traders could spend the coins brought in from the overworld.
+        // Those spent coins cannot cover treasure earned later in this visit.
+        d.outsideEarnings = Math.min(d.outsideEarnings ?? 0, j.earnings)
+      }
       f.sold = [...f.sold, index]
       j.message = ware.skill.name + ' · −' + price + '¤'
       return
@@ -193,7 +205,10 @@ export function visit(
         (t.kind === 'secret' || derive(t.seed, 'item') % 3 === 0) &&
         !j.party.build.skills.some((p) => p.name === gear.name)
       ) {
-        j.party = stepParty(j.party, { type: 'awardSkill', skill: gear })
+        j.party = stepParty(j.party, {
+          type: 'awardSkill',
+          skill: d.complete ? gear : { ...gear, unsecured: true },
+        })
         j.message = 'Found ' + gear.name + '.'
       } else grant(5 + (derive(t.seed, 'coins') % 11), 'Treasure')
       return
@@ -210,6 +225,7 @@ export function visit(
         return
       }
       if (d.complete) return back()
+      if (!legacyEconomy) secureDungeon(j)
       d.complete = true
       j.world = repopulate(j.world, j.seed, j.party.build, !!j.legacy)
       f.unlocked = true

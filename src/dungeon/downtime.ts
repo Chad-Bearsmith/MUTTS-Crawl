@@ -170,7 +170,7 @@ function activity(s: Party, c: Camp, a: Activity, critical?: Critical) {
   }
 }
 
-export function downtime(j: Journey, a: CampAct) {
+export function downtime(j: Journey, a: CampAct, legacyEconomy = false) {
   if (j.place !== 'belfry' || !j.dungeon) throw Error('Enter a dungeon first')
   const s = (j.party = structuredClone(j.party))
   if (a.type === 'beginCamp') {
@@ -239,6 +239,6 @@ export function downtime(j: Journey, a: CampAct) {
   }
   if (s.field[0].defeated) {
     j.camp = c
-    c.offer = consequence(s.field[0], s.rng)
+    c.offer = consequence(s.field[0], s.rng, legacyEconomy)
   }
 }

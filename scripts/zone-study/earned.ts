@@ -1,14 +1,13 @@
-// A real command history. Loot and sell equipment before buying the
-// four-charge tool, then deploy at an untouched Ember Foundry site.
+// Frozen 0.8.22 history. The four generators recorded identical commands.
+// The old retreat sales must replay, but can no longer fund a new purchase.
 import {
-  advance,
-  journey,
+  restore,
   currentGenerator,
   hazardGenerator,
   variedZoneGenerator,
   fixedZoneGenerator,
 } from '../../src/journey/journey.ts'
-import { use, visit } from '../play-route.ts'
+import captured from './earned-0822.json' with { type: 'json' }
 
 export function earnedRemoval(
   generator:
@@ -17,17 +16,5 @@ export function earnedRemoval(
     | typeof variedZoneGenerator
     | typeof fixedZoneGenerator = currentGenerator
 ) {
-  let j = journey(11, 0, undefined, undefined, generator)
-  for (let n = 0; j.party.wealth < 200 && n < 6; n++) {
-    j = visit(j, 16)
-    const sites = j.dungeon!.maps[0].sites
-    for (const kind of ['valve', 'secret', 'chest', 'exit']) {
-      const i = sites.findIndex((s) => s.kind === kind)
-      if (i >= 0) j = use(j, i)
-    }
-    for (const p of j.party.build.skills.filter((s) => s.labels.includes('Transferable')))
-      j = advance(j, { type: 'resell', skill: { name: p.name } })
-  }
-  const battle = visit(advance(j, { type: 'buy', index: 2 }), 92)
-  return advance(battle, { type: 'pick', index: 0 })
+  return restore(JSON.stringify({ ...captured, generator }))
 }

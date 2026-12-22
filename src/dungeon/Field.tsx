@@ -4,6 +4,7 @@ import { Modal } from '../Modal.tsx'
 import { Figure } from '../encounters/Field.tsx'
 import { RecordSheet, Skill } from '../encounters/Info.tsx'
 import { roman } from '../encounters/generate.ts'
+import { lossText, secured } from '../journey/spoils.ts'
 import { stock } from '../journey/goods.ts'
 import type { Screen } from '../journey/Services.tsx'
 import { scenes } from './downtime.ts'
@@ -88,9 +89,8 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
       !confirm(
         'Return to ' +
           townName(j.seed, j.world.town, j.world.regional) +
-          ' and secure ' +
-          j.earnings +
-          '¤? The dungeon resets on exit.'
+          '? The dungeon resets on exit.' +
+          (lossText(j, true) ? ' You’ll lose ' + lossText(j, true) + '.' : '')
       )
     )
       return
@@ -352,7 +352,7 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
                 Tap a path or use the direction pad, arrows or WASD. Approach an object and press E or
                 the action button. M opens this map. Menus pause exploration.
               </p>
-              <p>Reach an exit to secure {j.earnings}¤. A Consequence forfeits these earnings.</p>
+              {!d.complete && <p>Unsecured Treasure · {lossText(j, true) || 'None'}</p>}
               {m.sites.map(
                 (t, i) =>
                   f.seen.includes(t.pos) &&
@@ -400,14 +400,14 @@ export function Field({ j, send, paused, menu, party, downtime, saved, resume }:
             </>
           ) : (
             <>
-              <p>Ferry Trader · {j.party.wealth}¤ available. Spend Expedition earnings first.</p>
+              <p>Ferry Trader · {secured(j)} secured Wealth available.</p>
               {stock(m.sites[focus].seed, 0, false, j.party).map(({ skill, price }, buy) => (
                 <div className="service" key={buy}>
                   <Skill p={skill} />
                   <button
                     disabled={
                       f.sold.includes(buy) ||
-                      j.party.wealth < price ||
+                      secured(j) < price ||
                       j.party.build.skills.some((p) => p.name === skill.name)
                     }
                     onClick={() => {

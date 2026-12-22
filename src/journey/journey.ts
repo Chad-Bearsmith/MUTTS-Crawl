@@ -35,7 +35,9 @@ import {
   stock,
   type Bonus,
 } from './goods.ts'
-import { finished } from '../rules/combat.ts'
+import { abandon, secureDungeon } from './spoils.ts'
+import { decision } from '../encounters/decisions.ts'
+import { consequence, finished } from '../rules/combat.ts'
 
 type Service = Extract<PartyCommand, { type: 'townRest' | 'improve' | 'upgrade' | 'fuse' | 'transfer' }>
 export type Act =
@@ -60,6 +62,7 @@ export type Journey = {
   readonly residents: ReturnType<typeof townResidents>
   history: Act[]
   rules41From: number
+  economyFrom: number
   market: ReturnType<typeof restock>
   party: Party
   looks: Record<string, Look>
@@ -136,6 +139,7 @@ export function journey(
     looks,
     history: [],
     rules41From: 0,
+    economyFrom: 0,
     market: restock(s, 0),
     world: home({
       seed,
@@ -175,26 +179,25 @@ export function townStock(j: Journey, historical = false) {
 }
 export const payout = (j: Journey) => Math.min(20, 10 + j.streak * 5)
 export const removal = (points: number) => 10 * points
-function unsafeReturn(j: Journey) {
+function unsafeReturn(j: Journey, legacyEconomy: boolean) {
+  const loss = abandon(j, false, legacyEconomy)
   delete j.dungeon
   j.world = { ...j.world, fighting: undefined }
-  j.party.wealth -= j.earnings
-  const loss = j.earnings
-  j.earnings = 0
   j.place = 'town'
   j.streak = 0
   return loss
 }
-function survived(j: Journey, name: string) {
-  const loss = unsafeReturn(j)
-  j.message = 'Survived · ' + name + ' · Lost ' + loss + '¤. Rest before leaving.'
+function survived(j: Journey, name: string, legacyEconomy: boolean) {
+  const loss = unsafeReturn(j, legacyEconomy)
+  j.message = 'Survived · ' + name + (loss ? ' · Lost ' + loss : '') + '. Rest before leaving.'
 }
-function settle(j: Journey, exit: 'finish' | 'flee', historical: boolean) {
+function settle(j: Journey, exit: 'finish' | 'flee', historical: boolean, legacyEconomy: boolean) {
   const battle = j.battle!
   if (exit === 'finish' && !finished(battle.combat)) throw Error('Unfinished encounter')
   const s = settleFight(j.party, battle.combat, exit).party
   delete j.battle
   if (!s) {
+    if (!legacyEconomy) abandon(j, false, false)
     delete j.dungeon
     j.place = 'dead'
     j.message = j.identity.name + ' fell in battle. This Journey has ended.'
@@ -203,19 +206,19 @@ function settle(j: Journey, exit: 'finish' | 'flee', historical: boolean) {
   j.party = s
   if (exit === 'flee') {
     const town = nearestTown(j)
-    const loss = unsafeReturn(j)
+    const loss = unsafeReturn(j, legacyEconomy)
     j.world.town = town
     j.world.pos = area(j).sites[town].pos
     j.world.facing = 0
     delete j.world.foot
     j.message =
-      'Fled to ' + townName(j.seed, town, j.world.regional) + '.' + (loss ? ' Lost ' + loss + '¤.' : '')
+      'Fled to ' + townName(j.seed, town, j.world.regional) + '.' + (loss ? ' Lost ' + loss + '.' : '')
     return
   }
   const inside = j.place === 'belfry'
   if (inside) finishVisit(j, battle.combat.stage !== 'survived')
   if (battle.combat.stage === 'survived') {
-    survived(j, battle.combat.offer!.name)
+    survived(j, battle.combat.offer!.name, legacyEconomy)
     return
   }
   if (j.place === 'world') {
@@ -223,7 +226,7 @@ function settle(j: Journey, exit: 'finish' | 'flee', historical: boolean) {
     j.world = { ...w, cleared: [...w.cleared, w.fighting!], fighting: undefined }
   }
   const pay = payout(j)
-  j.earnings += pay
+  if (!j.dungeon?.complete || legacyEconomy) j.earnings += pay
   j.wins++
   j.streak++
   if (historical) j.sold = []
@@ -321,7 +324,7 @@ function flaw(j: Journey, a: Extract<Act, { type: 'flaw' }>) {
   if (!cost) j.relief--
   j.message = p.name + (partial ? ' weakened' : ' removed') + ' · −' + cost + '¤'
 }
-function act(j: Journey, a: Act, playback?: Beat[], historical = false) {
+function act(j: Journey, a: Act, playback?: Beat[], historical = false, legacyEconomy = false) {
   if ((a.type === 'reward' || a.type === 'evolve') && typeof a.accept !== 'boolean')
     throw Error('Expected decision')
   if (a.type === 'flaw' && !['reward', 'remove', 'reduce'].includes(a.method))
@@ -341,7 +344,7 @@ function act(j: Journey, a: Act, playback?: Beat[], historical = false) {
       j.battle = replayPick(j.battle, a.index, playback)
       return
     }
-    if (a.type === 'finish' || a.type === 'flee') return settle(j, a.type, historical)
+    if (a.type === 'finish' || a.type === 'flee') return settle(j, a.type, historical, legacyEconomy)
     throw Error('Finish the encounter first')
   }
   if (j.evolution) {
@@ -402,14 +405,15 @@ function act(j: Journey, a: Act, playback?: Beat[], historical = false) {
     a.type === 'campDefeat' ||
     a.type === 'toggleRegen'
   ) {
-    const flaw = downtime(j, a)
-    if (flaw) survived(j, flaw)
+    const flaw = downtime(j, a, legacyEconomy)
+    if (flaw) survived(j, flaw, legacyEconomy)
+    else if (!legacyEconomy && a.type === 'campDefeat' && a.choice === 'death') abandon(j, false, false)
     return
   }
   if (j.camp) throw Error('Finish Downtime first')
   if (a.type === 'walk' || a.type === 'wait' || a.type === 'useSite' || a.type === 'engage') {
     const clears = j.world.completions
-    visit(j, a)
+    visit(j, a, legacyEconomy)
     if (!historical && j.world.completions > clears) {
       j.sold = []
       j.market = restock(j.party, j.market.cycle + 1)
@@ -441,7 +445,7 @@ function act(j: Journey, a: Act, playback?: Beat[], historical = false) {
     case 'townRest':
     case 'transfer':
     case 'fuse':
-      j.party = stepParty(s, a)
+      j.party = stepParty(s, a, legacyEconomy)
       j.message =
         a.type === 'townRest'
           ? 'Fully rested.'
@@ -468,7 +472,7 @@ export function advance(before: Journey, input: Act): Journey {
     (last?.type === 'walk' && a.type === 'walk' && last.dir === a.dir)
   if (
     repeat &&
-    history.length > before.rules41From &&
+    history.length > Math.max(before.rules41From, before.economyFrom) &&
     (last.count ?? 1) + (a.count ?? 1) <= (a.type === 'wait' ? 120 : 80)
   )
     history[history.length - 1] = { ...last, count: (last.count ?? 1) + (a.count ?? 1) }
@@ -519,6 +523,7 @@ export function encode({
   party,
   world,
   rules41From,
+  economyFrom,
 }: Journey) {
   return JSON.stringify({
     version: slot,
@@ -542,6 +547,7 @@ export function encode({
     choice,
     identity,
     rules41From: rules41From < history.length ? rules41From : undefined,
+    economyFrom: economyFrom < history.length ? economyFrom : undefined,
     history,
   })
 }
@@ -567,6 +573,10 @@ export function restore(json: string) {
       (!Number.isSafeInteger(data.rules41From) ||
         data.rules41From < 0 ||
         data.rules41From >= data.history.length)) ||
+    (data.economyFrom !== undefined &&
+      (!Number.isSafeInteger(data.economyFrom) ||
+        data.economyFrom < 0 ||
+        data.economyFrom >= data.history.length)) ||
     data.history.length > 50000
   )
     throw Error('Invalid Journey')
@@ -592,21 +602,50 @@ export function restore(json: string) {
   // Old index-based purchases and Automatic reactions replay as recorded.
   // At the first new command, freeze the current shelf without a free refill.
   j.rules41From = data.rules41From ?? data.history.length
+  // Commands before this point were funded and resolved under the old rules.
+  j.economyFrom = data.economyFrom ?? data.history.length
   let ticks = 0
   // Reconstruct unread results from the final pick only. Never import a
   // combat snapshot or replay a confirmation as an additional command.
   const playback: Beat[] = []
   for (const [i, a] of data.history.entries()) {
     const historical = i < j.rules41From
+    const oldEconomy = i < j.economyFrom
     if (historical && j.battle) j.battle.combat.state.pre41 = true
     if (a.type === 'stride' || a.type === 'walk' || a.type === 'wait') ticks += a.count ?? 1
     if (ticks > 500000) throw Error('Journey too long')
     const old = j.party
     if (
-      act(j, a, data.unread && a === data.history.at(-1) ? playback : undefined, historical) === 'story'
+      act(
+        j,
+        a,
+        data.unread && a === data.history.at(-1) ? playback : undefined,
+        historical,
+        oldEconomy
+      ) === 'story'
     )
       throw Error('Invalid Journey command')
     if (j.party !== old) j.looks = partyLooks(j.party, j.seed, j.looks)
+    if (oldEconomy && j.battle && !j.battle.combat.state.legacyEconomy) {
+      j.battle.combat.state.legacyEconomy = true
+      j.battle.next = decision(j.battle.combat)
+    }
+    if (i + 1 === j.economyFrom) {
+      if (j.battle) {
+        const c = j.battle.combat
+        delete c.state.legacyEconomy
+        // An unanswered offer must still be valid after gear is forfeited.
+        // A Consequence already accepted remains part of the recorded build.
+        if (c.stage === 'defeat' || c.stage === 'confirm')
+          c.offer = consequence(
+            c.state.field.find((u) => u.id === 'player')!,
+            c.seed
+          )
+        j.battle.next = decision(c)
+      }
+      if (j.camp?.offer) j.camp.offer = consequence(j.party.field[0], j.party.rng)
+      if (j.dungeon?.complete) secureDungeon(j)
+    }
     if (i + 1 === j.rules41From) {
       j.market = restock(j.party, j.wins)
       if (j.battle) delete j.battle.combat.state.pre41

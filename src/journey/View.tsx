@@ -1,4 +1,5 @@
 import { useGameUpdates, useInstallGame } from '../pwa.tsx'
+import { finds } from './spoils.ts'
 import { Explore } from '../exploration/Explore.tsx'
 import { FullscreenToggle, useTitleFullscreen } from '../Fullscreen.tsx'
 import { townName } from '../world/region.ts'
@@ -405,6 +406,7 @@ export function JourneyView(props: Omit<Props, 'link'>) {
             suspended: !!menu,
             reviewed: (review) => change({ ...j, battle: { ...j.battle!, review } }),
             earnings: j.earnings,
+            finds: finds(j).join(' · '),
             fleeTo: townName(j.seed, nearestTown(j), j.world.regional),
             flee: () => send({ type: 'flee' }),
             pay: payout(j),

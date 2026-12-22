@@ -164,7 +164,7 @@ test('Belfry · a three-floor Journey, gated descent, backtracking, lift and fre
   if (r.j.offer) r.send({ type: 'reward', accept: false })
   r.use(1)
   assert.ok(r.d.complete)
-  assert.equal(r.j.earnings, 40)
+  assert.equal(r.j.earnings, 0)
   r.replay()
   r.use(1)
   assert.equal(r.j.place, 'town')
@@ -208,7 +208,7 @@ test('Belfry · replay walking, secrets, loot and a relic without a Boss', () =>
   assert.ok(!r.d.complete && !r.f.drained && !r.f.taken.length)
   r.replay()
 })
-test('Belfry · a victory clears only the engaged Enemy and the trader spends earnings first', () => {
+test('Belfry · a victory clears only the engaged Enemy and the trader spends secured Wealth only', () => {
   const r = play(1)
   r.use(3) // This opponent now guards the flooded treasure room.
   r.fight(2)
@@ -218,10 +218,12 @@ test('Belfry · a victory clears only the engaged Enemy and the trader spends ea
   assert.throws(() => r.send({ type: 'engage', index: 2 }))
   assert.equal(r.j.earnings, 10)
   r.use(7, 1)
-  assert.equal(r.j.earnings, 0)
+  assert.equal(r.j.earnings, 10)
   assert.equal(r.j.party.wealth, 60)
   assert.throws(() => r.use(7, 1))
   r.use(0)
+  assert.equal(r.j.party.wealth, 50)
+  assert.equal(r.j.earnings, 0)
   r.enter()
   assert.ok(r.f.positions.every(Boolean))
   assert.deepEqual(r.f.sold, [])

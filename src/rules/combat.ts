@@ -240,10 +240,16 @@ function place(c: Combat, a: Extract<Input, { type: 'deploy' }>) {
   }
   s.time.active = c.order[c.slot].id
 }
-export function consequence(pc: Unit, seed: number) {
+export function consequence(pc: Unit, seed: number, legacyEconomy = false) {
   const r = stream((seed ^ 0x1738d49f) >>> 0)
   const names = pc.catalog
-    .filter((i) => ['Action', 'Reaction'].includes(i.purchase.fn))
+    .filter(
+      ({ purchase: p }) =>
+        ['Action', 'Reaction'].includes(p.fn) &&
+        (legacyEconomy ||
+          (!p.labels.includes('Transferable') &&
+            !p.bindings.some((b) => b.id === 'reward.uses' || b.id === 'reward-restriction.no-reset')))
+    )
     .map((i) => i.purchase.name)
   // Same 55-point Hinder consequence as the duel. No BP refund.
   const name = 'Rattled'
@@ -264,7 +270,7 @@ function outcome(c: Combat) {
   const pc = find(c, 'player')
   if (pc.defeated) {
     c.stage = 'defeat'
-    c.offer = consequence(pc, c.seed)
+    c.offer = consequence(pc, c.seed, s.legacyEconomy)
   } else if (c.objectives.some((g) => g.endsCombat && g.status === 'completed')) c.stage = 'objective'
   else if (
     !s.field.some(
@@ -448,6 +454,14 @@ function apply(c: Combat, a: Input) {
     if ((from.owner ?? from.id) !== s.time.active || from.defeated) throw Error('Cannot transfer')
     const give = authorize(from, a, payer)
     const receive = payer === to ? authorize(to, { controller: a.recipientController }) : undefined
+    if (
+      !s.legacyEconomy &&
+      from.catalog.some(
+        ({ purchase: p }) =>
+          p.fn === 'Flaw' && p.bindings.some((b) => b.id === 'flaw-bane.hinder-x' && b.x === a.name)
+      )
+    )
+      throw Error('A Flaw requires this Skill')
     handover(from, to, a.name, payer, s.field)
     give()
     receive?.()

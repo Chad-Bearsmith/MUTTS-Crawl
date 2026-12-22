@@ -429,6 +429,22 @@ function discard(s: Party, ref: Reference) {
   s.marks = s.marks.filter((m) => m.independent !== ref.independent || !lost.has(m.name))
   sync(s)
 }
+// Clearing the objective secures the surviving finds. Never match gear by
+// name alone: a different owner may hold a paid copy of the same purchase.
+export function settleFinds(before: Party, keep: boolean) {
+  const kits = (s: Party) => [{ skills: s.build.skills, ownerSkill: undefined }, ...s.build.independent]
+  if (!kits(before).some((k) => k.skills.some((p) => p.unsecured))) return before
+  const s = structuredClone(before)
+  for (const { skills, ownerSkill } of kits(s)) {
+    for (const p of skills.filter((p) => p.unsecured)) {
+      if (keep) delete p.unsecured
+      else discard(s, { name: p.name, independent: ownerSkill })
+    }
+  }
+  if (keep)
+    for (const u of s.field) for (const i of [...u.catalog, ...u.held]) delete i.purchase.unsecured
+  return s
+}
 export type PartyCommand =
   | { type: 'fuse'; primary: Reference; secondary: Reference; pairs?: Pair[] }
   | { type: 'sell'; skill: Reference; price: number }
@@ -563,6 +579,8 @@ function act(s: Party, a: PartyCommand) {
       } else if (granted.fn === 'Independent')
         s.build.independent.push(createIndependent(s.build, granted, a.independent, a.context))
       else if (a.independent) throw Error('Unexpected Independent purchases')
+      if (a.type === 'awardSkill' && p.unsecured && granted.labels.includes('Transferable'))
+        granted.unsecured = true
       s.build.skills.push(granted)
       sync(s)
       return
@@ -624,13 +642,14 @@ function checkDependencies(before: Party, next: Party, extra?: Context) {
   for (const key of dependencies(next.field, extra))
     if (!previous.has(key)) throw Error('Missing dependency ' + key)
 }
-export function stepParty(before: Party, input: PartyCommand) {
+export function stepParty(before: Party, input: PartyCommand, historicalTransfer = false) {
   const next = structuredClone(before)
   act(next, structuredClone(input))
   if (
     input.type === 'upgrade' ||
     input.type === 'fuse' ||
     input.type === 'sell' ||
+    (input.type === 'transfer' && !historicalTransfer) ||
     input.type === 'buyEquipment' ||
     input.type === 'awardSkill' ||
     input.type === 'awardTag'

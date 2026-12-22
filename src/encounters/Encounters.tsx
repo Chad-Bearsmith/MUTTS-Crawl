@@ -65,6 +65,7 @@ export type Props = {
     suspended: boolean
     reviewed: (review: Beat[] | undefined) => void
     earnings: number
+    finds: string
     pay: number
     saved: boolean
     change: (run: Run) => void
@@ -678,6 +679,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
                     c.offer?.name +
                     '. ' +
                     (link.earnings ? 'Lost ' + link.earnings + ' Wealth. ' : '') +
+                    (link.finds ? 'Lost ' + link.finds + '. ' : '') +
                     'Rest in town before leaving.'
                   : c.stage === 'won'
                     ? '+' + link.pay + ' Wealth'
@@ -765,7 +767,8 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
                 <>
                   <p>
                     Accept the Flaw to survive and return to town to Rest.{' '}
-                    {link.earnings > 0 ? 'You lose ' + link.earnings + ' Wealth.' : ''}
+                    {link.earnings > 0 ? 'You lose ' + link.earnings + ' Wealth. ' : ''}
+                    {link.finds && 'You lose ' + link.finds + '.'}
                   </p>
                   <Skill p={c.offer} />
                 </>
@@ -802,6 +805,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
                 {s.belfry && ' This ends your dungeon visit.'}
               </p>
               {link.earnings > 0 && <p>You’ll lose {link.earnings} unbanked Wealth.</p>}
+              {link.finds && <p>You’ll lose {link.finds}.</p>}
               <div className="pair">
                 <button onClick={close}>Cancel</button>
                 <button onClick={link.flee}>Flee</button>

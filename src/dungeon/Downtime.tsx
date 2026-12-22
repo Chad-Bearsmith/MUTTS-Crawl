@@ -1,3 +1,4 @@
+import { lossText } from '../journey/spoils.ts'
 import { Skill } from '../encounters/Info.tsx'
 import { regenerates } from '../rules/party.ts'
 import { Controls, type Screen } from '../journey/Services.tsx'
@@ -15,8 +16,8 @@ export function Downtime({ j, send }: Screen) {
           {scenes - n} of {scenes} Scenes Left
         </h3>
         <p>
-          One activity each, in any order. If wounded, Rest to roll Health. A Critical
-          Failure increases Damage Value and can cause Defeat.
+          One activity each, in any order. If wounded, Rest to roll Health. A Critical Failure increases
+          Damage Value and can cause Defeat.
         </p>
         <p>
           Or choose a Recovery Skill. Unlimited recovery heals eligible targets fully. Limited uses cost
@@ -56,7 +57,8 @@ export function Downtime({ j, send }: Screen) {
         <h3>Defeated · Death or Consequence</h3>
         {log}
         <p>
-          Accept this Flaw, forfeit {j.earnings}¤ and return to town to Rest. Death ends the Journey.
+          Accept the Flaw and return to town to Rest. {lossText(j) && 'You lose ' + lossText(j) + '. '}
+          Death ends the Journey.
         </p>
         <Skill p={c.offer} />
         <Controls>
@@ -122,9 +124,7 @@ export function Downtime({ j, send }: Screen) {
               </small>
             </h3>
             {used === undefined && canRest(u) && (
-              <button onClick={() => send({ type: 'activity', actor })}>
-                Rest · Roll Health
-              </button>
+              <button onClick={() => send({ type: 'activity', actor })}>Rest · Roll Health</button>
             )}
             {used !== undefined && <p>{used ? 'Chosen Skill · ' + used : 'Activity complete.'}</p>}
             {u.catalog.map(({ purchase: p, uses }) => {

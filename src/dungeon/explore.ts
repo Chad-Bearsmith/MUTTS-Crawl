@@ -25,6 +25,8 @@ type Progress = {
   clock: number
 }
 export type Belfry = {
+  // Overworld earnings bank on a safe town return even after retreat.
+  outsideEarnings?: number
   family?: import('../encounters/zonePlan.ts').Family
   foot?: number
   kiln?: boolean

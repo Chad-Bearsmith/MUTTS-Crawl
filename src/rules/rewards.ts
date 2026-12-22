@@ -138,7 +138,11 @@ export function reconcileRewards(build: Build, field: Unit[]) {
       .map((i) => i.purchase)
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i]
-      if (p.purpose === 'Reward' && !purchases.some((x) => x.name === p.name)) list.splice(i, 1)
+      if (p.purpose !== 'Reward') continue
+      const current = purchases.find((x) => x.name === p.name)
+      if (!current) list.splice(i, 1)
+      // A spent item may have been replaced by a same-named transfer.
+      else if (p.unsecured !== current.unsecured) list[i] = current
     }
     for (const p of purchases) if (!list.some((x) => x.name === p.name)) list.push(p)
   }

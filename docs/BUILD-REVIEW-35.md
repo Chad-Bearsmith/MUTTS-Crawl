@@ -1,8 +1,31 @@
 # Build Review 35 · Economy, Wealth, Markets & Fusion
 
-**Designer review · 0.8.22 · 85ccf8c.** The approved dungeon changes are live. All economy experiments are isolated. No price, loot, Flaw, Fusion, reward or restock changes have shipped.
+## Approved release · 0.8.23
 
-## Decision
+**Completing the objective secures dungeon loot.** Before that point, every departure forfeits all dungeon Wealth and surviving finds, including gear given to an Independent. This replaces the reduced resale proposal below. The existing 25% resale price and remaining Uses calculation still apply.
+
+| Event | Dungeon earnings and equipment found | Overworld earnings since departure |
+| --- | --- | --- |
+| Leave early through an exit | Forfeit | Bank |
+| Flee or accept a Consequence before completion | Forfeit | Forfeit |
+| Complete the objective | Secure immediately, including the 30 Wealth payout | Remain at risk until safe return |
+| Flee or accept a Consequence after completion | Keep | Forfeit |
+
+Traders spend only secured Wealth. Gear is usable during a visit. Purchases, permanent combat Rewards and Improvement marks survive departure. No refunds for spent Uses. The Journal lists unsecured loot and the exit names the losses. Completing the dungeon still restocks town Markets once. Only a completed dungeon followed by a safe return grants Training and Improvement.
+
+New Rattled Flaws choose lasting Actions and Reactions or fall back to Initiative. Markets explain blocked sales and transfers. Fusion warns about losing the party’s final Attack and shows changes in Training fees. Earlier saves preserve purchases, completed returns and accepted Flaws. An active visit uses the completion rule when play resumes.
+
+### Release checks
+
+Run `node scripts/review35/release.mjs` for the five-retreat route across 64 starting archetypes and both entrances. In 640 unfinished visits, 8,288 Wealth and 1,000 finds produced **zero retained Wealth and zero retained items**. No early visit granted Training or refreshed a Market. Fourteen histories passed an additional export and replay check.
+
+Run `node --test --test-isolation=none tests/spoils.test.ts` for individual transactions and departures. In seed 0, retreat after the guardian forfeits 5 treasure Wealth, 10 combat Wealth, Rainfall Tonic and Radiant Shroud. Completing the Seal instead secures all four and 30 Wealth. The character has 145 Wealth even after fleeing another encounter.
+
+## Historical study · 0.8.22 · 85ccf8c
+
+The following measurements and proposals describe the pre-release game. Use the approved rules above for current behavior.
+
+### Original proposal
 
 **Keep the treasure and the safe exit. Change what found equipment sells for.** A 150 BP tool costs 700 Wealth in town. Finding one in a Cracked Stone currently gives the player a choice between using it and cashing in 175 Wealth. A first dungeon clear with one victory pays 40 before treasure. This is why a run with no fighting can outpay a successful clear.
 

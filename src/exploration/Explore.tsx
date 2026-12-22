@@ -6,6 +6,7 @@ import type { Screen } from '../journey/Services.tsx'
 import { here, progress, mission, gate } from '../dungeon/explore.ts'
 import { district } from '../world/atlas.ts'
 import { area } from '../world/travel.ts'
+import { secured, dungeonRisk, lossText } from '../journey/spoils.ts'
 import { stock } from '../journey/goods.ts'
 import { Skill } from '../encounters/Info.tsx'
 import { closest, grid, load, foot, painter, usable, names } from './scene.ts'
@@ -103,6 +104,7 @@ export function Explore(props: Options) {
   )
   const last = focus.current,
     level = d && here(d)
+  const wallet = secured(j)
   const near =
     last &&
     last.level === level &&
@@ -162,7 +164,13 @@ export function Explore(props: Options) {
       return show({
         title,
         mark: o,
-        message: 'Return to town and secure ' + j.earnings + ' Wealth? This expedition will end.',
+        message: d.complete
+          ? 'Dungeon cleared. Return to town for Training?'
+          : 'Leave this dungeon unfinished?' +
+            (lossText(j, true) ? ' You’ll lose ' + lossText(j, true) + '.' : '') +
+            (j.earnings > dungeonRisk(j)
+              ? ' You’ll keep ' + (j.earnings - dungeonRisk(j)) + ' overworld Wealth.'
+              : ''),
         confirm: 'Return to Town',
       })
     accept(o)
@@ -456,23 +464,31 @@ export function Explore(props: Options) {
                   approach it. Space interacts or closes a message.
                 </p>
               )}
-              <p>{j.earnings} Wealth at Risk</p>
+              {d && !d.complete && <p>Unsecured Treasure · {lossText(j, true) || 'None'}</p>}
+              {j.earnings > dungeonRisk(j) && (
+                <p>{j.earnings - dungeonRisk(j)} overworld Wealth at risk</p>
+              )}
             </>
           ) : popup.shop && d ? (
-            stock(here(d).sites[popup.mark!.i].seed, 0, false, j.party).map(({ skill, price }, buy) => (
-              <div className="service" key={buy}>
-                <Skill p={skill} />
-                {progress(d).sold.includes(buy) ? (
-                  'Sold'
-                ) : j.party.build.skills.some((p) => p.name === skill.name) ? (
-                  <button disabled>Owned</button>
-                ) : (
-                  <button disabled={j.party.wealth < price} onClick={() => accept(popup.mark!, buy)}>
-                    Buy · {price} Wealth
-                  </button>
-                )}
-              </div>
-            ))
+            <>
+              <p>{wallet} secured Wealth available</p>
+              {stock(here(d).sites[popup.mark!.i].seed, 0, false, j.party).map(
+                ({ skill, price }, buy) => (
+                  <div className="service" key={buy}>
+                    <Skill p={skill} />
+                    {progress(d).sold.includes(buy) ? (
+                      'Sold'
+                    ) : j.party.build.skills.some((p) => p.name === skill.name) ? (
+                      <button disabled>Owned</button>
+                    ) : (
+                      <button disabled={wallet < price} onClick={() => accept(popup.mark!, buy)}>
+                        Buy · {price} Wealth{wallet >= price ? ' · ' + (wallet - price) + ' left' : ''}
+                      </button>
+                    )}
+                  </div>
+                )
+              )}
+            </>
           ) : (
             <>
               {(popup.message || !popup.confirm) && <p>{popup.message ?? j.message}</p>}
