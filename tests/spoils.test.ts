@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   journey,
   dungeonGenerator,
+  sharedBaneGenerator,
   advance,
   restore,
   encode,
@@ -162,7 +163,8 @@ test('Review 35 · a safe return still secures overworld pay, Flee forfeits it',
 })
 
 test('Review 35 · a permanent combat Skill stays when the player leaves without the loot', () => {
-  let j = engage(loot(visit(journey(80, 0), 16)), false)
+  // Replay the recorded v14 victory and Skill award. The v15 opponent wins this fight.
+  let j = engage(loot(visit(journey(80, 0, undefined, undefined, sharedBaneGenerator), 16)), false)
   while (j.battle!.next.options.length) {
     const b = j.battle!
     assert.ok(b.picks.length < 180)

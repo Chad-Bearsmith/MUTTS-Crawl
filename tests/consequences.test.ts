@@ -115,7 +115,8 @@ test('Review 39 · 64 Enemy archetypes at every tier retain funding and their Da
     }
 })
 test('Review 39 · survive a dungeon defeat, lose unsecured gear, replay and pay the correct removal price', () => {
-  const start = journey(1, 0)
+  // The v15 guardian defeats the second starting Build on this route.
+  const start = journey(1, 1)
   assert.equal(JSON.parse(encode(start)).generator, currentGenerator)
   assert.equal(
     JSON.parse(encode(restore(encode(journey(1, 0, undefined, undefined, dungeonGenerator))))).generator,
