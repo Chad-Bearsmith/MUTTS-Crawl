@@ -72,7 +72,10 @@ test('Crawl Remove ruling · playtest offers a clean target immediately and on v
       effect: held.critical.roll.degrees >= 0 ? 'double' : 'own',
     })
   member(held, enemy.id).conditions.push({ kind: 'Boon', label: 'Boost', magnitude: 6 })
-  const releases = decision(held).options.filter(
+  const staged = decision(held).options.filter((o) => o.cmd.type === 'release' && o.target === enemy.id)
+  assert.equal(staged.length, 1)
+  assert.equal(staged[0].removals?.[0].name, 'Boost')
+  const releases = decision(held, false, true).options.filter(
     (o) => o.cmd.type === 'release' && o.target === enemy.id
   )
   assert.equal(releases.length, 2)
@@ -81,6 +84,7 @@ test('Crawl Remove ruling · playtest offers a clean target immediately and on v
     .filter((o) => o.label.includes('Skip optional Remove'))
     .find((o) => o.cmd.type === 'release' && o.target === enemy.id)
   assert.ok(release)
+  assert.deepEqual(picked(staged, 0).cmd, release.cmd)
   const next = stepCombat(held, release.cmd)
   assert.equal(next.state.skills.length, 0)
   assert.deepEqual(

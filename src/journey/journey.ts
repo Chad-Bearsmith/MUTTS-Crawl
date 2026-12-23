@@ -509,7 +509,7 @@ function applyAction(before: Journey, input: Act, history: Act[]) {
   const a: Act =
     input.type === 'pick' &&
     before.battle &&
-    (typeof input.index === 'number' || !('targetsFirst' in input.index))
+    (typeof input.index === 'number' || !('targetsFirst' in input.index || 'controls' in input.index))
       ? { ...input, index: recordPick(before.battle, input.index) }
       : input
   if (history !== before.history) {

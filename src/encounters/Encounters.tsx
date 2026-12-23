@@ -1,3 +1,6 @@
+import { CommandPicker } from './Controls.tsx'
+import { groupCommands, groupName, cost } from './choices.ts'
+import type { PickIndex } from './removals.ts'
 import { choose, exact, same, targets } from './targets.ts'
 import { SourceDetails, type SourceIcon } from './Source.tsx'
 import { TargetPicker, type Picker } from './Roster.tsx'
@@ -54,8 +57,7 @@ type Dialog =
   | 'Combatants'
   | 'Turn Order'
   | 'Skill Details'
-  | 'Skill Options'
-  | 'Choose Deployment'
+  | 'More Actions'
   | number
 export type Props = {
   sourceIcon?: SourceIcon
@@ -77,21 +79,6 @@ export type Props = {
   audio: boolean
   toggle: (v: boolean) => void
 }
-function cost(run: Run, o: Option) {
-  const cmd = o.cmd
-  const pay =
-    cmd.type === 'use' && cmd.id !== 'player' && cmd.choice.ownAP === 0
-      ? 'player'
-      : cmd.type === 'move' || cmd.type === 'task'
-        ? cmd.payer
-        : undefined
-  const ap = o.preview?.ap ?? (cmd.type === 'task' || cmd.type === 'move' ? 1 : 0)
-  if (cmd.type === 'use' && cmd.choice.ownAP && cmd.choice.ownAP < ap)
-    return cmd.choice.ownAP + ' AP + ' + run.cast.player.name + ' ' + (ap - cmd.choice.ownAP) + ' AP'
-  return ap
-    ? (pay && 'id' in cmd && pay !== cmd.id ? run.cast[pay].name + ' ' : '') + ap + ' AP'
-    : 'Free'
-}
 function user(o: Option) {
   return 'id' in o.cmd ? o.cmd.id : 'player'
 }
@@ -111,6 +98,16 @@ function RemovalPicker({
   const items = option.removals!
   const [checked, setChecked] = useState<number[]>([])
   const selectedItems = new Set(checked)
+  const targetId = items[0].target
+  const sharedTarget = items.every((i) => i.target === targetId)
+  const sharedKind = items.every((i) => i.kind === items[0].kind)
+  const magnitudes = new Map(
+    items.map(({ target }) => [
+      target,
+      run.combat.state.environments[target]?.effects ??
+        active(member(run.combat, target)?.conditions ?? []),
+    ])
+  )
   const limit = option.limit
   const toggle = (i: number) => setChecked((old) => toggleRemoval({ removals: items, limit }, old, i))
   const title = !limit
@@ -124,18 +121,32 @@ function RemovalPicker({
   const preview = cmd.type === 'use' ? previewUse(run.combat, cmd) : undefined
   return (
     <Modal title={title} close={close}>
-      <div className="removal-list">
+      <div className="removal-title">
+        {groupName(run, option)}
+        {sharedTarget ? ' → ' + (run.cast[targetId]?.name ?? targetId) : ''}
+        {items.length > 4
+          ? ' · ' + items.length + ' ' + (sharedKind ? items[0].kind + 's' : 'conditions')
+          : ''}
+        {preview ? ' · ' + cost(run, option) : ''}
+      </div>
+      <div
+        className="removal-list"
+        data-many={items.length > 4}
+        data-compact={sharedTarget && sharedKind}
+      >
         {items.map(({ kind, target, name }, i) => (
           <button key={i} aria-pressed={selectedItems.has(i)} onClick={() => toggle(i)}>
             <span>{selectedItems.has(i) ? '✓' : '–'}</span>
             <span>
-              {name}
-              {run.combat.state.environments[target]?.effects.map((e) =>
-                e.kind === kind && nameOf(e) === name ? ' ' + e.magnitude : ''
+              {name}{' '}
+              {magnitudes.get(target)?.find((e) => e.kind === kind && nameOf(e) === name)?.magnitude}
+              {(!sharedTarget || !sharedKind) && (
+                <small>
+                  {[!sharedTarget && (run.cast[target]?.name ?? target), !sharedKind && kind]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
               )}
-              <small>
-                {run.cast[target]?.name ?? target} · {kind}
-              </small>
             </span>
           </button>
         ))}
@@ -154,7 +165,9 @@ function RemovalPicker({
         )}
         <button onClick={() => choose(checked)}>
           {checked.length ? 'Remove ' + checked.length : 'Skip Remove'}
-          {preview ? ' · Roll ' + preview.total : ''}
+          {preview
+            ? ' · Roll ' + preview.total + (preview.mode !== 'ordinary' ? ' · ' + preview.mode : '')
+            : ''}
         </button>
       </div>
     </Modal>
@@ -171,6 +184,7 @@ function environmentalMarker() {
 export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Props) {
   const run = link.run
   const [modal, open] = useState<Dialog | null>(null)
+  const [config, configure] = useState<Option[]>()
   const [removing, selectRemovals] = useState<Option>()
   const [detail, inspect] = useState('')
   const [picker, setPicker] = useState<Picker>()
@@ -178,7 +192,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
   const [warning, warn] = useState<Option>()
   const menuButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (modal || detail || removing) return
+    if (modal || detail || config || removing) return
     function escape(e: KeyboardEvent) {
       if (
         link.suspended ||
@@ -194,7 +208,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [modal, detail, removing, picker, link.suspended])
+  }, [modal, detail, config, removing, picker, link.suspended])
   const [history, queue] = useState<Beat[]>(() => (link.confirmResults ? (run.review ?? []) : []))
   const [zone, deploy] = useState(2)
   const [focus, control] = useState(run.lastAction?.id ?? 'player')
@@ -202,7 +216,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
   const [selected, change] = useState(run.lastAction?.name ?? '')
   const beat = history[0]
   const busy = !!beat
-  const paused = !!(modal || detail || link.suspended)
+  const paused = !!(modal || detail || config || removing || link.suspended)
   const sounded = useRef<Beat | undefined>(undefined)
   function advanceResult() {
     if (!beat) return
@@ -279,7 +293,6 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
   const places = options.filter((o) => o.cmd.type === 'deploy')
   const choice = places.find((o) => o.cmd.type === 'deploy' && o.cmd.zone === zone) ?? places[0]
   const preview = choice?.cmd.type === 'deploy' ? choice.cmd.zone : undefined
-  const deployments = places.filter((o) => o.cmd.type === 'deploy' && o.cmd.zone === preview)
   const moves = options.filter((o) => o.cmd.type === 'move' && user(o) === unit.id)
   const special = options.filter((o) =>
     ['release', 'summon', 'activate', 'reduceDisable', 'transfer'].includes(o.cmd.type)
@@ -304,13 +317,18 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
       selectRemovals(o)
       return
     }
+    const index = options.indexOf(o)
+    commit(o, remove?.length ? { index, remove } : index)
+  }
+  function commit(o: Option, pick: PickIndex) {
+    if (busy) return
+    configure(undefined)
     selectRemovals(undefined)
     setChosen(undefined)
     setPicker(undefined)
     warn(undefined)
     const beats: Beat[] = []
-    const index = options.indexOf(o)
-    const r = play(s, remove?.length ? { index, remove } : index, beats)
+    const r = play(s, pick, beats)
     const confirmations = beats.filter((b) => b.confirm)
     if (link.confirmResults && confirmations.length) r.review = confirmations
     link.change(r)
@@ -484,6 +502,18 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
       </div>
     )
   }
+  function commands(items: Option[]) {
+    return groupCommands(items).map((group) => {
+      const o = group[0]
+      if (group.length === 1 && !o.setup && !['activate', 'transfer', 'summon'].includes(o.cmd.type))
+        return option(o)
+      return (
+        <button key={options.indexOf(o)} onClick={() => configure(group)}>
+          {groupName(s, o)}
+        </button>
+      )
+    })
+  }
   function option(o: Option) {
     const id = o.cmd.type === 'transfer' ? o.cmd.from : user(o),
       action = o.cmd.type === 'use'
@@ -621,7 +651,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
           ) : busy ? (
             <Result run={visible} beat={beat} next={advanceResult} />
           ) : reaction && frame ? (
-            <Reaction run={s} send={send} cost={cost} />
+            <Reaction run={s} send={send} cost={cost} configure={configure} />
           ) : deployment ? (
             <>
               <h3>{enemies.length > 1 ? enemies.length + ' Enemies' : cast.enemy0.name}</h3>
@@ -658,7 +688,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
               </div>
               <button
                 className="gold"
-                onClick={() => (deployments.length > 1 ? open('Choose Deployment') : send(choice))}
+                onClick={() => (choice.setup ? configure([choice]) : send(choice))}
               >
                 Deploy
               </button>
@@ -736,7 +766,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
               <button
                 disabled={!use}
                 className="gold use"
-                onClick={() => (applicable.length > 1 ? open('Skill Options') : send(use))}
+                onClick={() => (applicable.length > 1 ? configure(applicable) : send(use))}
               >
                 {use
                   ? applicable.length > 1
@@ -745,9 +775,10 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
                   : 'Unavailable'}
               </button>
               <div className="pair">
-                <button onClick={() => open('Move')} disabled={!moves.length && !special.length}>
-                  Move{special.length ? ' ▸' : ''}
+                <button onClick={() => open('Move')} disabled={!moves.length}>
+                  Move
                 </button>
+                {!!special.length && <button onClick={() => open('More Actions')}>More</button>}
                 <button onClick={() => send(end)}>End Turn</button>
               </div>
             </div>
@@ -776,7 +807,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
                   <Skill p={c.offer} previous={priorFlaw} />
                 </>
               )}
-              {options.map(option)}
+              {commands(options)}
               {options
                 .filter((o, i) => o.skill && options.findIndex((a) => a.skill === o.skill) === i)
                 .map((o, i) => (
@@ -786,6 +817,15 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
           )}
         </div>
       </aside>
+      {config && (
+        <CommandPicker
+          run={s}
+          group={config}
+          close={() => configure(undefined)}
+          commit={commit}
+          send={send}
+        />
+      )}
       {modal && title && (
         <Modal key={title} title={title} close={close}>
           {modal === 'Journey Menu' ? (
@@ -833,17 +873,11 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
                 alive.filter((u) => u.allied && !u.defeated),
                 'control'
               )}
-              {special.map(option)}
             </>
           ) : modal === 'Move' ? (
-            <div className="menu">{[...moves, ...special].map(option)}</div>
-          ) : modal === 'Choose Deployment' ? (
-            <>
-              <p>
-                Choose the starting Zone for a Detached Skill. A dash means a Summon starts withdrawn.
-              </p>
-              <div className="menu">{deployments.map(option)}</div>
-            </>
+            <div className="menu">{commands(moves)}</div>
+          ) : modal === 'More Actions' ? (
+            <div className="menu">{commands(special)}</div>
           ) : modal === 'Action Skills' ? (
             <>
               {skills.map((p) => (
@@ -871,8 +905,6 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
                   : 'No legal use on the selected target. Check the Tags, AP and active effects.'}
               </p>
             </>
-          ) : modal === 'Skill Options' ? (
-            <div className="menu">{applicable.map(option)}</div>
           ) : modal === 'Turn Order' ? (
             <>
               {list(

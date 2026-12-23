@@ -14,13 +14,17 @@ Walk with the arrow keys, WASD, the direction pad or taps on open ground. Tap a 
 
 An Enemy count above a creature marks an optional group. Approach it to see every member’s portrait, name and tier. Choose Fight or Back. A group occupies one site and pays one victory reward. Leaving a fight after defeating only part of a group earns nothing.
 
-In combat, deploy, choose a Skill and select a legal target. Tap a sprite, the Target strip for the full list or a Zone banner to narrow the list. Select keeps your choices. Back cancels them. Use commits the Skill. Left and right cycle Skills. Up and down cycle legal enemy selections. Move and End Turn are in the side panel. Check the Battle Log for rolls, Damage Value and ongoing effects. The Journey Menu includes the Bestiary. Each encountered form gets one headshot and name across local Journeys. There are no entry details, counts or unlocks.
+Choose a Combat Zone to deploy. If you have a [Detached] Independent, choose its position separately. At deployment and when Summoning, every Activated Boon that can start active is checked by default. Tap a row to toggle ✓ or –. **Clear All** and **Select All** affect the units entering combat.
+
+During your turn, **Move** lists destinations. Open **More** when available to change Activated Boons, Summon, withdraw or give Equipment. Select the Boons to enable or disable together, then confirm the cost once.
+
+Choose a Skill and select a legal target. Tap a sprite, the Target strip for the full list or a Zone banner to narrow the list. Select keeps your choices. Back cancels them. Use commits the Skill. Left and right cycle Skills. Up and down cycle legal enemy selections. Move and End Turn are in the side panel. Check the Battle Log for rolls, Damage Value and ongoing effects. The Journey Menu includes the Bestiary. Each encountered form gets one headshot and name across local Journeys. There are no entry details, counts or unlocks.
 
 Environmental Zones can give only Banes, only Boons or a mix of both. A Cinder Vent always deals Fire Damage at turn start. Check its second Bane before deciding whether to move, clear an effect or push an Enemy into it. During one dungeon visit, a familiar name always means the same effects, even if the columns change. Tap **EZ** beneath a Combat Zone banner to see which columns share an Environmental Zone, its Banes and Boons, and when they apply. Inspection costs no AP. Moving out leaves the effect behind. If the source is **[Interactable]**, select a Skill whose effects are all Remove variants, then tap **EZ** and choose the source as your target. You can remove one effect without losing the others. Town Markets sometimes carry **Unweave**, a four-charge tool for this purpose that also works on combatants.
 
 **Confirm Each Result** is on by default. Continue, Space or Enter advances the result without spending AP. The game saves your place if you leave during an enemy turn. Turn it off in **Settings** to play through results automatically. Reactions, Critical choices and other decisions still wait for you. This preference applies to all Journeys on this device.
 
-The Reaction panel shows current damage, the defeat threshold, AP, the incoming effect and the cost of each available response. Tap the Skill name for details. A Defend that can only affect an incoming roll disappears after resolution. A Reaction with another applicable effect can remain available.
+Choose a Reaction Skill to see any choices about timing, targets, Damage or payment. Choose **Pass** to decline. The Reaction panel shows current damage, the defeat threshold, AP, the incoming effect and the cost of each available response. Tap the Skill name for details. A Defend that can only affect an incoming roll disappears after resolution. A Reaction with another applicable effect can remain available.
 
 Use **Turn Results** to review an enemy sequence. Open **Battle Log** to see the actions and changes to Banes and Boons. Select **Rolls** for the numbers behind an action and its Defend. Opponents face each other even when they change sides or share a Combat Zone.
 
@@ -33,6 +37,8 @@ Choose targets and selections before rolling. If there’s nothing to Remove, yo
 For [Multitarget], [Explosive] and [N Targets] Skills, choose the targets or Combat Zone first. If there are eligible conditions, **Use** opens the removal list. Each entry shows its recipient. Select a condition to remove or tap it again to deselect it. With one Remove Boon per target, choosing a different Boon on the same target replaces your first selection. Choices on other targets stay in place. **Skip Remove** uses the Skill without selecting any optional conditions. Closing the list spends no AP and makes no roll.
 
 With Multiremoval, choose any number of eligible conditions on the listed targets, or skip removal. Named Remove effects apply automatically. A delayed Skill with deferred targeting offers the conditions present when you choose targets. An [Automatic] Reaction immediately selects **every eligible target and every eligible match**. Even with [Delayed N], its choices are fixed when it triggers.
+
+During dungeon Downtime, use **Choose Targets** when a Recovery Skill can heal different groups. Check the wounded recipients and confirm with **Roll Once**. Closing the picker preserves your action and charges.
 
 ## Rewards and Upgrades
 
@@ -74,7 +80,7 @@ Every **town Market** restocks once when you complete a dungeon. New stock accou
 
 ## Saves and Offline Play
 
-**Playtest 0.8.33 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
+**Playtest 0.8.34 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
 
 **Start a new Journey for the new Enemy progression.** Journeys from 0.8.32 resume with their original Enemy generation. Both use `journey-v19`. Journeys from 0.8.31 use the previous save format and cannot be resumed or imported here.
 

@@ -1,5 +1,17 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 57 — Combat and Recovery decisions
+
+Goal — Give players direct controls for each choice, preselect legal starting Boons, and keep historical choices reproducible without exposing permutations in the playtest.
+
+- [x] Separate placement, Summoning and Boon choices. Avoid enumerating starting Boon and companion combinations.
+- [x] Group Actions, Reactions and delayed releases. Stage manual Remove, targeting and AP choices. Separate Equipment from movement.
+- [x] Select eligible patients directly in Downtime and preserve the limited-use cost and confirmation.
+- [x] Verify old and new save choices, late-game decision counts, desktop and touch. Provide captures for designer review before publication.
+- [x] Use the existing ✓ and – text characters for the new multiple selections. Keep native checkbox behavior.
+
+[Review, scope and verification](BUILD-REVIEW-57.md) · Approved for integration in 0.8.34 with text checkmarks and all eligible starting Boons selected.
+
 ## Codex Plan · Build Review 55 — Enemy Build generation and archetype progression
 
 Goal — Replace fixed Enemy promotions with connected, varied plans for all 64 standard archetypes in all 12 packages. Apply the approved design in new Journeys and keep existing saves on their recorded generator.

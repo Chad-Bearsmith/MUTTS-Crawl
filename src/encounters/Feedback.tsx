@@ -1,3 +1,4 @@
+import { groupCommands } from './choices.ts'
 import { useState } from 'react'
 import { Modal } from '../Modal.tsx'
 import { Label, StackedLabel } from '../journey/Art.tsx'
@@ -228,17 +229,21 @@ export function Result({ run, beat, next }: { run: Run; beat: Beat; next: () => 
 export function Reaction({
   run,
   send,
+  configure,
   cost,
 }: {
   run: Run
   send: (o: Option) => void
+  configure: (group: Option[]) => void
   cost: (r: Run, o: Option) => string
 }) {
   const [index, choose] = useState(0),
     [details, inspect] = useState(false)
   const { combat: c, next } = run
-  const options = next.options.filter((o) => o.cmd.type !== 'pass')
-  const o = options[index],
+  const options = groupCommands(next.options.filter((o) => o.cmd.type !== 'pass'))
+  const group = options[index] ?? options[0]
+  const multiple = group.length > 1
+  const o = group[0],
     p = o.skill!,
     cmd = o.cmd
   const frame = c.state.stack.at(-1)!,
@@ -254,9 +259,9 @@ export function Reaction({
     ...new Set(o.preview?.parts.flatMap((t) => t.effects.map((x) => x.effect.kind)) ?? []),
   ].filter((k) => !event.resolved || !['Defend', 'Support', 'Oppose'].includes(k))
   const defend = kinds.length === 1 && kinds[0] === 'Defend'
-  const title = o.label.replace(p.name, p.displayName ?? p.name)
+  const title = multiple ? (p.displayName ?? p.name) : o.label.replace(p.name, p.displayName ?? p.name)
   const to =
-    cmd.type === 'use'
+    !multiple && cmd.type === 'use'
       ? cmd.choice.targets
           .filter((t) => t !== id)
           .map((t) => name(run, t))
@@ -350,9 +355,9 @@ export function Reaction({
           </span>
         </button>
       </div>
-      <button className="command gold" onClick={() => send(o)}>
+      <button className="command gold" onClick={() => (multiple ? configure(group) : send(o))}>
         <StackedLabel max={115} big>
-          {(defend ? 'Defend' : 'Use') + ' · ' + cost(run, o)}
+          {(defend ? 'Defend' : 'Use') + ' · ' + (multiple ? 'Options' : cost(run, o))}
         </StackedLabel>
       </button>
       <button className="command" onClick={() => send(next.options.find((o) => o.cmd.type === 'pass')!)}>

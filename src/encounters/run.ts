@@ -9,9 +9,11 @@ import { expedition, type Contract } from './generate.ts'
 
 // Only decisions with a changed ordering need a marker. Even an unrelated
 // Move or End Turn on such a menu can have a different index than in 0.8.15.
-export type RecordedPick = PickIndex | { targetsFirst: PickIndex }
+export type RecordedPick = PickIndex | { targetsFirst: PickIndex } | { controls: PickIndex }
+const controls = (d: Decision) => d.options.some((o) => o.setup || o.stagedSingle || o.splitActivation)
 const compact = (next: Decision) => next.options.some((o) => o.limit)
 export function recordPick(run: Run, pick: PickIndex): RecordedPick {
+  if (controls(run.next)) return { controls: pick }
   return compact(run.next) ? { targetsFirst: pick } : pick
 }
 export type Run = {
@@ -132,6 +134,11 @@ export function play(run: Run, pick?: PickIndex, beats?: Beat[]): Run {
 // Only an unmarked historical pick on a changed menu uses the old order.
 // Resume immediately with compact choices after the saved pick has run.
 export function replayPick(run: Run, saved: RecordedPick, beats?: Beat[]) {
+  if (typeof saved === 'object' && saved && 'controls' in saved) {
+    if (!controls(run.next) || saved.controls == null) throw Error('Invalid controls')
+    return play(run, saved.controls, beats)
+  }
+  if (controls(run.next)) run = { ...run, next: decision(run.combat, false, true) }
   if (typeof saved === 'object' && saved && 'targetsFirst' in saved) {
     if (!compact(run.next) || saved.targetsFirst == null) throw Error('Invalid targeting decision')
     return play(run, saved.targetsFirst, beats)
@@ -167,7 +174,11 @@ export function importRun(json: string) {
     (version !== slot && version !== previous && version !== expanded) ||
     !Array.isArray(picks) ||
     picks.length > 10000 ||
-    picks.some((p) => p == null || (version === previous && typeof p !== 'number'))
+    picks.some(
+      (p) =>
+        p == null ||
+        (version === previous && typeof p !== 'number' && !(typeof p === 'object' && 'controls' in p))
+    )
   )
     throw Error('Invalid encounter save')
   let run = startContract({

@@ -17,16 +17,21 @@ import { windowFor, targets as recipients } from '../rules/encounter.ts'
 import { relativeField, type Unit } from '../rules/runtime.ts'
 import { removalValue } from './terrain.ts'
 import { best, deployment, moveScore, planTurn } from './tactics.ts'
+import { payers } from '../rules/timing.ts'
 import { tagText } from '../tagText.ts'
 import { concrete } from '../rules/bindings.ts'
 import { canInitiate, canTargetEnvironment } from '../rules/declaration.ts'
 import { decide } from '../rules/simulation.ts'
+import { configure, deploymentSetup, hasSettings, startingBoons, type Setup } from './configuration.ts'
 import { roman, zones } from './generate.ts'
 
 type Use = Extract<Input, { type: 'use' }>
 export type Option = Partial<RemovalMenu> & {
   cmd: Input
   label: string
+  setup?: Setup
+  stagedSingle?: boolean
+  splitActivation?: boolean
   skill?: Purchase
   target?: string
   preview?: ReturnType<typeof previewUse>
@@ -84,7 +89,20 @@ function deployments(c: Combat, cmd: Extract<Input, { type: 'deploy' }>, label: 
   }
   return variants
 }
-function placements(c: Combat) {
+function placements(c: Combat, legacy: boolean) {
+  if (!legacy)
+    return {
+      title: 'Deployment',
+      options: deploymentZones(c).map((zone) => {
+        const form = deploymentSetup(c, zone)
+        return {
+          cmd: configure({ type: 'deploy', zone }, form),
+          label: 'Deploy · ' + roman[zone],
+          ...(hasSettings(form) ? { setup: form } : {}),
+        }
+      }),
+    }
+  // Keep the historical ordering only when reading old positional choices.
   const parts = c.state.field.filter((u) => u.owner === 'player')
   const options: Option[] = []
   const allowed = deploymentZones(c)
@@ -123,6 +141,8 @@ function sets<T>(pool: readonly T[], n: number): T[][] {
 }
 // Keep archived flat decisions and fights with no targetable source in their
 // original order. Source choices use the same second step as Multiremoval.
+const manualRemove = (bindings: Purchase['bindings']) =>
+  bindings.some((b) => ['effect.remove', 'effect.remove-bane', 'effect.remove-boon'].includes(b.id))
 function stageChoices(c: Combat, bindings: Purchase['bindings'], flat: boolean) {
   return (
     stagedRemoval(bindings, flat) ||
@@ -171,7 +191,7 @@ function targetPlans(c: Combat, bindings: Purchase['bindings'], staged: boolean)
   }
   return result
 }
-function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
+function uses(c: Combat, u: Unit, reaction: boolean, flat = false, legacy = false) {
   const options: Option[] = []
   for (const { purchase: p } of u.catalog) {
     if (p.fn !== (reaction ? 'Reaction' : 'Action') || p.labels.includes('Automatic')) continue
@@ -193,7 +213,8 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
       ? (p.bindings.find((b) => lookup(b.id).label === 'Exhausting N')?.n ?? 1)
       : 1
     const omit = p.bindings.flatMap((b, i) => (b.id.startsWith('restriction.') ? [i] : []))
-    const staged = stageChoices(c, p.bindings, flat)
+    const original = stageChoices(c, p.bindings, flat)
+    const staged = original || (u.allied && !legacy && manualRemove(p.bindings))
     const choices = targetPlans(c, p.bindings, staged)
     if (has('Interpose') && reaction)
       choices.push(...choices.map((choice) => ({ ...choice, interpose: true })))
@@ -282,6 +303,7 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
               label: [p.name, ...detail].join(' · '),
               skill: p,
               ...(u.allied ? menu : undefined),
+              ...(menu && !original ? { stagedSingle: true } : {}),
               preview,
               target: choice.targets[0],
             })
@@ -289,7 +311,7 @@ function uses(c: Combat, u: Unit, reaction: boolean, flat = false) {
   }
   return options
 }
-function special(c: Combat, u: Unit): Option[] {
+function special(c: Combat, u: Unit, legacy: boolean): Option[] {
   const options: Option[] = [],
     id = u.id
   function add(cmd: Input, label: string) {
@@ -309,11 +331,35 @@ function special(c: Combat, u: Unit): Option[] {
           : ''
       for (const enable of [false, true]) {
         const names = u.conditions.filter((x) => x.origin === p.name && !!x.off === enable).map(nameOf)
-        for (const boons of [...names.map((n) => [n]), ...(names.length > 1 ? [names] : [])])
-          add(
-            { type: 'activate', id, name: p.name, boons, enable },
+        for (const boons of [...names.map((n) => [n]), ...(names.length > 1 ? [names] : [])]) {
+          const cmd: Input = { type: 'activate', id, name: p.name, boons, enable }
+          const label =
             (enable ? 'Enable ' : 'Disable ') + p.name + (enable ? cost : '') + ' · ' + boons.join(', ')
-          )
+          if (
+            !legacy &&
+            u.allied &&
+            u.owner &&
+            enable &&
+            typeof price === 'object' &&
+            price.id === 'restriction.exhausting-n'
+          ) {
+            const owner = member(c, u.owner)
+            const splits = payers(
+              price.n!,
+              u.ap,
+              owner.ap,
+              !!owner.removed || owner.defeated || !!u.body?.labels.includes('Self-Directed')
+            )
+            if (splits.length > 1) {
+              for (const { own } of splits) {
+                const paid = { ...cmd, ownAP: own }
+                if (legal(c, paid)) options.push({ cmd: paid, label, splitActivation: true })
+              }
+              continue
+            }
+          }
+          add(cmd, label)
+        }
       }
     }
     if (p.labels.includes('Transferable')) {
@@ -330,7 +376,8 @@ function releaseOptions(
   c: Combat,
   cmd: Extract<Input, { type: 'release' | 'resolve' }>,
   label: string,
-  flat: boolean
+  flat: boolean,
+  legacy: boolean
 ) {
   const result: Option[] = []
   if (legal(c, cmd)) return [{ cmd, label }]
@@ -339,7 +386,8 @@ function releaseOptions(
     cmd.type === 'release' ? c.state.skills[cmd.index] : job?.kind === 'delay' ? job.item : undefined
   if (!item || !('use' in item.rolled) || !item.rolled.use.plan) return result
   const { bindings, includeSelf } = item.rolled.use.plan
-  const staged = stageChoices(c, bindings, flat)
+  const original = stageChoices(c, bindings, flat)
+  const staged = original || (!legacy && manualRemove(bindings))
   for (const { targets, zones, remove, includeSelf: eligible } of targetPlans(c, bindings, staged)) {
     if (eligible !== undefined && eligible !== !!includeSelf) continue
     const action = { ...cmd, choice: { targets, zones, remove } }
@@ -355,6 +403,7 @@ function releaseOptions(
     result.push({
       cmd: action,
       ...menu,
+      ...(menu && !original ? { stagedSingle: true } : {}),
       target: targets[0],
       label: [
         label,
@@ -369,7 +418,7 @@ function releaseOptions(
   }
   return result
 }
-function actions(c: Combat, owner = 'player', flat = false) {
+function actions(c: Combat, owner = 'player', flat = false, legacy = false) {
   const options: Option[] = []
   const deployment = c.stage === 'deploymentSkills'
   for (const u of c.state.field.filter((u) => (u.owner ?? u.id) === owner)) {
@@ -380,13 +429,19 @@ function actions(c: Combat, owner = 'player', flat = false) {
         : u.body.labels.includes('Detached')
           ? zones
           : [member(c, owner).zone]
+      const form = { units: [{ id, initial: startingBoons(u) }] }
       for (const zone of destinations)
-        for (const on of zone === null ? [{}] : activationChoices(u)) {
+        for (const on of zone === null
+          ? [{}]
+          : legacy || !u.allied
+            ? activationChoices(u)
+            : [form.units[0].initial]) {
           const activated = Object.keys(on).length ? on : undefined
           const cmd: Input = { type: 'summon', id, zone, ...(activated ? { activated } : {}) }
           if (legal(c, cmd))
             options.push({
               cmd,
+              ...(zone !== null && !legacy && u.allied && hasSettings(form) ? { setup: form } : {}),
               label:
                 zone === null
                   ? 'Withdraw'
@@ -404,9 +459,9 @@ function actions(c: Combat, owner = 'player', flat = false) {
         }
     }
     if (!available(u)) continue
-    options.push(...uses(c, u, false, flat))
+    options.push(...uses(c, u, false, flat, legacy))
     if (deployment) continue
-    options.push(...special(c, u))
+    options.push(...special(c, u, legacy))
     for (const payer of u.owner ? [id, u.owner] : [id]) {
       if (!member(c, payer).ap) continue
       for (const zone of [u.zone - 1, u.zone + 1]) {
@@ -419,17 +474,17 @@ function actions(c: Combat, owner = 'player', flat = false) {
   c.state.skills.forEach((s, index) => {
     const cmd: Input = { type: 'release', index }
     if (s.rolled.use.tags.includes('Delay') && (member(c, s.owner).owner ?? s.owner) === owner)
-      options.push(...releaseOptions(c, cmd, 'Release · ' + JSON.parse(s.rolled.key)[1], flat))
+      options.push(...releaseOptions(c, cmd, 'Release · ' + JSON.parse(s.rolled.key)[1], flat, legacy))
   })
   options.push({ label: deployment ? 'Finish Deployment' : 'End Turn', cmd: { type: 'end' } })
   return { title: deployment ? 'Deployment Skills' : 'Your Turn', options }
 }
 
-// Playtest saves store the index of a decision. Keep every existing option
-// (including Move, End and Pass) in place and append the new skip choices.
-// Pair legal alternatives only, so an empty pool never adds a prompt.
-export function decision(c: Combat, flat = false): Decision {
-  const next = pendingDecision(c, flat)
+// Before Review 57, optional single-target skips followed all ordinary
+// choices. This order is needed only to interpret recorded positional picks.
+export function decision(c: Combat, flat = false, legacy = flat): Decision {
+  const next = pendingDecision(c, flat, legacy)
+  if (!legacy) return next
   const key = (cmd: Input) => {
     if ((cmd.type === 'use' || cmd.type === 'release' || cmd.type === 'resolve') && cmd.choice)
       return JSON.stringify({ ...cmd, choice: { ...cmd.choice, remove: undefined } })
@@ -456,7 +511,7 @@ export function decision(c: Combat, flat = false): Decision {
   })
   return { ...next, options: [...options, ...skipped] }
 }
-function pendingDecision(c: Combat, flat: boolean): Decision {
+function pendingDecision(c: Combat, flat: boolean, legacy: boolean): Decision {
   const s = c.state,
     actor = member(c, s.time.active)
   if (finished(c)) return { title: 'Encounter Complete', options: [] }
@@ -500,10 +555,16 @@ function pendingDecision(c: Combat, flat: boolean): Decision {
         }
   }
   if (c.stage === 'deploy') {
-    if (actor.allied) return placements(c)
+    if (actor.allied) return placements(c, legacy)
     const base = deployment(c, actor, deploymentZones(c))
-    const modes = deployments(c, base, '')
-    return automatic(modes.at(-1)!.cmd)
+    // The AI always took the all-on variant. Keep its chosen placements.
+    const activated = Object.fromEntries(
+      s.field
+        .filter((u) => u.id === actor.id || (u.owner === actor.id && base.independents[u.id] !== null))
+        .map((u) => [u.id, startingBoons(u)] as const)
+        .filter(([, b]) => Object.keys(b).length)
+    )
+    return automatic({ ...base, ...(Object.keys(activated).length ? { activated } : {}) })
   }
   const w = windowFor(s)
   if (w.compel && actor.allied && w.compel.payers.length > 1) {
@@ -524,7 +585,8 @@ function pendingDecision(c: Combat, flat: boolean): Decision {
         job.kind === 'delay' && 'use' in job.item.rolled
           ? 'Delayed · ' + JSON.parse(job.item.rolled.key)[1]
           : 'Resolve Effect ' + (index + 1),
-        flat
+        flat,
+        legacy
       )
     )
     if (options.length === 1 && !options[0].removals) return automatic(options[0].cmd)
@@ -556,12 +618,12 @@ function pendingDecision(c: Combat, flat: boolean): Decision {
     const event = frame.event
     const options = s.field
       .filter((u) => u.allied && available(u))
-      .flatMap((u) => uses(c, u, true, flat))
+      .flatMap((u) => uses(c, u, true, flat, legacy))
     // An observer need not be targeted. All responses go through the
     // same declaration, preview, timing and AP gates as a player's.
     const responses = s.field
       .filter((u) => !u.allied && available(u))
-      .flatMap((u) => uses(c, u, true, flat))
+      .flatMap((u) => uses(c, u, true, flat, legacy))
     const response = best(c, responses)
     if (response) return automatic(response)
     if (options.length)
@@ -616,6 +678,6 @@ function pendingDecision(c: Combat, flat: boolean): Decision {
       })),
     }
   if (w.health.length || w.stamina) return automatic(decide(c))
-  if (actor.allied) return actions(c, 'player', flat)
+  if (actor.allied) return actions(c, 'player', flat, legacy)
   return automatic(planTurn(c, actor, actions(c, actor.id).options))
 }

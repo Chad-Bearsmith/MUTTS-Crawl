@@ -15,8 +15,8 @@ import type { Option } from './decisions.ts'
 export type Removal = ReturnType<typeof removalPool>[number] & { target: string }
 export type RemovalMenu = { removals: Removal[]; limit?: RemovalLimit }
 
-// Multiremoval already used a second step in older saves. Keep the original
-// single-target choices and only stage ordinary Remove for multi-target Skills.
+// Which skills already used a second step before Review 57? This is
+// also how replay distinguishes older targeting formats.
 export function stagedRemoval(bindings: Binding[], flat: boolean) {
   return (
     bindings.some((b) => b.id === 'unique.multiremoval') ||
@@ -80,7 +80,12 @@ export function helpfulRemovals(
     .sort((a, b) => a - b)
 }
 
-export type PickIndex = number | { index: number; remove: number[] }
+import { configure, type Settings } from './configuration.ts'
+export type PickIndex =
+  | number
+  | { index: number; remove: number[] }
+  | { index: number; settings: Settings }
+  | { index: number; boons: number[] }
 export function selection(entries: Removal[], indexes: number[]) {
   const remove: NonNullable<TargetChoice['remove']> = Object.create(null)
   if (!Array.isArray(indexes) || indexes.length > entries.length) throw Error('Invalid removal list')
@@ -101,6 +106,31 @@ export function picked(options: Option[], pick: PickIndex): { option: Option; cm
   const option = options[index],
     { cmd, removals } = option
   if (typeof pick === 'number') return { option, cmd }
+  if ('settings' in pick) {
+    if (!pick.settings || !option.setup || (cmd.type !== 'deploy' && cmd.type !== 'summon'))
+      throw Error('Unexpected deployment')
+    return { option, cmd: configure(cmd, option.setup, pick.settings) }
+  }
+  if ('boons' in pick) {
+    if (
+      cmd.type !== 'activate' ||
+      !Array.isArray(pick.boons) ||
+      !pick.boons.length ||
+      pick.boons.length > cmd.boons.length
+    )
+      throw Error('Invalid Boon selection')
+    const boons = pick.boons.map((n, i) => {
+      if (
+        !Number.isSafeInteger(n) ||
+        n < 0 ||
+        n >= cmd.boons.length ||
+        (i > 0 && n <= pick.boons[i - 1])
+      )
+        throw Error('Invalid Boon selection')
+      return cmd.boons[n]
+    })
+    return { option, cmd: { ...cmd, boons } }
+  }
   if (
     !removals ||
     (cmd.type !== 'use' && cmd.type !== 'release' && cmd.type !== 'resolve') ||

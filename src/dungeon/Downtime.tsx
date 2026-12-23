@@ -1,3 +1,7 @@
+import { useState } from 'react'
+import { Modal } from '../Modal.tsx'
+import { same } from '../encounters/targets.ts'
+import { Selection } from '../encounters/Selection.tsx'
 import { lossText } from '../journey/spoils.ts'
 import { Skill } from '../encounters/Info.tsx'
 import { regenerates } from '../rules/party.ts'
@@ -166,33 +170,17 @@ export function Downtime({ j, send }: Screen) {
                     </p>
                   )}
                   {!groups.length && <p>No eligible wounded target or requirements unmet.</p>}
-                  {groups.map((targets) => {
-                    const names = targets
-                      .map((id) =>
-                        id === 'player' ? j.identity.name : memberName(s.field.find((v) => v.id === id)!)
-                      )
-                      .join(', ')
-                    return (
-                      <button
-                        key={JSON.stringify(targets)}
-                        onClick={() => {
-                          if (
-                            !limited(p) ||
-                            confirm(
-                              'Use ' +
-                                skill +
-                                ' on ' +
-                                names +
-                                ' once and pay the listed costs, even on failure?'
-                            )
-                          )
-                            send({ type: 'activity', actor, skill, targets })
-                        }}
-                      >
-                        {limited(p) ? 'Roll Once' : 'Fully Recover'} · {names}
-                      </button>
-                    )
-                  })}
+                  {!!groups.length && (
+                    <Recovery
+                      key={JSON.stringify([groups, uses.count, uses.permanent])}
+                      j={j}
+                      send={send}
+                      actor={actor}
+                      skill={skill}
+                      groups={groups}
+                      once={limited(p)}
+                    />
+                  )}
                 </div>
               )
             })}
@@ -213,6 +201,76 @@ export function Downtime({ j, send }: Screen) {
           End Scene
         </button>
       </Controls>
+    </>
+  )
+}
+
+function Recovery({
+  j,
+  send,
+  actor,
+  skill,
+  groups,
+  once,
+}: Screen & { actor: string; skill: string; groups: string[][]; once: boolean }) {
+  const [open, show] = useState(false)
+  const [selected, choose] = useState(groups[0])
+  const targets = groups.find((ids) => same(ids, selected))
+  const text = (id: string) => {
+    const u = j.party.field.find((v) => v.id === id)!
+    return (id === 'player' ? j.identity.name : memberName(u)) + ' · ' + u.damage + ' / ' + u.threshold
+  }
+  const names = selected.map(text).join(', ')
+  const use = () => {
+    if (targets) {
+      show(false)
+      send({ type: 'activity', actor, skill, targets })
+    }
+  }
+  if (!once) return <button onClick={use}>Fully Recover · {names}</button>
+  const caster = j.party.field.find((v) => v.id === actor)!
+  const slot = caster.catalog.find((i) => i.purchase.name === skill)!
+  const costs = slot.purchase.bindings.flatMap((b, i) => {
+    if (b.id === 'reward.uses') return [b.n! - slot.uses.permanent + ' Uses left']
+    if (b.id === 'restriction.charges') return [b.n! - slot.uses.count + ' Charges left']
+    return ['restriction.draining-n', 'restriction.use-n-x'].includes(b.id)
+      ? [slot.purchase.labels[i]]
+      : []
+  })
+  return (
+    <>
+      <button onClick={() => show(true)}>
+        {groups.length === 1 ? 'Roll Once · ' + names : 'Choose Targets'}
+      </button>
+      {open && (
+        <Modal
+          title={skill}
+          close={() => {
+            show(false)
+            choose(groups[0])
+          }}
+        >
+          <div className="choice-panel">
+            <div className="choice-body">
+              {groups.length > 1 ? (
+                <Selection
+                  field={{ label: 'Wounded', values: groups, selected, text }}
+                  change={choose}
+                />
+              ) : (
+                <p>{names}</p>
+              )}
+              <p>{costs.join(' · ')}</p>
+            </div>
+            <div className="choice-footer">
+              <div>{targets ? 'Costs apply even on failure.' : 'Choose wounded targets'}</div>
+              <button className="gold" disabled={!targets} onClick={use}>
+                Roll Once
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </>
   )
 }

@@ -198,6 +198,8 @@
   outline-offset: -2rem;
 }
 .play .leather :is(button.gold, button[aria-pressed='true']),
+.play dialog .choice-panel .choice-footer button.gold,
+.play dialog .removal-actions button:last-child,
 .play .group-play aside button.gold {
   background-color: var(--primary2) !important;
   box-shadow:
