@@ -1,5 +1,27 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 60 — Earned Build viability and defensive readiness
+
+Goal — Measure how actual Journey purchases perform against matched Guardians and report combat length at every BP benchmark. Keep the Review 59 candidate separate from playtest 0.8.35.
+
+- [x] Collect current Journey checkpoints across the starting roster and verify the earlier six-Build comparison.
+- [x] Compare matched Guardians and test player defense, offensive support, Flaws and tactical choices separately.
+- [x] Report means, medians and sample sizes across all BP thresholds and distinguish earned characters from scaled controls.
+- [x] Recheck outliers, validate the interactive evidence and present recommendations for designer review.
+
+[Review 60 results](BUILD-REVIEW-60.md) · 64 starting archetypes, 1,180 dungeon visits, 640 matched Guardian pairs and all 13 BP benchmarks. Closed without changes to player progression, difficulty or Flee. Development choices remain with the player. No separate sustain review is planned.
+
+## Codex Plan · Build Review 59 — Enemy defensive progression and combat pacing
+
+Goal — Check when Enemies can defend against a second attack, test archetype-specific alternatives under SRD 42 and compare high-BP pacing with earned Journey Builds.
+
+- [x] Audit all 64 archetypes and 12 packages for legal openings, repeated protection and alternatives to Defend.
+- [x] Prototype funded growth, complementary wound windows and selective [Automatic] use outside the playtest.
+- [x] Reproduce Review 58 baselines, compare matched fights, investigate long fights and check AI decisions.
+- [x] Check rules and browser regressions and prepare an interactive comparison for designer review.
+
+[Review 59 results](BUILD-REVIEW-59.md) · 3,072 packages and 1,424 matched pairs. Approved after Review 60 for playtest 0.8.36. New Journeys use the defensive growth rules. Existing saves retain their recorded generator.
+
 ## Codex Plan · Build Review 58 — SRD 42 integration
 
 Goal — Apply the published rules to the playable simulation, offline reference, generation and saved decisions. Keep the playtest release separate for designer approval.

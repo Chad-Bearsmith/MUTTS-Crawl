@@ -52,7 +52,8 @@ export type Party = {
   expandedTags?: true
   mandatoryTags?: true
   variedFlaws?: true
-  progressiveEnemies?: true
+  // v15 used true. v16 also develops the creature's existing defenses.
+  progressiveEnemies?: true | 'defended'
   partners?: true | 'varied' | 'adaptive'
   marks: Reference[]
   pending?: Improvement

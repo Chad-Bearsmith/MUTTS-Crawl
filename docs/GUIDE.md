@@ -2,9 +2,15 @@
 
 [Play on GitHub Pages](https://chad-bearsmith.github.io/MUTTS-Crawl/) or run `npm run dev` and open `/MUTTS-Crawl/` on the local Vite server.
 
-## What’s new in 0.8.35
+## What’s new in 0.8.36
 
-**Start a new Journey for [SRD 42](BUILD-REVIEW-58.md).** Combat begins with the Deployment Round. The first turn in Initiative order starts Round 1.
+**Start a new Journey to encounter the updated Enemies.** Some stronger Enemies can defend repeatedly, dodge while defending, or change their defense as they become Wounded. Others rely on concealment or stronger Boons. Basic Foes and Basic Elites are unchanged. Existing Journeys keep their original Enemy generation.
+
+If neither side can break through, **Flee** returns you to town. Leaving an unfinished dungeon forfeits its unbanked Wealth and found Equipment.
+
+## Combat under [SRD 42](BUILD-REVIEW-58.md)
+
+Combat begins with the Deployment Round. The first turn in Initiative order starts Round 1.
 
 Your Defeat Threshold equals five times your current Health Skill Total. The same rule applies to Enemies and Independents. [Automatic] Reactions handle their own Critical results and move as far as the roll and battlefield allow. When a Reaction requires a successful or failed result, only matching effects count. For example, if a Bane lands but Fire fails, [On Fire] [If Success] stays unavailable.
 
@@ -86,9 +92,9 @@ Every **town Market** restocks once when you complete a dungeon. New stock accou
 
 ## Saves and Offline Play
 
-**Playtest 0.8.35 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
+**Playtest 0.8.36 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
 
-This release uses `journey-v20`. Earlier direct saves, including those from 0.8.34, remain in browser storage but cannot be resumed or imported in this release.
+This release keeps `journey-v20`. You can continue or import a Journey from 0.8.35. Earlier direct saves, including those from 0.8.34, remain in browser storage but cannot be resumed or imported in this release.
 
 Use **Manage Saves** on the title screen to export, import or delete a Journey. Import creates a separate save. Keep a backup outside the browser. Clearing site data removes local saves and their recovery copies. The game normally keeps the previous save for recovery. If it restores that copy you may need to repeat your last action. If local saving fails, use **Menu → Export Journey** before leaving.
 

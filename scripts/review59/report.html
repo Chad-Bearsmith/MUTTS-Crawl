@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MUTTS Crawl · Review 59 · Enemy defenses</title>
+<style>
+*{box-sizing:border-box}body{background:#131822;color:#f3f0e8;font:16px/1.55 system-ui,sans-serif;margin:0}main{max-width:1100px;padding:4% 4% 72px;margin:auto}header{margin-bottom:30px}h1,h2,h3{line-height:1.2;margin:0 0 .5em}h1{font: bold clamp(32px,5vw,56px)/1.12 Georgia,serif;letter-spacing:-.03em;margin-top:18px}h2{font-size:25px}.caption,small,label{color:#e5bb7a;font-weight:600}.caption{font-size:13px;letter-spacing:.1em;text-transform:uppercase}p{color:#c1c9d6;margin:10px 0;max-width:85ch}section{margin-top:44px;padding-top:26px;border-top:1px solid #414956}strong,b{color:#99e3ce}.cards,.pair,.filters{display:flex;flex-wrap:wrap;gap:12px}.card{background:#202a39;padding:18px;border-radius:8px;flex:1 1 218px}.big{font-size:30px;display:block;font-variant-numeric:tabular-nums}select{font:inherit;color:#fff;border:1px solid #636d7c;background:#202a39;border-radius:5px;padding:10px;max-width:100%;display:block;margin-top:5px}label{font-size:14px}.filters{margin:18px 0}.scroll{overflow:auto;margin:18px 0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}th,td{text-align:right;border-bottom:1px solid #343f50;padding:10px 9px}th:first-child,td:first-child{text-align:left}th{background:#202a39;font-weight:600;color:#d5dce7}td{color:#bbc7d8}td b{font-weight:600}tbody tr:hover{background:#202a39}td:first-child{color:#f3f0e8}.pair{margin:12px 0}.pair .card{flex-basis:310px}.pair .card:last-child{border-left:3px solid #99e3ce}small{display:block;margin:0 0 6px}.tag{font-size:14px;display:inline-block;margin:3px 4px 0 0;border:1px solid #465364;padding:3px 6px;border-radius:4px}.changed{color:#99e3ce;border-color:#589986}.muted{color:#efb29e;border-color:#965e5a}a{color:#99e3ce}.legend{font-size:14px;color:#a8b4c8}.note{border-left:3px solid #e5bb7a;padding-left:14px;margin-top:18px}
+</style>
+<main>
+<header><div class="caption">MUTTS Crawl &nbsp; / &nbsp; Build Review 59 &nbsp; / &nbsp; SRD&nbsp;42</div>
+<h1>Enemy defensive progression</h1>
+<p>Can a Guardian defend twice without turning the fight into a stalemate? This review compares the 0.8.35 playtest with an offline candidate. Both use the same ×5 Defeat Threshold.</p></header>
+<div class="cards"><div class="card"><small>Repeatable at 300 BP</small><b class="big">23% → 58%</b>Zero AP, two attacks</div><div class="card"><small>Round 1 player wins</small><b class="big">66% → 41%</b>441 high-BP Guardians</div><div class="card"><small>Coin Diver wins</small><b class="big">80 → 68</b>128 fights, four snapshots</div></div>
+<section><h2>How protection develops</h2>
+<p>Each tier contains four rolls per archetype. Repeatable means the Enemy could legally use a Defend against a second successful Fire Attack in the same opening round at zero AP. The first declaration pays all costs. The test measures availability, without rolling for success. Damage, healing and changes in position are held fixed.</p>
+<div class="scroll" id="generation"></div>
+<details><summary>Healing, concealment, Health and support</summary>
+<div class="scroll" id="other"></div>
+<p class="legend">Counts include any purchase on the sheet. An Enemy may have several protections. Recovery includes [Recover] and [Regenerate]. Defend support includes [Fortune Defend] or [Boost Defend].</p></details>
+<p class="legend">Each cell shows live → candidate, out of 256. Identical counts appear once. Innate removes AP cost. Automatic forces a legal Reaction. Neither bypasses a wound condition, a charge limit or required Boons. A Boss and the next Foe use the same budget.</p></section>
+<section><h2>Inspect a revised Enemy</h2><p>Choose a tier and a creature to inspect every changed purchase for that roll. The comparison lists changed rolls only. All original Attack purchases, Health, Stamina and Flaws are retained.</p>
+<div class="filters"><label>Enemy tier<select id="tier"></select></label><label>Archetype<select id="plan"></select></label><label>Construction seed<select id="seed"></select></label></div>
+<p id="status"></p><div id="skills"></div>
+<p class="legend">Coral shows removed Tags. Mint shows additions. The two sides can show different Skills when a second guard takes the final growth purchase.</p></section>
+<section><h2>Combat pacing</h2><p>Each pair keeps the same player purchases, encounter seed, starting conditions and decision policy. Guardian, World and Lineup use scaled test characters with defensive gear. Earned and Additional use purchases from earlier simulated Journeys. Actions and later rolls can diverge. A Round 1 victory can come after the Enemy has acted.</p>
+<div class="filters"><label>Matchups<select id="sample"><option>Guardian</option><option>World</option><option>Earned</option><option>Additional</option><option>Lineup</option><option>Patrol</option></select></label></div>
+<p id="desc"></p><div class="scroll" id="pace"></div>
+<p class="legend">BP is the player's test threshold. R1 wins and wins count player victories. Before turn in this table counts victories before the lead Enemy reached its first regular turn. P90 is the round by which 90% of encounters ended. Patrols are included in World.</p>
+<p class="note" id="long"></p></section>
+<section><h2>Which changes mattered?</h2>
+<p>All 64 player and Enemy archetypes appear once each at 200, 250 and 300 BP. Each step includes the previous changes. The final step adds [Automatic] and its normal 10 BP credit to selected stationary guards. The largest change came from making an existing guard available again in the same round.</p>
+<div class="scroll" id="ladder"></div>
+<p id="ai"></p><p class="legend">Guarded counts player Attacks with positive initial Degrees targeting the Enemy that received a Defend. AI checks use the legal self-target preview just before resolution. Attempts, successful rolls and actual prevention are different measures.</p>
+</section>
+<section><h2>Where the risk falls</h2><p>Six earlier Journey checkpoints started these tests at full Health under the current rules. The first four share one starting character, Coin Diver. The last two come from the Bell Jumper and Reed Piper Reward runs.</p>
+<div class="scroll" id="earned"></div><p>The two Stamina snapshots account for ten of Coin Diver’s twelve fewer wins. Coin Diver lost three fights before the first regular player turn in each version. Bell Jumper and Reed Piper already struggled in the live rules, winning five of 64 between them. They won three with the new defenses.</p><p class="legend">All fights use a scripted player. Each checkpoint faces its own seeds. Compare the two versions within a row. These six builds cannot establish the average player’s win rate.</p>
+<h3>Same six characters at each step</h3>
+<div class="scroll" id="checkpoints"></div>
+<p class="legend">These are the same 192 fights above, replayed with one additional change at each step. “Before turn” here counts player defeats before their first regular turn. The Deployment Round is excluded from all durations.</p>
+<p class="note">Recommendation · Keep the candidate in review. The [Innate] step accounts for ten of the fourteen fewer wins across these six snapshots. Check more earned Builds before deciding how broadly to apply it.</p>
+</section>
+</main>
+<script>
+const data=/*DATA*/
+const $=s=>document.getElementById(s),{results,examples,coverage,ai}=data
+function table(id,cols,rows){const t=document.createElement('table');t.innerHTML='<thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody>';$(id).replaceChildren(t)}
+const delta=(x,y)=> x===y?String(x):x+' → <b>'+y+'</b>'
+table('generation',['Tier','BP','Defend','Innate','Automatic','Two guards','First at 0 AP','Repeatable'],coverage.map(r=>[r.tier,r.bp,...['any','innate','automatic','multiple','opening','repeat'].map(k=>delta(r['before_'+k],r['after_'+k]))]))
+table('other',['Tier','BP','Recovery','Hidden','Boost Health','Defend support'],coverage.map(r=>[r.tier,r.bp,...['healing','hidden','boost','aid'].map(k=>delta(r['before_'+k],r['after_'+k]))]))
+function select(id,items,preferred){const el=$(id),last=preferred||el.value;el.replaceChildren(...Array.from(new Set(items),x=>new Option(x,x)));if(items.includes(last))el.value=last}
+select('tier',examples.map(e=>e.tier),'Mythic Boss')
+const subset=()=>examples.filter(e=>e.tier===$('tier').value)
+function plans(){select('plan',subset().map(e=>e.plan).sort(),$('plan').value||'Molting');seeds()}
+function seeds(){select('seed',subset().filter(e=>e.plan===$('plan').value).map(e=>String(e.seed)));inspect()}
+function inspect(){
+ const e=subset().find(x=>String(x.seed)===$('seed').value)
+ const repeat=b=>b?'Ready twice':'Limited or unavailable'
+ $('status').textContent='Opening test · '+repeat(e.before)+' → '+repeat(e.after)
+ $('skills').replaceChildren()
+ for(const pair of e.edits){
+ const div=document.createElement('div');div.className='pair'
+ pair.forEach(([name,total,fn,tags],i)=>{
+ const c=document.createElement('div');c.className='card'
+ const line=document.createElement('small');line.textContent=(i?'Candidate':'Live')+' · '+(fn==='Passive'?'Magnitude ':'Skill Total ')+total
+ const h=document.createElement('h3');h.textContent=name;c.append(line,h)
+ for(const t of tags){const s=document.createElement('span');s.className='tag '+(pair[1-i][3].includes(t)?'':i?'changed':'muted');s.textContent=t.replace(/(Under|Over) \((\d+)×10\)% Wounded/,(_,a,n)=>a+' '+(10*n)+'% Wounded');c.append(s)}
+ div.append(c)
+ })
+ $('skills').append(div)
+ }
+}
+$('tier').onchange=plans;$('plan').onchange=seeds;$('seed').onchange=inspect;plans()
+const desc={Guardian:'All 832 final Guardian fights from Review 58. The 200+ dual row selects the 441 fights where the player had two defenses available at zero AP.',World:'Sixteen overworld encounters per threshold, including groups and specialists. The 200+ dual subset has two ready player defenses.',Lineup:'Three new sets of matched solo Boss encounters, each covering all 64 archetypes on both sides.',Earned:'Four Coin Diver checkpoints with different training histories, each tested against 32 Guardian encounters.',Additional:'Bell Jumper and Reed Piper from the Reward runs, 32 Guardian encounters each.',Patrol:'Group encounters drawn from the World sample. A victory before the lead Enemy’s turn does not rule out another member acting.'}
+function paired(rs){return rs.filter(r=>r.arm==='live').map(a=>[a,rs.find(b=>b.arm==='full'&&b.bp===a.bp&&b.sample===a.sample)])}
+function refresh(){const s=$('sample').value;$('desc').textContent=desc[s];table('pace',['BP','Pairs','Mean','Median','P90','Longest','R1 wins','Before turn','Wins'],paired(results.filter(r=>r.sample===s)).map(([a,b])=>[a.bp,a.n,...['mean','median','p90','longest','r1won','before','won'].map(k=>delta(a[k],b[k]))]))}
+$('sample').onchange=refresh;refresh()
+$('long').textContent='Canyon Guide versus Rain Snail lasted '+data.longest+' rounds in the lineup. The Enemy had identical purchases in all five versions of that fight. In a separate Reed Piper test, an unlimited Gate Ox guard extended a four-round fight to 111. With six charges the fight took five rounds.'
+const stages=['Live','Innate progression','Complementary guards','Evasion and support','Selective Automatic']
+table('ladder',['Strategy','R1 wins','Wins','Mean','Median','P90','Guarded','Over 20 rounds'],results.filter(x=>x.sample==='Lineup'&&x.bp==='All').map((r,i)=>[stages[i],r.r1won,r.won,r.mean,r.median,r.p90,(ai[i].attacks-ai[i].unguarded)+' / '+ai[i].attacks,r.over20]))
+const a=ai.at(-1)
+$('ai').textContent='In the candidate, '+a.unguarded+' attacks went unguarded. The decision check found '+a.skipped+' available ordinary defenses passed over outside recursive reactions, '+a.denied+' suppressed by the chain policy, and '+a.after+' guards triggered after resolution.'
+table('checkpoints',['Strategy','Wins','R1 wins','R1 losses','Before turn','Mean','P90'],results.filter(x=>x.sample==='Checkpoints').map((r,i)=>[stages[i],r.won,r.r1won,r.r1lost,r.lostBefore,r.mean,r.p90]))
+const names={'bank-58-saved':'Bell Jumper · rewards','bank-61-saved':'Reed Piper · rewards','3-train-stock-100':'Health · 100','3-split-stock-100':'Split · 100','3-stamina-stock-100':'Stamina · 100','3-stamina-stock-130':'Stamina · 130'}
+table('earned',['Build or training · visits','Fights','Wins','R1 wins','R1 losses','Mean','Longest'],paired(results.filter(x=>x.sample.startsWith('Earned '))).map(([a,b])=>[names[a.sample.slice(7)],a.n,...['won','r1won','r1lost','mean','longest'].map(k=>delta(a[k],b[k]))]))
+</script>
+</html>

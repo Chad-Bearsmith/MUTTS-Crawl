@@ -1,6 +1,6 @@
 import { players, fixture } from '../review27/fixtures.mjs'
 import { choice } from '../review12.mjs'
-import { combat, finished, stepCombat } from '../../src/rules/combat.ts'
+import { combat, finished, reportStep } from '../../src/rules/combat.ts'
 import { decision } from '../../src/encounters/decisions.ts'
 import { powerValue, powerBand, opponentTier, encounterKind } from '../../src/encounters/scaling.ts'
 import { discover } from '../../src/dungeon/explore.ts'
@@ -28,7 +28,7 @@ export const places = [
   'Autumn Weir',
   'Ember Foundry',
 ]
-function sim(build, seed, role, place, defended, field) {
+export function matchup(build, seed, role, place, defended) {
   const power = powerValue(build),
     ceiling = powerBand(build)
   let terrain
@@ -69,6 +69,10 @@ function sim(build, seed, role, place, defended, field) {
   )
   if (terrain) spec.environments = battleZones(terrain, build, false, site.guardian)
   spec.player = defended
+  return { spec, site, power, ceiling, role, tier, terrain }
+}
+export function play({ spec, site, power, ceiling, role, tier, terrain }, field, observe, limit = 500) {
+  const { player: defended, seed } = spec
   const guards = defended.skills.filter((p) => p.fn === 'Reaction' && p.labels.includes('Defend'))
   const block = {}
   let c = combat(spec, field)
@@ -115,7 +119,9 @@ function sim(build, seed, role, place, defended, field) {
         if (guards.some((p) => p.name === cmd.name)) block[cmd.name] = (block[cmd.name] ?? 0) + 1
       }
     }
-    c = stepCombat(c, cmd)
+    const { next, result } = reportStep(c, cmd)
+    observe?.(c, cmd, next, result)
+    c = next
   }
   const end = finished(c) || c.stage === 'defeat'
   return {
@@ -145,7 +151,7 @@ function sim(build, seed, role, place, defended, field) {
 
 // Same offensive purchases, passive support, Health split and real Market seeds
 // as the pre-42 threshold comparison. Alternate arm changes movement guards only.
-function equip(build, bp, addAutomatic) {
+export function equip(build, bp, addAutomatic) {
   const b = structuredClone(build)
   const p = b.skills.find((p) => p.fn === 'Reaction' && p.labels.includes('Defend'))
   if (bp > 100 && p) {
@@ -185,7 +191,7 @@ const jobs = bands.flatMap((bp, j) =>
 )
 for (const [j, bp] of bands.entries())
   for (let k = 64; k < 128; k++) jobs.push({ id: 2496 + j * 64 + k - 64, bp, k, role: 'final' })
-if (isMainThread) {
+if (import.meta.main && isMainThread) {
   assert(['matched', 'move'].includes(mode))
   if (replay) {
     const job = jobs.find((j) => j.id === Number(replay))
@@ -224,7 +230,7 @@ if (isMainThread) {
     console.log({ completed, failed, censored })
     if (failed || completed !== total) process.exitCode = 1
   })
-} else {
+} else if (import.meta.main) {
   parentPort.on('message', (job) => {
     if (!job) return parentPort.close()
     try {
@@ -239,7 +245,12 @@ if (isMainThread) {
         return parentPort.postMessage({ skip: true })
       const b = equip(base, bp, mode === 'move')
       const r = stream(((Math.imul(k + 1, 0x9e3779b9) >>> 0) ^ 0x24dc7081) >>> 0)
-      const v = sim(base, r.draw(2 ** 32), role, r.pick(places), b)
+      const v = play(
+        matchup(base, r.draw(2 ** 32), role, r.pick(places), b),
+        undefined,
+        undefined,
+        limit
+      )
       parentPort.postMessage({ id, bp, player: players[i].plan, ...v })
     } catch (e) {
       parentPort.postMessage({ ...job, error: e.stack })

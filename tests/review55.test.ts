@@ -106,7 +106,7 @@ import {
   journey,
   generatorOf,
   sharedBaneGenerator,
-  currentGenerator,
+  growthGenerator,
   encode,
   restore,
 } from '../src/journey/journey.ts'
@@ -116,10 +116,10 @@ import { encounterKind } from '../src/encounters/scaling.ts'
 import { area } from '../src/world/travel.ts'
 import { visit } from '../scripts/play-route.ts'
 
-test('Review 55 • new Journey rosters use growth at every tier and saved v14 Journeys keep promotions', () => {
+test('Review 55 • saved v15 Journey rosters use growth at every tier and saved v14 Journeys keep promotions', () => {
   const seed = 99
   const who = stream(seed).draw(2 ** 32)
-  for (const gen of [currentGenerator, sharedBaneGenerator] as const) {
+  for (const gen of [growthGenerator, sharedBaneGenerator] as const) {
     const origin = journey(32, 0, undefined, undefined, gen)
     const j = decodeState(encodeState(origin))
     assert.equal(generatorOf(j), gen)
@@ -128,7 +128,7 @@ test('Review 55 • new Journey rosters use growth at every tier and saved v14 J
       const r = begin({ seed, choice: 0, tier, kind: encounterKind(tier) }, j.party, j.looks)
       const enemy = r.combat.state.field.find((u) => u.id === 'enemy0')!
       const b =
-        gen === currentGenerator ? create(who, tier) : generateEnemy(who, tier, undefined, false, true)
+        gen === growthGenerator ? create(who, tier) : generateEnemy(who, tier, undefined, false, true)
       assert.deepEqual(
         enemy.catalog.map((s) => s.purchase),
         [...b.universal, ...b.skills]
@@ -145,7 +145,7 @@ test('Review 55 • new Journey rosters use growth at every tier and saved v14 J
   }
 })
 test('Review 55 • each group member uses growth and a specialist retains its own purchases', () => {
-  const j = journey(32, 0),
+  const j = journey(32, 0, undefined, undefined, growthGenerator),
     seed = 123
   const r = begin(
     { seed, choice: 0, tier: 'Heroic Boss', kind: 'Patrol', group: ['Heroic Elite', 'Heroic Elite'] },
