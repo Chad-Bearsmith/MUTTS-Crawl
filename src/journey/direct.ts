@@ -12,7 +12,8 @@ import { height, width } from '../world/scale.ts'
 import { generatorOf, models, supportedGenerator, type Journey } from './journey.ts'
 import { checksum, pack, unpack } from './stateCodec.ts'
 
-export const stateVersion = 'journey-v18'
+// A newer personal Consequence may replace an existing purchase by Bane.
+export const stateVersion = 'journey-v19'
 // Applies only to external files. Playing and local Continue have no replay budget.
 export const importBytes = 32_000_000
 

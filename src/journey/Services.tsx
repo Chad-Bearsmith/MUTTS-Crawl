@@ -9,7 +9,7 @@ import type { Purchase } from '../rules/construction.ts'
 import { tagText } from '../tagText.ts'
 import { labelOf } from '../rules/bindings.ts'
 import { fusionQuote, fusionKind, ownedSkills, type Pair, type Reference } from '../rules/progression.ts'
-import { relieve, stepParty, trainingFee, upgradeRepairs, type Party } from '../rules/party.ts'
+import { reductionPreview, stepParty, trainingFee, upgradeRepairs, type Party } from '../rules/party.ts'
 import { inventory, item, resale, same } from './goods.ts'
 import { removal, otherOffer, townStock, type Journey, type Act } from './journey.ts'
 export const CommandSlot = createContext<HTMLDivElement | null>(null)
@@ -700,6 +700,7 @@ export function Fusion({ j: { party: s }, send }: Screen) {
 }
 export function Flaws({ j, send }: Screen) {
   const s = j.party
+  const preview = reductionPreview(s)
   const flaws = s.build.skills.filter((p) => p.fn === 'Flaw')
   return (
     <>
@@ -710,7 +711,7 @@ export function Flaws({ j, send }: Screen) {
       <h3>Wealth · {s.wealth}¤</h3>
       {!flaws.length && <h3>No Personal Flaws</h3>}
       {flaws.map((p) => {
-        const weakened = attempt(() => item(relieve(s, p.name, true), { name: p.name })).value
+        const weakened = attempt(() => preview(p)).value
         const cost = removal(p.points)
         function spend(method: 'reduce' | 'remove' | 'reward') {
           if (

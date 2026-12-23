@@ -168,17 +168,17 @@ test('Long Journey · interrupted autosave rolls back and the next committed sta
   await importFile(p, raw)
   await open(p)
   const initial = await inspect(p)
-  await p.evaluate(() => {
+  await p.evaluate((prefix) => {
     const original = IDBObjectStore.prototype.put
     IDBObjectStore.prototype.put = function (value, key) {
       const req = original.call(this, value, key)
-      if (String(key).startsWith('journey-v18/')) {
+      if (String(key).startsWith(prefix)) {
         IDBObjectStore.prototype.put = original
         this.transaction.abort()
       }
       return req
     }
-  })
+  }, slotPrefix)
   await move(p, dir, false)
   expect((await inspect(p)).stamp).toBe(initial.stamp)
   await expect(button(p, 'Export Journey')).toBeVisible()

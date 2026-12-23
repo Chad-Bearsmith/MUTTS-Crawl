@@ -65,7 +65,12 @@ test('Review 39 · damage evidence, mixed strengths, repeated loss and personal 
     takeConsequence(s, second.purchase)
     const third = personalConsequence(s.build, i, event)
     assert.equal(third.band, 0)
-    assert.notEqual(third.purchase.name, p.name)
+    assert.equal(third.purchase.name, p.name)
+    assert.deepEqual(third.purchase.bindings, p.bindings)
+    assert.equal(third.purchase.magnitude, p.magnitude! + 1)
+    assert.equal(third.purchase.points, p.points + 5)
+    takeConsequence(s, third.purchase)
+    assert.equal(s.build.skills.filter((q) => q.fn === 'Flaw').length, 2)
     assert(!s.field.slice(1).some((u) => u.conditions.some((c) => c.origin === p.name)))
   }
   assert.deepEqual([bands.size, onset.size], [3, 2])

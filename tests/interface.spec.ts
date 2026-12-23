@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { currentState, decodeState } from '../src/journey/direct.ts'
+import { currentState, decodeState, stateVersion } from '../src/journey/direct.ts'
 import { advance, singleTagGenerator, encode, townStock, type Journey } from '../src/journey/journey.ts'
 import { valleyJourney as journey } from '../scripts/valley-fixture.ts'
 import { approach, use, visit } from '../scripts/play-route.ts'
@@ -770,7 +770,7 @@ for (const [seed, choice, add, site] of [
       const expected = advance(j, { type: 'pick', index: seed === 17 ? { index: 1, remove: [1] } : 1 })
       await expect
         .poll(async () => {
-          const raw = await page.evaluate(async () => {
+          const raw = await page.evaluate(async (prefix) => {
             const db = await new Promise<IDBDatabase>((resolve, reject) => {
               const req = indexedDB.open('mutts-crawl')
               req.onsuccess = () => resolve(req.result)
@@ -781,7 +781,7 @@ for (const [seed, choice, add, site] of [
                 const store = db.transaction('runs').objectStore('runs')
                 const req = store.getAllKeys()
                 req.onsuccess = () => {
-                  const key = req.result.find((k) => String(k).startsWith('journey-v18/'))!
+                  const key = req.result.find((k) => String(k).startsWith(prefix))!
                   const header = store.get(key)
                   header.onsuccess = () => {
                     const body = store.get('state/' + JSON.parse(header.result).index + '/' + key)
@@ -793,7 +793,7 @@ for (const [seed, choice, add, site] of [
             } finally {
               db.close()
             }
-          })
+          }, stateVersion + '/')
           return decodeState(raw).battle?.picks.at(-1)
         })
         .toEqual(expected.battle!.picks.at(-1))

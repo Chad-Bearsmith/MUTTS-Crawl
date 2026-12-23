@@ -5,6 +5,7 @@ import { conditions, lookup, quote, type Binding } from '../rules/library.ts'
 import type { Purchase } from '../rules/construction.ts'
 import { active, nameOf } from '../rules/conditions.ts'
 import { Figure } from './Field.tsx'
+import { afterCombat } from '../rules/combat.ts'
 import { member } from './decisions.ts'
 import { roman } from './generate.ts'
 import type { Run } from './run.ts'
@@ -80,12 +81,16 @@ function summary(p: Purchase) {
     .filter(Boolean)
     .join(' · ')
 }
-export function Skill({ p }: { p: Purchase }) {
+export function Skill({ p, previous }: { p: Purchase; previous?: Purchase }) {
   return (
     <section className="skill-info">
       <div className="skill-label">
         <Tip label={p.displayName ?? p.name} help={(p.displayName ? p.name + ' · ' : '') + summary(p)} />
-        <span>{p.total !== undefined ? 'Total ' + p.total : 'Magnitude ' + p.magnitude}</span>
+        <span>
+          {p.total !== undefined
+            ? 'Total ' + p.total
+            : 'Magnitude ' + (previous ? previous.magnitude + ' → ' : '') + p.magnitude}
+        </span>
         <small>
           {p.points} {p.fn === 'Flaw' ? 'FP' : 'BP'}
         </small>
@@ -95,7 +100,10 @@ export function Skill({ p }: { p: Purchase }) {
   )
 }
 export function RecordSheet({ run, id }: { run: Run; id: string }) {
-  const u = member(run.combat, id),
+  const u =
+      id === 'player' && run.combat.stage === 'survived'
+        ? afterCombat(run.combat).find((a) => a.id === id)!
+        : member(run.combat, id),
     look = run.cast[id]
   const status = active(u.conditions)
   return (
@@ -138,9 +146,6 @@ export function RecordSheet({ run, id }: { run: Run; id: string }) {
             )}
           </div>
         ))}
-      {id === 'player' && run.combat.offer && run.combat.stage === 'survived' && (
-        <Skill p={run.combat.offer} />
-      )}
     </section>
   )
 }

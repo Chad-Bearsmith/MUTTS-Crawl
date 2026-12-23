@@ -18,6 +18,8 @@ In `crawl-64-v9`, retain v8 encounter generation and change only the approved [f
 
 ## Build generation
 
+In `crawl-64-v14`, keep v13 Independent generation and apply [Build Review 53](BUILD-REVIEW-53.md) to personal Consequences. Prefer eligible new Banes. For repeats, keep the established family and target selection without weighting by Magnitude. Match the Bane and its specific target across the character’s own Flaws, including inactive ones. On acceptance, keep the name and Tags and add 1 Magnitude. Full removal permits fresh generation.
+
 In `crawl-64-v13`, follow [Build Review 42](BUILD-REVIEW-42.md). Keep the v12 appearance rates and separate funding. Check the owner’s real resource spender, trigger timing and reach before offering a role. Allow deliberate forward deployment for fixed partners. Price the body separately from its first Skill. Fund that Skill exactly from the partner’s own Flaws. Vary onset, severity and exposure. At most one weakness grows, starting at Magnitude 5. Preserve the recorded generator for older Journeys.
 
 In `crawl-64-v12`, follow [Build Review 41](BUILD-REVIEW-41.md). Choose a signature suited to the owner and preserve a legal opening. Give paid Actions their own AP with [Autonomous N] and [Self-Directed]. At creation, reserve two AP for repeatable jobs on Reward bodies of at least 175 BP. Check the resulting Defeat Threshold. Keep the original Independent appearance rates and separate Flaw budgets. Preserve the recorded generator for existing saves.

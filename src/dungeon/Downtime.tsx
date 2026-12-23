@@ -60,7 +60,7 @@ export function Downtime({ j, send }: Screen) {
           Accept the Flaw and return to town to Rest. {lossText(j) && 'You lose ' + lossText(j) + '. '}
           Death ends the Journey.
         </p>
-        <Skill p={c.offer} />
+        <Skill p={c.offer} previous={s.build.skills.find((p) => p.name === c.offer!.name)} />
         <Controls>
           <button className="gold" onClick={() => send({ type: 'campDefeat', choice: 'consequence' })}>
             Accept Consequence

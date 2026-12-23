@@ -247,6 +247,8 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
   const s = run,
     c = s.combat,
     field = c.state.field
+  const priorFlaw =
+    c.offer && member(c, 'player').catalog.find((i) => i.purchase.name === c.offer!.name)?.purchase
   const { next, cast } = s
   const acting = member(c, focus)
   const unit = acting && !acting.defeated && !acting.removed ? acting : field[0]
@@ -675,8 +677,9 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
               </div>
               <p>
                 {c.stage === 'survived'
-                  ? 'Gained ' +
-                    c.offer?.name +
+                  ? (priorFlaw
+                      ? c.offer!.name + ' worsened to Magnitude ' + c.offer!.magnitude
+                      : 'Gained ' + c.offer?.name) +
                     '. ' +
                     (link.earnings ? 'Lost ' + link.earnings + ' Wealth. ' : '') +
                     (link.finds ? 'Lost ' + link.finds + '. ' : '') +
@@ -770,7 +773,7 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
                     {link.earnings > 0 ? 'You lose ' + link.earnings + ' Wealth. ' : ''}
                     {link.finds && 'You lose ' + link.finds + '.'}
                   </p>
-                  <Skill p={c.offer} />
+                  <Skill p={c.offer} previous={priorFlaw} />
                 </>
               )}
               {options.map(option)}

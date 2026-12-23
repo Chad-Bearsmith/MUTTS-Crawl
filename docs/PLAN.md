@@ -1,5 +1,15 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 53 — Repeated personal Banes
+
+Goal — Keep one personal Flaw per Bane and target. Retain the original Tags, add one Magnitude per repeat, and allow a fresh roll after full removal. This review starts fresh without converting existing saves.
+
+- [x] Implement combat and Downtime offers, acceptance, recovery previews and fresh save persistence.
+- [x] Test long Journeys, Wealth, Relief, reapplication and separation from Independent and Enemy Flaws.
+- [x] Check the engine, build and actual interface on desktop and touch. Present results locally for review before publishing.
+- [x] Completed [Build Review 53](BUILD-REVIEW-53.md) locally. Verified 428 engine cases, 96 browser cases including one isolated rerun, 372 dungeon visits and a separate 100-visit comparison. The designer approved +1 Magnitude per repeat without weighting by Magnitude.
+- [ ] Publish 0.8.32 to GitHub Pages and verify the live game, offline assets and unweighted repeat behavior.
+
 ## Codex Plan · Build Review 47 release
 
 Goal — Publish 0.8.30 to GitHub Pages with the approved Wealth, generation and Equipment Fusion rules.

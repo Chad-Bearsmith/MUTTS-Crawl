@@ -5,6 +5,7 @@ import { compile, stream, type Purchase } from './construction.ts'
 import { quote, type Binding } from './library.ts'
 import { concrete, labelOf } from './bindings.ts'
 import type { Build } from './build.ts'
+import { conditionFromTag } from './effects.ts'
 import { rollEffects } from './conditions.ts'
 import type { Unit } from './runtime.ts'
 
@@ -106,10 +107,40 @@ const strength = {
   Glare: [5, 9, 13],
 }
 type Family = keyof typeof strength
-type Option = { family: Family; name: string; tags: Binding[]; max: number; copies: number }
+// Review 53. Use the same Bane and bound target as active(), regardless
+// of the injury's name or whether its original restrictions are active.
+function baneKey(bane: Binding) {
+  const { label, x } = conditionFromTag(concrete(bane), 'player').condition
+  return JSON.stringify([label, x])
+}
+export function personalBane(p: Purchase) {
+  // Compiled Flaws end with their one Bane, after all Flaw Tags.
+  return baneKey(p.bindings.at(-1)!)
+}
+function worsen(p: Purchase, skills: Purchase[]) {
+  return personalPurchase(p.name, p.bindings.slice(1), p.magnitude! + 1, skills)
+}
+export function acceptConsequence(build: Build, offer: Purchase) {
+  const key = personalBane(offer)
+  const i = build.skills.findIndex((p) => p.fn === 'Flaw' && personalBane(p) === key)
+  if (i < 0) build.skills.push(offer)
+  else {
+    const expected = worsen(build.skills[i], build.skills)
+    if (
+      expected.name !== offer.name ||
+      expected.magnitude !== offer.magnitude ||
+      expected.points !== offer.points ||
+      JSON.stringify(expected.bindings) !== JSON.stringify(offer.bindings)
+    )
+      throw Error('Stale Consequence')
+    build.skills[i] = offer
+  }
+}
+type Option = { family: Family; name: string; tags: Binding[]; max: number; existing?: Purchase }
 export function consequenceOptions(b: Build, e: Evidence, actor?: Unit) {
   const skills = b.skills
   const flaws = skills.filter((p) => p.fn === 'Flaw')
+  const byBane = new Map(flaws.map((p) => [personalBane(p), p]))
   const held = flaws.map((q) => q.labels.at(-1)!)
   const weak = new Set(
     flaws.flatMap((q) => q.bindings.filter((t) => t.id === 'flaw-bane.hinder-x').map((t) => t.x))
@@ -127,9 +158,7 @@ export function consequenceOptions(b: Build, e: Evidence, actor?: Unit) {
   const results: Option[] = []
   function add(family: Family, name: string, bane: Binding, gates: Binding[] = [], max = Infinity) {
     if (max < 5) return
-    const label = labelOf(concrete(bane))
-    const copies = held.filter((l) => l === label).length
-    results.push({ family, name, tags: [...gates, bane], max, copies })
+    results.push({ family, name, tags: [...gates, bane], max, existing: byBane.get(baneKey(bane)) })
   }
   const amplify = (x: string | Binding) => ({ id: 'bane.amplify-x', x })
   if (e.type && e.recurs && Object.hasOwn(scars, e.type))
@@ -255,13 +284,14 @@ export function consequenceOptions(b: Build, e: Evidence, actor?: Unit) {
 
 export function personalConsequence(b: Build, seed: number, e: Evidence = {}, actor?: Unit) {
   const options = consequenceOptions(b, e, actor)
-  const fewest = Math.min(...options.map((o) => o.copies))
-  const fresh = options.filter((o) => o.copies === fewest)
+  const unseen = options.filter((o) => !o.existing)
+  const fresh = unseen.length ? unseen : options
   const pool =
     fresh.length > 1 && e.first === true ? fresh.filter((o) => o.family !== 'Initiative') : fresh
   const r = stream((seed ^ 0x710c14bf) >>> 0)
   const family = r.pick([...new Set(pool.map((o) => o.family))])
   const opt = r.pick(pool.filter((o) => o.family === family))
+  if (opt.existing) return { purchase: worsen(opt.existing, b.skills), family, band: 0 }
   const names = new Set(
     [...b.skills, ...b.universal, ...b.independent.flatMap((i) => [...i.skills, ...i.flaws])].flatMap(
       (p) => [p.name, p.displayName]
@@ -271,11 +301,11 @@ export function personalConsequence(b: Build, seed: number, e: Evidence = {}, ac
   for (let n = 2; names.has(name); n++) name = opt.name + ' ' + n
   // Strength describes the consequence at the moment it is relevant.
   // A harder hit need not be common. Avoid another large drawback on a
-  // character already carrying one, or on repeated copies of the same Bane.
+  // character already carrying one.
   const draw = stream((seed ^ 0xa95a325b) >>> 0)
   const roll = draw.draw(100)
   const loaded = b.skills.some((q) => q.fn === 'Flaw' && (q.magnitude ?? 0) >= 12)
-  const band = opt.copies || roll < 40 ? 0 : roll < 80 || loaded ? 1 : 2
+  const band = roll < 40 ? 0 : roll < 80 || loaded ? 1 : 2
   const m = Math.min(opt.max, Math.max(5, strength[family][band] + draw.draw(3) - 1))
   // Some scars only reopen once the survivor has taken damage.
   const tags =

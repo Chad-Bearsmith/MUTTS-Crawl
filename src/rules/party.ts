@@ -1,4 +1,5 @@
 import { attachments, durable, fixedPersonalSkill, independentGear } from './equipment.ts'
+import { acceptConsequence } from './consequences.ts'
 import { companions } from './earned.ts'
 import { kitContext } from './earnedBindings.ts'
 import { useful } from './opportunities.ts'
@@ -218,7 +219,8 @@ function dependencies(field: Unit[], extra: Context = {}) {
   return missing
 }
 export function takeConsequence(s: Party, offer: Purchase) {
-  s.build.skills.push(offer)
+  if (s.live && !s.variedFlaws) s.build.skills.push(offer)
+  else acceptConsequence(s.build, offer)
   sync(s)
 }
 function sync(s: Party) {
@@ -792,16 +794,22 @@ export function rollReward(
 
 // Personal consequences award no BP. Independent Flaws are part of the
 // original funding and cannot be bought off through this operation.
+// Reuse the same compilation for the service quote and the transaction.
+// Only a confirmed purchase needs a cloned party and a dependency check.
+function weakerFlaw(p: Purchase, ctx: Context) {
+  return compile(p.name, p.points - 5, p.bindings, { purpose: 'Flaw', context: ctx })
+}
+export function reductionPreview(s: Party) {
+  const ctx = context(s.build)
+  return (p: Purchase) => weakerFlaw(p, ctx)
+}
 export function relieve(before: Party, name: string, partial = false) {
   if (before.pending || before.phase !== 'play') throw Error('Finish Improvement first')
   const next = structuredClone(before)
   const p = next.build.skills.find((p) => p.name === name && p.fn === 'Flaw')
   if (!p) throw Error('Choose a personal Flaw')
   if (partial) {
-    Object.assign(
-      p,
-      compile(name, p.points - 5, p.bindings, { purpose: 'Flaw', context: context(next.build) })
-    )
+    Object.assign(p, weakerFlaw(p, context(next.build)))
     sync(next)
   } else discard(next, { name })
   checkDependencies(before, next)

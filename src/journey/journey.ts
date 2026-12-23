@@ -563,7 +563,8 @@ export const partnerGenerator = 'crawl-64-v11'
 // A different opening response can change legal commands, including a pending Reward.
 export const variedPartnerGenerator = 'crawl-64-v12'
 // New deployment forms, triggers and weakness gates affect recorded decisions.
-export const currentGenerator = 'crawl-64-v13'
+// Shared Bane purchases change subsequent combat and treatment decisions.
+export const currentGenerator = 'crawl-64-v14'
 const zoneGenerators = {
   fixed: fixedZoneGenerator,
   varied: variedZoneGenerator,

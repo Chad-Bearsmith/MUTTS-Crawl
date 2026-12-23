@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   advance,
+  currentGenerator,
   playAction,
   encode,
   journey,
@@ -204,9 +205,13 @@ test('Direct imports check integrity, generator, body and active state even with
   data.generator = 'future'
   assert.throws(() => decodeState(JSON.stringify({ ...data, checksum: checksum(JSON.stringify(data)) })))
 })
-test('Each v17 offer generator keeps its original rules and next choice after a direct save', async () => {
-  for (let id = 2; id <= 13; id++) {
-    const generator = 'crawl-64-v' + id
+test('Supported replay generators keep their next choice after a direct save', async () => {
+  // Review 53 starts a new playtest. Do not replay duplicate-Flaw decisions
+  // under the new consolidation rules.
+  const previous = { ...JSON.parse(encode(journey(32, 0))), generator: 'crawl-64-v13' }
+  assert.throws(() => parseSave(JSON.stringify(previous)))
+  const prior = Array.from({ length: 11 }, (_, i) => 'crawl-64-v' + (i + 2))
+  for (const generator of [...prior, currentGenerator]) {
     const history = Array.from({ length: 128 }, () => ({ type: 'townRest' }))
     const raw = JSON.stringify({
       ...JSON.parse(encode(journey(32, 0))),

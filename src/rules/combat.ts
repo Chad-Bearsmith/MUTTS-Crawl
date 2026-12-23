@@ -1,7 +1,7 @@
 // SRD 33 Combat Rules, Enemy Rules, Independent Skills and Trigger Events.
 // A deployment, use, decision, or pass is an input. Round boundaries and
 // former Initiative slots are consequences of those inputs, never commands.
-import { personalConsequence, type Evidence } from './consequences.ts'
+import { acceptConsequence, personalConsequence, type Evidence } from './consequences.ts'
 import { observe } from './defeatEvidence.ts'
 import { handover, reconcileRewards, retainLosses } from './rewards.ts'
 import { generateBuild, generateEnemy, type Build, type EnemyPackage } from './build.ts'
@@ -414,7 +414,8 @@ function apply(c: Combat, a: Input) {
   if (finished(c)) throw Error('Combat over')
   if (c.stage === 'defeat' || c.stage === 'confirm') {
     if (c.stage === 'defeat' && a.type === 'accept') {
-      c.player.skills.push(c.offer!)
+      if (c.evidence) acceptConsequence(c.player, c.offer!)
+      else c.player.skills.push(c.offer!)
       c.stage = 'survived'
     } else if (c.stage === 'defeat' && a.type === 'death') c.stage = 'confirm'
     else if (c.stage === 'confirm' && a.type === 'cancel') c.stage = 'defeat'
@@ -569,7 +570,14 @@ export function afterCombat(c: Combat, exit: 'finish' | 'flee' = 'finish') {
   if (c.stage === 'survived') {
     const u = field.find((a) => a.id === 'player')!
     const gained = unit({ ...u, conditions: [] }, 0, [c.offer!])
-    u.catalog.push(...gained.catalog)
+    // The combat snapshot still shows the pre-decision Flaw. Replace its
+    // source in the returning party while retaining unrelated conditions.
+    const prior = u.catalog.findIndex((i) => i.purchase.name === c.offer!.name)
+    if (prior < 0) u.catalog.push(...gained.catalog)
+    else {
+      u.catalog[prior] = gained.catalog[0]
+      u.conditions = u.conditions.filter((x) => x.origin !== c.offer!.name)
+    }
     u.conditions.push(...gained.conditions)
     refresh(u)
   }
