@@ -74,9 +74,9 @@ Every **town Market** restocks once when you complete a dungeon. New stock accou
 
 ## Saves and Offline Play
 
-**Playtest 0.8.32 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
+**Playtest 0.8.33 saves the [current Journey state](BUILD-REVIEW-44.md) directly.** There is no lifetime limit on steps or decisions. Choose **Continue** to resume. In the Journey Menu, wait for **Saved Locally** before closing the browser.
 
-**Start a new Journey for 0.8.32.** This development build uses `journey-v19`. Journeys from 0.8.31 use the previous save format and cannot be resumed or imported here.
+**Start a new Journey for the new Enemy progression.** Journeys from 0.8.32 resume with their original Enemy generation. Both use `journey-v19`. Journeys from 0.8.31 use the previous save format and cannot be resumed or imported here.
 
 Use **Manage Saves** on the title screen to export, import or delete a Journey. Import creates a separate save. Keep a backup outside the browser. Clearing site data removes local saves and their recovery copies. The game normally keeps the previous save for recovery. If it restores that copy you may need to repeat your last action. If local saving fails, use **Menu → Export Journey** before leaving.
 

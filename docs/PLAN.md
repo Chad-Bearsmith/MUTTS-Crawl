@@ -1,5 +1,16 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 55 — Enemy Build generation and archetype progression
+
+Goal — Replace fixed Enemy promotions with connected, varied plans for all 64 standard archetypes in all 12 packages. Apply the approved design in new Journeys and keep existing saves on their recorded generator.
+
+- [x] Audit the guide, standard purchases, independent streams, budgets and alternate survival routes.
+- [x] Build a candidate with archetype-specific growth, meaningful variations and no compulsory generic promotion.
+- [x] Verify construction, pricing, repeatability, tactic coverage, counterplay and response to disruption. Compare matched openings and completed fights, including Review 54 checkpoints.
+- [x] Run regression and playable checks, document iterations and deliver examples for designer review. Publication requires approval.
+
+[Local results and recommendations](BUILD-REVIEW-55.md) · 960 matched solo comparisons and 68 additional stress encounters. Approved for integration in 0.8.33. Use v15 in new Journeys and keep v14 saves on their recorded recipe.
+
 ## Codex Plan · Build Review 53 — Repeated personal Banes
 
 Goal — Keep one personal Flaw per Bane and target. Retain the original Tags, add one Magnitude per repeat, and allow a fresh roll after full removal. This review starts fresh without converting existing saves.

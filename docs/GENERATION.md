@@ -18,6 +18,8 @@ In `crawl-64-v9`, retain v8 encounter generation and change only the approved [f
 
 ## Build generation
 
+In `crawl-64-v15`, use [Build Review 55](BUILD-REVIEW-55.md) for standard Enemies in new Journeys, including overworld groups and dungeon guardians. Preserve specialist encounters, Flaw funding, tier budgets and the v14 Consequence rules. A stored v14 Journey continues to use the earlier generator, even for future encounters.
+
 In `crawl-64-v14`, keep v13 Independent generation and apply [Build Review 53](BUILD-REVIEW-53.md) to personal Consequences. Prefer eligible new Banes. For repeats, keep the established family and target selection without weighting by Magnitude. Match the Bane and its specific target across the character’s own Flaws, including inactive ones. On acceptance, keep the name and Tags and add 1 Magnitude. Full removal permits fresh generation.
 
 In `crawl-64-v13`, follow [Build Review 42](BUILD-REVIEW-42.md). Keep the v12 appearance rates and separate funding. Check the owner’s real resource spender, trigger timing and reach before offering a role. Allow deliberate forward deployment for fixed partners. Price the body separately from its first Skill. Fund that Skill exactly from the partner’s own Flaws. Vary onset, severity and exposure. At most one weakness grows, starting at Magnitude 5. Preserve the recorded generator for older Journeys.

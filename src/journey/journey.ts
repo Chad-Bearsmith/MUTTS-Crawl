@@ -100,6 +100,7 @@ export function journey(
   legacy?: LegacyPool,
   offers:
     | typeof currentGenerator
+    | typeof sharedBaneGenerator
     | typeof variedPartnerGenerator
     | typeof partnerGenerator
     | typeof variedFlawGenerator
@@ -128,7 +129,7 @@ export function journey(
   if (![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
   const partners =
     !legacy &&
-    (offers === currentGenerator
+    (offers === currentGenerator || offers === sharedBaneGenerator
       ? 'adaptive'
       : offers === variedPartnerGenerator
         ? 'varied'
@@ -137,6 +138,7 @@ export function journey(
   const s = party(b, roll(seed, 0, 0x426cf47d))
   s.live = true
   if (partners) s.partners = partners
+  if (!legacy && offers === currentGenerator) s.progressiveEnemies = true
   if (partners || (!legacy && offers === variedFlawGenerator)) s.variedFlaws = true
   if (!legacy && offers !== priorOfferGenerator) s.expandedTags = true
   const zoneVariants = legacy ? undefined : zoneMode(offers)
@@ -564,7 +566,9 @@ export const partnerGenerator = 'crawl-64-v11'
 export const variedPartnerGenerator = 'crawl-64-v12'
 // New deployment forms, triggers and weakness gates affect recorded decisions.
 // Shared Bane purchases change subsequent combat and treatment decisions.
-export const currentGenerator = 'crawl-64-v14'
+export const sharedBaneGenerator = 'crawl-64-v14'
+// The Enemy recipe is part of the Journey, including sites not yet visited.
+export const currentGenerator = 'crawl-64-v15'
 const zoneGenerators = {
   fixed: fixedZoneGenerator,
   varied: variedZoneGenerator,
@@ -573,6 +577,7 @@ const zoneGenerators = {
 function zoneMode(generator: string) {
   if (
     generator === currentGenerator ||
+    generator === sharedBaneGenerator ||
     generator === variedPartnerGenerator ||
     generator === partnerGenerator ||
     generator === variedFlawGenerator ||
@@ -590,7 +595,9 @@ export function generatorOf({ legacy, party, world }: Journey) {
         (world.revisedDungeons
           ? party.partners
             ? party.partners === 'adaptive'
-              ? currentGenerator
+              ? party.progressiveEnemies
+                ? currentGenerator
+                : sharedBaneGenerator
               : party.partners === 'varied'
                 ? variedPartnerGenerator
                 : partnerGenerator
@@ -656,6 +663,7 @@ const generators = new Set<string>([
   generatorVersion,
   priorGenerator,
   currentGenerator,
+  sharedBaneGenerator,
   variedPartnerGenerator,
   partnerGenerator,
   variedFlawGenerator,
@@ -718,7 +726,8 @@ function* replay(json: string, source: 'local' | 'file' = 'file') {
       : data.generator === priorGenerator
         ? priorGenerator
         : undefined,
-    data.generator === variedPartnerGenerator ||
+    data.generator === sharedBaneGenerator ||
+      data.generator === variedPartnerGenerator ||
       data.generator === partnerGenerator ||
       data.generator === variedFlawGenerator ||
       data.generator === dungeonGenerator ||

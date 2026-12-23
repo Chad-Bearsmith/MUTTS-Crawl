@@ -63,7 +63,10 @@ export function generateEnemy(
   tier: EnemyPackage = 'Basic Foe',
   nameSkills?: (skills: Purchase[], seed: number) => void,
   legacy: LegacyPool | false = false,
-  variedFlaws = false
+  variedFlaws = false,
+  // New Journeys develop the signature before naming and funding. Older
+  // ones keep the exact promotion and variation order used by their saves.
+  design?: (plan: (typeof enemyPlans)[number], core: Purchase[], limit: number, seed: number) => void
 ): Build {
   if (!enemyPackages.includes(tier)) throw Error('Unknown Enemy package')
   const b = budget(tier)
@@ -305,10 +308,13 @@ export function generateEnemy(
     default:
       if (!addFoe(plan, seed, b.limit, buy)) throw Error('Unknown Enemy archetype')
   }
-  if (rank) extendPlan(rank, skills, buy, developed && (plan === 'Kiln' || plan === 'Molting'))
-  // Vary the core four purchases and the first matching promotion.
-  // Keep the remaining tier-specific counters and phase transitions intact.
-  if (!legacy) varyKit(seed, skills, [], {}, Math.min(6, skills.length))
+  if (design) design(plan, skills, b.limit, seed)
+  else {
+    if (rank) extendPlan(rank, skills, buy, developed && (plan === 'Kiln' || plan === 'Molting'))
+    // Vary the core four purchases and the first matching promotion.
+    // Keep the remaining tier-specific counters and phase transitions intact.
+    if (!legacy) varyKit(seed, skills, [], {}, Math.min(6, skills.length))
+  }
   nameSkills?.(skills, seed)
   function flaw(name: string, cost: number, ...tags: Tag[]) {
     skills.push(purchase(name, cost, ['flaw.function', ...tags]))

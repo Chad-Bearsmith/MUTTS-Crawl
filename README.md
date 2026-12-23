@@ -1,6 +1,6 @@
 # MUTTS Crawl
 
-**0.8.32** · Playable Journey
+**0.8.33** · Playable Journey
 
 MUTTS Crawl is a single-player, classless, turn-based roguelite RPG powered by [MUTTS](https://github.com/Chad-Bearsmith/MUTTS-Companion).
 

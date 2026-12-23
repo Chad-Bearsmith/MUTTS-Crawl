@@ -1,3 +1,4 @@
+import { generateProgressiveEnemy } from '../rules/archetypes/progression.ts'
 import type { LegacyPool } from '../rules/archetypes/variation.ts'
 // SRD 33 Character Creation, Enemy Rules.
 // The seed fixes ordinary Enemy Builds. Specialists use the context at generation.
@@ -44,7 +45,8 @@ export function expedition(
   existing?: Build,
   specialistBuild?: Build,
   variedFlaws = false,
-  partners: boolean | 'varied' | 'adaptive' = 'adaptive'
+  partners: boolean | 'varied' | 'adaptive' = 'adaptive',
+  progressiveEnemies = false
 ): Setup & { tiers: EnemyPackage[] } {
   const r = stream(seed)
   if (!kinds.includes(kind) || ![0, 1, 2].includes(choice)) throw Error('Unknown encounter')
@@ -64,6 +66,7 @@ export function expedition(
           : kind === 'Elite'
             ? ['Basic Elite', ...(!existing && r.draw(2) ? ['Basic Foe' as const] : [])]
             : Array.from({ length: 2 + r.draw(2) }, () => 'Basic Foe' as const))
+  const makeEnemy = progressiveEnemies && !legacy ? generateProgressiveEnemy : generateEnemy
   const plans = new Set<string>()
   const enemies = tiers.map((tier, i) => {
     let enemySeed = r.draw(2 ** 32)
@@ -71,7 +74,7 @@ export function expedition(
       while (plans.has(enemyPlan(enemySeed))) enemySeed = r.draw(2 ** 32)
       plans.add(enemyPlan(enemySeed))
     }
-    const build = specialistBuild ?? generateEnemy(enemySeed, tier, undefined, legacy, variedFlaws)
+    const build = specialistBuild ?? makeEnemy(enemySeed, tier, undefined, legacy, variedFlaws)
     checkDistinctChoices(build)
     const { left } = funding(tier, build)
     if (
