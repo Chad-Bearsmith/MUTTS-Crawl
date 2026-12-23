@@ -50,7 +50,7 @@ function trial(j, seed, mode) {
         else r.follow++
       } else if (
         c.stage === 'turn' &&
-        c.state.time.round === 3 &&
+        c.state.time.round === 1 &&
         p.fn === 'Action' &&
         p.labels.includes('Attack')
       ) {

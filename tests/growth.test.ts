@@ -139,10 +139,9 @@ test('Review 10 · 12 tier ceilings change the prize, never the roll or FP accou
 })
 test('Review 10 · all three exchanges show their cost and require confirmation', () => {
   const skill = { name: 'Flicker' }
-  const returned = advance(enterDungeon(journey(84, 0, undefined, true), true), {
-    type: 'useSite',
-    index: 0,
-  })
+  let returned = journey(58, 0, undefined, true)
+  for (let i = 0; i < 2; i++)
+    returned = advance(enterDungeon(returned, true), { type: 'useSite', index: 0 })
   const j = advance(
     advance(clearBelfry(enterDungeon(returned, true)), { type: 'training', train: [skill] }),
     {

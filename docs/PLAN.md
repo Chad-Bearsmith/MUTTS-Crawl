@@ -1,5 +1,16 @@
 # MUTTS Crawl development plan
 
+## Codex Plan · Build Review 58 — SRD 42 integration
+
+Goal — Apply the published rules to the playable simulation, offline reference, generation and saved decisions. Keep the playtest release separate for designer approval.
+
+- [x] Synchronize the rules snapshot, effective Health thresholds and Wounded text.
+- [x] Resolve Automatic choices and match Reaction outcomes by trigger, recipient and effect.
+- [x] Check generation, replay, direct saves, desktop and phone interaction, and repeat matched pacing trials.
+- [x] Document findings and submit the integrated local candidate for review.
+
+[Review 58 results](BUILD-REVIEW-58.md) · 3,328 matched trials and 1,152 Automatic movement comparisons. Approved for integration in 0.8.35. Start a fresh Journey for SRD 42. The Deployment Round precedes Round 1.
+
 ## Codex Plan · Build Review 57 — Combat and Recovery decisions
 
 Goal — Give players direct controls for each choice, preselect legal starting Boons, and keep historical choices reproducible without exposing permutations in the playtest.
@@ -12,6 +23,15 @@ Goal — Give players direct controls for each choice, preselect legal starting 
 
 [Review, scope and verification](BUILD-REVIEW-57.md) · Approved for integration in 0.8.34 with text checkmarks and all eligible starting Boons selected.
 
+## Codex Plan · Build Review 56 — Enemy-first combat survival at 200 BP
+
+Goal — Reproduce the Review 55 openings, isolate the effect of regular turn order, test counterplay with legal player decisions and check the long 125 BP exchanges. Keep the study separate from the live release.
+
+- [x] Reproduced all 320 fights and paired them with reversed turn order after deployment. Verified equivalent 200 BP packages across 128 seeds.
+- [x] Traced opening AP, Attacks, Defends, positive opposition and first turns. Tested distance, defensive movement, Vanishing Step, declining Defends and activating Old Coins.
+- [x] Retested with fresh rolls for all 64 archetypes. Extended all seven 125 BP time limits to confirmed outcomes.
+- [x] Checked the actual deployment controls with six Boons. Reviewed the [findings](BUILD-REVIEW-56.md) and all 320 interactive comparisons. No balance or interface changes released. Proposed deployment improvements await designer review.
+
 ## Codex Plan · Build Review 55 — Enemy Build generation and archetype progression
 
 Goal — Replace fixed Enemy promotions with connected, varied plans for all 64 standard archetypes in all 12 packages. Apply the approved design in new Journeys and keep existing saves on their recorded generator.
@@ -23,6 +43,19 @@ Goal — Replace fixed Enemy promotions with connected, varied plans for all 64 
 
 [Local results and recommendations](BUILD-REVIEW-55.md) · 960 matched solo comparisons and 68 additional stress encounters. Approved for integration in 0.8.33. Use v15 in new Journeys and keep v14 saves on their recorded recipe.
 
+- [x] Published [0.8.33](https://github.com/Chad-Bearsmith/MUTTS-Crawl/commit/2bbd5cc918f6bb471be534610a99435def370f1c). [Release checks](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/51232063861) passed 433 engine tests, 96 browser tests and full playable verification. Verified five production files on Pages. Tested live encounter generation, offline reload, export and deployment on desktop and emulated touch. The same standard opponent correctly had Coin Sidestep on v15 and Pocket Coin on v14.
+
+## Codex Plan · Build Review 54 — Long-term progression and difficulty scaling
+
+Goal — Explain long losing streaks and assess recovery on 0.8.32. Keep all diagnostics local and preserve approved rules.
+
+- [x] Reproduce the long Journeys and verify BP Power, encounter selection, permanent growth and effects of equipment.
+- [x] Compare matched guardian encounters, alternative tactics, spending paths and changes in enemy strength.
+- [x] Exercise real recovery options including other dungeon entrances and repeated overworld encounters.
+- [x] Check persistence, desktop and touch play. Deliver findings, evidence, limits and next decisions for review.
+
+[Local results and recommendations](BUILD-REVIEW-54.md) · 970 dungeon visits, matched combat tests, and offline checks. No rules or release changes.
+
 ## Codex Plan · Build Review 53 — Repeated personal Banes
 
 Goal — Keep one personal Flaw per Bane and target. Retain the original Tags, add one Magnitude per repeat, and allow a fresh roll after full removal. This review starts fresh without converting existing saves.
@@ -31,14 +64,60 @@ Goal — Keep one personal Flaw per Bane and target. Retain the original Tags, a
 - [x] Test long Journeys, Wealth, Relief, reapplication and separation from Independent and Enemy Flaws.
 - [x] Check the engine, build and actual interface on desktop and touch. Present results locally for review before publishing.
 - [x] Completed [Build Review 53](BUILD-REVIEW-53.md) locally. Verified 428 engine cases, 96 browser cases including one isolated rerun, 372 dungeon visits and a separate 100-visit comparison. The designer approved +1 Magnitude per repeat without weighting by Magnitude.
-- [ ] Publish 0.8.32 to GitHub Pages and verify the live game, offline assets and unweighted repeat behavior.
+- [x] [GitHub Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/51213163104) passed 429 engine tests, 96 browser tests and the full playable checks. Published [0.8.32](https://github.com/Chad-Bearsmith/MUTTS-Crawl/commit/93b32d4d04dc94db2f094ae423bbff19f5c43fe0). Live HTML, script, style sheet, manifest and service worker matched the release files. Verified Bell Jumper on Pages with emulated touch. Jangled Nerves advanced from 11 to 12 with Loose Thread 5 eligible, stayed a single Flaw at 650 Wealth and survived offline resume and export.
+
+## Codex Plan · Build Review 52 — Consequence Accumulation & Recovery
+
+Goal — Determine when a player can recover from personal Consequences, what happens if they keep accumulating, and whether treatment changes the outcome of future encounters. Keep any balance or service screen proposals local.
+
+- [x] Reconcile eight-visit histories, relief credits and removal costs for 256 earned saves. Recheck the four long Journey checkpoints from Review 51.
+- [x] Compare Training alone, paying from surplus, reserving for removal and weakening after Training in matched branches. Isolate the late Coin Diver fights.
+- [x] Exercise free, paid, strongest and duplicate treatment on desktop and touch Chromium, including cancelled confirmations and offline resume.
+- [x] Review findings and deliver the evidence, playable examples, limits and proposed next steps. See [Build Review 52](BUILD-REVIEW-52.md).
+
+## Codex Plan · Build Review 51 — Overworld Exploration, Travel Pacing & Mobile Performance
+
+Goal — Check local and remote travel, repeated dungeon visits, entrance availability, movement and mobile performance on 0.8.30. Use the approved assets and leave the playtest unchanged.
+
+- [x] Checked 516,096 town-to-site routes across 64 worlds and three entrance counts. Reproduced earlier travel times and walked matched repeat visits via two towns.
+- [x] Ran 214 main dungeon visits across three Journeys, checked 33 new arrivals separately and verified all 32 entrances at capacity. Rechecked 6,912 Enemy replacements.
+- [x] Verified keyboard, touch, region changes, stopping, fullscreen and offline restoration in isolated Chromium. Passed 51 focused tests and 12 fullscreen tests. Physical phone performance remains unverified.
+- [x] Delivered [Build Review 51](BUILD-REVIEW-51.md) and [reproduction steps](../scripts/review51/README.md). Verified five interactive map examples and seven saves at two widths. The review itself made no game changes.
+- [x] Approved 2,048-cell disconnected-ground check published in [0.8.31](https://github.com/Chad-Bearsmith/MUTTS-Crawl/commit/c49bb5e31b73905b8103520801e2528cf787019a). Replayed all sampled disconnected and control paths and eight browser cases. [Pages verification and deployment](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/51202070439) passed. Live HTML, JavaScript and worker matched the tested files.
+
+## Codex Plan · Build Review 50 — Opening Combat Survival & Defensive Readiness
+
+Goal — Reproduce the nine first-turn defeats, isolate Initiative and access to defense, test changes with matched dice, then check fresh and earned characters on unseen matchups. The local study used 0.8.30.
+
+- [x] Rechecked all nine searches and 864 matched rerolls. Audited 2,048 starting drafts and 1,536 independent test openings. Checked placement through 552 paired fights and 128 direct guardian approaches.
+- [x] Tested five builds in 1,280 openings, revised Thorn Hedge and checked 128 additional draft variants across two independent sets of 512 and 1,024 openings. Returned to the original cases and documented unfavorable changes.
+- [x] Verified Coin Diver in three paths on desktop and touch Chromium, including offline resume. Passed 74 focused tests and verified both report widths and the study save. Delivered [Build Review 50](BUILD-REVIEW-50.md) and [reproduction steps](../scripts/review50/README.md). No production changes.
+- [x] **Closed by designer decision without gameplay changes.** Preserve resource and wound Restrictions, alternative defenses, Upgrade choices and ranking, and all current combat rules. No integration or release is pending for Review 50.
+
+## Codex Plan · Build Review 49 — Combat Pacing, Stalemates & Enemy Intelligence
+
+Goal — Identify prolonged combat causes, measure decision and result load, and compare legal Enemy choices in matched fights on 0.8.30. Keep gameplay changes separate for approval.
+
+- [x] Measured 2,119 guardian encounters and reproduced all six long fights. Replayed 30 tactical branches and tested the Town Crier targeting condition, save restoration and Flee.
+- [x] Ran both player policies in 384 matched setups. Extended six observations, compared four Enemy decision variants, checked 146 deployment choices and searched the remaining 14 opening decision trees.
+- [x] Measured the 22,003 result confirmations. Verified Flee, the log, a four-result queue, offline resume and town return in isolated desktop and phone-sized touch Chromium. Passed 48 focused tests and verified 14 save downloads at two report widths.
+- [x] Delivered [Build Review 49](BUILD-REVIEW-49.md) and [reproduction scripts](../scripts/review49/README.md). Recommend reviewing opening defenses next. No published changes.
+
+## Codex Plan · Build Review 48 — Full Journey Playtesting
+
+Goal — Compare real spending paths from fresh drafts through repeated expeditions in 0.8.30. Keep all experiments local and preserve current mechanics, saves and published files.
+
+- [x] Completed 256 matched Journeys across all 64 starters with 2,048 checked returns and 2,119 guardian encounters. Reconciled payouts, transactions, loss, Training and save continuity.
+- [x] Compared 120 fresh opening fights, three direct routes, four alternative tactical runs, six paired Independent purchases and three extended Journeys. Revisited all six capped fights, the Town Crier Reward and the Lock Warden spending decision.
+- [x] Checked Training, purchase, offline Fusion, Consequence and Rest in desktop and emulated touch Chromium. Verified every visit and all eight sample downloads at two report widths.
+- [x] Delivered [Build Review 48](BUILD-REVIEW-48.md) and [reproduction scripts](../scripts/review48/README.md). Recommend reviewing combat pacing and stalls next. No change to prices, balancing, player saves or the live game. Human play and physical handset behavior remain open.
 
 ## Codex Plan · Build Review 47 release
 
 Goal — Publish 0.8.30 to GitHub Pages with the approved Wealth, generation and Equipment Fusion rules.
 
 - [x] Record approval, update the player guide and preserve the reviewed game files.
-- [ ] Verify GitHub Actions and the published files. Check a live purchase, Fusion, saved Upgrade and automatic offline update.
+- [x] [GitHub Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/51169862570) verified and deployed 191e28f with 421 automated tests and 96 browser tests passing. The first run exposed a phone fullscreen timing issue. Added a regression test and measured the frame on successful entry. Nine published files matched the build. Live checks covered high-tier purchases, linked Fusion, pending Upgrade reload, Sunken Kiln Wealth and save recovery. The emulated phone updated from 0.8.29 at the title, retained the original Journey, shelf and prices and reopened offline.
 
 ## Codex Plan · Build Review 47 — Wealth and Equipment Fusion
 
@@ -55,7 +134,7 @@ Goal — Make high-tier rewards and purchases work together without changing Equ
 Goal — Publish 0.8.29 on GitHub Pages. Preserve existing prices and saved shelves.
 
 - [x] Record approval, update the player guide and prepare the reviewed Market and BP Power changes for publication.
-- [ ] Verify GitHub Actions, compare the live files and check purchases, resale and the installed update path.
+- [x] [GitHub Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/51153415396) verified and deployed a4ca70d. All 414 tests and 91 browser cases passed. Nine published files matched the release. Live desktop and emulated phone checks passed for Pearl Adder and Ice Lance purchases, reload, resale, import, export and combat resume. The emulated phone updated from 0.8.28 at the title screen and preserved the original Journey, shelf and prices offline. Five local dungeon clears refreshed the Market once each and four unsuccessful attempts preserved stock and sold flags.
 
 ## Codex Plan · Build Review 46 — Procedural Equipment
 
@@ -66,12 +145,21 @@ Goal — Test town generation and party-wide difficulty scoring across the 64 st
 - [x] Count permanent Independent Skills, exclude all Equipment, and verify old saves, held stock and new encounters.
 - [x] Test all starter archetypes, mechanics, state and interface. The designer approved [Build Review 46](BUILD-REVIEW-46.md) for release with the existing Equipment prices.
 
+## Codex Plan · Build Review 45 — Equipment, Markets and difficulty scaling
+
+Goal — Test earned Equipment and generation variety across all 64 starter plans on 0.8.28. Keep the review local until design approval.
+
+- [x] Reproduce matched town returns, ownership and duplicate treasure outcomes. Count distinct mechanics and tactical roles separately from names and BP.
+- [x] Compare the same item kept, used, transferred where legal or sold before new encounters. Check changes in eligibility, actual encounters and outcomes.
+- [x] Prototype restock and variety options. Preserve price bands, restock timing, shelf stability and hidden power thresholds. Check purchases, transfer and resale.
+- [x] Record [results and decisions for review](BUILD-REVIEW-45.md) with an offline explorer. The designer approved ownership-aware Market rotation with existing prices and restock timing, and retaining the current dungeon treasure rules. The designer resolved the remaining Equipment and BP Power questions in Review 46. No production changes in Review 45.
+
 ## Codex Plan · Build Review 44 release
 
 Goal — Publish direct Journey saves as 0.8.28 and verify conversion, recovery and offline play.
 
 - [x] Record release approval, update the player guide and check the release against the reviewed build.
-- [ ] Verify the main deployment, compare the Pages build with the release and check the installed update path.
+- [x] [GitHub Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/51132299272) verified and deployed 5a89f40. Nine Pages files matched the release. Desktop and emulated phone checks passed for new and imported Journeys and resuming combat at Deployment. The 0.8.27 worker updated at the title, preserved the original export and reopened the converted Journey offline after leaving town.
 
 ## Codex Plan · Build Review 44 — Save reliability and long Journeys
 
@@ -82,12 +170,21 @@ Goal — Save the current state directly, independent of Journey length. Keep th
 - [x] Check exact continuation, very long routes, pending choices, interrupted storage, invalid imports, multiple tabs, offline play and performance.
 - [x] The designer approved the [direct save review](BUILD-REVIEW-44.md) for release.
 
+## Codex Plan · Build Review 43 — Full Journey and progression audit
+
+Goal — Review 0.8.27 across all 64 starting archetypes before proposing changes to play.
+
+- [x] Match two eight-visit routes per starter, replay the saves, and follow eight pairs through sixteen objective attempts. Check the markets, purchases, Fusion, Independent participation, outdoor regeneration and dungeon exits.
+- [x] Separate first-visit treasure and drainage effects. Revisit difficult encounters with alternate tactics and other seeds. Keep higher-tier balance for human playtesting.
+- [x] Exercise Training, Improvement, Evolution, Market, Fusion and Continue in the production client. Reproduce long-save failure separately and record the [audit and proposed priorities](BUILD-REVIEW-43.md).
+- [ ] Decide on save protection and the next gameplay experiments. No gameplay or release changes in this review.
+
 ## Codex Plan · Build Review 42 release
 
 Goal — Publish the approved Independent archetypes and Flaws as 0.8.27 and verify the game and offline update path.
 
 - [x] Record the approval and update player guidance. Preserve the reviewed generator and existing Journey decisions.
-- [ ] Check the production build, publish to main, verify GitHub Actions and compare the live assets with the release. Check v12 and v13 Journeys and the PWA update.
+- [x] [GitHub Actions](https://github.com/Chad-Bearsmith/MUTTS-Crawl/actions/runs/51106505805) verified and deployed 11fedac. The live HTML, script, CSS, service worker, manifest and icons matched the release. Live desktop and emulated phone checks passed for offline Continue, unchanged v12 exports, v13 creation and both versions of Wisp. A staged 0.8.26 to 0.8.27 PWA update waited for the title screen and reused cached audio.
 
 ## Codex Plan · Build Review 42 — Independent Flaws and archetypes
 
@@ -416,7 +513,7 @@ The [batch plan](ASSET-REBUILD.md) follows 8.5. [Batch 04d](VISUAL-REVIEW.md#bat
 - [x] Replace the proposed broad earned high-tier balance study with the designer-approved mechanical scope in Review 27. Leave campaign difficulty to player feedback.
 - [x] Test the [eight-region overworld target](GENERATION.md#overworld-size-target) in [Review 29](BUILD-REVIEW-29.md) across matched seeds, actual travel, replacements, capacity, budget locks and mobile emulation.
 - [ ] Confirm the revised routes, dimensions, entrance pacing and physical phone performance before full regional production.
-- [ ] Compare full runs and matched seeds across builds, regions and routes. Review BP allocation, Independent Skill tradeoffs, synergies, encounter difficulty, Wealth, rewards, evolution and progression pacing.
+- [x] Compare full runs and matched seeds across builds, regions and routes in [Build Review 43](BUILD-REVIEW-43.md). Review BP allocation, Independent Skill tradeoffs, synergies, encounter difficulty, Wealth, rewards, evolution and progression pacing.
 - [ ] Fix invalid content, record simulations and human playtests, and seek approval for material design changes. Preserve MUTTS rulings. Publish and verify the refinement playtest on main and Pages. Review the results before Milestone 10.
 
 ## Codex Plan · Milestone 10 — Full Asset Production
@@ -539,7 +636,7 @@ Goal · Play a complete Bellwater region on a fresh Journey with no unlock requi
 | Milestone | Playable result | Decision point |
 | --- | --- | --- |
 | 1 · Combat sandbox | Playable. Fight across five Combat Zones, react, resolve Defeat and replay a seed offline. | Preserve the approved duel rulings below. |
-| 2 · Independent Skills | Playable. Command multiple Independents and choose a legal AP payer. | First grant [Autonomous N] AP at the beginning of the owner’s first Surprise or normal turn. |
+| 2 · Independent Skills | Playable. Command multiple Independents and choose a legal AP payer. | First grant [Autonomous N] AP at the beginning of the owner’s first turn after deployment. |
 | 3 · Procedural builds | First slice playable. [Roll Builds](GUIDE.md#roll-builds) composes and validates three parties against one seeded Foe. | Treat draft sizes, purchase patterns and encounter difficulty as provisional. |
 | 3.5 · Visual identity and UI/UX | Classic 2D direction approved. Playtest the new Bellwater scene, command window and crowded zones on desktop and phone. | Review the [presentation findings](VISUAL-REVIEW.md) and test touch comfort and combat feedback before adding more controls. |
 | 4 · MUTTS rules | Implement and test the full pinned SRD, including Tags, Banes and Boons. Keep Bellwater playable during integration. | Test, fix and review what fits Crawl. Get approval before excluding rules or changing them. Then reassess the UI and generated builds. |
@@ -615,7 +712,7 @@ The three duel examples retain their costs and Skill Totals. Test payment and re
 ## Combat sandbox reference
 
 1. **Validate the content.** Start with Health, Stamina and three 100 Build Point (BP) examples from the SRD. Register their Function, Effect, Damage, Range, Trigger, Opposition and Restriction Tags. Check required combinations, incompatibilities, costs, budgets and resulting Skill Totals. A supported Tag needs legal targets, timing, resolution and interaction tests. Reject unsupported combinations even when individual Tags are supported.
-2. **Resolve combat headlessly.** Given state, a command and seeded randomness, return the new state, ordered events and any pending choice. Run Initiative, Deployment, Surprise and normal rounds. Enforce movement, Stamina rolls, AP spending and end-of-turn retention. Lock eligible targets at declaration. Resolve D100 rolls, Advantage/Disadvantage, Critical choices, opposition and Final Degrees of Success. Apply Damage Value, Defeat Threshold, recovery and Enemy removal. Track Improvement marks separately from sandbox resets.
+2. **Resolve combat headlessly.** Given state, a command and seeded randomness, return the new state, ordered events and any pending choice. Run Initiative, the Deployment Round and numbered rounds starting at Round 1. Enforce movement, Stamina rolls, AP spending and end-of-turn retention. Lock eligible targets at declaration. Resolve D100 rolls, Advantage/Disadvantage, Critical choices, opposition and Final Degrees of Success. Apply Damage Value, Defeat Threshold, recovery and Enemy removal. Track Improvement marks separately from sandbox resets.
 3. **Make choices playable.** Offer eligible Reactions at trigger creation and immediately after resolution. Track one use per Skill per event, prevent self-triggering, respect last-in-first-out order across sources and never revise a resolved effect retroactively. Let the player react or pass without a timer. Use the same legal commands for a foe that can deploy, approach, attack, reserve AP and react. Record the seed, versions and choices for replay.
 
 Use these fixtures to test generic composition. No action handler should depend on the Skill's name.
@@ -664,7 +761,7 @@ Follow the pinned SRD, *Death & Consequences → Gaining Flaws*. Validate the Fl
 
 **Milestone 2 · Independent Skills.** Builds can contain multiple Independent Skills. Each tracks its own Skill purchases, targeting, Damage, recovery and Reactions. Test shared AP, optional [Autonomous N], [Anchored] movement and a [Stationary], [Self-Directed] [Summon] with the [playtest seeds](GUIDE.md#independent-skills).
 
-**Autonomous timing is approved.** Deployment grants no AP. The first grant occurs at the beginning of the owner’s first Surprise or normal turn.
+**Autonomous timing is approved.** Deployment grants no AP. The first grant occurs at the beginning of the owner’s first turn after deployment.
 
 **Rest is approved.** Towns fully restore the party. Dungeons allow three Downtime Scenes, with Rest and Recovery Skills. Crawl omits Intervals and Fatigue entirely. Both settlements in Windmill Hills offer Rest.
 

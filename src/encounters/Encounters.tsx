@@ -1,3 +1,4 @@
+import { roundLabel } from '../rules/rounds.ts'
 import { CommandPicker } from './Controls.tsx'
 import { groupCommands, groupName, cost } from './choices.ts'
 import type { PickIndex } from './removals.ts'
@@ -625,8 +626,19 @@ export function Encounters({ audio, link, sourceIcon = environmentalMarker }: Pr
       )}
       <aside aria-label="Encounter Controls">
         <div className="top">
-          <button onClick={() => open('Battle Log')} aria-label="Battle Log">
-            <Label max={90}>{'Battle Log · Round ' + view.state.time.round}</Label>
+          <button
+            onClick={() => open('Battle Log')}
+            aria-label="Battle Log"
+            aria-description={roundLabel(view.state.time.round)}
+          >
+            {view.state.time.round === 0 ? (
+              <span className="stacked">
+                <Label max={90}>Battle Log</Label>
+                <Label max={90}>{roundLabel(view.state.time.round)}</Label>
+              </span>
+            ) : (
+              <Label max={90}>{'Battle Log · ' + roundLabel(view.state.time.round)}</Label>
+            )}
           </button>
           <i title={link.saved ? 'Saved Locally' : 'Saving Encounter'} className="saved" />
           <button ref={menuButton} aria-label="Menu" onClick={() => open('Journey Menu')}>

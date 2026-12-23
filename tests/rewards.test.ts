@@ -66,7 +66,7 @@ test('Wealth & Rewards · transfer of a Skill and all Attached purchases preserv
   assert.throws(() => stepParty(s, transfer))
 })
 test('Wealth & Rewards · either recipient or giver pays once, final use still resolves after losing both Skills', () => {
-  const spec = { ...exampleSetup(14), player: rewards().build, surprise: ['player'] }
+  const spec = { ...exampleSetup(14), player: rewards().build }
   let c = combat(spec)
   for (let i = 0; i < 7; i++) c = stepCombat(c, decide(c))
   const [from, to, enemy] = c.state.field
@@ -156,7 +156,7 @@ test('Shared, Shared Only and Attached To · transfer updates both parties and p
   owner.catalog.find((i) => i.purchase.name === 'Pearl')!.uses.permanent = 2
   c.stage = 'turn'
   c.state.time.active = owner.id
-  c.state.time.round = 3
+  c.state.time.round = 1
   c.state.time.turn = 1
   c.state.ended = false
   owner.zone = other.zone = child.zone = 2

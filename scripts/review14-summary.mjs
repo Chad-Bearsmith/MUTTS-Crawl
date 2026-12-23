@@ -45,7 +45,7 @@ function record(label, rows) {
     playerFirst: player.length,
     bossActedSecond: count(player, 'answer'),
     bossWonSecond: player.length - count(player, 'won'),
-    longestNormal: Math.max(...rows.map((r) => r.round - 2)),
+    longestNormal: Math.max(...rows.map((r) => r.round)),
   }
 }
 let repeated = 0
@@ -86,7 +86,7 @@ for (const [name, rows] of Object.entries(sets)) {
       repeated++
     }
     assert(r.answer <= r.turns)
-    assert(r.round >= 3)
+    assert(r.round >= 1)
   }
   record(name, rows)
   if (full.includes(name)) record(name + '/focus', rows.filter(select))

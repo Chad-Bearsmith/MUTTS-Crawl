@@ -83,7 +83,7 @@ export function duel(p, e, seed, mist) {
     acted,
     hurt,
     won: +(c.stage === 'won'),
-    rounds: c.state.time.round - 2,
+    rounds: c.state.time.round,
     pc: [...pc],
     foeUses: [...foe],
     seen: [...seen],

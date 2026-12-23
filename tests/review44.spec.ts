@@ -95,7 +95,7 @@ test('Long Journey · convert, move offline, export current state, reopen, recov
   page: p,
   context,
 }) => {
-  test.setTimeout(90000)
+  test.setTimeout(Math.max(90000, test.info().timeout))
   const { raw, dir } = trail(50000)
   const start = parseSave(raw)
   await p.goto('./')

@@ -131,7 +131,6 @@ export function cascade(n) {
     order: field.map((u) => ({ id: u.id, score: 0, total: 1, die: 1 })),
     objectives: [],
     slot: 1,
-    surprise: [],
   }
 }
 

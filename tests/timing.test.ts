@@ -1,7 +1,8 @@
 import { exampleBuild, examples } from './workshop.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { initiative } from '../src/rules/rounds.ts'
+import { initiative, roundLabel } from '../src/rules/rounds.ts'
+import { usageBlock } from '../src/rules/declaration.ts'
 import { compile, generateSkill, stream, type Purchase } from '../src/rules/construction.ts'
 import { tags, type Binding } from '../src/rules/library.ts'
 import { unit, useSkill, release, finish } from '../src/rules/runtime.ts'
@@ -155,6 +156,39 @@ test('SRD Delay · exact trigger, no retroactive activation, no reroll, one Reac
   assert.equal(s.skills.length, 0)
   assert.equal(s.jobs.length, 0)
 })
+test('Crawl · a delayed Deployment Skill resolves before Round 1 and gets its full cooldown', () => {
+  const step = buy(
+    'Cloud Step',
+    'function.action',
+    'effect.move',
+    'unique.deployment',
+    'unique.delay',
+    'restriction.cooldown-2',
+    'range.self'
+  )
+  const a = fighter('A', step)
+  const s = encounter([a, fighter('B')], { active: 'A', turn: 0, round: 0 }, 0)
+  s.ended = true
+  assert.equal(roundLabel(s.time.round), 'Deployment Round')
+  declare(s, 'A', 'Cloud Step', {
+    targets: ['A'],
+    deployment: true,
+    critical: 'double',
+    delayUntil: { type: 'roundEnd', number: 0 },
+  })
+  roundBoundary(s, 'roundEnd', 0)
+  assert.equal(s.jobs.length, 1)
+  resolveNext(s, windowFor(s).pending[0])
+  settle(s)
+  assert.equal(s.skills.length, 0)
+  const { uses } = a.catalog[0]
+  assert.equal(uses.round, 0)
+  openTurn(s, 'A', 1)
+  assert.equal(roundLabel(s.time.round), 'Round 1')
+  assert.equal(usageBlock('Cooldown 2', 1, uses), 'Available in Round 2')
+  assert.equal(usageBlock('Cooldown 2', 2, uses), undefined)
+})
+
 test('SRD Delay · voluntary early release and round boundaries', () => {
   const a = fighter('A', buy('Rain', ...action, 'unique.delay'))
   const s = encounter([a, fighter('B')], time, 0)
@@ -261,7 +295,7 @@ test('R12 · Source Only checks all results even when the initiator is also a re
     effects: [],
     source: 'A',
     targets: ['A', 'B'],
-    resolved: { A: [false], B: [true] },
+    resolved: { A: [{kind:'Damage',label:'Fire',success:false}], B: [{kind:'Damage',label:'Fire',success:true}] },
   }
   assert.ok(reactionTarget(e, ['Source Only', 'If Success'], 'C', 'A'))
   assert.ok(!reactionTarget(e, ['Recipient Only', 'If Success'], 'C', 'A'))

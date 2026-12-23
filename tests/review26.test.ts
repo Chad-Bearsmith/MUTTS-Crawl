@@ -47,7 +47,7 @@ test('Improvement can turn a Remove Reaction into an Attack with Damage or a Ban
         source: u.id,
         targets: [foe.id],
         initial: 12,
-        resolved: { [foe.id]: [true] },
+        resolved: { [foe.id]: [{kind:'Bane',label:'Misfortune Attack',success:true}] },
       }
     )
     assert.equal(action.parts[0].effects[0].effect.kind, kind)

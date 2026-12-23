@@ -15,7 +15,11 @@ type Trigger = { type: 'event'; label: string; x?: string }
 type Due = Window | Trigger | { type: 'indefinite' }
 export type Delayed<T> = { owner: string; due: Due; rolled: T; targets?: string[] }
 export function delay<T>(owner: string, rolled: T, due: Due, targets?: string[]): Delayed<T> {
-  if ('number' in due && (!Number.isSafeInteger(due.number) || due.number <= 0))
+  // A Deployment Skill can resolve at the end of deployment, before Round 1.
+  if (
+    'number' in due &&
+    (!Number.isSafeInteger(due.number) || due.number < (due.type === 'roundEnd' ? 0 : 1))
+  )
     throw Error('Invalid resolution time')
   return structuredClone({ owner, rolled, due, targets })
 }

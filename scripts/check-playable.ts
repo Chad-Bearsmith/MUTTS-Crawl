@@ -129,7 +129,7 @@ try {
     await page.locator('.saves button').first().click()
   }
   // Play through a real encounter without injecting decisions or editing combat state.
-  // The seven-attack save/resume sequence was recorded with the 0.8.11 Town Crier.
+  // Town Crier meets the Scarab. Save during its first Turnpike Reaction.
   const field = advance(journey(53, 0, undefined, true), { type: 'explore', native: true })
   const first = area(field).sites.findIndex((s) => s.type === 'enemy')
   await open(approach(field, first))
@@ -165,12 +165,19 @@ try {
   }
   await btn('End Turn').click()
   await acknowledge()
+  await btn('Pass').waitFor()
   await btn('Menu').click()
   await btn('Return to Title').click()
   await btn('Continue').click()
   await page.locator('.saves button').filter({ hasText: 'Combat' }).first().click()
-  for (let n = 0; n < 2; n++) {
-    await attack.click()
+  // With SRD 42 the Scarab survives Round 1. Verify the pending decision
+  // survived too, then play the same strategy until victory or a test failure.
+  await btn('Pass').click()
+  await acknowledge()
+  for (let n = 0; n < 24 && !(await btn('Collect Rewards').isVisible()); n++) {
+    if (await btn('Pass').isVisible()) await btn('Pass').click()
+    else if ((await attack.isVisible()) && (await attack.isEnabled())) await attack.click()
+    else await btn('End Turn').click()
     await acknowledge()
   }
   await btn('Collect Rewards').waitFor()

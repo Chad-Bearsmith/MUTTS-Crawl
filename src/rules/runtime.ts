@@ -2,7 +2,7 @@ import { independentGear } from './equipment.ts'
 // SRD 33 Skill Rules, Independent Skills, Banes & Boons, R10–12, R15.
 // The encounter supplies its turn, explicit player choices and one seeded die.
 // Preview and invalid decisions never change the event or a payer's resources.
-import { resolveRoll } from '../dice.ts'
+import { defeatThreshold, resolveRoll } from '../dice.ts'
 import {
   active,
   advance,
@@ -112,7 +112,7 @@ export function unit(
   const health =
     actor.body ??
     catalog.find((i) => i.purchase.fn === 'Universal' && i.purchase.name === 'Health')?.purchase
-  if (health?.total) actor.threshold = health.total * 3
+  if (health?.total) actor.threshold = defeatThreshold(health.total)
   for (const { purchase: p } of catalog) {
     if (p.fn !== 'Passive' && p.fn !== 'Flaw') continue
     for (const b of p.bindings) {
@@ -217,8 +217,9 @@ export function refresh(u: Unit, events: Notice[] = []) {
       u.body ??
       u.catalog.find((i) => i.purchase.fn === 'Universal' && i.purchase.name === 'Health')?.purchase
     if (health?.total) {
-      u.threshold =
-        Math.max(0, health.total + rollEffects(u.conditions, ['Health', 'Universal'], false).delta) * 3
+      u.threshold = defeatThreshold(
+        health.total + rollEffects(u.conditions, ['Health', 'Universal'], false).delta
+      )
       u.damage = Math.min(u.damage, u.threshold)
       if (u.damage === u.threshold) u.defeated = true
     }

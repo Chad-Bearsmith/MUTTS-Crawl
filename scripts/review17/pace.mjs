@@ -13,7 +13,7 @@ globalThis.prioritizeSetup = (c, actor, options) => {
   if (
     enabled &&
     c.order[0].id === actor.id &&
-    round === 3 &&
+    round === 1 &&
     actor.catalog.some((x) => x.uses.round === round && attack(x.purchase))
   ) {
     const left = options.filter((o) => !o.skill || !attack(o.skill))

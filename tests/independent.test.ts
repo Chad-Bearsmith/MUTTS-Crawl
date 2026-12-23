@@ -93,7 +93,7 @@ test('shared AP never transfers roll effects, Improvement or Damage to the payer
   assert.deepEqual(flair.actors[0].marks, s.actors[0].marks)
   assert.equal(flair.actors[0].mode, 0)
   const self = step(step(s, 'own:selfFire'), 'double')
-  assert.equal(self.party.cog!.unit.damage, 30)
+  assert.equal(self.party.cog!.unit.damage, threshold(self.party.cog!.unit))
   assert.equal(self.actors[0].damage, 0)
   assert.deepEqual(pools(self, 'cog'), [])
   assert.equal(self.phase, 'turn')
@@ -158,10 +158,10 @@ test('Independent Skill Defeat leaves Rowan’s AP intact and rolls Health at tu
   assert.equal(lost.offer, undefined)
   for (const seed of [103, 52]) {
     const pip = replay(seed, ['zone3', 'zone4'], undefined, ['pip'])
-    pip.party.pip!.unit.damage = 150
+    pip.party.pip!.unit.damage = 250
     assert.deepEqual(pools(pip, 'pip'), [])
     const next = step(step(pip, 'end'), 'end')
-    assert.equal(next.party.pip!.unit.damage, seed === 103 ? 133 : 150)
+    assert.equal(next.party.pip!.unit.damage, seed === 103 ? 233 : 250)
     assert.equal(next.party.pip!.removed, seed === 52)
     assert.equal(legal(next).includes('allyFire'), seed === 103)
     assert.equal(legal(next).includes('shared:left'), seed === 103)
@@ -172,7 +172,7 @@ test('Only the current save revision can replay', () => {
   const s = replay(7, ['zone4', 'zone2', 'fire', 'end', 'fire'])
   const saved = JSON.parse(serialize(s))
   assert.deepEqual(readSave(JSON.stringify(saved)), s)
-  for (const revision of [undefined, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12])
+  for (const revision of [undefined, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13])
     assert.throws(() => readSave(JSON.stringify({ ...saved, revision })), /Unsupported/)
 })
 test('300 party duels finish with unique legal orders, bounded AP and exact save replay', () => {

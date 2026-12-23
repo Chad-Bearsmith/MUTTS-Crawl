@@ -39,7 +39,6 @@ export type Setup = {
   seed: number
   player: Build
   enemies: { id: string; build: Build }[]
-  surprise?: string[]
   environments?: Encounter['environments']
 }
 export function setup(seed: number, tier: EnemyPackage = 'Basic Foe'): Setup {
@@ -100,7 +99,6 @@ export type Combat = {
   objectives: Objective[]
   state: Encounter
   order: ReturnType<typeof initiative>
-  surprise: string[]
   stage:
     | 'deploy'
     | 'deploymentSkills'
@@ -141,7 +139,7 @@ export function members(id: string, b: Build, allied: boolean) {
   return [owner, ...children]
 }
 export function combat(spec: Setup, prior?: Unit[]): Combat {
-  const { seed, player, enemies, surprise, environments, objectives: goals = [] } = structuredClone(spec)
+  const { seed, player, enemies, environments, objectives: goals = [] } = structuredClone(spec)
   if (!enemies.length) throw Error('Missing Enemy')
   const field = [
     ...members('player', player, true),
@@ -173,7 +171,7 @@ export function combat(spec: Setup, prior?: Unit[]): Combat {
   const order = initiative(field, r.draw(2 ** 32))
   const state = encounter(
     field,
-    { active: order[0].id, round: 1, turn: 0 },
+    { active: order[0].id, round: 0, turn: 0 },
     r.draw(2 ** 32),
     environments
   )
@@ -186,7 +184,6 @@ export function combat(spec: Setup, prior?: Unit[]): Combat {
     ...(spec.variedFlaws ? { evidence: { first: order[0].id === 'player' } } : {}),
     seed,
     order,
-    surprise: turnOrder(order, surprise ?? []),
     slot: 0,
     stage: 'deploy',
     player,
@@ -222,7 +219,7 @@ function place(c: Combat, a: Extract<Input, { type: 'deploy' }>) {
     zones = deploymentZones(c)
   if (!zones.includes(a.zone)) throw Error('Invalid deployment zone')
   u.zone = a.zone
-  activation(u, a.activated?.[u.id], 1)
+  activation(u, a.activated?.[u.id], s.time.round)
   const children = s.field.filter((t) => t.owner === u.id)
   if (Object.keys(a.independents ?? {}).some((id) => !children.some((t) => t.id === id)))
     throw Error('Unknown Independent')
@@ -235,8 +232,8 @@ function place(c: Combat, a: Extract<Input, { type: 'deploy' }>) {
       throw Error('Choose Independent deployment')
     const zone = forced || selected === null ? undefined : (selected ?? a.zone)
     if (zone !== undefined && !zones.includes(zone)) throw Error('Occupied deployment zone')
-    deploy(u, child, zone, 1, 0, true)
-    if (!child.removed) activation(child, a.activated?.[child.id], 1)
+    deploy(u, child, zone, s.time.round, s.time.turn, true)
+    if (!child.removed) activation(child, a.activated?.[child.id], s.time.round)
   }
   syncEnvironment(s)
   if (++c.slot === c.order.length) {
@@ -346,7 +343,7 @@ function advance(c: Combat) {
       c.stage = 'roundStart'
       c.slot = 0
     } else if (c.stage === 'roundStart' || c.stage === 'turnEnd') {
-      const ids = s.time.round === 2 ? c.surprise : turnOrder(c.order)
+      const ids = turnOrder(c.order)
       if (c.slot === ids.length) {
         roundBoundary(s, 'roundEnd', s.time.round)
         c.stage = 'roundEnd'
@@ -447,7 +444,7 @@ function apply(c: Combat, a: Input) {
     if (a.type !== 'end') throw Error('Deployment Skills only')
     if (++c.slot < c.order.length) s.time.active = c.order[c.slot].id
     else {
-      roundBoundary(s, 'roundEnd', 1)
+      roundBoundary(s, 'roundEnd', s.time.round)
       c.stage = 'roundEnd'
     }
     return

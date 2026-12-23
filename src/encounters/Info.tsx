@@ -1,3 +1,4 @@
+import { roundLabel } from '../rules/rounds.ts'
 import { tagText, thresholdText } from '../tagText.ts'
 import { Tip } from '../SkillInfo.tsx'
 import { labelOf } from '../rules/bindings.ts'
@@ -141,7 +142,8 @@ export function RecordSheet({ run, id }: { run: Run; id: string }) {
             )}
             {i.uses.count > 0 && (
               <small>
-                Used {i.uses.count} · Last Used in Round {i.uses.round}
+                Used {i.uses.count}
+                {i.uses.round !== undefined && ' · Last Used in ' + roundLabel(i.uses.round)}
               </small>
             )}
           </div>

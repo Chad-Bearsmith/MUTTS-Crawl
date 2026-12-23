@@ -50,9 +50,13 @@ export function initiative(field: Unit[], seed: number) {
   }
   return order
 }
-export function turnOrder(order: ReturnType<typeof initiative>, surprise?: string[]) {
-  if (surprise?.some((id) => !order.some((u) => u.id === id))) throw Error('Unknown combatant')
-  return order.map((u) => u.id).filter((id) => !surprise || surprise.includes(id))
+export function turnOrder(order: ReturnType<typeof initiative>) {
+  return order.map((u) => u.id)
+}
+
+// Deployment has its own end boundary but never consumes a numbered round.
+export function roundLabel(round: number) {
+  return round === 0 ? 'Deployment Round' : 'Round ' + round
 }
 export function startTurn(
   field: Unit[],
@@ -104,7 +108,7 @@ export function finishUniversal(u: Unit, frame: ReturnType<typeof universalFrame
       u.recoveryLocked = true
     }
   }
-  frame.event.resolved = { [u.id]: [success] }
+  frame.event.resolved = { [u.id]: [{ kind: frame.event.tags[1], label: frame.event.tags[1], success }] }
   refresh(u, [{ type: 'resolve', success, labels: frame.event.tags }])
   return { success, final }
 }

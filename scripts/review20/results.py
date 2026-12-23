@@ -59,7 +59,7 @@ def sample(label,rows):
     wins=sum(r['won'] for r in rows)
     lost=sum(not r['won'] and not r['action'] for r in rows)
     results=dict(sample=label,n=n,characters=len(key(rows,['seed'])),wins=wins,percent=rate(wins,n),
-         early=lost,first=sum(r['position']==1 for r in rows),meanRounds=mean([r['round']-2 for r in rows]),
+         early=lost,first=sum(r['position']==1 for r in rows),meanRounds=mean([r['round'] for r in rows]),
          injured=sum(r['damage']>0 for r in rows if r['won']))
     summary.append(results)
     print(label,wins,'/',n,'early',lost,'first',results['first'],'rounds',results['meanRounds'])

@@ -159,7 +159,7 @@ export function startContract(
 }
 const previous = 'encounters-v11'
 const expanded = 'encounters-v12'
-export const slot = 'encounters-v13'
+export const slot = 'encounters-v14'
 export function exportRun(s: Run) {
   const { legacy, ...contract } = s.contract
   return JSON.stringify({

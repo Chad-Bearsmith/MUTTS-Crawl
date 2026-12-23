@@ -26,7 +26,7 @@ function mist(paid = false) {
   })
 }
 function deploy() {
-  const spec = { ...exampleSetup(0), surprise: ['player'] }
+  const spec = exampleSetup(0)
   spec.player.skills.push(mist(), mist(true))
   const c = combat(spec)
   assert.equal(c.state.time.active, 'player')
@@ -89,7 +89,7 @@ test('57 · Independent placement and hidden Boons keep stable indexes without g
   assert.throws(() => configure(result, form, { positions: [3, 0], unchecked: [] }))
 })
 test('57 · summoning an Independent starts every permitted Boon and supports manual exclusions', () => {
-  const spec = { ...exampleSetup(14), surprise: ['player'] }
+  const spec = exampleSetup(14)
   const at = spec.player.skills.findIndex((p) => p.fn === 'Independent')
   spec.player.skills[at] = generateSkill(4, {
     name: 'Bell Wisp',
@@ -120,7 +120,7 @@ test('57 · summoning an Independent starts every permitted Boon and supports ma
   }
 })
 test('57 · paid activation offers an explicit AP split and charges one time for a subset', () => {
-  const spec = { ...exampleSetup(14), surprise: ['player'] }
+  const spec = exampleSetup(14)
   spec.player.skills[spec.player.skills.findIndex((p) => p.fn === 'Independent')] = generateSkill(4, {
     name: 'Bell Wisp',
     points: 200,

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
+import { decodeState, encodeState } from '../src/journey/direct.ts'
 import { readFileSync } from 'node:fs'
 import {
   journey,
@@ -150,7 +151,7 @@ test('Review 25 · a rolled targeting Upgrade reaches the actual recipients with
 })
 
 test('Review 25 · a real Reaction window, a changed recipient and a mandatory exchange', () => {
-  const wall = menu(171, 'Sea Wall', 0, 'Crest')
+  const wall = menu(171, 'Sea Wall', 13, 'Crest')
   const n = accept(wall, 'unique.interpose')
   const [u, crest] = n.field
   u.zone = crest.zone = 1
@@ -256,7 +257,7 @@ test('Review 25 · earned funding, both alternatives and decline survive Journey
 test('Review 25 · Fusion previews, exchanges and historical choice indices replay exactly', () => {
   for (const seed of [23, 36]) {
     const text = readFileSync('tests/fixtures/journey-' + seed + '.json', 'utf8').trim()
-    assert(encode(restore(text)) === text)
+    assert(encodeState(decodeState(text)) === text)
   }
   const released = journey(36, 0, undefined, undefined, priorOfferGenerator)
   const next = review(36)

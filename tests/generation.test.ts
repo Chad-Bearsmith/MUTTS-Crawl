@@ -168,7 +168,7 @@ test('Bellwater · 900 generated duels finish with legal actions, nonnegative AP
       assert.ok(s.phase === 'won' || s.phase === 'survived', label)
       if (s.phase === 'won') victories++
       longest = Math.max(longest, s.commands.length)
-      rounds += s.round - 2
+      rounds += s.round
       assert.deepEqual(readSave(serialize(s)), s, label)
     }
     t.diagnostic(

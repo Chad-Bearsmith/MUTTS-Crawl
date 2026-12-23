@@ -172,7 +172,7 @@ function meaningfulRestriction(before: string[], tag: Binding, bindings: Binding
     case 'Delayed N':
       return !counter && !has('Delay')
     case 'Automatic':
-      return !any('Interpose', 'Move', ...targetModes)
+      return !any('Interpose', ...targetModes)
     case 'If Defeated':
     case 'If Not Defeated': {
       if (!has('Passive')) return has('Automatic') && has('Innate')
@@ -345,8 +345,8 @@ export function useful(k: Kit, bindings: Binding[], tag: Binding) {
           bindings.some((b) => lookup(b.id).category === 'Boon')
         )
       if (name === 'Support') return !after && !opposition && !any('Dynamic', 'Target Self')
-      // Move To currently exposes a destination for one recipient.
-      if (name === 'Move' && any(...targetModes, 'Automatic')) return false
+      // SRD 42 delegates Automatic destinations to the game, including multiple recipients.
+      if (name === 'Move' && any(...targetModes)) return false
       if (name === 'Recover')
         return !has('Attack') && !has('If Target Not Wounded') && !(self && has('If Not Wounded'))
       if (

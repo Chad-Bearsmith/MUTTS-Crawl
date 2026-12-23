@@ -45,7 +45,7 @@ function resolve(j, i, tier) {
     j = advance(j, { type: 'pick', index: next.options.indexOf(o) })
   }
   r.won = +(j.battle.combat.stage === 'won')
-  r.rounds = j.battle.combat.state.time.round - 2
+  r.rounds = j.battle.combat.state.time.round
   j = advance(j, { type: 'finish' })
   if (j.offer) j = advance(j, { type: 'reward', accept: false })
   if (r.won && d.level === d.depth - 1) {

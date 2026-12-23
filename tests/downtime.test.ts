@@ -156,8 +156,8 @@ test('Charges · lock a Critical choice, double once, pay once, reject a healthy
 })
 test('Passive Regenerate · recheck the current threshold at scene end and pay Activation', () => {
   const passive = ['function.passive', 'boon.regenerate']
-  for (const damage of [5, 100]) {
-    const j = camp([...passive, { id: 'restriction.over-n-10-wounded', n: 5 }], damage)
+  for (const damage of [5, 120]) {
+    const j = camp([...passive, { id: 'restriction.over-n-10-wounded', n: 5 }], damage, 65, 130)
     assert.equal(advance(j, end).party.field[0].damage, damage === 5 ? 5 : 0)
   }
   const j = camp([

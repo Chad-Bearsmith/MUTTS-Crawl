@@ -1,5 +1,5 @@
 import { random } from './random.ts'
-import { resolveRoll, initiativeScore, staminaActionPoints } from './dice.ts'
+import { defeatThreshold, resolveRoll, initiativeScore, staminaActionPoints } from './dice.ts'
 import { generate, type Builds, type Choice } from './generation.ts'
 import {
   active,
@@ -121,7 +121,7 @@ function universal(a: Actor, name: 'Health' | 'Stamina') {
     base + (a.conditions.length ? rollEffects(a.conditions, [name, 'Universal'], false).delta : 0)
   )
 }
-export const threshold = (a: Actor) => universal(a, 'Health') * 3
+export const threshold = (a: Actor) => defeatThreshold(universal(a, 'Health'))
 // Capture the totals at resolution so later recovery cannot change an earlier log entry.
 export const damageRatio = (a: Actor) => a.damage + '/' + threshold(a)
 export const retention = (a: Actor) => Math.ceil(universal(a, 'Stamina') / 10)
@@ -269,7 +269,7 @@ export function restoreDuel(seed: number, choice?: Choice, fixed: readonly Indep
     phase: 'deploy',
     first: 0,
     turn: 0,
-    round: 1,
+    round: 0,
     events: [],
     commands: [],
   }
@@ -319,7 +319,7 @@ export function restoreDuel(seed: number, choice?: Choice, fixed: readonly Indep
   }
   const [a, b] = s.actors
   s.first = s.turn = firstSide(a, b, () => random(s, 2))
-  log(s, null, names[s.first] + ' deploys first.', 'turn')
+  log(s, null, 'Deployment Round · ' + names[s.first] + ' deploys first.', 'turn')
   return s
 }
 // Turn ownership never changes when the Independent acts. The resolving unit
@@ -372,7 +372,7 @@ function deployIndependent(s: State, id: IndependentId) {
   c.unit.zone = s.actors[0].zone
   c.deployed = true
   log(s, id, `Deployed in Zone ${c.unit.zone}.`, 'move')
-  // Crawl ruling. The first Autonomous grant waits for a Surprise or normal turn.
+  // Crawl ruling. The first Autonomous grant waits for its owner’s first turn.
   if (s.phase !== 'deploy') grant(s, id)
 }
 function recover(s: State, id: IndependentId) {
@@ -424,7 +424,7 @@ function modifiers(
     getActor(s, id).conditions,
     [name, ...(k?.list ?? (typeof id === 'string' ? ['Health', 'Independent'] : ['Universal']))],
     target !== id,
-    s.round === 1 && name === 'Stamina',
+    s.round === 0 && name === 'Stamina',
     selected
   )
 }
@@ -1057,8 +1057,7 @@ export function step(prev: State, cmd: Command): State {
       if (i === 0) for (const id of onField(s)) deployIndependent(s, id)
       s.turn = other(i)
       if (s.turn === s.first) {
-        s.round = 3
-        log(s, null, 'Surprise · no ambush.', 'turn')
+        s.round = 1
         beginTurn(s)
       }
       break

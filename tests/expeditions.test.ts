@@ -220,7 +220,14 @@ test('SRD 33 Move, Reaction timing and Critical Success · pause on both sides o
   for (let i = 0; i < 3; i++) replay(play(critical, i))
 })
 test('Crawl Defeat ruling · preserve the pending Flaw, confirm Death, never auto-start another fight', () => {
-  const r = checkpoint(0, [0, 4, 2, 2, 2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 4, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2])
+  let r = checkpoint(0, [])
+  while (r.next.title !== 'Death or Consequence') {
+    assert(r.picks.length < 100)
+    const os = r.next.options
+    const wait = os.find((o) => o.cmd.type === 'pass') ?? os.find((o) => o.cmd.type === 'end') ?? os[0]
+    r = play(r, os.indexOf(wait))
+  }
+  r = replay(r)
   assert.equal(r.next.title, 'Death or Consequence')
   assert.equal(play(play(r, 0), 1).combat.stage, 'dead')
   assert.deepEqual(play(play(r, 0), 0).combat.offer, r.combat.offer)

@@ -80,7 +80,7 @@ for stage, specs in panels.items():
             assert x['won']==int(x['result']=='won')
             assert x['position']==x['order'].index('p')+1
             assert bool(x['turn']) or not x['action']
-            assert x['round']>=3
+            assert x['round']>=1
         if stage=='pilot':
             b,h=[next(x for x in rows if x['form']==f) for f in ('b','h')]
             assert all(b[k]==h[k] for k in b if k!='form')
@@ -88,7 +88,7 @@ for stage, specs in panels.items():
 
 def calc(g):
     n=len(g)
-    rounds=[x['round']-2 for x in g]
+    rounds=[x['round'] for x in g]
     wins=[x for x in g if x['won']]
     return dict(n=n,wins=len(wins),first=sum(x['position']==1 for x in g),
                 noAction=sum(not x['action'] for x in g),noTurn=sum(not x['turn'] for x in g),

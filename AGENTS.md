@@ -37,7 +37,7 @@ Follow the [asset rebuild plan](docs/ASSET-REBUILD.md). Submit each numbered rev
 
 [MUTTS-Companion](https://github.com/Chad-Bearsmith/MUTTS-Companion) is permanently **read-only**. Retrieve only the files needed for the mechanic at hand. Never require a sibling checkout or fetch upstream at build, test, or play time.
 
-Baseline commit [`20940721ed334145e467c201f1e524a335205665`](https://github.com/Chad-Bearsmith/MUTTS-Companion/tree/20940721ed334145e467c201f1e524a335205665) includes Companion v.141, Foundry 0.15.161 and published SRD edition 35, content version `1.1.35`, rules revision `sha256:68e034d7c33815e99e242fae45118fc04b48f29ba7d6de904cd7182b2fed823d`.
+Baseline commit [`ecfc87e05f64f44f6dfcc27342eaddc13c8e6b0e`](https://github.com/Chad-Bearsmith/MUTTS-Companion/tree/ecfc87e05f64f44f6dfcc27342eaddc13c8e6b0e) includes published SRD edition 42, content version `1.1.42`, rules revision `sha256:889ef4e9d939c6742d656d51d8e766b42693b7e935ba57832e54206ba35d09b8`. Follow [Build Review 58](docs/BUILD-REVIEW-58.md) for the published ×5 Defeat Threshold, relevant trigger results and how Crawl makes Automatic decisions.
 
 Use paths below at that commit. For raw files use `https://raw.githubusercontent.com/Chad-Bearsmith/MUTTS-Companion/<commit>/<path>`.
 

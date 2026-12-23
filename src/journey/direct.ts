@@ -12,8 +12,8 @@ import { height, width } from '../world/scale.ts'
 import { generatorOf, models, supportedGenerator, type Journey } from './journey.ts'
 import { checksum, pack, unpack } from './stateCodec.ts'
 
-// A newer personal Consequence may replace an existing purchase by Bane.
-export const stateVersion = 'journey-v19'
+// SRD 42 stores ×5 thresholds and typed per-recipient effect outcomes.
+export const stateVersion = 'journey-v20'
 // Applies only to external files. Playing and local Continue have no replay budget.
 export const importBytes = 32_000_000
 
@@ -82,6 +82,44 @@ function combat(c: Combat) {
     ].includes(c.stage)
   )
   field(s.field)
+}
+
+// Before the Crawl round change, v19 combats carried an empty ambush list,
+// deployment was 1 and play started at 3. Convert a loaded battle once,
+// including its pending results. Entries can be shared by several snapshots.
+function restoreRounds(battle: NonNullable<Journey['battle']>) {
+  if (!('surprise' in battle.combat)) return
+  const round = (n: number) => Math.max(0, n - 2)
+  const seen = new Set<object>()
+  function shift(record: { round?: number }) {
+    if (record.round === undefined || seen.has(record)) return
+    seen.add(record)
+    record.round = round(record.round)
+  }
+  function boundary(at?: { type: string; number?: number }) {
+    if (!at || seen.has(at) || (at.type !== 'roundStart' && at.type !== 'roundEnd')) return
+    seen.add(at)
+    at.number = round(at.number!)
+  }
+  for (const { combat: c, log } of [battle, ...(battle.review ?? [])]) {
+    log.forEach(shift)
+    if (!('surprise' in c)) continue
+    delete c.surprise
+    const s = c.state
+    shift(s.time)
+    for (const [id, n] of s.lastRound) s.lastRound.set(id, round(n))
+    for (const u of s.field) for (const item of [...u.catalog, ...u.held]) shift(item.uses)
+    if (c.evidence?.failedRound !== undefined) c.evidence.failedRound = round(c.evidence.failedRound)
+    boundary(c.critical?.use.choice.delayUntil)
+    for (const item of [...s.skills, ...s.conditions]) boundary(item.due)
+    for (const job of [...s.suspended, ...s.jobs]) {
+      if ('at' in job) {
+        boundary(job.at)
+        boundary(job.item.due)
+      }
+    }
+  }
+  for (const beat of battle.review ?? []) shift(beat.entry)
 }
 
 function validate(j: Journey, generator: string) {
@@ -220,6 +258,7 @@ function validate(j: Journey, generator: string) {
         combat(beat.combat)
       }
     }
+    restoreRounds(b)
     b.next = decision(b.combat)
     check(!b.next.auto)
   }

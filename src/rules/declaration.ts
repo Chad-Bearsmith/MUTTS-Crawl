@@ -41,20 +41,28 @@ export function blockedByDamage(
 function present(c: Recipient, x: Binding['x']) {
   return active(c.conditions).some((e) => nameOf(e) === x)
 }
+// Preserve bound [On X] and [On Remove X] values when checking results.
+function triggerTags(bindings: Binding[]) {
+  return bindings.flatMap((b) => {
+    const t = lookup(b.id)
+    return t.category === 'Trigger'
+      ? [{ label: t.label, x: typeof b.x === 'string' ? b.x : undefined }]
+      : []
+  })
+}
 // Use gates are evaluated once, even when the Skill will acquire targets
 // later. The original trigger remains the authority for a delayed Reaction.
 export function canInitiate(bindings: Binding[], who: Recipient, field: Recipient[], event?: Event) {
   const labels = bindings.map((b) => lookup(b.id).label)
-  if (
-    labels.includes('Reaction') &&
-    (!event ||
-      !reactionWindow(event, labels, who.id) ||
-      !bindings.some((b) => {
-        const t = lookup(b.id)
-        return t.category === 'Trigger' && triggers(t.label, event, String(b.x))
-      }))
-  )
-    return false
+  if (labels.includes('Reaction')) {
+    const tests = triggerTags(bindings)
+    if (
+      !event ||
+      !tests.some((t) => triggers(t.label, event, t.x)) ||
+      !reactionWindow(event, labels, who.id, tests)
+    )
+      return false
+  }
   return bindings.every((b) => {
     const label = lookup(b.id).label
     if (label.startsWith('If Target ')) return true
@@ -81,12 +89,13 @@ export function canTargetEnvironment(bindings: Binding[]) {
 }
 export function targetPool(bindings: Binding[], who: Recipient, field: Recipient[], event?: Event) {
   const labels = bindings.map((b) => lookup(b.id).label)
+  const tests = event?.resolved ? triggerTags(bindings) : undefined
   return field.filter((target) => {
     const self = target.id === who.id
     const zones = target.environmentalZones ?? [target.zone]
     if (
       !zones.some((zone) => inRange(labels, Math.abs(zone - who.zone), self)) ||
-      (event && !reactionTarget(event, labels, who.id, target.id))
+      (event && !reactionTarget(event, labels, who.id, target.id, tests))
     )
       return false
     if (target.environmentalZones) {

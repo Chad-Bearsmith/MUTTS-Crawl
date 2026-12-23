@@ -100,7 +100,7 @@ export function fight(party, buildChoice, e, seed = construction(e)) {
     replacement ? generateEnemy(seed, boss) : undefined
   )
   const start = combat(spec, party.field)
-  assert.equal(start.surprise.length, 0)
+  assert.equal(start.state.time.round, 0)
   const first = start.order[0].id
   const owner = (c) => c.state.field[0]
   const r = {
@@ -132,13 +132,13 @@ export function fight(party, buildChoice, e, seed = construction(e)) {
       assert(o)
       const available = d.options.some((x) => x.cmd.type !== 'end')
       if (available) r.ever = 1
-      if (t.round === 3) {
+      if (t.round === 1) {
         if (available) r.legal = 1
         if (cmd.type !== 'end') r.acted = 1
       }
     }
     const next = stepCombat(c, cmd)
-    if (first === 'enemy0' && c.stage === 'turn' && t.round === 3 && t.active === first) {
+    if (first === 'enemy0' && c.stage === 'turn' && t.round === 1 && t.active === first) {
       const delta = Math.max(0, owner(next).damage - owner(c).damage)
       r.damage += delta
       const ev = c.state.stack.at(-1)?.event
@@ -155,7 +155,7 @@ export function fight(party, buildChoice, e, seed = construction(e)) {
     c = next
   }
   r.won = +(c.stage === 'won')
-  r.rounds = c.state.time.round - 2
+  r.rounds = c.state.time.round
   assert(r.acted <= r.legal && r.legal <= r.ever && r.pressure <= r.damage)
   return { r, picks }
 }

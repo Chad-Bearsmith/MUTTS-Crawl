@@ -204,6 +204,10 @@ test('Belfry · replay walking, secrets, loot and a relic without a Boss', () =>
   r.use(1)
   assert.equal(r.j.place, 'town')
   r.send({ type: 'training', train: [] })
+  while (r.j.party.marks.length) {
+    r.send({ type: 'improve', skill: r.j.party.marks[0] })
+    r.send({ type: 'upgrade' })
+  }
   r.enter()
   assert.ok(!r.d.complete && !r.f.drained && !r.f.taken.length)
   r.replay()

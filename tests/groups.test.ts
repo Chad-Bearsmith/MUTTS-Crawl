@@ -9,7 +9,8 @@ import {
   placeDungeonGroup,
   rewardTier,
 } from '../src/encounters/groups.ts'
-import { advance, restore, encode, payout, journey } from '../src/journey/journey.ts'
+import { decodeState, encodeState } from '../src/journey/direct.ts'
+import { playAction, payout, journey } from '../src/journey/journey.ts'
 import { budget, enemyPackages, type EnemyPackage } from '../src/rules/creation.ts'
 import { canFlee } from '../src/rules/combat.ts'
 import { pick } from '../scripts/policy.ts'
@@ -109,11 +110,11 @@ test('Groups · repopulation preserves surviving groups and never changes older 
 })
 
 for (const seed of [36, 23]) {
-  test('Earned group · replay, partial escape and settlement ' + seed, () => {
-    const start = restore(readFileSync('tests/fixtures/journey-' + seed + '.json', 'utf8'))
+  test('Earned group · direct save, partial escape and settlement ' + seed, () => {
+    const start = decodeState(readFileSync('tests/fixtures/journey-' + seed + '.json', 'utf8'))
     const group = here(start.dungeon!).spawns[1].group!
     assert.equal(group.length, seed === 23 ? 4 : 2)
-    let j = advance(start, { type: 'engage', index: 1 })
+    let j = playAction(start, { type: 'engage', index: 1 })
     assert.deepEqual(Object.values(j.battle!.tiers), group)
     let partial = false
     while (j.battle!.next.options.length) {
@@ -121,12 +122,12 @@ for (const seed of [36, 23]) {
       assert(b.picks.length < 100)
       if (!partial && canFlee(b.combat) && b.combat.state.field.some((u) => !u.allied && u.defeated)) {
         partial = true
-        const fled = advance(j, { type: 'flee' })
+        const fled = playAction(j, { type: 'flee' })
         assert.equal(fled.wins, start.wins)
         assert.equal(fled.party.wealth, start.party.wealth - start.earnings)
         assert.equal(fled.place, 'town')
         assert(!fled.offer)
-        const resumed = restore(encode(j))
+        const resumed = decodeState(encodeState(j))
         assert.deepEqual(resumed.battle!.tiers, b.tiers)
         assert.deepEqual(resumed.battle!.picks, b.picks)
         assert.deepEqual(
@@ -135,9 +136,9 @@ for (const seed of [36, 23]) {
         )
         j = resumed
       }
-      j = advance(j, { type: 'pick', index: b.next.options.indexOf(pick(b)) })
+      j = playAction(j, { type: 'pick', index: b.next.options.indexOf(pick(b)) })
     }
-    const done = advance(j, { type: 'finish' })
+    const done = playAction(j, { type: 'finish' })
     if (seed === 23) {
       assert(partial)
       assert.equal(j.battle!.combat.stage, 'won')

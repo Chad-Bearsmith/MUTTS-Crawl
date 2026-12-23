@@ -521,7 +521,7 @@
       </div>
       <p class="note">
         First counts Initiative wins. No action counts fights without a non-End choice on a normal turn.
-        Rounds exclude deployment and the unused surprise round. P90 is the number of rounds that 90% of
+        Round 1 begins after deployment. P90 is the number of rounds that 90% of
         fights finished within.
       </p>
       <div class="cols">
@@ -628,7 +628,7 @@
         pos,
         turn,
         act,
-        r: round - 2,
+        r: round,
         attacks,
         early,
         incoming,
@@ -895,7 +895,7 @@
         ' round' +
         (x.r === 1 ? '' : 's') +
         ' · ' +
-        (x.act ? 'Acted in round ' + (x.act - 2) : 'No normal action') +
+        (x.act ? 'Acted in round ' + x.act : 'No normal action') +
         '</p>'
       function draw(i) {
         pick = i

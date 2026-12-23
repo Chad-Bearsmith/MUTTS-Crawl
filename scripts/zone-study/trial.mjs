@@ -72,5 +72,5 @@ export function trial(spec, record, observe) {
     c = next
   }
   assert(finished(c), 'Command limit at ' + spec.seed)
-  return { signals: [...signals], home, moves, rounds: c.state.time.round - 2, win: c.stage === 'won' }
+  return { signals: [...signals], home, moves, rounds: c.state.time.round, win: c.stage === 'won' }
 }

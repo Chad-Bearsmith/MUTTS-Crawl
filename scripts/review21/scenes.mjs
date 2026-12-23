@@ -111,8 +111,8 @@ export const scenes = [
     zone: 2,
     skills: [twin, single, near],
     enemies: [
-      [14, e, 3, 117],
-      [5, a, 4, 108],
+      [14, e, 3, 217],
+      [5, a, 4, 198],
     ],
   },
 ]

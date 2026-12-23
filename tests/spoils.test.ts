@@ -105,7 +105,22 @@ test('Review 35 · Consequence forfeits both finds and excludes gear from Rattle
   assert.ok(gear.length)
   const fallback = consequence({ ...pc, catalog: gear }, 42)
   assert.ok(fallback.bindings.some((b) => b.id === 'flaw-bane.hinder-initiative'))
-  const left = replay(clearGuard(j))
+  // Deliberately yield the fight. The default policy can win it under SRD 42.
+  const left = replay(
+    clearGuard(j, (run) => {
+      while (run.battle!.combat.stage !== 'defeat') {
+        const b = run.battle!
+        assert(b.picks.length < 180)
+        const options = b.next.options
+        const wait =
+          options.find((o) => o.cmd.type === 'pass') ??
+          options.find((o) => o.cmd.type === 'end') ??
+          pick(b)
+        run = advance(run, { type: 'pick', index: options.indexOf(wait) })
+      }
+      return fightGuardian(run)
+    })
+  )
   assert.equal(left.party.wealth, 100)
   assert.equal(left.place, 'town')
   assert.match(left.message, /Rattled/)
@@ -163,8 +178,8 @@ test('Review 35 · a safe return still secures overworld pay, Flee forfeits it',
 })
 
 test('Review 35 · a permanent combat Skill stays when the player leaves without the loot', () => {
-  // Replay the recorded v14 victory and Skill award. The v15 opponent wins this fight.
-  let j = engage(loot(visit(journey(80, 0, undefined, undefined, sharedBaneGenerator), 16)), false)
+  // Use a v14 victory and Skill award that is reachable under SRD 42.
+  let j = engage(loot(visit(journey(128, 1, undefined, undefined, sharedBaneGenerator), 16)), false)
   while (j.battle!.next.options.length) {
     const b = j.battle!
     assert.ok(b.picks.length < 180)

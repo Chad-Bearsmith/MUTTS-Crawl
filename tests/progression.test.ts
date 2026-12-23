@@ -54,7 +54,7 @@ test('Independent Improvement uses the purchased Skill, marks the body on Health
   assert.deepEqual(s.build.independent[0].flaws, flaws)
   assert.ok(s.build.independent[0].skills[0].points > 100)
   assert.ok(s.field[1].body!.points > 100)
-  assert.equal(s.field[1].threshold, s.field[1].body!.total! * 3)
+  assert.equal(s.field[1].threshold, s.field[1].body!.total! * 5)
 })
 test('Crawl Defeat · surviving preserves the offered Flaw and Damage until separate recovery', () => {
   const c = simulate(exampleSetup(1, 'Basic Elite')).combat
@@ -235,7 +235,7 @@ test('Dungeon clear · Training Universal Skills grants BP without inventing eli
   assert.deepEqual(rolled.pending?.choices, [])
   assert.throws(() => step(rolled, { type: 'upgrade', add: 0 }), /offered/)
   const done = step(rolled, { type: 'upgrade' })
-  assert.equal(done.field[0].threshold, initial.field[0].threshold + 3 * rolled.pending!.gain)
+  assert.equal(done.field[0].threshold, initial.field[0].threshold + 5 * rolled.pending!.gain)
   assert.equal(done.phase, 'play')
 })
 

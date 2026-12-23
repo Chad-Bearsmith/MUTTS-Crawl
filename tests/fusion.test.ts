@@ -87,7 +87,7 @@ test('Fusion · remove secondary Independent and its own Flaws and Skills with n
   const kept = step(step(s, { ...fuse, primary: child }), { type: 'upgrade' })
   assert.deepEqual(kept.build.independent, [s.build.independent[0]])
   assert.equal(kept.field[1].body!.points, 126)
-  assert.equal(kept.field[1].threshold, kept.field[1].body!.total! * 3)
+  assert.equal(kept.field[1].threshold, kept.field[1].body!.total! * 5)
   const lost = step(step(s, { type: 'fuse', primary: secondary, secondary: child, pairs: [] }), {
     type: 'upgrade',
   })

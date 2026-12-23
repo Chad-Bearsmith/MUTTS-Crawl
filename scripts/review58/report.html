@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SRD 42 · Combat pacing · MUTTS Crawl</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f9f1e5;
+      --dim: #c2bbc9;
+      --line: #433b52;
+      --mint: #69dfcf;
+      --gold: #f6c381;
+      --panel: #221e30;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #14121c;
+      color: var(--ink);
+      margin: 0;
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1080px;
+      padding: 38px 24px 55px;
+      margin: auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 15px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      font-weight: 650;
+    }
+    a {
+      color: var(--mint);
+      text-underline-offset: 4px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font:
+        normal clamp(37px, 6vw, 63px)/1.12 Georgia,
+        serif;
+      margin: 32px 0 16px;
+      letter-spacing: -0.025em;
+    }
+    h2 {
+      font:
+        normal 29px/1.25 Georgia,
+        serif;
+      margin: 24px 0 12px;
+    }
+    h3 {
+      font-size: 17px;
+      color: var(--gold);
+      margin-bottom: 5px;
+    }
+    p {
+      color: var(--dim);
+      max-width: 78ch;
+    }
+    strong {
+      color: var(--ink);
+    }
+    .lead {
+      font-size: 18px;
+    }
+    form,
+    .stats,
+    .guide {
+      display: grid;
+      gap: 15px;
+      margin: 26px 0 20px;
+    }
+    form {
+      grid-template-columns: 1fr 1.6fr 1fr;
+    }
+    label {
+      font-size: 13px;
+      color: var(--dim);
+    }
+    select {
+      display: block;
+      margin-top: 6px;
+      font: inherit;
+      font-size: 15px;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #696079;
+      border-radius: 6px;
+      color: var(--ink);
+      background: #272235;
+    }
+    .stats {
+      grid-template-columns: repeat(3, 1fr);
+      margin: 12px 0 6px;
+    }
+    .stats section {
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--panel);
+    }
+    .stats span {
+      color: var(--dim);
+      display: block;
+      font-size: 14px;
+    }
+    .stats b {
+      font-size: clamp(22px, 3.1vw, 32px);
+      font-weight: 600;
+      display: block;
+      margin: 6px 0;
+    }
+    em {
+      font-style: normal;
+      color: var(--mint);
+    }
+    i {
+      font-style: normal;
+      color: var(--gold);
+    }
+    #basis {
+      font-size: 14px;
+      margin-bottom: 30px;
+    }
+    .chart {
+      padding: 18px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .chart h2 {
+      margin-top: 0;
+    }
+    #key {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin: 5px 0 15px;
+      font-size: 14px;
+    }
+    #key span:before {
+      content: '';
+      background: currentColor;
+      display: inline-block;
+      width: 18px;
+      height: 8px;
+      margin: 0 7px 1px 0;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 62px 1fr 65px 65px;
+      gap: 12px;
+      align-items: center;
+      text-align: right;
+      font-size: 14px;
+      padding: 7px 0;
+      border-top: 1px solid #393245;
+    }
+    .row b {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--dim);
+    }
+    .row:first-child {
+      border: none;
+      color: var(--dim);
+      font-size: 12px;
+    }
+    .bars {
+      display: grid;
+      gap: 3px;
+      background: repeating-linear-gradient(90deg, #453e52 0 1px, transparent 1px 25%);
+    }
+    .bars div {
+      height: 8px;
+      border-radius: 0 3px 3px 0;
+    }
+    .bars div:first-child {
+      background: var(--gold);
+    }
+    .bars div:last-child {
+      background: var(--mint);
+    }
+    .axis {
+      display: flex;
+      justify-content: space-between;
+    }
+    .note {
+      font-size: 14px;
+      margin-top: 12px;
+    }
+    .guide {
+      grid-template-columns: 1fr 1fr;
+      gap: 22px 36px;
+    }
+    details {
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      margin-top: 16px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--gold);
+    }
+    details p {
+      margin-top: 12px;
+    }
+    footer {
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--dim);
+      font-size: 14px;
+    }
+    @media (max-width: 700px) {
+      main {
+        padding: 22px 14px;
+      }
+      .guide,
+      form {
+        grid-template-columns: 1fr;
+      }
+      .stats {
+        grid-template-columns: 1fr;
+        gap: 7px;
+      }
+      .stats section {
+        padding: 10px 14px;
+      }
+      .stats b {
+        margin: 1px 0;
+      }
+      .row {
+        grid-template-columns: 42px 1fr 45px 45px;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .chart {
+        padding: 12px;
+      }
+      .row b {
+        font-size: 13px;
+      }
+      #key {
+        gap: 10px;
+      }
+      .lead {
+        font-size: 16px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <span>MUTTS Crawl &nbsp; / &nbsp; Build Review 58</span><span>SRD 42 · Playtest 0.8.35</span>
+    </header>
+    <h1>How long does a fight last?</h1>
+    <p class="lead">
+      With two defenses available at zero AP, the median fight moved from
+      <strong>one round to two</strong> in both the overworld and final Guardian trials. At 200 BP and
+      above, more than half still ended in Round 1, all in the player’s favor.
+    </p>
+    <form>
+      <label
+        >Encounter<select id="sample">
+          <option value="world">Overworld</option>
+          <option value="guardian">Final Guardian</option>
+        </select></label
+      >
+      <label
+        >Compare<select id="comparison">
+          <option value="x3">Earlier ×3 vs. SRD 42</option>
+          <option value="x5">×5 alone vs. SRD 42</option>
+          <option value="auto_move">Manual vs. Automatic Move</option>
+        </select></label
+      >
+      <label
+        >Measure<select id="metric">
+          <option value="mean">Average rounds</option>
+          <option value="median">Median rounds</option>
+          <option value="p90">90th percentile</option>
+          <option value="round1_pct">Ended in Round 1</option>
+          <option value="win_pct">Player victories</option>
+        </select></label
+      >
+    </form>
+    <div aria-live="polite">
+      <div class="stats" id="stats"></div>
+      <p id="basis"></p>
+    </div>
+    <div class="chart">
+      <h2 id="heading"></h2>
+      <div id="key">
+        <i><span id="before"></span></i><em><span id="after"></span></em>
+      </div>
+      <div id="plot"></div>
+      <p class="note" id="annotation"></p>
+    </div>
+    <h2>What changed in Crawl</h2>
+    <div class="guide">
+      <section>
+        <h3>Defeat Threshold</h3>
+        <p>
+          Effective Health now counts five times for every combatant. A Health total of 40 gives a
+          threshold of 200. At 140 Damage Value both inclusive 70% Wounded checks pass.
+        </p>
+      </section>
+      <section>
+        <h3>Automatic Reactions</h3>
+        <p>
+          Move now works with Automatic. The game uses the full legal distance and breaks ties toward the
+          recipient’s home side. Critical choices are automatic too. AP and other costs still apply.
+        </p>
+      </section>
+      <section>
+        <h3>Reaction triggers</h3>
+        <p>
+          If an Attack fails to deal Fire Damage but applies Blind, a successful Fire trigger stays
+          closed. A successful Bane trigger opens. Results are checked separately for each recipient.
+        </p>
+      </section>
+      <section>
+        <h3>Why Canyon Guide stands out</h3>
+        <p>
+          A 200 BP Heroic Boss fight ended in Round 22 with manual movement and Round 566 with Automatic.
+          The guard kept moving the player away as the Boss healed. Moving the initial deployment from
+          Zone I to II or III produced a first-round victory on the same seed. Seven automatic fights on
+          this seed exceeded 50 rounds. At 300 BP, the automated guard turned a Round 2 loss into a
+          Round 908 win. The other 36 Canyon Guide trials took at most seven rounds.
+        </p>
+      </section>
+    </div>
+    <details open>
+      <summary>How to read the comparison</summary>
+      <p>
+        The 3,328 matched encounters span 64 archetypes at 13 BP thresholds, with three overworld seeds
+        and one final Guardian per archetype and threshold. The main view keeps the 3,240 encounters with
+        two defenses available at zero AP. The earlier ×5 study changed only the multiplier. The current
+        candidate also applies SRD 42’s Reaction rules.
+      </p>
+      <p>
+        Each build had a Tideglass Buckler from a real Market. Above 100 BP the personal guard, when
+        present, was constructed with Innate and, for nonmoving guards, Automatic. These are deliberately
+        well-defended builds. They measure pacing under controlled conditions. They do not estimate the
+        odds of winning a normal Journey.
+      </p>
+      <p>
+        The movement comparison uses 1,152 additional runs with Automatic added to the same personal
+        guard at the same BP. Its 10 BP discount increases the Skill Total by 10. Both groups use SRD 42.
+        The 100 BP band is omitted because starter Tags were left intact.
+      </p>
+      <p>
+        Numbered rounds exclude Deployment. Fights exceeding 500 rounds were replayed to an outcome and
+        counted once at their full length. The 90th percentile is the round by which at least nine of ten
+        fights had ended. Each BP row has equal spacing.
+      </p>
+    </details>
+    <footer>
+      Rules by Chad Bearsmith ·
+      <a
+        href="https://github.com/Chad-Bearsmith/MUTTS-Companion/blob/ecfc87e05f64f44f6dfcc27342eaddc13c8e6b0e/packages/data/releases/srd.json"
+        >Published SRD 42</a
+      >
+      · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
+    </footer>
+  </main>
+  <script>
+    const data = /* DATA */ []
+    const el = (id) => document.getElementById(id)
+    function render() {
+      const mode = el('comparison').value,
+        movement = mode === 'auto_move',
+        metric = el('metric').value
+      const [a, b] = movement ? ['srd42', 'auto_move'] : [mode, 'srd42']
+      const labels = {
+        x3: 'Earlier ×3',
+        x5: '×5 alone',
+        srd42: movement ? 'Manual Move' : 'SRD 42 · ×5',
+        auto_move: 'Automatic Move',
+      }
+      const chosen = data.filter(
+        (r) => r.sample === el('sample').value && r.cohort === (movement ? 'movement' : 'dual_ready')
+      )
+      const total = chosen.find((r) => r.BP === 'All'),
+        rows = chosen.filter((r) => Number(r.BP))
+      const fmt = (n, m) =>
+        m.endsWith('_pct') ? Number(n).toFixed(1) + '%' : m === 'mean' ? Number(n).toFixed(2) : n
+      const show = (r, arm, m = metric) => fmt(r[arm + '_' + m], m)
+      const card = (label, m) =>
+        '<section><span>' +
+        label +
+        '</span><b><i>' +
+        show(total, a, m) +
+        '</i> → <em>' +
+        show(total, b, m) +
+        '</em></b></section>'
+      el('stats').innerHTML =
+        card('Average rounds', 'mean') +
+        card('Median rounds', 'median') +
+        card('Round 1 defeats', 'round1_losses')
+      el('basis').textContent =
+        Number(total.matches).toLocaleString('en-US') +
+        ' paired encounters · ' +
+        rows.length +
+        ' BP thresholds · ' +
+        (movement ? '24 builds with a movement defense' : 'Two defenses ready at zero AP')
+      el('heading').textContent = el('metric').selectedOptions[0].text + ' by BP'
+      el('before').textContent = labels[a]
+      el('after').textContent = labels[b]
+      const max = metric.endsWith('_pct')
+        ? 100
+        : Math.max(
+            4,
+            Math.ceil(Math.max(...rows.flatMap((r) => [r[a + '_' + metric], r[b + '_' + metric]])) / 4) *
+              4
+          )
+      const axis = Array.from({ length: 5 }, (_, i) => '<span>' + (max * i) / 4 + '</span>').join('')
+      const bar = (r, k) =>
+        '<div style="width:' + (Number(r[k + '_' + metric]) * 100) / max + '%"></div>'
+      el('plot').innerHTML =
+        '<div class="row"><span>BP</span><span class="axis">' +
+        axis +
+        '</span><i>First</i><em>Second</em></div>' +
+        rows
+          .map(
+            (r) =>
+              '<div class="row"><b>' +
+              r.BP +
+              '</b><div class="bars">' +
+              bar(r, a) +
+              bar(r, b) +
+              '</div><i>' +
+              show(r, a) +
+              '</i><em>' +
+              show(r, b) +
+              '</em></div>'
+          )
+          .join('')
+      const extended = Number(total[b + '_extended'])
+      el('annotation').textContent =
+        (movement
+          ? '24 archetypes per band. '
+          : '54 archetypes at 100 BP and 63 at each higher band. ') +
+        (extended
+          ? 'Long fights pull up the average. See the Canyon Guide example below.'
+          : 'All fights in this view reached an outcome.')
+    }
+    document.querySelector('form').addEventListener('change', render)
+    render()
+  </script>
+</html>

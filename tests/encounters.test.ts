@@ -20,8 +20,8 @@ function play(c: Combat, n: number) {
   for (let i = 0; i < n; i++) c = stepCombat(c, decide(c))
   return c
 }
-function start(seed: number, surprise: string[] = []) {
-  return combat({ ...exampleSetup(seed), surprise })
+function start(seed: number) {
+  return combat(exampleSetup(seed))
 }
 test('SRD 33 Enemy Rules · all Enemy budgets reserve dedicated Expertise, no redistribution', () => {
   for (const tier of enemyPackages)
@@ -44,14 +44,14 @@ test('SRD 33 Enemy Rules · all Enemy budgets reserve dedicated Expertise, no re
       assert.ok(b.skills.every((p) => !p.labels.includes('Expertise')))
     }
 })
-test('SRD Combat Rules · initiative gates placement, all five zones blocked permits any, default skips Surprise', () => {
+test('SRD Combat Rules · initiative gates placement, all five zones blocked permits any, Round 1 follows deployment', () => {
   let c = start(3)
   assert.throws(() => stepCombat(c, { type: 'end' }))
   c = stepCombat(c, { type: 'deploy', zone: 3 })
   assert.throws(() => stepCombat(c, { type: 'deploy', zone: 3 }))
   assert.deepEqual(deploymentZones(c), [1, 2, 4, 5])
   const t = play(c, 3)
-  assert.equal(t.state.time.round, 3)
+  assert.equal(t.state.time.round, 1)
   assert.equal(t.state.time.active, t.order[0].id)
   assert.ok(windowFor(t.state).stamina)
   assert.throws(() => stepCombat(t, { type: 'end' }), /Pending/)
@@ -62,15 +62,16 @@ test('SRD Combat Rules · initiative gates placement, all five zones blocked per
   c.state.field.filter((u) => !u.allied).forEach((u, i) => (u.zone = i + 1))
   assert.deepEqual(deploymentZones(c), [1, 2, 3, 4, 5])
 })
-test('Designer timing · Autonomous starts at zero, first grant on owner Surprise or normal turn', () => {
-  for (const surprise of [['player'], ['enemy'], []]) {
-    let c = play(start(14, surprise), 3)
+test('Designer timing · Autonomous starts at zero, first grant on owner turn', () => {
+  for (const seed of [14, 3]) {
+    let c = play(combat({ ...exampleSetup(14), seed }), 3)
+    assert.equal(c.state.time.round, 0)
     const child = () => c.state.field.find((u) => u.owner === 'player')!
     assert.equal(child().ap, 0)
     assert.equal(child().grantTurn, undefined)
     c = play(c, 1)
-    assert.equal(c.state.time.round, surprise.length ? 2 : 3)
-    if (surprise.length) assert.equal(c.state.time.active, surprise[0])
+    assert.equal(c.state.time.round, 1)
+    assert.equal(c.state.time.active, c.order[0].id)
     while (c.state.time.active !== 'player') {
       assert.equal(child().ap, 0)
       c = play(c, 1)
@@ -110,11 +111,11 @@ test('SRD Deployment · once at round end for self, no AP, Reactions or late dep
   c = play(c, 2)
   assert.throws(() => stepCombat(c, a))
   c = play(c, 2)
-  assert.equal(c.state.time.round, 3)
+  assert.equal(c.state.time.round, 1)
   assert.throws(() => stepCombat(c, { type: 'deploy', zone: 2 }))
 })
 test('Skill Costs · preview spends nothing, Critical locks a roll and pending decision replays from inputs', () => {
-  const spec = { ...exampleSetup(56), surprise: ['player'] }
+  const spec = exampleSetup(56)
   const c = play(combat(spec), 7)
   const rng = c.state.rng,
     ap = c.state.field[0].ap
@@ -151,7 +152,7 @@ test('SRD Enemy Defeat · remove and lock immediately, no Improvement, one defea
   assert.deepEqual(alive.player.skills.at(-1), offer)
   assert.throws(() => stepCombat(alive, { type: 'accept' }))
   assert.equal(c.player.skills.length, 6)
-  const { combat: w } = simulate(exampleSetup(8))
+  const { combat: w } = simulate(exampleSetup(0))
   assert.equal(w.stage, 'won')
   const e = w.state.field.find((t) => !t.allied)!
   assert.ok(e.removed && e.recoveryLocked && e.defeated)
@@ -175,7 +176,7 @@ test('Combat Rules, Trigger Events · deterministic complete duels including Ind
 })
 
 test('Banes, R24 · Control, Compel and Disable before and after spending AP', () => {
-  let c = play(start(1, ['player']), 7)
+  let c = play(start(1), 7)
   const actor = () => c.state.field[0]
   actor().conditions.push(
     { kind: 'Bane', label: 'Disable X', x: 'Starfall', magnitude: 2 },
@@ -208,7 +209,7 @@ test('Banes, R24 · Control, Compel and Disable before and after spending AP', (
   assert.equal(previewUse(c, { ...b, choice: { targets: ['enemy'] } }).ap, 1)
 })
 test('Summon · explicit placement, withdrawal suspends conditions and releases control', () => {
-  let c = start(222, ['player'])
+  let c = start(222)
   if (c.state.time.active !== 'player') c = play(c, 1)
   assert.throws(
     () => stepCombat(c, { type: 'deploy', zone: deploymentZones(c)[0] }),
@@ -234,7 +235,7 @@ test('Summon · explicit placement, withdrawal suspends conditions and releases 
 })
 
 test('Designer ruling · [On Move] before an unrolled AP move, [If Failure] after Immobile prevents it', () => {
-  const spec = { ...exampleSetup(1), surprise: ['player'] }
+  const spec = exampleSetup(1)
   const reaction = (name: string, restriction?: string) =>
     generateSkill(4, {
       name,
@@ -284,7 +285,7 @@ test('Crawl ruling · a delayed Bane or Boon waits for a withdrawn Summon and ap
   for (const id of ['bane.blind', 'boon.hidden', 'bane.recurring-x', 'bane.immobile']) {
     const pair = id === 'bane.immobile'
     const t = id === 'bane.recurring-x' ? { id, x: 'Fire' } : { id }
-    const spec = { ...exampleSetup(222), surprise: ['player'] }
+    const spec = exampleSetup(222)
     const name = 'Toll'
     spec.player.skills.push(
       generateSkill(1, {
@@ -369,7 +370,7 @@ test('Crawl ruling · a delayed Bane or Boon waits for a withdrawn Summon and ap
 })
 
 test('X Activation and Autonomous · enabling two Boons charges once, enforces an explicit split and separate controller permissions', () => {
-  const spec = { ...exampleSetup(14), surprise: ['player'] }
+  const spec = exampleSetup(14)
   spec.player.skills[spec.player.skills.findIndex((p) => p.fn === 'Independent')] = generateSkill(4, {
     name: 'Bell Wisp',
     points: 200,
@@ -433,7 +434,7 @@ test('SRD Deployment · AI declares Activated Boons and respects compulsory inac
 })
 
 test('Crawl Compel · no GM instruction or action, pay once per turn, reduce all, replay', () => {
-  const spec = { ...exampleSetup(1), surprise: ['player'] }
+  const spec = exampleSetup(1)
   const baseline = play(combat(spec), 7)
   for (const [i, x] of ['Kneel', 'Open the door'].entries()) {
     spec.player.skills.push(
@@ -470,7 +471,7 @@ test('Crawl Compel · no GM instruction or action, pay once per turn, reduce all
   assert.throws(() => generateSkill(1, { required: [{ id: 'bane.compel-x', x: 'Bow] [Attack' }] }))
 })
 test('Crawl Compel · preserve the legal AP payer choice for an Autonomous Independent', () => {
-  const spec = { ...exampleSetup(14), surprise: ['player'] }
+  const spec = exampleSetup(14)
   const i = spec.player.skills.findIndex((p) => p.fn === 'Independent')
   spec.player.skills[i] = generateSkill(4, {
     name: 'Bell Wisp',

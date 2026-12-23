@@ -171,7 +171,7 @@ export function fight(player, foe, seed, policy, linked = []) {
     c = step.next
   }
   assert(['defeat', 'won'].includes(c.stage))
-  return { win: +(c.stage === 'won'), rounds: c.state.time.round - 2, first, trace, events, ...m }
+  return { win: +(c.stage === 'won'), rounds: c.state.time.round, first, trace, events, ...m }
 }
 if (import.meta.main) {
   const [version, fold, shard = 0, stride = 1] = process.argv.slice(2).map(Number)

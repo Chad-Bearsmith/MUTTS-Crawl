@@ -13,13 +13,22 @@ function begin(spec: Setup) {
     commands.push(next)
     c = stepCombat(c, next)
   }
+  // This fixture deploys the Enemy in Zone 1 and the player in Zone 2.
+  // End the Enemy's first turn and resolve the player's Stamina roll.
+  assert.equal(c.state.time.active, 'enemy')
+  for (let i = 0; i < 4; i++) {
+    const next: Input = i === 0 ? { type: 'end' } : decide(c)
+    commands.push(next)
+    c = stepCombat(c, next)
+  }
+  assert.equal(c.state.time.active, 'player')
+  assert.equal(c.state.time.round, 1)
   return { c, commands }
 }
 test('SRD Combat Objectives · spend AP at the controls, preserve the scene and replay without defeating the Enemy', () => {
   const spec: Setup = {
     ...exampleSetup(14),
     seed: 3,
-    surprise: ['player'],
     objectives: [{ kind: 'task', name: 'Gate', allied: true, zone: 2, points: 2, endsCombat: true }],
   }
   const { c, commands } = begin(spec)
@@ -45,7 +54,6 @@ test('SRD Combat Objectives · area protection, occupied zones and Environmental
   const spec: Setup = {
     ...exampleSetup(14),
     seed: 3,
-    surprise: ['player'],
     environments: {
       mist: {
         zones: [1],
@@ -69,8 +77,11 @@ test('SRD Combat Objectives · area protection, occupied zones and Environmental
   const { c } = begin(spec)
   assert.deepEqual(
     c.objectives.map((o) => o.status),
-    ['failed', 'completed', 'open', 'completed']
+    ['failed', 'completed', 'open', 'open']
   )
+  const next = stepCombat(c, { type: 'end' })
+  assert.equal(next.state.time.round, 2)
+  assert.equal(next.objectives[3].status, 'completed')
   c.state.environments.mist.effects = []
   assess(c.objectives, c.state)
   assert.equal(c.objectives[2].status, 'completed')

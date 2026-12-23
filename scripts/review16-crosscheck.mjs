@@ -30,7 +30,7 @@ for (const [i, seed] of seeds.entries()) {
       })
       assert.equal(p.first, branch.first)
       assert.equal(p.won, branch.won)
-      assert.equal(p.round, branch.rounds + 2)
+      assert.equal(p.round, branch.rounds)
       if (p.first === 'enemy0') {
         assert.equal(p.damage, branch.pressure)
         assert.equal(p.answer, branch.acted)

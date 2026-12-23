@@ -1,3 +1,4 @@
+import { defeatThreshold } from '../dice.ts'
 // Crawl's offer policy. Keep pricing, removal, and final legality in the
 // purchase compiler. Do not change the full tabletop construction library.
 import { earnedOffers, type Choice as Option, type Validate } from './earned.ts'
@@ -71,7 +72,7 @@ export function growthOffers(
     if (body)
       return (
         value >= Math.max(25, Math.ceil((raw * 2) / 3)) &&
-        value * 3 > s.field.find((u) => u.body?.name === p.name)!.damage
+        defeatThreshold(value) > s.field.find((u) => u.body?.name === p.name)!.damage
       )
     return value >= Math.max(Math.min(raw, 40), Math.ceil(raw * 0.75))
   }

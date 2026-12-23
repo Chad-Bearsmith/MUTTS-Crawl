@@ -63,7 +63,7 @@ export function trial(j, draw, tier, arm = 'live', adapt) {
   if (adapt) spec = adapt(spec)
   let c = combat(spec, j.party.field)
   const [first, second] = c.order.map((o) => o.id)
-  assert.equal(c.surprise.length, 0)
+  assert.equal(c.state.time.round, 0)
   const row = {
     seed: j.seed,
     priority: j.stats.priority,
@@ -115,7 +115,7 @@ export function trial(j, draw, tier, arm = 'live', adapt) {
     if (d.title === 'Your Turn') row.pcTurn ||= s.time.round
     if (a.type === 'deploy' && active === second && arm === 'wide') a = wide(c, a, first)
     const p = a.type === 'use' ? skill(c, a) : undefined
-    const before = c.stage === 'turn' && s.time.round === 3 && active === first
+    const before = c.stage === 'turn' && s.time.round === 1 && active === first
     const main =
       c.stage === 'turn' &&
       !s.ended &&
@@ -127,7 +127,7 @@ export function trial(j, draw, tier, arm = 'live', adapt) {
     if (
       pause &&
       main &&
-      s.time.round === 3 &&
+      s.time.round === 1 &&
       attempted.has(active) &&
       p &&
       p.fn === 'Action' &&
@@ -137,7 +137,7 @@ export function trial(j, draw, tier, arm = 'live', adapt) {
       row.stopped++
     } else if (pause) Object.assign(used, memo)
     if (main) {
-      if (s.time.round === 3 && active === second) {
+      if (s.time.round === 1 && active === second) {
         row.turns = 1
         if (a.type !== 'end') row.answer = 1
       }
@@ -149,7 +149,7 @@ export function trial(j, draw, tier, arm = 'live', adapt) {
       if (has(p, 'Attack')) {
         row.attacks++
         if (before && owner === first) row.earlyAttacks++
-        if (active === second && owner === second && s.time.round === 3) row.secondAttack++
+        if (active === second && owner === second && s.time.round === 1) row.secondAttack++
       }
       if (before && owner === second && p.fn === 'Reaction') {
         row.react++
@@ -182,7 +182,7 @@ export function trial(j, draw, tier, arm = 'live', adapt) {
       row.gap = Math.abs(member(next, first).zone - member(next, second).zone)
     if (
       c.stage === 'turn' &&
-      s.time.round === 3 &&
+      s.time.round === 1 &&
       a.type === 'pass' &&
       !e?.resolved &&
       e?.tags.includes('Stamina') &&

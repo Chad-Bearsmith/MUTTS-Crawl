@@ -49,12 +49,13 @@ test('Initiative ties compare totals before a single seeded draw', () => {
   assert.equal(firstSide(a, { ...b, stamina: a.stamina }, draw), 0)
   assert.equal(count, 1)
 })
-test('Deployment, empty Surprise, exact distances and Action Point Threshold', () => {
+test('Deployment, Round 1, exact distances and Action Point Threshold', () => {
   const s = step(start(7), 'zone4')
   assert.throws(() => step(s, 'zone4'))
   assert.equal(s.actors[1].ap, 0)
   const t = step(s, 'zone1')
-  assert.equal(t.round, 3)
+  assert.equal(s.round, 0)
+  assert.equal(t.round, 1)
   const snapshot = structuredClone(t)
   assert.throws(() => step(t, 'fire'))
   assert.deepEqual(snapshot, t)
@@ -120,7 +121,7 @@ test('Reaction windows, late Defend cannot undo Damage, Reactive excludes self',
   assert.equal(step(guarded, 'selfFire').phase, 'turn')
 })
 test('Death or Consequence persists across reload, terminal choice, no extra BP', () => {
-  let s = start(3)
+  let s = start(4)
   while (s.phase !== 'defeat' && s.commands.length < 200) s = step(s, ai(s))
   assert.deepEqual(readSave(serialize(s)), s)
   assert.ok(flaws[s.offer!])

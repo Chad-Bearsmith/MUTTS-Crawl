@@ -172,18 +172,18 @@ test('Outdated generators and Stunts are rejected for the current revision', () 
 })
 test('R03, R09, R14 · Health and Stamina change thresholds, preserving Defeat until recovery', () => {
   const a = start(7).actors[0]
-  a.damage = 115
+  a.damage = 185
   a.ap = 4
   a.conditions.push({ kind: 'Bane', label: 'Hinder', magnitude: 10 })
   updateThreshold(a)
-  assert.equal(threshold(a), 105)
+  assert.equal(threshold(a), 175)
   assert.equal(retention(a), 5)
   assert.equal(a.ap, 0)
-  assert.equal(a.damage, 105)
+  assert.equal(a.damage, 175)
   assert.ok(defeated(a))
   a.conditions = [{ kind: 'Boon', label: 'Boost', magnitude: 10 }]
   updateThreshold(a)
-  assert.equal(threshold(a), 165)
+  assert.equal(threshold(a), 275)
   assert.equal(retention(a), 7)
   assert.ok(defeated(a))
   a.conditions = [{ kind: 'Bane', label: 'Hinder', magnitude: 100 }]

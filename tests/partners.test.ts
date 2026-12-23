@@ -135,7 +135,7 @@ test('Review 40 · the Mirror Monk has no Action window for On X. Both grants wo
 
 test('Review 40 · actual first victory, two Independent Reward choices and saved v10/v11/v12 replays', () => {
   const raw = JSON.stringify({
-    version: 'encounters-v13',
+    version: 'encounters-v14',
     seed: 16,
     choice: 2,
     kind: 'Skirmish',
@@ -167,7 +167,10 @@ test('Review 40 · actual first victory, two Independent Reward choices and save
     while (j.battle!.next.options.length) {
       const b = j.battle!
       assert(b.picks.length < 200)
-      j = advance(j, { type: 'pick', index: b.next.options.indexOf(pick(b)) })
+      // Start in reach of the first foe under the longer SRD 42 fight.
+      const zone = v === currentGenerator ? 2 : 4
+      const deployment = b.next.options.find((o) => o.cmd.type === 'deploy' && o.cmd.zone === zone)
+      j = advance(j, { type: 'pick', index: b.next.options.indexOf(deployment ?? pick(b)) })
     }
     const pending = advance(j, { type: 'finish' })
     assert.equal(pending.wins, 1)

@@ -234,8 +234,8 @@ test('Journey · Tag Rewards cover BP, evolution is optional, and rolled additio
   assert.equal(item(r.state.party, a.skill).displayName, undefined)
   r.again()
   for (const [seed, name, form, visit] of [
-    [84, 'Flicker', 'Postmaster', 1],
-    [58, 'Flicker', 'Geode Scarab', 0],
+    [10005, 'Flicker', 'Postmaster', 0],
+    [58, 'Flicker', 'Geode Scarab', 2],
     [74, 'Flicker', 'Ibis Gryphon', 5],
   ] as const) {
     const t = run(seed)
@@ -250,6 +250,10 @@ test('Journey · Tag Rewards cover BP, evolution is optional, and rolled additio
     const title = t.state.evolution!.title
     t.send({ type: 'evolve', accept: true })
     assert.equal(item(t.state.party, skill).displayName, title)
+    while (t.state.party.marks.length) {
+      t.send({ type: 'improve', skill: t.state.party.marks[0] })
+      t.send({ type: 'upgrade' })
+    }
     t.send({ type: 'townRest' })
     t.engage()
     assert.equal(t.state.battle!.cast['player/' + name].form.name, form)

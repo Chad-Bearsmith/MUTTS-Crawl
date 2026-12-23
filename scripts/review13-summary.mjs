@@ -41,7 +41,7 @@ function record(key, rows) {
     col.defended += +!!h?.defends
     col.lethal += h?.lethal ?? 0
     assert(r.answer <= r.turns)
-    assert(r.firstAP >= 0 && r.secondAP >= 0 && r.round >= 3)
+    assert(r.firstAP >= 0 && r.secondAP >= 0 && r.round >= 1)
     assert(r.hits.every((h) => h.opportunity && h.damage >= 0))
   }
   table[key] = col

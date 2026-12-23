@@ -102,7 +102,7 @@ export function compare(j, draw, modes) {
     'Specialist ' + draw
   )
   const initial = combat(spec, party.field)
-  assert.equal(initial.surprise.length, 0)
+  assert.equal(initial.state.time.round, 0)
   const first = initial.order[0].id
   const r = {
     seed,
@@ -157,13 +157,13 @@ export function compare(j, draw, modes) {
         if (a.type === 'use') used[a.name] = used[a.name + t.round] = true
         if (d.title === 'Your Turn' && a.type !== 'end') {
           row.actions++
-          if (t.round === 3) row.acted = 1
+          if (t.round === 1) row.acted = 1
         }
       }
       const next = stepCombat(c, a)
       if (c.stage === 'deploy' && active === c.order[1].id)
         row.gap = Math.abs(owner(next).zone - foe(next).zone)
-      const opening = c.stage === 'turn' && t.round === 3 && active === first
+      const opening = c.stage === 'turn' && t.round === 1 && active === first
       const e = s.stack.at(-1)?.event
       const bossLead = opening && first === 'enemy0'
       if (
@@ -205,7 +205,7 @@ export function compare(j, draw, modes) {
       c = next
     }
     for (const mode of arms)
-      results.push({ ...row, mode, won: +(c.stage === 'won'), round: c.state.time.round - 2 })
+      results.push({ ...row, mode, won: +(c.stage === 'won'), round: c.state.time.round })
   }
   run(initial, r, {}, modes, 0)
   assert.equal(new Set(results.map((r) => r.mode)).size, modes.length)

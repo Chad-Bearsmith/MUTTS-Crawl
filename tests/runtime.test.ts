@@ -266,7 +266,7 @@ test('SRD 33 Banes & Boons · Crawl condition coverage excludes the three refere
     ['Amplify Fatigue', 'Fatigue', 'Reduce Fatigue']
   )
 })
-test('SRD Combat Rules · Surprise order, Universal triggers, AP threshold, movement and Health lock', () => {
+test('SRD Combat Rules · Initiative order, Universal triggers, AP threshold, movement and Health lock', () => {
   const member = (id: string) =>
     fighter(
       id,
@@ -277,10 +277,11 @@ test('SRD Combat Rules · Surprise order, Universal triggers, AP threshold, move
     b = member('B'),
     f = [a, b]
   const order = initiative(f, 30)
-  assert.deepEqual(turnOrder(order, ['B']), ['B'])
-  assert.deepEqual(turnOrder(order, []), [])
-  assert.equal(turnOrder(order).length, 2)
-  assert.equal(a.threshold, 180)
+  assert.deepEqual(
+    turnOrder(order),
+    order.map((u) => u.id)
+  )
+  assert.equal(a.threshold, 300)
   assert.deepEqual(startTurn(f, a, 1), [])
   const frame = startUniversal(a, 'Stamina', 11)
   assert.deepEqual(frame.event.targets, ['A'])
@@ -291,7 +292,7 @@ test('SRD Combat Rules · Surprise order, Universal triggers, AP threshold, move
   assert.equal(a.ap, 6)
   endTurn(f, a)
   assert.equal(a.ap, 4)
-  b.damage = 180
+  b.damage = b.threshold
   b.defeated = true
   assert.deepEqual(startTurn(f, b, 1), [b])
   finishUniversal(b, startUniversal(b, 'Health', 100))
@@ -299,7 +300,7 @@ test('SRD Combat Rules · Surprise order, Universal triggers, AP threshold, move
   finishScene(b)
   assert.ok(!b.removed)
   finishUniversal(b, startUniversal(b, 'Health', 11))
-  assert.equal(b.damage, 131)
+  assert.equal(b.damage, 251)
   assert.ok(!b.defeated)
 })
 

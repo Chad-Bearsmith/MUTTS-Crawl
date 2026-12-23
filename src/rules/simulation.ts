@@ -91,7 +91,12 @@ export function choose(c: Combat, u: Unit, target: Unit, reaction: boolean) {
 }
 export function decide(c: Combat): Input {
   if (finished(c)) throw Error('Combat over')
-  if (c.critical) return { type: 'critical', effect: c.critical.roll.degrees >= 0 ? 'double' : 'own' }
+  if (c.critical) {
+    // SRD 42 [Automatic]. Maximize positive degrees. At zero, take
+    // Advantage instead. Spend the actor's own AP first on a failure.
+    const { degrees } = c.critical.roll
+    return { type: 'critical', effect: degrees > 0 ? 'double' : degrees === 0 ? 'flair' : 'own' }
+  }
   if (c.stage === 'defeat') return { type: 'accept' }
   if (c.stage === 'confirm') return { type: 'cancel' }
   const s = c.state

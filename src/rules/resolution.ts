@@ -12,7 +12,15 @@ import {
   type Effect,
   type Resolution,
 } from './effects.ts'
-import { inRange, affected, interpose, react, type Event, type Frame } from './events.ts'
+import {
+  inRange,
+  affected,
+  interpose,
+  react,
+  type Event,
+  type EventEffect,
+  type Frame,
+} from './events.ts'
 import { delay, type Delayed } from './timing.ts'
 
 type Selection = { kind: Kind; name: string }
@@ -212,6 +220,13 @@ type Pending = Frame & {
   critical: boolean
   adjustments: Map<string, Adjustment>
 }
+function describe(e: Effect): EventEffect {
+  if (e.kind === 'Remove') return { kind: e.kind, label: e.kind, removed: e.selected }
+  return {
+    kind: e.kind,
+    label: e.kind === 'Damage' ? e.label : 'condition' in e ? nameOf(e.condition) : e.kind,
+  }
+}
 export function rolledUse(
   use: Use,
   skill: string,
@@ -223,12 +238,7 @@ export function rolledUse(
   if (parent?.waitingFor) throw Error('Resolve the pending Reaction first')
   const { tags, parts, source } = use
   if ((!!parent || detached) !== tags.includes('Reaction')) throw Error('Missing or unexpected trigger')
-  const effects = parts.flatMap((p) =>
-    p.effects.map(({ effect: e }) => ({
-      kind: e.kind,
-      label: e.kind === 'Damage' ? e.label : 'condition' in e ? nameOf(e.condition) : e.kind,
-    }))
-  )
+  const effects = parts.flatMap((p) => p.effects.map(({ effect }) => describe(effect)))
   const event: Event = {
     kind: parent || detached ? 'Reaction' : 'Action',
     source,
@@ -289,11 +299,22 @@ export function releaseCondition(item: Delayed<Deferred>, target: Recipient) {
   if (item.targets?.[0] !== target.id) throw Error('Wrong delayed target')
   return apply(target.conditions, item.rolled.condition, item.rolled.cumulative)
 }
+// SRD 42 [Automatic]. Resolve as far as the final result and board allow.
+// On a tie use the recipient's own back edge. Immobile then consumes
+// attempted movement normally, including when all movement is prevented.
+function automaticZone(zone: number, allied: boolean, result: ReturnType<typeof outcome>) {
+  if (!result.success) return zone
+  const steps = Math.ceil(result.final / 25)
+  const left = Math.max(1, zone - steps)
+  const right = Math.min(5, zone + steps)
+  const difference = zone - left - (right - zone)
+  return difference > 0 || (difference === 0 && allied) ? left : right
+}
 // Commit on copies. Each effect sees the same pre-resolution adjustments even if
 // another effect in this use adds or removes a condition. Invalid choices commit nothing.
 export function resolveUse(
   frame: Pending,
-  field: Recipient[],
+  field: (Recipient & { body?: { labels: readonly string[] } })[],
   choices: Decisions = {},
   parent?: Pending
 ) {
@@ -328,10 +349,17 @@ export function resolveUse(
       throw Error('Invalid effect order')
     const results = order.map((i) => {
       const { effect, wait } = effects[i]
-      const e =
-        effect.kind === 'Move'
-          ? { ...effect, destination: choices.destinations?.[id] ?? next.zone }
-          : effect
+      let e = effect
+      if (effect.kind === 'Move') {
+        let destination = choices.destinations?.[id] ?? next.zone
+        if (tags.includes('Automatic')) {
+          const fixed = target.body?.labels.some((t) => t === 'Anchored' || t === 'Stationary')
+          destination = fixed
+            ? next.zone
+            : automaticZone(next.zone, next.allied, outcome(target.conditions, r, effect))
+        }
+        e = { ...effect, destination }
+      }
       if (target.environmentalZones) {
         if (e.kind !== 'Remove') throw Error('Invalid Environmental target')
         // The zone stores its unadjusted Magnitudes. Its effects apply to
@@ -378,7 +406,12 @@ export function resolveUse(
           })
       return resolveEffect(next, e, r, target.conditions)
     })
-    return { target, next, results }
+    // Result order and even the set of Remove selections may differ by recipient.
+    const outcomes = order.map((index, i) => ({
+      ...describe(effects[index].effect),
+      success: results[i].success,
+    }))
+    return { target, next, results, outcomes }
   })
   for (const change of modifiers) parent!.adjustments.get(change.id)![change.kind].push(change.value)
   for (const { target, next } of staged) {
@@ -388,9 +421,7 @@ export function resolveUse(
     target.conditions = next.conditions
   }
   if (parent) delete parent.waitingFor
-  frame.event.resolved = Object.fromEntries(
-    staged.map(({ next, results }) => [next.id, results.map((r) => r.success)])
-  )
+  frame.event.resolved = Object.fromEntries(staged.map(({ next, outcomes }) => [next.id, outcomes]))
   return { delayed, results: staged.map(({ next, results }) => ({ id: next.id, results })) }
 }
 

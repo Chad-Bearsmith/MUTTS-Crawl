@@ -1,4 +1,9 @@
 // Adapted from apps/foundry/src/dice.ts. See SOURCES.md.
+// SRD 42, Damage & Defeat and Enemy Rules. Independent bodies supply their own Health.
+export function defeatThreshold(effectiveHealth: number) {
+  return Math.max(0, effectiveHealth) * 5
+}
+
 // Basics & Dice Rules: doubles (including 100), roll under or equal, and digit reversal.
 export function reverseDie(die: number) {
   return die === 100 ? die : (die % 10) * 10 + Math.floor(die / 10)

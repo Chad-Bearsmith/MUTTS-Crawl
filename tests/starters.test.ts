@@ -129,7 +129,7 @@ test('SRD Remove Bane · select before the roll and reduce only the chosen Bane'
 })
 test('SRD Reaction and Unique Tags · paid, free, automatic and Innate Defend', () => {
   let s = until(start(5), (s) => legal(s).includes('free-defend') && legal(s).includes('defend'))
-  assert.ok(threshold(s.actors[0]) > 3 * s.actors[0].health)
+  assert.ok(threshold(s.actors[0]) > 5 * s.actors[0].health)
   const free = step(s, 'free-defend'),
     paid = step(s, 'defend')
   assert.equal(free.actors[0].ap, paid.actors[0].ap + 1)
@@ -146,5 +146,5 @@ test('SRD Regenerate · apply Static Magnitude at turn start, never exceed missi
   s.actors[0].damage = 3
   const t = step(s, 'end')
   assert.equal(t.actors[0].damage, 0)
-  assert.ok(t.events.some((e) => e.text === 'Regenerate · Damage Value reduced by 3 · 0/165'))
+  assert.ok(t.events.some((e) => e.text === 'Regenerate · Damage Value reduced by 3 · 0/275'))
 })

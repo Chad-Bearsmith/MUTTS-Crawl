@@ -135,6 +135,25 @@ test('Unread combat results survive partial confirmation and do not spend anothe
   assert(review.length > 1)
   const shown = { ...advance(j, { type: 'pick', index: 0 }), battle: { ...run, review } }
   compare(j, shown)
+  // A direct save made before the Crawl round change can share entries
+  // across the live log and several unread results.
+  const old = structuredClone(shown)
+  const seen = new Set<object>()
+  function prior(record: { round?: number }) {
+    if (record.round === undefined || seen.has(record)) return
+    seen.add(record)
+    record.round = record.round === 0 ? 1 : record.round + 2
+  }
+  for (const { combat: c, log } of [old.battle, ...old.battle.review]) {
+    log.forEach(prior)
+    if ('surprise' in c) continue
+    Object.assign(c, { surprise: [] })
+    prior(c.state.time)
+    for (const [id, n] of c.state.lastRound) c.state.lastRound.set(id, n + 2)
+    for (const u of c.state.field) for (const item of [...u.catalog, ...u.held]) prior(item.uses)
+    if (c.evidence?.failedRound !== undefined) c.evidence.failedRound += 2
+  }
+  assert.deepEqual(decodeState(encodeState(old)), currentState(shown))
   compare(shown, { ...shown, battle: { ...run, review: review.slice(1) } })
   compare(shown, { ...shown, battle: run })
 })

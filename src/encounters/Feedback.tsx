@@ -1,3 +1,4 @@
+import { roundLabel } from '../rules/rounds.ts'
 import { groupCommands } from './choices.ts'
 import { useState } from 'react'
 import { Modal } from '../Modal.tsx'
@@ -424,7 +425,7 @@ export function BattleLog({ run }: { run: Run }) {
           <StackedLabel max={105} big>
             {name(run, id)}
           </StackedLabel>
-          <Label>{'Round ' + c.state.time.round}</Label>
+          <Label>{roundLabel(c.state.time.round)}</Label>
           {unit.zone > 0 && <Label>{'Zone ' + roman[unit.zone]}</Label>}
           <span className="good">
             <Label>{unit.ap + ' AP'}</Label>
@@ -440,7 +441,8 @@ export function BattleLog({ run }: { run: Run }) {
             <article key={i} className={e.pending ? 'pending' : ''}>
               {(!prev || prev.round !== e.round || prev.turn !== e.turn) && (
                 <div className="spread accent">
-                  <b>{name(run, e.turn)}</b>Round {e.round}
+                  <b>{name(run, e.turn)}</b>
+                  {roundLabel(e.round)}
                 </div>
               )}
               <div className="event-line">
@@ -512,7 +514,7 @@ export function TurnResults({ run, items }: { run: Run; items: Entry[] }) {
           <b className="bad">{name(run, 'player')} defeated</b>
         ) : (
           <div className="accent">
-            Round {c.state.time.round} · {name(run, c.state.time.active)}
+            {roundLabel(c.state.time.round)} · {name(run, c.state.time.active)}
             {run.log
               .slice(run.log.indexOf(items.at(-1)!) + 1)
               .filter((e) => e.title === 'Stamina')

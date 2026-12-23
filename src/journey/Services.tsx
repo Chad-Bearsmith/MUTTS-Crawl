@@ -1,3 +1,4 @@
+import { defeatThreshold } from '../dice.ts'
 import { attachments, equipment, independentGear } from '../rules/equipment.ts'
 import { modelOf } from '../encounters/cast.ts'
 import { createPortal } from 'react-dom'
@@ -155,7 +156,7 @@ export function Training({ j: { party: s }, send }: Screen) {
   )
 }
 function strength(p: Purchase) {
-  if (p.fn === 'Independent') return 'Threshold ' + 3 * p.total!
+  if (p.fn === 'Independent') return 'Threshold ' + defeatThreshold(p.total!)
   if (p.fn === 'Passive') return 'Magnitude ' + p.magnitude + ' · ' + p.remainder + '/5 BP saved'
   return 'Total ' + p.total
 }
@@ -345,7 +346,8 @@ export function Improve({ j: { party: s }, send }: Screen) {
           {p.fn === 'Passive' && <p>{strength(preview.value.skill)} across all Boons.</p>}
           {p.fn === 'Independent' && (
             <p>
-              Base Defeat Threshold · {3 * p.total!} → {3 * preview.value.skill.total!}
+              Base Defeat Threshold · {defeatThreshold(p.total!)} →{' '}
+              {defeatThreshold(preview.value.skill.total!)}
             </p>
           )}
         </>

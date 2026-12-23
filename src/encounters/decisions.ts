@@ -532,7 +532,13 @@ function pendingDecision(c: Combat, flat: boolean, legacy: boolean): Decision {
       ],
     }
   if (c.critical) {
-    if (!member(c, c.critical.use.id).allied) return automatic(decide(c))
+    const { id, name } = c.critical.use
+    const actor = member(c, id)
+    if (
+      !actor.allied ||
+      actor.catalog.some((i) => i.purchase.name === name && i.purchase.labels.includes('Automatic'))
+    )
+      return automatic(decide(c))
     return c.critical.roll.degrees >= 0
       ? {
           title: 'Critical Success',
@@ -631,6 +637,7 @@ function pendingDecision(c: Combat, flat: boolean, legacy: boolean): Decision {
         title: w.phase === 'before' ? 'Reaction' : 'After Resolution',
         options: [...options, { label: 'Pass', cmd: { type: 'pass' } }],
       }
+    if (event.tags.includes('Automatic')) return automatic({ type: 'pass' })
     if (
       w.phase === 'before' &&
       frame.movement === undefined &&

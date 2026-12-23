@@ -96,7 +96,7 @@ test('Critical Failure can never take a different Independent Skill’s private 
 })
 // SRD Order of Operations & Resolutions and Recovering from Defeated.
 test('simultaneous recovery rolls pause, replay in the chosen order, then grant Stamina once', () => {
-  let s = start(11, undefined, ['cog', 'glim', 'pip'])
+  let s = start(14, undefined, ['cog', 'glim', 'pip'])
   if (s.turn === 1) s = step(s, ai(s))
 
   while (s.phase !== 'recover' && s.commands.length < 100) s = step(s, ai(s))

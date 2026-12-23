@@ -196,7 +196,7 @@ export function fight(player, foe, seed, policy, signature, preferOther = false,
   return {
     ...(variedFlaws ? { actualOffer: c.offer, evidence: c.evidence, endActor: unit(c, 'player') } : {}),
     win: +(c.stage === 'won'),
-    rounds: c.state.time.round - 2,
+    rounds: c.state.time.round,
     first,
     trace,
     events,

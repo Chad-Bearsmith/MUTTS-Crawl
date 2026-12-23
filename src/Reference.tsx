@@ -30,7 +30,7 @@ const entries = [
     id: c.id,
     label: c.title,
     group: 'Chapter',
-    detail: 'SRD 35',
+    detail: 'SRD 42',
     body: plain(c.body),
   })),
 ]
@@ -46,7 +46,7 @@ export function Reference() {
   )
   return (
     <details className="reference">
-      <summary>Full MUTTS Reference · SRD 35</summary>
+      <summary>Full MUTTS Reference · SRD 42</summary>
       <p>Includes tabletop rules outside Crawl. Select a Skill or Tag in play for its effects.</p>
       <input
         type="search"

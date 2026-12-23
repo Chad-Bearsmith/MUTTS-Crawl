@@ -201,7 +201,7 @@ function availableUniversals(s: Encounter) {
 // A lower-level checkpoint may count rounds relative to an ongoing turn.
 // Only the full combat driver starts at turn zero.
 function deployment(s: Encounter) {
-  return s.time.round === 1 && s.time.turn === 0
+  return s.time.round === 0 && s.time.turn === 0
 }
 // Crawl ruling. After turn-start events and Stamina, waste one AP on
 // Compel before actions. Reactions retain their normal timing. Only the
@@ -341,7 +341,7 @@ export function pass(s: Encounter, choices: Parameters<typeof finish>[2] = {}) {
     const u = find(s, id)
     const success = completeMovement(s.field, u, frame.movement)
     // Designer ruling: fully prevented movement satisfies [If Failure].
-    frame.event.resolved = { [id]: [success] }
+    frame.event.resolved = { [id]: [{ kind: 'Move', label: 'Move', success }] }
     refresh(u)
     syncEnvironment(s)
     afterEffects(s)
@@ -412,8 +412,7 @@ export function resume(s: Encounter, at: At, item: Item, choice?: TargetChoice) 
   if (!job) throw Error('Event is not due')
   return resolveNext(s, job, choice)
 }
-// Ruling on Delayed N after removal: count a granted Surprise or normal
-// slot once per round, including the former position of a removed caster.
+// Delayed N counts one slot per round, even for a removed caster.
 function signalTurn(s: Encounter, type: 'turnStart' | 'turnEnd') {
   for (const u of s.field)
     if ((u.owner ?? u.id) === s.time.active) schedule(s, { type, owner: u.id, number: s.time.turn })

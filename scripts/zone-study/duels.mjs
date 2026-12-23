@@ -57,7 +57,7 @@ for (const [i, name] of plans.entries()) {
       console.error('Command limit', key, name, enemy, origin, slot, seed)
       r.stalled++
     }
-    const rounds = c.state.time.round - 2
+    const rounds = c.state.time.round
     if (avoid) r.changed = (r.changed ?? 0) + Number(changed)
     if (rounds > 15) console.log(key, name, enemy, seed, rounds)
     r.rounds += rounds

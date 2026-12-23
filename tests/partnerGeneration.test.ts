@@ -188,7 +188,7 @@ test('Review 42 · after a failed shot, Spool generates real Momentum for Spare 
   const first = fire(98)
   assert.throws(() => prepare(field, u, 'Salvage the Shot', cmd, first))
   finish(field, first)
-  assert(first.event.resolved?.[foe.id].includes(false))
+  assert(first.event.resolved?.[foe.id].some(r => !r.success))
   assert(!active(owner.conditions).some((c) => nameOf(c) === 'Momentum'))
   const result = useSkill(field, u, 'Salvage the Shot', cmd, 31, first)
   finish(field, result.frame!, {}, first)
